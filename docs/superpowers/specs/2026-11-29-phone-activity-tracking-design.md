@@ -125,8 +125,10 @@ enum values per platform (some differ between HealthKit and Health Connect).
   `validate_workout_v1` accepts it (closed key set, bounded values: distance
   0-1,000 km, moving time not longer than the session) and an empty
   `exercises` array when `activity` is present. `schema_version` stays 1, the
-  origin stays `northstar_phone`. Fixture added under
-  `contracts/workout_sync/v1/fixtures/`. pgTAP cases for accept and reject.
+  origin stays `northstar_phone`. pgTAP cases for accept and reject (the
+  cloud payload is defined by the validator and pgTAP;
+  `contracts/workout_sync/v1` is the watch event envelope and does not
+  change).
 - Restore and the JSON export carry `activity` as-is. The route is not in
   either.
 - Deploy order: the migration goes out (manual `supabase-database` job) before
