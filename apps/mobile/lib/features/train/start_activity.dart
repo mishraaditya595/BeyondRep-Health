@@ -44,18 +44,25 @@ Future<void> startActivity(BuildContext context, WidgetRef ref) async {
     builder: (_) => const _ActivityTypeSheet(),
   );
   if (choice == null || !context.mounted) return;
+  var kind = choice.kind;
+  var name = choice.name;
   var indoor = choice.indoor;
   if (!indoor) {
     final decision = await chooseOutdoorOrIndoor(context, ref, choice.kind);
     if (decision == OutdoorDecision.cancel || !context.mounted) return;
     indoor = decision == OutdoorDecision.indoor;
+    // There is no indoor hike: record it as an indoor walk named Hike.
+    if (indoor && kind == ActivityKind.hike) {
+      kind = ActivityKind.walk;
+      name = 'Hike';
+    }
   }
   await startWorkoutAndOpen(
     context,
     ref,
     () => ref
         .read(workoutActionsProvider)
-        .startActivity(choice.kind, indoor: indoor, name: choice.name),
+        .startActivity(kind, indoor: indoor, name: name),
     activity: true,
   );
 }

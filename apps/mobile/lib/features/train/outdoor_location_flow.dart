@@ -79,7 +79,7 @@ Future<OutdoorDecision> chooseOutdoorOrIndoor(
 
 /// A title, a body and two buttons. Pops `true` for the primary button and
 /// `false` for the secondary one.
-class _ChoiceSheet extends StatelessWidget {
+class _ChoiceSheet extends StatefulWidget {
   const _ChoiceSheet({
     required this.title,
     required this.body,
@@ -93,28 +93,42 @@ class _ChoiceSheet extends StatelessWidget {
   final String secondary;
 
   @override
+  State<_ChoiceSheet> createState() => _ChoiceSheetState();
+}
+
+class _ChoiceSheetState extends State<_ChoiceSheet> {
+  bool _done = false;
+
+  // A fast double tap must not pop twice and close the page underneath.
+  void _close(bool primary) {
+    if (_done) return;
+    _done = true;
+    Navigator.pop(context, primary);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
         Text(
-          title,
+          widget.title,
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 10),
-        Text(body, style: theme.textTheme.bodyLarge),
+        Text(widget.body, style: theme.textTheme.bodyLarge),
         const SizedBox(height: 20),
         FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(primary),
+          onPressed: () => _close(true),
+          child: Text(widget.primary),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(secondary),
+          onPressed: () => _close(false),
+          child: Text(widget.secondary),
         ),
       ],
     );

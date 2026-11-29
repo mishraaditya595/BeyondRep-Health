@@ -10,10 +10,14 @@ class _FakeAccess implements LocationAccess {
   LocationAccessState state;
   final LocationAccessState? afterRequest;
   int requests = 0;
+  int checks = 0;
   int settingsOpened = 0;
 
   @override
-  Future<LocationAccessState> check() async => state;
+  Future<LocationAccessState> check() async {
+    checks++;
+    return state;
+  }
 
   @override
   Future<LocationAccessState> request() async {
@@ -212,6 +216,7 @@ void main() {
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     expect(access.requests, 0);
+    expect(access.checks, 0);
     expect(find.text('Track your route with GPS'), findsNothing);
     final session = h.engine.recoverActiveWorkout()!;
     expect(session.activity!.kind, ActivityKind.walk);
@@ -228,6 +233,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.engine.recoverActiveWorkout()!.activity!.kind, ActivityKind.swim);
     expect(access.requests, 0);
+    expect(access.checks, 0);
     expect(notes.asked, 0);
   });
 
@@ -250,5 +256,89 @@ void main() {
     expect(find.text('Indoor'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('a sport never checks location', (tester) async {
+    final access = _FakeAccess(LocationAccessState.granted);
+    await open(tester, access);
+    await tester.tap(find.text('Sport'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tennis'));
+    await tester.pumpAndSettle();
+    expect(access.checks, 0);
+    expect(access.requests, 0);
+    expect(h.engine.recoverActiveWorkout()!.activity!.indoor, isTrue);
+  });
+
+  testWidgets('dismissing the explanation starts nothing and never asks', (
+    tester,
+  ) async {
+    final access = _FakeAccess(LocationAccessState.denied);
+    await open(tester, access);
+    await startRun(tester);
+    expect(find.text('Track your route with GPS'), findsOneWidget);
+    await tester.tapAt(const Offset(400, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Track your route with GPS'), findsNothing);
+    expect(access.requests, 0);
+    expect(h.engine.recoverActiveWorkout(), isNull);
+  });
+
+  testWidgets('a double tap on Continue asks once and keeps Train', (
+    tester,
+  ) async {
+    final access = _FakeAccess(
+      LocationAccessState.denied,
+      afterRequest: LocationAccessState.granted,
+    );
+    await open(tester, access);
+    await startRun(tester);
+    final continueButton = find.text('Continue');
+    await tester.tap(continueButton);
+    await tester.tap(continueButton, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(access.requests, 1);
+    expect(h.engine.recoverActiveWorkout()!.activity!.indoor, isFalse);
+  });
+
+  testWidgets('a double tap on Record indoors keeps the page underneath', (
+    tester,
+  ) async {
+    final access = _FakeAccess(LocationAccessState.deniedForever);
+    await open(tester, access);
+    await startRun(tester);
+    final button = find.text('Record indoors');
+    await tester.tap(button);
+    await tester.tap(button, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(h.engine.recoverActiveWorkout()!.activity!.indoor, isTrue);
+  });
+
+  testWidgets('a denied hike records an indoor walk named Hike', (
+    tester,
+  ) async {
+    final access = _FakeAccess(LocationAccessState.deniedForever);
+    await open(tester, access);
+    await tester.tap(find.text('Hike'));
+    await tester.pumpAndSettle();
+    expect(find.text('Location is off for BeyondRep'), findsOneWidget);
+    await tester.tap(find.text('Record indoors'));
+    await tester.pumpAndSettle();
+    final session = h.engine.recoverActiveWorkout()!;
+    expect(session.activity!.kind, ActivityKind.walk);
+    expect(session.activity!.indoor, isTrue);
+    expect(session.name, 'Hike');
+  });
+  testWidgets('a double tap on Open settings opens once and keeps Train', (
+    tester,
+  ) async {
+    final access = _FakeAccess(LocationAccessState.deniedForever);
+    await open(tester, access);
+    await startRun(tester);
+    final button = find.text('Open settings');
+    await tester.tap(button);
+    await tester.tap(button, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(access.settingsOpened, 1);
+    expect(find.text('Start activity'), findsOneWidget);
   });
 }
