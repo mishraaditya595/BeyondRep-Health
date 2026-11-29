@@ -8,6 +8,7 @@ import '../../catalog/domain/catalog_models.dart';
 import '../../catalog/domain/catalog_programs.dart';
 import '../../train/train_library_state.dart';
 import '../../workouts/data/objectbox_workout_library_repository.dart';
+import '../data/objectbox_program_outbox.dart';
 import '../data/objectbox_program_repository.dart';
 import '../data/program_notice_repository.dart';
 import '../domain/program_notice.dart';
@@ -45,6 +46,16 @@ final localProgramProvider = Provider.autoDispose
         return null;
       }
     });
+
+/// Program changes still waiting to reach the cloud, for Account & sync. Zero
+/// when the store is unavailable. Invalidated after each sync drain.
+final programBackupPendingProvider = Provider.autoDispose<int>((ref) {
+  try {
+    return ref.watch(programOutboxProvider).pendingCount();
+  } on Object {
+    return 0;
+  }
+});
 
 /// Cloud notices for the Programs page. Empty when the store is unavailable.
 final programNoticesProvider = Provider.autoDispose<List<ProgramNotice>>((ref) {
@@ -215,6 +226,7 @@ void invalidateProgramsFrom(Ref ref) {
   ref.invalidate(trainLibraryProvider);
   ref.invalidate(programNoticesProvider);
   ref.invalidate(programDeletedElsewhereProvider);
+  ref.invalidate(programBackupPendingProvider);
 }
 
 void invalidatePrograms(WidgetRef ref) {

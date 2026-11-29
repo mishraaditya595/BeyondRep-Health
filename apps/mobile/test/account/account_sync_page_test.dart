@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
 import 'package:beyondrep/features/account/account_sync_page.dart';
+import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/sync/workout_conflict_resolution.dart';
 import 'package:beyondrep/features/sync/workout_upload_coordinator.dart';
 import 'package:beyondrep/features/watch/application/watch_status_provider.dart';
@@ -25,7 +26,11 @@ class _SeededWatch extends WatchLinkStateNotifier {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<void> pumpPage(WidgetTester tester, WatchLinkState? watch) async {
+  Future<void> pumpPage(
+    WidgetTester tester,
+    WatchLinkState? watch, {
+    int programChanges = 0,
+  }) async {
     final api = FakeAuthApi()..sessionId = accountA;
     final auth = controller(api, FakeBoundAccountStore()..saved = accountA);
     addTearDown(auth.dispose);
@@ -38,6 +43,7 @@ void main() {
           workoutSyncFlagsProvider.overrideWithValue(const {}),
           blockedWorkoutCountProvider.overrideWithValue(0),
           workoutRestoreBlockedCodeProvider.overrideWithValue(null),
+          programBackupPendingProvider.overrideWithValue(programChanges),
           if (watch != null)
             watchLinkStateProvider.overrideWith(() => _SeededWatch(watch)),
         ],
@@ -48,6 +54,56 @@ void main() {
       ),
     );
   }
+
+  testWidgets('Programs row says everything is backed up', (tester) async {
+    await pumpPage(tester, null);
+    await tester.scrollUntilVisible(
+      find.text('All programs backed up'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('All programs backed up'), findsOneWidget);
+  });
+
+  testWidgets('Programs row counts changes waiting to back up', (tester) async {
+    await pumpPage(tester, null, programChanges: 3);
+    await tester.scrollUntilVisible(
+      find.text('3 program changes waiting to back up'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('All programs backed up'), findsNothing);
+  });
+
+  testWidgets('one change reads in the singular', (tester) async {
+    await pumpPage(tester, null, programChanges: 1);
+    await tester.scrollUntilVisible(
+      find.text('1 program change waiting to back up'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+  });
+
+  testWidgets('export and deletion copy say programs are in the cloud', (
+    tester,
+  ) async {
+    await pumpPage(tester, null);
+    await tester.scrollUntilVisible(
+      find.textContaining('Exports include completed phone workouts and '),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.textContaining('workouts and backed-up programs currently in'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('cloud history, including backed-up programs'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('programs and preferences stay'), findsNothing);
+    expect(find.textContaining('Only completed BeyondRep phone'), findsNothing);
+  });
 
   testWidgets('no Apple Watch section without a paired watch', (tester) async {
     await pumpPage(tester, null);

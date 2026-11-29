@@ -46,6 +46,15 @@ class HoldingReader implements WorkoutExportReader {
     await pause.future;
     return [exportRow(0)];
   }
+
+  @override
+  Future<int> programHighWatermark() async => 0;
+  @override
+  Future<List<Map<String, dynamic>>> programPage({
+    required int throughSeq,
+    required String? afterId,
+    required int limit,
+  }) async => const [];
 }
 
 void main() {

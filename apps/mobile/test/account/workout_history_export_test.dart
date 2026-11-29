@@ -281,4 +281,13 @@ class _FailingReader implements WorkoutExportReader {
     required String? afterId,
     required int limit,
   }) async => throw StateError('Offline');
+
+  @override
+  Future<int> programHighWatermark() async => 0;
+  @override
+  Future<List<Map<String, dynamic>>> programPage({
+    required int throughSeq,
+    required String? afterId,
+    required int limit,
+  }) async => const [];
 }

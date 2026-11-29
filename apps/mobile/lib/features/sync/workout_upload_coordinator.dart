@@ -109,11 +109,15 @@ final workoutUploadCoordinatorProvider = Provider<WorkoutUploadCoordinator>((
     ),
     programRestoreTransport: ref.watch(programRestoreTransportProvider)(owner),
     onProgramsChanged: () => invalidateProgramsFrom(ref),
-    onQueueChanged: () => ref.invalidate(blockedWorkoutCountProvider),
+    onQueueChanged: () {
+      ref.invalidate(blockedWorkoutCountProvider);
+      ref.invalidate(programBackupPendingProvider);
+    },
     // Rebuild tagged UI only when a workout's sync state actually changed.
     onSyncStateChanged: () {
       // The restore cursor can become blocked even when no workout flag
       // changes. Keep Today and an open Review page in sync after each drain.
+      ref.invalidate(programBackupPendingProvider);
       ref.invalidate(workoutRestoreCursorProvider);
       ref.invalidate(workoutRestoreBlockedCodeProvider);
       ref.invalidate(workoutConflictCandidatesProvider);
