@@ -28,19 +28,40 @@ void main() {
     expect(t.autoPausedMsAt(600000), 0);
   });
 
-  test('a walk around the track counts every lap', () {
-    final t = _tracker(ActivityKind.walk);
+  for (final (noise, tolerance, seed) in [
+    (2.0, 36.0, 3),
+    (3.0, 48.0, 3),
+    (4.0, 72.0, 3),
+  ]) {
+    test('a walk around the track counts every lap at noise $noise m', () {
+      final t = _tracker(ActivityKind.walk);
+      for (final f in trackLoop(
+        laps: 3,
+        speedMps: 1.4,
+        accuracy: 5,
+        noiseMeters: noise,
+        seed: seed,
+        startMs: 0,
+      )) {
+        t.add(f);
+      }
+      expect(t.distanceMeters, closeTo(1200, tolerance));
+    });
+  }
+
+  test('a run around the track at noise 4 m stays within 4%', () {
+    final t = _tracker(ActivityKind.run);
     for (final f in trackLoop(
-      laps: 3,
-      speedMps: 1.4,
+      laps: 5,
+      speedMps: 3.5,
       accuracy: 5,
-      noiseMeters: 1.5,
-      seed: 3,
+      noiseMeters: 4,
+      seed: 7,
       startMs: 0,
     )) {
       t.add(f);
     }
-    expect(t.distanceMeters, closeTo(1200, 36));
+    expect(t.distanceMeters, closeTo(2000, 80));
   });
 
   test('standing still for a minute adds under 10 m and auto-pauses', () {
@@ -62,7 +83,7 @@ void main() {
   test('auto-pause ends when the person walks on and counts that step', () {
     final t = _tracker(ActivityKind.walk);
     for (final f in standStill(
-      seconds: 20,
+      seconds: 30,
       noiseMeters: 2,
       accuracy: 10,
       seed: 4,
@@ -71,12 +92,17 @@ void main() {
       t.add(f);
     }
     expect(t.autoPaused, isTrue);
-    for (final f in straightWalk(meters: 200, speedMps: 2.5, startMs: 20000)) {
+    for (final f in straightWalk(
+      meters: 200,
+      speedMps: 1.4,
+      startMs: 30000,
+      accuracy: 10,
+    )) {
       t.add(f);
     }
     expect(t.autoPaused, isFalse);
     expect(t.distanceMeters, closeTo(200, 10));
-    expect(t.autoPausedMsAt(100000), inInclusiveRange(18000, 30000));
+    expect(t.autoPausedMsAt(300000), closeTo(30000, 3000));
   });
 
   test('a 90 s tunnel gap in a 1 km walk still measures 1 km within 3%', () {
@@ -216,8 +242,8 @@ void main() {
   test('takeAccepted returns each accepted point once with segment flags', () {
     final t = _tracker(ActivityKind.walk);
     t.add(fixAt(northM: 0, timeMs: 0));
-    t.add(fixAt(northM: 5, timeMs: 3000));
-    t.add(fixAt(northM: 5.5, timeMs: 6000)); // jitter, not a point
+    t.add(fixAt(northM: 16, timeMs: 3000));
+    t.add(fixAt(northM: 16.5, timeMs: 6000)); // jitter, not a point
     final first = t.takeAccepted();
     expect(first.length, 2);
     expect(first[0].startsSegment, isTrue);

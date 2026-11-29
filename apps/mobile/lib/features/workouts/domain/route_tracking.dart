@@ -50,6 +50,9 @@ class RouteTuning {
     required this.autoPauseBelowMps,
     this.autoPauseAfterMs = 10000,
     this.paceWindowMs = 30000,
+    this.minChordMeters = 2,
+    this.chordAccuracyFactor = 0.5,
+    this.chordUsesNewestAccuracy = false,
   });
 
   final double maxAccuracyMeters;
@@ -58,12 +61,29 @@ class RouteTuning {
   final int autoPauseAfterMs;
   final int paceWindowMs;
 
+  /// Moves shorter than `max(minChordMeters, chordAccuracyFactor * accuracy)`
+  /// are jitter. Walking uses the newest fix's accuracy alone, the others the
+  /// worse of anchor and newest.
+  final double minChordMeters;
+  final double chordAccuracyFactor;
+  final bool chordUsesNewestAccuracy;
+
+  double minChord(double anchorAccuracy, double fixAccuracy) {
+    final accuracy = chordUsesNewestAccuracy
+        ? fixAccuracy
+        : max(anchorAccuracy, fixAccuracy);
+    return max(minChordMeters, chordAccuracyFactor * accuracy);
+  }
+
   /// Throws [ArgumentError] for kinds that have no route (swim, sports).
   static RouteTuning forKind(ActivityKind kind) => switch (kind) {
     ActivityKind.walk || ActivityKind.hike => const RouteTuning(
       maxAccuracyMeters: 25,
       maxSpeedMps: 4,
       autoPauseBelowMps: 0.5,
+      minChordMeters: 5,
+      chordAccuracyFactor: 1,
+      chordUsesNewestAccuracy: true,
     ),
     ActivityKind.run => const RouteTuning(
       maxAccuracyMeters: 25,
@@ -105,20 +125,25 @@ class RouteTracker {
 
   static const _reanchorAfter = 5;
   static const _staleSpeedMs = 10000;
+  static const _smoothingFixes = 5;
+  static const _smoothingSpanMs = 10000;
 
   final RouteTuning tuning;
   double _distance = 0;
   int _autoPausedMs = 0;
+  // The anchor and every measured point are smoothed positions.
   RouteFix? _anchor;
   RouteFix? _lastAccepted;
   int? _lastTimeMs;
   int? _lastFixAtMs;
   double? _lastAccuracy;
   int? _pauseStartMs;
+  int _lastStillMs = 0;
   final List<RoutePoint> _buffer = [];
+  final List<RouteFix> _recent = [];
   final List<RouteFix> _window = [];
   final List<RouteFix> _implausible = [];
-  // Accepted fixes of the pace window with the running distance at each.
+  // Accepted points of the pace window with the running distance at each.
   final List<(RouteFix, double)> _pace = [];
 
   double get distanceMeters => _distance;
@@ -148,6 +173,7 @@ class RouteTracker {
   void breakSegment() {
     _closePause(_lastTimeMs);
     _anchor = null;
+    _recent.clear();
     _window.clear();
     _implausible.clear();
     _pace.clear();
@@ -183,34 +209,80 @@ class RouteTracker {
       return RouteFixVerdict.accepted;
     }
 
-    final d = _between(anchor, fix);
-    final dtSeconds = (fix.timeMs - anchor.timeMs) / 1000;
+    final point = _smooth(fix);
+    final d = _between(anchor, point);
+    final dtSeconds = (point.timeMs - anchor.timeMs) / 1000;
     final paused = _pauseStartMs;
-    final jitterLimit = max(
-      2.0,
-      0.5 * max(anchor.accuracyMeters, fix.accuracyMeters),
+    final jitterLimit = tuning.minChord(
+      anchor.accuracyMeters,
+      fix.accuracyMeters,
     );
 
     if (paused != null) {
-      if (d < max(10.0, 2 * fix.accuracyMeters)) return RouteFixVerdict.jitter;
+      if (d < max(10.0, 2 * fix.accuracyMeters)) {
+        _remember(fix);
+        if (d < jitterLimit) _lastStillMs = fix.timeMs;
+        return RouteFixVerdict.jitter;
+      }
       if (d / dtSeconds > tuning.maxSpeedMps) return _implausibleFix(fix);
-      _closePause(fix.timeMs);
+      // The person stopped moving when the last still fix arrived; the walk
+      // away since then is not paused time.
+      _closePause(_lastStillMs);
       _window.clear();
       _pace.clear();
-      _accept(fix, d);
+      _remember(fix);
+      _accept(point, d);
       return RouteFixVerdict.accepted;
     }
 
     if (d < jitterLimit) {
-      _pushWindow(fix);
+      _remember(fix);
+      _pushWindow(point);
       _evaluateAutoPause();
       return RouteFixVerdict.jitter;
     }
     if (d / dtSeconds > tuning.maxSpeedMps) return _implausibleFix(fix);
-    _accept(fix, d);
-    _pushWindow(fix);
+    _remember(fix);
+    _accept(point, d);
+    _pushWindow(point);
     _evaluateAutoPause();
     return RouteFixVerdict.accepted;
+  }
+
+  void _remember(RouteFix fix) {
+    _recent.add(fix);
+    if (_recent.length > _smoothingFixes) _recent.removeAt(0);
+  }
+
+  /// Accuracy-weighted (1 / accuracy squared) mean position of the recent
+  /// accurate fixes and `fix`, stamped with the newest fix's time.
+  RouteFix _smooth(RouteFix fix) {
+    // Fixes older than the smoothing span (a tunnel gap) do not drag the
+    // position back.
+    final fresh = [
+      for (final f in _recent)
+        if (f.timeMs >= fix.timeMs - _smoothingSpanMs) f,
+      fix,
+    ];
+    final used = fresh.length > _smoothingFixes
+        ? fresh.sublist(fresh.length - _smoothingFixes)
+        : fresh;
+    var weights = 0.0;
+    var lat = 0.0;
+    var lon = 0.0;
+    for (final f in used) {
+      final a = max(1.0, f.accuracyMeters);
+      final w = 1 / (a * a);
+      weights += w;
+      lat += w * f.latitude;
+      lon += w * f.longitude;
+    }
+    return RouteFix(
+      latitude: lat / weights,
+      longitude: lon / weights,
+      timeMs: fix.timeMs,
+      accuracyMeters: fix.accuracyMeters,
+    );
   }
 
   double _between(RouteFix a, RouteFix b) =>
@@ -220,6 +292,9 @@ class RouteTracker {
     _anchor = fix;
     _lastAccepted = fix;
     _implausible.clear();
+    _recent
+      ..clear()
+      ..add(fix);
     _window
       ..clear()
       ..add(fix);
@@ -248,6 +323,7 @@ class RouteTracker {
       final dt = (fix.timeMs - prev.timeMs) / 1000;
       if (_between(prev, fix) / dt > tuning.maxSpeedMps) _implausible.clear();
     }
+    // Jitter or inaccurate fixes in between do not reset this count.
     _implausible.add(fix);
     if (_implausible.length >= _reanchorAfter) {
       _closePause(fix.timeMs);
@@ -271,7 +347,10 @@ class RouteTracker {
     final span = newest.timeMs - oldest.timeMs;
     if (span < tuning.autoPauseAfterMs) return;
     final speed = _between(oldest, newest) * 1000 / span;
-    if (speed < tuning.autoPauseBelowMps) _pauseStartMs = oldest.timeMs;
+    if (speed < tuning.autoPauseBelowMps) {
+      _pauseStartMs = oldest.timeMs;
+      _lastStillMs = newest.timeMs;
+    }
   }
 
   void _closePause(int? atMs) {
