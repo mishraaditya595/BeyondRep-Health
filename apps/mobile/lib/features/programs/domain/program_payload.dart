@@ -9,12 +9,16 @@ const programPayloadSchemaVersion = 1;
 /// The server refuses a payload over 512 KiB, so the phone never saves one.
 const programPayloadMaxBytes = 524288;
 
+/// What the person sees when a save is refused for size.
+const programTooBigMessage =
+    'This program is too big to back up. Remove some notes or exercises.';
+
 /// A program snapshot would pass [programPayloadMaxBytes]; the save is refused.
 class ProgramTooLargeToBackUp implements Exception {
   const ProgramTooLargeToBackUp();
 
   @override
-  String toString() => 'This program is too big to back up.';
+  String toString() => programTooBigMessage;
 }
 
 /// Full exercise copy carried by every row, so a restore never depends on the

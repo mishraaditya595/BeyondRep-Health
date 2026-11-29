@@ -16,6 +16,7 @@ import '../catalog/domain/catalog_templates.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/objectbox_program_repository.dart';
 import '../programs/domain/program_models.dart';
+import '../programs/domain/program_payload.dart';
 import '../programs/domain/program_repository.dart';
 import '../programs/domain/program_schedule.dart';
 import '../programs/domain/program_status.dart';
@@ -75,6 +76,8 @@ class _MyProgramPageState extends ConsumerState<MyProgramPage> {
       action(ref.read(programRepositoryProvider));
     } on ProgramWorkoutLimit {
       _failed('A program can hold up to $maxProgramWorkouts workouts.');
+    } on ProgramTooLargeToBackUp {
+      _failed(programTooBigMessage);
     } on Object {
       _failed('Could not save this change. Try again.');
     }

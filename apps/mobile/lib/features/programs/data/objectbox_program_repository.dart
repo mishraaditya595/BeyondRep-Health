@@ -11,26 +11,36 @@ import '../../workouts/domain/workout_library_models.dart';
 import '../domain/program_models.dart';
 import '../domain/program_repository.dart';
 import '../domain/program_schedule.dart';
+import 'objectbox_program_outbox.dart';
 
 final programRepositoryProvider = Provider<ProgramRepository>((ref) {
   return ObjectBoxProgramRepository(ref.watch(objectBoxStoreProvider));
 });
 
 class ObjectBoxProgramRepository implements ProgramRepository {
-  ObjectBoxProgramRepository(this._store, {UuidFactory? uuidFactory})
-    : _ids = uuidFactory ?? SecureUuidFactory(),
-      _library = ObjectBoxWorkoutLibraryRepository(
-        _store,
-        uuidFactory: uuidFactory,
-      ),
-      _programs = _store.box<TrainingProgramEntity>(),
-      _days = _store.box<ProgramDayEntity>(),
-      _plans = _store.box<WorkoutPlanEntity>(),
-      _items = _store.box<PlanExerciseEntity>();
+  ObjectBoxProgramRepository(
+    this._store, {
+    UuidFactory? uuidFactory,
+    ObjectBoxProgramOutbox? programOutbox,
+    bool backup = true,
+  }) : _ids = uuidFactory ?? SecureUuidFactory(),
+       _outbox =
+           programOutbox ?? (backup ? ObjectBoxProgramOutbox(_store) : null),
+       _library = ObjectBoxWorkoutLibraryRepository(
+         _store,
+         uuidFactory: uuidFactory,
+       ),
+       _programs = _store.box<TrainingProgramEntity>(),
+       _days = _store.box<ProgramDayEntity>(),
+       _plans = _store.box<WorkoutPlanEntity>(),
+       _items = _store.box<PlanExerciseEntity>();
 
   final Store _store;
   final UuidFactory _ids;
   final ObjectBoxWorkoutLibraryRepository _library;
+
+  /// Null only for a store that predates program backup (migration tests).
+  final ObjectBoxProgramOutbox? _outbox;
   final Box<TrainingProgramEntity> _programs;
   final Box<ProgramDayEntity> _days;
   final Box<WorkoutPlanEntity> _plans;
@@ -213,6 +223,8 @@ class ObjectBoxProgramRepository implements ProgramRepository {
         );
       }
       debugImportHook?.call('days');
+      _outbox?.enqueueInTransaction(requestUuid);
+      debugImportHook?.call('outbox');
       return _record(entity);
     });
   }
@@ -487,6 +499,8 @@ class ObjectBoxProgramRepository implements ProgramRepository {
         );
       }
       debugImportHook?.call('days');
+      _outbox?.enqueueInTransaction(requestUuid);
+      debugImportHook?.call('outbox');
       return _record(entity);
     });
   }
@@ -507,6 +521,7 @@ class ObjectBoxProgramRepository implements ProgramRepository {
       program.description = _clip(description);
       program.updatedAtMs = _now();
       _programs.put(program);
+      _outbox?.enqueueInTransaction(programUuid);
     });
   }
 
@@ -541,6 +556,7 @@ class ObjectBoxProgramRepository implements ProgramRepository {
       _assignDay(programUuid, dayIndex, requestUuid, now);
       program.updatedAtMs = now;
       _programs.put(program);
+      _outbox?.enqueueInTransaction(programUuid);
       return requestUuid;
     });
   }
@@ -608,6 +624,7 @@ class ObjectBoxProgramRepository implements ProgramRepository {
       program.firstDayWeekday = weekday;
       program.updatedAtMs = _now();
       _programs.put(program);
+      _outbox?.enqueueInTransaction(programUuid);
     });
   }
 
@@ -626,6 +643,7 @@ class ObjectBoxProgramRepository implements ProgramRepository {
       _assignDay(programUuid, dayIndex, planUuid, now);
       program.updatedAtMs = now;
       _programs.put(program);
+      _outbox?.enqueueInTransaction(programUuid);
     });
   }
 
@@ -654,6 +672,7 @@ class ObjectBoxProgramRepository implements ProgramRepository {
         ..isActive = false
         ..updatedAtMs = nowMs;
       _programs.put(program);
+      _outbox?.enqueueInTransaction(programUuid);
     });
   }
 

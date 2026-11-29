@@ -4,6 +4,7 @@ import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_programs.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
+import 'package:beyondrep/features/programs/domain/program_payload.dart';
 import 'package:beyondrep/features/programs/domain/program_status.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
@@ -60,6 +61,17 @@ class _FailsOnceAfterCommit extends ObjectBoxProgramRepository {
     if (requests.length == 1) throw StateError('lost after commit');
     return result;
   }
+}
+
+class _TooBigToBackUp extends ObjectBoxProgramRepository {
+  _TooBigToBackUp(super.store);
+
+  @override
+  void updateDetails(
+    String programUuid, {
+    required String name,
+    required String description,
+  }) => throw const ProgramTooLargeToBackUp();
 }
 
 void main() {
@@ -779,6 +791,32 @@ void main() {
         expect(onlyProgram().name, 'Renamed');
         expect(onlyProgram().description, 'About it.');
         expect(find.text('Renamed'), findsOneWidget);
+      });
+
+      testWidgets('Edit name on a program too big to back up says so', (
+        tester,
+      ) async {
+        final uuid = seed('prog.three');
+        await open(
+          tester,
+          '/train/program/$uuid',
+          now: wednesday,
+          overrides: [
+            programRepositoryProvider.overrideWithValue(_TooBigToBackUp(store)),
+          ],
+        );
+        await tester.tap(find.byTooltip('Edit name'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, 'Renamed');
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            'This program is too big to back up. Remove some notes or exercises.',
+          ),
+          findsOneWidget,
+        );
+        expect(onlyProgram().name, 'Synthetic three-day');
       });
 
       testWidgets('Edit name refuses an empty name', (tester) async {
