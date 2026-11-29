@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/ids/uuid_factory.dart';
 import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../objectbox.g.dart';
+import '../../programs/data/objectbox_program_outbox.dart';
 import '../domain/muscles.dart';
 import '../domain/workout_library_models.dart';
 import '../domain/workout_library_repository.dart';
@@ -28,6 +29,12 @@ class ObjectBoxWorkoutLibraryRepository implements WorkoutLibraryRepository {
   final Box<ExerciseDefinitionEntity> _catalog;
   final Box<WorkoutPlanEntity> _plans;
   final Box<PlanExerciseEntity> _items;
+
+  /// Created on first use, so stores that never save a program workout need no
+  /// program sync entities.
+  late final ObjectBoxProgramOutbox _programOutbox = ObjectBoxProgramOutbox(
+    _store,
+  );
 
   T? _byUuid<T>(Box<T> box, QueryStringProperty<T> prop, String uuid) {
     final query = box.query(prop.equals(uuid)).build();
@@ -545,6 +552,10 @@ class ObjectBoxWorkoutLibraryRepository implements WorkoutLibraryRepository {
           ),
         );
       }
+      // A workout a program owns is part of that program's cloud backup:
+      // queue the program in this same transaction (ADR-0017).
+      final owner = next.programUuid;
+      if (owner != null) _programOutbox.enqueueInTransaction(owner);
       return _plan(next);
     });
   }

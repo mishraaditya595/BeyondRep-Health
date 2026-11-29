@@ -24,6 +24,18 @@ abstract class WorkoutExportReader {
     required String? afterId,
     required int limit,
   });
+
+  /// The highest change sequence among this owner's program rows AND
+  /// tombstones.
+  Future<int> programHighWatermark();
+
+  /// Live (non-deleted) `program_records` rows at or below [throughSeq], by
+  /// program id.
+  Future<List<Map<String, dynamic>>> programPage({
+    required int throughSeq,
+    required String? afterId,
+    required int limit,
+  });
 }
 
 /// RLS-protected public.workout_records SELECT. No SECURITY DEFINER or
@@ -74,9 +86,49 @@ class SupabaseWorkoutExportReader implements WorkoutExportReader {
         .limit(limit);
     return data.map((row) => Map<String, dynamic>.from(row)).toList();
   }
+
+  @override
+  Future<int> programHighWatermark() async {
+    final rows = await client
+        .from('program_records')
+        .select('server_change_seq')
+        .eq('user_id', ownerId)
+        .order('server_change_seq', ascending: false)
+        .limit(1);
+    if (rows.isEmpty) return 0;
+    if (rows.length != 1 ||
+        rows.first['server_change_seq'] is! int ||
+        (rows.first['server_change_seq'] as int) <= 0) {
+      throw const WorkoutExportException('invalid_head');
+    }
+    return rows.first['server_change_seq'] as int;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> programPage({
+    required int throughSeq,
+    required String? afterId,
+    required int limit,
+  }) async {
+    final base = client
+        .from('program_records')
+        .select(
+          'user_id,program_id,server_revision,server_change_seq,'
+          'deleted_at,payload',
+        )
+        .eq('user_id', ownerId)
+        .isFilter('deleted_at', null)
+        .lte('server_change_seq', throughSeq);
+    final filtered = afterId == null ? base : base.gt('program_id', afterId);
+    final data = await filtered
+        .order('program_id', ascending: true)
+        .limit(limit);
+    return data.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
 }
 
-/// A fail-closed, explicit export of *cloud* completed phone workouts only.
+/// A fail-closed, explicit export of *cloud* completed phone workouts and
+/// backed-up programs (ADR-0017).
 ///
 /// Snapshot guarantee: if any owner workout changes during pagination,
 /// the final owner high-watermark differs and no bytes may be handed to the
@@ -93,9 +145,13 @@ class CompletedWorkoutHistoryExporter {
     required this.authorized,
     DateTime Function()? now,
     this.pageSize = 100,
+    this.programPageSize = 10,
   }) : accountId = validAccountId(accountId),
        _now = now ?? DateTime.now {
-    if (pageSize < 1 || pageSize > 100) {
+    if (pageSize < 1 ||
+        pageSize > 100 ||
+        programPageSize < 1 ||
+        programPageSize > 25) {
       throw ArgumentError('Invalid export bounds');
     }
   }
@@ -105,6 +161,9 @@ class CompletedWorkoutHistoryExporter {
   final bool Function() authorized;
   final DateTime Function() _now;
   final int pageSize;
+
+  /// Smaller than [pageSize]: one program payload can be 512 KiB.
+  final int programPageSize;
 
   void _checkOwner() {
     if (!authorized()) throw const WorkoutExportException('session_changed');
@@ -126,6 +185,9 @@ class CompletedWorkoutHistoryExporter {
     final high = await reader.highWatermark();
     _checkOwner();
     if (high < 0) throw const WorkoutExportException('invalid_head');
+    final programHigh = await reader.programHighWatermark();
+    _checkOwner();
+    if (programHigh < 0) throw const WorkoutExportException('invalid_head');
 
     await write(
       '{"export_schema_version":1,'
@@ -198,11 +260,72 @@ class CompletedWorkoutHistoryExporter {
       if (page.isEmpty) break;
       await write(chunk.toString());
     }
-    await write('],"workout_count":$count}');
+    // The programs array opens with the first program page (or the footer),
+    // so a history without programs keeps one chunk per workout page.
+    var opener = '],"workout_count":$count,"programs":[';
+    String? lastProgramId;
+    var programCount = 0;
+    while (true) {
+      _checkOwner();
+      final page = await reader.programPage(
+        throughSeq: programHigh,
+        afterId: lastProgramId,
+        limit: programPageSize,
+      );
+      _checkOwner();
+      if (page.length > programPageSize) {
+        throw const WorkoutExportException('page_too_large');
+      }
+      final chunk = StringBuffer();
+      for (final row in page) {
+        if (row['user_id'] != accountId ||
+            row['deleted_at'] != null ||
+            row['server_change_seq'] is! int ||
+            row['server_revision'] is! int) {
+          throw const WorkoutExportException('invalid_row');
+        }
+        final seq = row['server_change_seq'] as int;
+        final revision = row['server_revision'] as int;
+        if (seq < 1 || seq > programHigh || revision < 1) {
+          throw const WorkoutExportException('invalid_revision');
+        }
+        final id = row['program_id'];
+        if (id is! String ||
+            !_validWorkoutId(id) ||
+            (lastProgramId != null && id.compareTo(lastProgramId) <= 0)) {
+          throw const WorkoutExportException('invalid_order');
+        }
+        final payload = row['payload'];
+        // Passed through as stored: a payload this app cannot decode must
+        // never fail the workout export.
+        if (payload is! Map) {
+          throw const WorkoutExportException('invalid_payload');
+        }
+        if (programCount != 0) chunk.write(',');
+        chunk.write(
+          jsonEncode({
+            'program_id': id,
+            'server_revision': revision,
+            'server_change_seq': seq,
+            'payload': payload,
+          }),
+        );
+        programCount++;
+        lastProgramId = id;
+      }
+      if (page.isEmpty) break;
+      await write('$opener$chunk');
+      opener = '';
+    }
+    await write(
+      '$opener],"program_count":$programCount,'
+      '"program_cloud_change_seq":$programHigh}',
+    );
     _checkOwner();
     final endHigh = await reader.highWatermark();
+    final endProgramHigh = await reader.programHighWatermark();
     _checkOwner();
-    if (high != endHigh) {
+    if (high != endHigh || programHigh != endProgramHigh) {
       throw const WorkoutExportException('history_changed_retry');
     }
   }

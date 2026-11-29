@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "program_id": "00000000-0000-4000-8000-000000000001",
+  "name": "",
+  "description": "Synthetic sample program",
+  "source_id": "custom",
+  "source_release": 0,
+  "first_day_weekday": 1,
+  "days": [
+    {
+      "day_index": 0,
+      "workout_id": "00000000-0000-4000-8000-000000000101"
+    },
+    {
+      "day_index": 1,
+      "workout_id": null
+    },
+    {
+      "day_index": 2,
+      "workout_id": "00000000-0000-4000-8000-000000000102"
+    },
+    {
+      "day_index": 3,
+      "workout_id": null
+    },
+    {
+      "day_index": 4,
+      "workout_id": "00000000-0000-4000-8000-000000000101"
+    },
+    {
+      "day_index": 5,
+      "workout_id": null
+    },
+    {
+      "day_index": 6,
+      "workout_id": null
+    }
+  ],
+  "workouts": [
+    {
+      "workout_id": "00000000-0000-4000-8000-000000000101",
+      "name": "Push",
+      "description": "",
+      "exercises": [
+        {
+          "row_id": "00000000-0000-4000-8000-000000000201",
+          "position": 0,
+          "target_sets": 3,
+          "target_reps_min": 8,
+          "target_reps_max": 12,
+          "target_duration_seconds": null,
+          "rest_seconds": 90,
+          "notes": "",
+          "exercise": {
+            "exercise_id": "builtin.v1.bench_press",
+            "name": "Bench press",
+            "muscle_group": "Chest",
+            "equipment": "Barbell",
+            "movement_category": "Push",
+            "input_mode": "reps_load",
+            "primary_muscles": [
+              "chest"
+            ],
+            "secondary_muscles": [
+              "triceps"
+            ],
+            "is_built_in": true
+          }
+        },
+        {
+          "row_id": "00000000-0000-4000-8000-000000000202",
+          "position": 1,
+          "target_sets": 2,
+          "target_reps_min": 10,
+          "target_reps_max": 10,
+          "target_duration_seconds": null,
+          "rest_seconds": null,
+          "notes": "slow",
+          "exercise": {
+            "exercise_id": "cat.v4.cable_fly",
+            "name": "Cable fly",
+            "muscle_group": "Chest",
+            "equipment": "Barbell",
+            "movement_category": "Push",
+            "input_mode": "reps_load",
+            "primary_muscles": [
+              "chest"
+            ],
+            "secondary_muscles": [],
+            "is_built_in": false
+          }
+        }
+      ]
+    },
+    {
+      "workout_id": "00000000-0000-4000-8000-000000000102",
+      "name": "Plank day",
+      "description": "Core",
+      "exercises": [
+        {
+          "row_id": "00000000-0000-4000-8000-000000000203",
+          "position": 0,
+          "target_sets": 3,
+          "target_reps_min": null,
+          "target_reps_max": null,
+          "target_duration_seconds": 45,
+          "rest_seconds": null,
+          "notes": "hold",
+          "exercise": {
+            "exercise_id": "00000000-0000-4000-8000-000000000303",
+            "name": "Plank",
+            "muscle_group": "Chest",
+            "equipment": "Barbell",
+            "movement_category": "Push",
+            "input_mode": "duration",
+            "primary_muscles": [],
+            "secondary_muscles": [],
+            "is_built_in": false
+          }
+        }
+      ]
+    }
+  ]
+}

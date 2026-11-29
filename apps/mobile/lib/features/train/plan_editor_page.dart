@@ -11,6 +11,7 @@ import '../../core/ui/dispose_after_dialog.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/objectbox_program_repository.dart';
 import '../programs/domain/program_models.dart';
+import '../programs/domain/program_payload.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/domain/durations.dart';
 import '../workouts/domain/workout_library_models.dart';
@@ -467,6 +468,8 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
       }
     } on ProgramWorkoutLimit {
       setState(() => pageError = 'A program can hold up to 30 workouts.');
+    } on ProgramTooLargeToBackUp {
+      setState(() => pageError = programTooBigMessage);
     } on PlanEditConflict {
       setState(() {
         _editConflict = true;

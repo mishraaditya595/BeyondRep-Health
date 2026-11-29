@@ -8,6 +8,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../account/account_auth_controller.dart';
 import '../account/account_auth_provider.dart';
+import '../programs/data/objectbox_program_outbox.dart';
+import '../programs/data/objectbox_program_restore_importer.dart';
+import '../programs/application/program_providers.dart';
+import '../programs/data/program_restore_transport.dart';
+import '../programs/data/program_upload_transport.dart';
+import '../programs/domain/program_remote_models.dart';
+import '../../core/storage/objectbox_store_provider.dart';
 import '../progress/workout_history_state.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
 import '../workouts/domain/workout_models.dart' show WorkoutOrigin;
@@ -94,11 +101,24 @@ final workoutUploadCoordinatorProvider = Provider<WorkoutUploadCoordinator>((
       owner,
       () => auth.userId,
     ),
-    onQueueChanged: () => ref.invalidate(blockedWorkoutCountProvider),
+    programOutbox: ref.watch(programOutboxProvider),
+    programTransport: ref.watch(programUploadTransportProvider)(owner),
+    programImporter: ObjectBoxProgramRestoreImporter(
+      ref.watch(objectBoxStoreProvider),
+      accountId: owner,
+    ),
+    programRestoreTransport: ref.watch(programRestoreTransportProvider)(owner),
+    onProgramsChanged: () => invalidateProgramsFrom(ref),
+    onQueueChanged: () {
+      ref.invalidate(blockedWorkoutCountProvider);
+      ref.invalidate(programBackupStatusProvider);
+    },
     // Rebuild tagged UI only when a workout's sync state actually changed.
     onSyncStateChanged: () {
       // The restore cursor can become blocked even when no workout flag
       // changes. Keep Today and an open Review page in sync after each drain.
+      ref.invalidate(programBackupStatusProvider);
+      ref.invalidate(programRestoreBlockedCodeProvider);
       ref.invalidate(workoutRestoreCursorProvider);
       ref.invalidate(workoutRestoreBlockedCodeProvider);
       ref.invalidate(workoutConflictCandidatesProvider);
@@ -131,11 +151,21 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
     this.restoreTransport,
     this.restoreImporter,
     this.onRestored,
+    this.programOutbox,
+    this.programTransport,
+    this.programImporter,
+    this.programRestoreTransport,
+    this.onProgramConflict,
+    this.onProgramsChanged,
     DateTime Function()? clock,
     this.onQueueChanged,
     this.onSyncStateChanged,
     this.pollInterval = const Duration(seconds: 45),
   }) : assert((restoreTransport == null) == (restoreImporter == null)),
+       assert(
+         (programOutbox == null) == (programTransport == null) &&
+             (programOutbox == null) == (programImporter == null),
+       ),
        _clock = clock ?? DateTime.now;
 
   final String accountId;
@@ -150,6 +180,24 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
   final void Function()? onRestored;
   final void Function()? onQueueChanged;
 
+  /// Program backup lane (ADR-0017): all three together, or none. It runs after
+  /// the workout batch and shares this worker's session guard.
+  final ObjectBoxProgramOutbox? programOutbox;
+  final ProgramUploadTransport? programTransport;
+  final ObjectBoxProgramRestoreImporter? programImporter;
+
+  /// The program feed. Optional even with the lane above: without it programs
+  /// upload but nothing is restored.
+  final ProgramRestoreTransport? programRestoreTransport;
+
+  /// Replaces the built-in kept-both resolution after an edit conflict marked a
+  /// program entry `conflict` (tests).
+  final Future<void> Function(String programUuid)? onProgramConflict;
+
+  /// Program rows changed because of cloud state (restore, tombstone, kept-both
+  /// copy): programs UI must reload.
+  final void Function()? onProgramsChanged;
+
   /// After each serialized drain, when per-workout sync tags may change.
   final void Function()? onSyncStateChanged;
   final DateTime Function() _clock;
@@ -160,6 +208,7 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
   bool _disposed = false;
   bool _started = false;
   bool _backfillChecked = false;
+  bool _programBackfillChecked = false;
   bool _rerunRequested = false;
   bool _foreground = true;
 
@@ -169,6 +218,12 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
   /// Stable non-sensitive restore diagnostic; the blockedCode itself remains
   /// durable in the owner-specific ObjectBox Store.
   String? lastRestoreFailureKind;
+
+  /// Stable non-sensitive diagnostic of the program upload lane.
+  String? lastProgramFailureKind;
+
+  /// Same for the program feed and skipped-change refetch.
+  String? lastProgramRestoreFailureKind;
 
   bool get isUploading => _running;
   bool get isStopped => _disposed;
@@ -219,9 +274,12 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
       do {
         _rerunRequested = false;
         await _drainBatch();
+        if (_isAuthorized) await _drainPrograms();
+        if (_isAuthorized) await _refetchSkippedPrograms();
         // Serialize pull with the SAME foreground worker as uploads.
         // No upload RPC can interleave between restore fetch and import.
         if (_isAuthorized) await _pullBatch();
+        if (_isAuthorized) await _pullPrograms();
       } while (_rerunRequested && _isAuthorized);
     } finally {
       _running = false;
@@ -341,6 +399,386 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
     } catch (_) {
       // Do not expose a raw ObjectBox exception or account data.
       lastFailureKind = 'local_queue_failure';
+    }
+  }
+
+  /// Program upload lane. Each operation is marked attempted before the RPC, so
+  /// a crash resends the same operation UUID. Identity and disposal are checked
+  /// after every await before any ObjectBox write.
+  Future<void> _drainPrograms() async {
+    final queue = programOutbox;
+    final send = programTransport;
+    final importer = programImporter;
+    if (queue == null || send == null || importer == null) return;
+    try {
+      if (!_programBackfillChecked) {
+        _programBackfillChecked = true;
+        try {
+          if (queue.backfillPrograms() > 0) onQueueChanged?.call();
+        } catch (_) {
+          lastProgramFailureKind = 'backfill_failed';
+        }
+      }
+      await _resolveLeftoverProgramConflicts(queue);
+      // Ten per pass: the workout pull and the program pull run in between,
+      // and the rest go on the next pass.
+      const perPass = 10;
+      var sent = 0;
+      while (_isAuthorized && sent < perPass) {
+        final batch = queue.nextBatch(perPass);
+        if (batch.isEmpty) break;
+        var stop = false;
+        for (final operation in batch) {
+          if (!_isAuthorized || sent >= perPass) {
+            stop = true;
+            break;
+          }
+          sent++;
+          if (!await _sendProgram(queue, send, importer, operation)) {
+            stop = true;
+            break;
+          }
+        }
+        if (stop) break;
+      }
+      if (sent >= perPass && _isAuthorized && queue.nextBatch(1).isNotEmpty) {
+        _rerunRequested = true;
+      }
+    } catch (_) {
+      // Neither a payload nor a raw exception is exposed in diagnostics.
+      if (!_disposed) lastProgramFailureKind = 'local_queue_failure';
+    }
+  }
+
+  /// Returns false when the lane must stop (transport trouble or a failed
+  /// local write); true to continue with the next program.
+  Future<bool> _sendProgram(
+    ObjectBoxProgramOutbox queue,
+    ProgramUploadTransport send,
+    ObjectBoxProgramRestoreImporter importer,
+    ProgramSyncOperation operation,
+  ) async {
+    queue.markAttempted(
+      operation.operationUuid,
+      _clock().toUtc().millisecondsSinceEpoch,
+    );
+    try {
+      final result = await send
+          .send(operation)
+          .timeout(const Duration(seconds: 20));
+      if (!_isAuthorized) return false;
+      if (result['result'] == 'conflict') {
+        return await _programConflict(queue, send, importer, operation, result);
+      }
+      final revision = result['revision'];
+      final cursor = result['change_seq'];
+      if (result['result'] != 'applied' ||
+          revision is! int ||
+          revision != operation.expectedRevision + 1 ||
+          cursor is! int ||
+          cursor <= 0 ||
+          result['processing'] != 'processed' ||
+          result['replay'] is! bool) {
+        // The server may have applied it, but no acknowledgement is safe
+        // without the complete response.
+        lastProgramFailureKind = 'invalid_server_ack';
+        return false;
+      }
+      final acknowledged = queue.ack(
+        operation.operationUuid,
+        revision,
+        cursor,
+        ownerAccountId: accountId,
+      );
+      if (!acknowledged) {
+        lastProgramFailureKind = 'ack_persist_failed';
+        return false;
+      }
+      lastProgramFailureKind = null;
+      onQueueChanged?.call();
+      return true;
+    } on PostgrestException catch (error) {
+      if (!_isAuthorized) return false;
+      if (error.code == '22023') {
+        // Terminal: the server refuses this snapshot. Other programs go on.
+        queue.markRejected(operation.operationUuid, 'server_validation');
+        onQueueChanged?.call();
+        lastProgramFailureKind = 'server_validation';
+        return true;
+      }
+      lastProgramFailureKind = 'rpc_unavailable';
+      return false;
+    } on AuthException {
+      lastProgramFailureKind = 'auth_unavailable';
+      return false;
+    } on ProgramFeedException {
+      lastProgramFailureKind = 'invalid_rpc_response';
+      return false;
+    } on FormatException {
+      lastProgramFailureKind = 'invalid_rpc_response';
+      return false;
+    } on TimeoutException {
+      lastProgramFailureKind = 'rpc_timeout';
+      return false;
+    } catch (_) {
+      lastProgramFailureKind = 'rpc_unexpected_failure';
+      return false;
+    }
+  }
+
+  Future<bool> _programConflict(
+    ObjectBoxProgramOutbox queue,
+    ProgramUploadTransport send,
+    ObjectBoxProgramRestoreImporter importer,
+    ProgramSyncOperation operation,
+    Map<String, dynamic> result,
+  ) async {
+    if (operation.action == 'upsert') {
+      if (result['reason'] == 'deleted') {
+        // Deletion wins over this phone's unsent edit.
+        final revision = result['revision'];
+        final cursor = result['change_seq'];
+        if (revision is! int || cursor is! int || revision < 1 || cursor < 1) {
+          lastProgramFailureKind = 'invalid_server_ack';
+          return false;
+        }
+        importer.applyTombstone(
+          operation.programUuid,
+          serverRevision: revision,
+          changeSeq: cursor,
+        );
+        onQueueChanged?.call();
+        lastProgramFailureKind = null;
+        return true;
+      }
+      queue.markConflict(operation.operationUuid);
+      onQueueChanged?.call();
+      lastProgramFailureKind = 'revision_conflict';
+      final custom = onProgramConflict;
+      if (custom != null) {
+        await custom(operation.programUuid);
+        return _isAuthorized;
+      }
+      return _resolveProgramConflict(operation.programUuid);
+    }
+    // A delete is never turned into a conflict copy: read the cloud copy and
+    // either finish (already gone) or send the delete on the newer revision.
+    final lookup = await send
+        .lookup(operation.programUuid)
+        .timeout(const Duration(seconds: 20));
+    if (!_isAuthorized) return false;
+    final change = lookup.change;
+    if (change == null || change.deleted) {
+      queue.completeDelete(
+        operation.operationUuid,
+        ownerAccountId: accountId,
+        serverRevision: change?.serverRevision,
+        serverChangeSeq: change?.changeSeq,
+      );
+    } else {
+      queue.rebaseDelete(
+        operation.operationUuid,
+        ownerAccountId: accountId,
+        serverRevision: change.serverRevision,
+        serverChangeSeq: change.changeSeq,
+      );
+    }
+    onQueueChanged?.call();
+    lastProgramFailureKind = null;
+    return true;
+  }
+
+  /// Reads the cloud copy and keeps both versions (or lets a deletion win).
+  /// Returns false when the conflict stays for the next drain.
+  Future<bool> _resolveProgramConflict(String programUuid) async {
+    final send = programTransport;
+    final importer = programImporter;
+    if (send == null || importer == null) return false;
+    final lookup = await send
+        .lookup(programUuid)
+        .timeout(const Duration(seconds: 20));
+    if (!_isAuthorized) return false;
+    final change = lookup.change;
+    if (change == null) {
+      // The cloud has no record: forget the remembered revision and send the
+      // program again from revision 0 under a new operation.
+      importer.requeueWithoutCloudRecord(programUuid);
+      onQueueChanged?.call();
+      lastProgramFailureKind = null;
+      return true;
+    }
+    importer.resolveEditConflict(
+      programUuid,
+      change,
+      cursorEpoch: lookup.cursorEpoch,
+    );
+    onProgramsChanged?.call();
+    onQueueChanged?.call();
+    lastProgramFailureKind = null;
+    return true;
+  }
+
+  /// A crash or an offline moment between marking `conflict` and resolving it
+  /// leaves the entry; every drain finishes those first.
+  Future<void> _resolveLeftoverProgramConflicts(
+    ObjectBoxProgramOutbox queue,
+  ) async {
+    for (final uuid in queue.conflictedPrograms()) {
+      if (!_isAuthorized) return;
+      try {
+        // One that cannot be resolved now must not hold up the others.
+        final custom = onProgramConflict;
+        if (custom != null) {
+          await custom(uuid);
+          continue;
+        }
+        if (!await _resolveProgramConflict(uuid)) continue;
+      } catch (_) {
+        if (_isAuthorized) lastProgramFailureKind = 'conflict_lookup_failed';
+        continue;
+      }
+    }
+  }
+
+  /// Cloud changes skipped because of an unsent edit are fetched again once
+  /// that upload has resolved.
+  Future<void> _refetchSkippedPrograms() async {
+    final send = programTransport;
+    final importer = programImporter;
+    if (send == null || importer == null) return;
+    try {
+      for (final uuid in importer.releasableSkips()) {
+        if (!_isAuthorized) return;
+        final lookup = await send
+            .lookup(uuid)
+            .timeout(const Duration(seconds: 20));
+        if (!_isAuthorized) return;
+        final change = lookup.change;
+        if (change != null) {
+          importer.applyRemote(change, cursorEpoch: lookup.cursorEpoch);
+        }
+        importer.clearSkip(uuid);
+        onProgramsChanged?.call();
+      }
+    } catch (_) {
+      if (_isAuthorized) {
+        lastProgramRestoreFailureKind = 'refetch_failed';
+      }
+    }
+  }
+
+  /// An undecodable change, a newer schema or an id that collides with
+  /// another workout pauses the feed durably; other failures stay transient.
+  void _blockProgramFeed(
+    ObjectBoxProgramRestoreImporter importer,
+    ProgramRestoreCursor cursor,
+    String code,
+  ) {
+    if (code != 'invalid_change' && code != 'newer_schema') return;
+    try {
+      importer.recordBlocked(
+        afterSeq: cursor.nextCursor,
+        requestedEpoch: cursor.epoch,
+        code: code,
+      );
+      onProgramsChanged?.call();
+    } catch (_) {
+      lastProgramRestoreFailureKind = 'restore_store_failure';
+    }
+  }
+
+  /// Bounded foreground pull of the program feed. The importer commits the
+  /// programs and the cursor in one transaction; a failure moves nothing.
+  Future<void> _pullPrograms() async {
+    final pull = programRestoreTransport;
+    final importer = programImporter;
+    if (pull == null || importer == null || !_isAuthorized) return;
+    const maxPages = 4;
+    var resets = 0;
+    for (var index = 0; index < maxPages && _isAuthorized; index++) {
+      ProgramRestoreCursor cursor;
+      try {
+        cursor = importer.readCursor();
+      } catch (_) {
+        if (_isAuthorized) {
+          lastProgramRestoreFailureKind = 'restore_store_failure';
+        }
+        return;
+      }
+      // A paused feed stays paused until the person retries.
+      if (cursor.blockedCode != null) {
+        lastProgramRestoreFailureKind = cursor.blockedCode;
+        return;
+      }
+      try {
+        final page = await pull
+            .fetchPage(
+              afterSeq: cursor.nextCursor,
+              cursorEpoch: cursor.epoch,
+              limit: 10,
+            )
+            .timeout(const Duration(seconds: 20));
+        // A sign-out or dispose during the RPC cannot write to the Store.
+        if (!_isAuthorized) return;
+        final applied = importer.applyPage(
+          page,
+          afterSeq: cursor.nextCursor,
+          requestedEpoch: cursor.epoch,
+        );
+        if (!_isAuthorized) return;
+        if (applied.imported > 0 || applied.tombstones > 0) {
+          onProgramsChanged?.call();
+        }
+        if (page.cursorReset) {
+          resets++;
+          if (resets > 1) {
+            lastProgramRestoreFailureKind = 'repeated_cursor_reset';
+            return;
+          }
+          if (index == maxPages - 1) _rerunRequested = true;
+          continue;
+        }
+        if (!page.hasMore) {
+          lastProgramRestoreFailureKind = null;
+          return;
+        }
+        if (applied.alreadyApplied ||
+            applied.cursor.nextCursor <= cursor.nextCursor) {
+          lastProgramRestoreFailureKind = 'restore_no_progress';
+          return;
+        }
+        if (index == maxPages - 1) _rerunRequested = true;
+      } on ProgramFeedException catch (error) {
+        if (!_isAuthorized) return;
+        _blockProgramFeed(importer, cursor, error.code);
+        lastProgramRestoreFailureKind = error.code;
+        return;
+      } on ProgramRestoreException catch (error) {
+        if (!_isAuthorized) return;
+        _blockProgramFeed(importer, cursor, error.code);
+        lastProgramRestoreFailureKind = error.code;
+        return;
+      } on AuthException {
+        if (_isAuthorized) {
+          lastProgramRestoreFailureKind = 'restore_auth_unavailable';
+        }
+        return;
+      } on TimeoutException {
+        if (_isAuthorized) {
+          lastProgramRestoreFailureKind = 'restore_timeout';
+        }
+        return;
+      } on PostgrestException {
+        if (_isAuthorized) {
+          lastProgramRestoreFailureKind = 'restore_rpc_unavailable';
+        }
+        return;
+      } catch (_) {
+        if (_isAuthorized) {
+          lastProgramRestoreFailureKind = 'restore_unavailable';
+        }
+        return;
+      }
     }
   }
 

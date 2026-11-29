@@ -2,7 +2,8 @@ import '../../catalog/domain/catalog_models.dart';
 import '../../workouts/domain/workout_library_models.dart';
 import 'program_models.dart';
 
-/// Local-only program storage. Programs never reach the cloud backup.
+/// Local program storage. Every content change also queues a cloud backup
+/// (ADR-0017); which program is active never leaves the phone.
 abstract interface class ProgramRepository {
   /// Imports [program] in one transaction: materializes exercises, creates
   /// one plan per distinct template, the program and its seven days, and

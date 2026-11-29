@@ -20,6 +20,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/fake_account_auth.dart';
 
+import 'package:beyondrep/features/programs/data/program_restore_transport.dart';
+import 'package:beyondrep/features/programs/data/program_upload_transport.dart';
+
+import '../support/idle_program_transport.dart';
+
 const workoutId = '00000000-0000-4000-8000-000000000101';
 const operationId = '00000000-0000-4000-8000-000000000201';
 
@@ -673,6 +678,12 @@ void main() {
         objectBoxStoreProvider.overrideWithValue(store),
         accountAuthControllerProvider.overrideWithValue(auth),
         workoutUploadTransportProvider.overrideWithValue((_) => transport),
+        programUploadTransportProvider.overrideWithValue(
+          (_) => IdleProgramUploadTransport(),
+        ),
+        programRestoreTransportProvider.overrideWithValue(
+          (_) => IdleProgramUploadTransport(),
+        ),
         workoutRestoreTransportProvider.overrideWithValue(
           (_) => EmptyRestoreTransport(),
         ),

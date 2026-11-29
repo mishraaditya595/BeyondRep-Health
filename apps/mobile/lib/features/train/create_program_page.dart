@@ -16,6 +16,7 @@ import '../catalog/domain/catalog_templates.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/objectbox_program_repository.dart';
 import '../programs/domain/program_models.dart';
+import '../programs/domain/program_payload.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
 import 'program_weekday_sheet.dart';
 import 'workout_source_sheet.dart';
@@ -205,6 +206,8 @@ class _CreateProgramPageState extends ConsumerState<CreateProgramPage> {
       return;
     } on ProgramWorkoutLimit {
       showNsMessage(context, _limitMessage);
+    } on ProgramTooLargeToBackUp {
+      showNsMessage(context, programTooBigMessage);
     } on Object {
       if (mounted) {
         showNsMessage(

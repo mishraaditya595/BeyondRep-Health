@@ -6,6 +6,7 @@ import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
+import 'package:beyondrep/features/programs/domain/program_payload.dart';
 import 'package:beyondrep/features/train/create_program_page.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
@@ -13,11 +14,28 @@ import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repos
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../catalog/catalog_fixtures.dart';
 import 'template_test_support.dart';
+
+class _TooBigToBackUp extends ObjectBoxProgramRepository {
+  _TooBigToBackUp(super.store);
+
+  @override
+  TrainingProgramRecord createProgram({
+    required String requestUuid,
+    required String name,
+    required String description,
+    required List<ProgramWorkoutSource> workouts,
+    required List<int?> week,
+    required int firstDayWeekday,
+    required bool makeActive,
+    required DateTime localToday,
+  }) => throw const ProgramTooLargeToBackUp();
+}
 
 /// Stands in for the workout editor: returns a fixed draft.
 class _StubEditor extends StatelessWidget {
@@ -82,6 +100,7 @@ void main() {
   Future<List<DraftWorkoutSource?>> pump(
     WidgetTester tester, {
     String editorName = 'Push day',
+    List<Override> overrides = const [],
   }) async {
     tester.view.physicalSize = const Size(390, 1200);
     tester.view.devicePixelRatio = 1;
@@ -124,6 +143,7 @@ void main() {
       ProviderScope(
         overrides: [
           objectBoxStoreProvider.overrideWithValue(store),
+          ...overrides,
           localNowProvider.overrideWithValue(DateTime(2026, 11, 25, 10)),
           catalogRepositoryProvider.overrideWithValue(
             StubCatalogRepository(readyTemplates(), directory),
@@ -190,6 +210,28 @@ void main() {
       for (final i in [1, 3, 4, 5, 6]) record.days[i].planUuid,
     ], everyElement(isNull));
     expect(find.text('PROGRAM ${program.uuid}'), findsOneWidget);
+  });
+
+  testWidgets('a program too big to back up is refused with a message', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      overrides: [
+        programRepositoryProvider.overrideWithValue(_TooBigToBackUp(store)),
+      ],
+    );
+    await tester.enterText(find.byType(TextField).first, 'Huge');
+    await newWorkoutOn(tester, 'Day 1');
+    await save(tester);
+    expect(
+      find.text(
+        'This program is too big to back up. Remove some notes or exercises.',
+      ),
+      findsOneWidget,
+    );
+    expect(store.box<TrainingProgramEntity>().isEmpty(), isTrue);
+    expect(find.textContaining('PROGRAM '), findsNothing);
   });
 
   testWidgets('a workout can be used on several days', (tester) async {

@@ -224,7 +224,8 @@ select is(
   (select coalesce(string_agg(p.oid::regprocedure::text, ', '), '')
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'northstar_private'
-      and p.proname not in ('sync_workout_internal', 'current_workout_restore_state')
+      and p.proname not in ('sync_workout_internal', 'current_workout_restore_state',
+                            'sync_program_internal', 'current_program_restore_state')
       and (has_function_privilege('authenticated', p.oid, 'EXECUTE')
            or has_function_privilege('anon', p.oid, 'EXECUTE'))),
   '', 'no other private function is executable by clients');

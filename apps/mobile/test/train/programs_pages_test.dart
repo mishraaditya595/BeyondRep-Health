@@ -4,11 +4,14 @@ import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_programs.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
+import 'package:beyondrep/features/programs/domain/program_payload.dart';
 import 'package:beyondrep/features/programs/domain/program_status.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_templates.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
+import 'package:beyondrep/features/programs/data/objectbox_program_restore_importer.dart';
+import 'package:beyondrep/features/programs/data/program_sync_entities.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/objectbox.g.dart';
@@ -60,6 +63,17 @@ class _FailsOnceAfterCommit extends ObjectBoxProgramRepository {
     if (requests.length == 1) throw StateError('lost after commit');
     return result;
   }
+}
+
+class _TooBigToBackUp extends ObjectBoxProgramRepository {
+  _TooBigToBackUp(super.store);
+
+  @override
+  void updateDetails(
+    String programUuid, {
+    required String name,
+    required String description,
+  }) => throw const ProgramTooLargeToBackUp();
 }
 
 void main() {
@@ -781,6 +795,32 @@ void main() {
         expect(find.text('Renamed'), findsOneWidget);
       });
 
+      testWidgets('Edit name on a program too big to back up says so', (
+        tester,
+      ) async {
+        final uuid = seed('prog.three');
+        await open(
+          tester,
+          '/train/program/$uuid',
+          now: wednesday,
+          overrides: [
+            programRepositoryProvider.overrideWithValue(_TooBigToBackUp(store)),
+          ],
+        );
+        await tester.tap(find.byTooltip('Edit name'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, 'Renamed');
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            'This program is too big to back up. Remove some notes or exercises.',
+          ),
+          findsOneWidget,
+        );
+        expect(onlyProgram().name, 'Synthetic three-day');
+      });
+
       testWidgets('Edit name refuses an empty name', (tester) async {
         final uuid = seed('prog.three');
         await open(tester, '/train/program/$uuid', now: wednesday);
@@ -983,6 +1023,83 @@ void main() {
       await open(tester, '/train/program/$uuid', now: wednesday);
       expect(find.text('No training days'), findsOneWidget);
       expect(find.text('Rest day today'), findsOneWidget);
+    });
+  });
+
+  group('cloud notices', () {
+    void notice(String kind, String name, {String detail = ''}) =>
+        store.box<ProgramSyncNoticeEntity>().put(
+          ProgramSyncNoticeEntity(
+            programUuid: 'program-$kind',
+            kind: kind,
+            programName: name,
+            detail: detail,
+            createdAtMs: 1,
+          ),
+        );
+
+    testWidgets('a deleted-elsewhere notice shows once and clears on OK', (
+      tester,
+    ) async {
+      notice('deleted_elsewhere', 'Old split');
+      await open(tester, '/train/programs');
+      expect(
+        find.text('Old split was deleted on another device.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('deleted on another device'), findsNothing);
+      expect(store.box<ProgramSyncNoticeEntity>().count(), 0);
+    });
+
+    testWidgets('a kept-both notice names the program and clears on OK', (
+      tester,
+    ) async {
+      notice('kept_both', 'Push pull', detail: 'Push pull (this phone)');
+      await open(tester, '/train/programs');
+      expect(
+        find.text(
+          'Push pull changed on another device. We kept both versions. '
+          'Your copy is named Push pull (this phone).',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('We kept both versions'), findsNothing);
+      expect(store.box<ProgramSyncNoticeEntity>().count(), 0);
+    });
+
+    testWidgets('no notice, no card', (tester) async {
+      await open(tester, '/train/programs');
+      expect(find.text('OK'), findsNothing);
+    });
+
+    testWidgets('an open program deleted on another device says so and goes '
+        'back to Programs', (tester) async {
+      final uuid = seed('prog.three');
+      ObjectBoxProgramRestoreImporter(
+        store,
+        accountId: 'account-a',
+      ).applyTombstone(uuid, serverRevision: 2, changeSeq: 3);
+      await open(tester, '/train/program/$uuid');
+      expect(
+        find.text('This program was deleted on another device.'),
+        findsOneWidget,
+      );
+      expect(find.text("This program isn't available."), findsNothing);
+      await tester.tap(find.text('Back to programs'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create program'), findsOneWidget);
+    });
+
+    testWidgets('a program that is just missing keeps the plain message', (
+      tester,
+    ) async {
+      await open(tester, '/train/program/no-such-program');
+      expect(find.text("This program isn't available."), findsOneWidget);
+      expect(find.text('Back to programs'), findsNothing);
     });
   });
 

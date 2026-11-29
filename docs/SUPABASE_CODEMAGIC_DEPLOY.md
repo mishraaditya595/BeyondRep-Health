@@ -74,6 +74,10 @@ the group label implies; control access and keep the project-ref confirmation.
    `20261025090000` migration deletes non-completed workout records, and
    the P2-05 backfill's `SET LOCAL TIMEZONE` requires transaction-level UTC
    verification before deployment. Avoid concurrent deployment runs.
+   The pending `20261129090000_program_backup.sql` migration only adds the
+   program backup tables, functions and one cron job (ADR-0017); it must be
+   applied before any app build that uploads programs, otherwise those uploads
+   fail and stay queued on the phone.
 2. In Codemagic, **Start new build** on `main` and select
    `supabase-database`, action `preview`. Leave both `NOT_SET`
    confirmation fields unchanged. Examine the output of

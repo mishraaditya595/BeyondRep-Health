@@ -112,6 +112,20 @@ completed set needs `completed_at_utc` and either `reps` or `duration_seconds`.
   fail the whole account JSON export and conflict review once any watch
   workout exists in the cloud, so update every install.
 
+## Cloud program payload (phone to Supabase, schema_version 1)
+
+The JSON the phone sends to `sync_program`, the server stores, `get_program_changes` returns and the account export includes (ADR-0017). Authority: `northstar_private.validate_program_v1`. Additional keys are rejected at every level; the whole payload is at most 512 KiB (`octet_length(payload::text) <= 524288`). The account export carries each stored program payload as a JSON object without decoding it, under the top-level keys `programs`, `program_count` and `program_cloud_change_seq`, so a payload this app cannot read never fails the workout export. Sent as `action: upsert`; `action: delete` carries no payload and writes a tombstone.
+
+| Level | Keys (all required, nullable ones are present as `null`) | Limits |
+| --- | --- | --- |
+| Program | `schema_version` (1), `program_id` (UUID), `name`, `description`, `source_id`, `source_release`, `first_day_weekday`, `days`, `workouts` | name 1-100, description up to 1000, `source_id` 1-100 chars, `source_release` 0-100000, `first_day_weekday` 1-7 |
+| Day | `day_index`, `workout_id` (UUID or `null` for a rest day) | exactly 7 days, `day_index` 0-6 unique, a non-null `workout_id` must be in `workouts` |
+| Workout | `workout_id` (UUID), `name`, `description`, `exercises` | 0-30 workouts (all-rest week = 0), name 1-100, description up to 1000, 1-100 exercises |
+| Exercise row | `row_id` (UUID), `position`, `target_sets`, `target_reps_min`, `target_reps_max`, `target_duration_seconds`, `rest_seconds`, `notes`, `exercise` | sets 1-30, reps 1-1000 with max >= min, duration 1-3600 and never together with reps, rest 0-3600, notes up to 1000 |
+| Exercise snapshot | `exercise_id` (UUID string or a `builtin.v1.*` or catalogue id, 1-128 chars), `name` (1-100), `muscle_group`, `equipment`, `movement_category` (each up to 64), `input_mode` (`reps_load` or `duration`), `primary_muscles`, `secondary_muscles` (arrays of up to 12 strings of up to 64), `is_built_in` (boolean) | |
+
+Not in the payload: the active flag, `activatedLocalDate`, sessions, done/missed marks, health data, local creation times. Responses use the same keys as `sync_workout` (`result` `applied|conflict`, `revision`, `change_seq`, `replay`, `processing`), plus `reason: deleted` on a write to a tombstone. Deploy order: migration `20261129090000_program_backup.sql` before any app build that uploads programs.
+
 ## Watch link v1
 
 Phone-to-watch and watch-to-phone messages (account binding, plans and health snapshots, live session state and commands, completed workouts, ACKs) are defined in `contracts/watch_link/v1`. Events inside them use `contracts/workout_sync/v2` (RPE, timed sets, catalogue exercise ids); `contracts/workout_sync/v1` stays as it was. The replay cases under `contracts/watch_link/v1/cases/replay` are the shared test for ordering, duplicates, gaps and corrections. See [ADR-0012](adr/0012-apple-watch-companion.md). The watch answers the phone's plans and health messages with an `ack` (ids and a result only); the phone shows "synced" only after hearing one (see the ADR-0012 amendment of 2026-11-27 and the [watch glance and sync status design](superpowers/specs/2026-11-27-watch-glance-redesign-and-sync-status-design.md)).

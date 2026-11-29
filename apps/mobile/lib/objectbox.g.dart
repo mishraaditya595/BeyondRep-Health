@@ -16,6 +16,7 @@ import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 
 import 'features/health/data/health_connection_entity.dart';
 import 'features/health/data/health_export_entities.dart';
+import 'features/programs/data/program_sync_entities.dart';
 import 'features/watch/data/watch_workout_receipt_entity.dart';
 import 'features/workouts/data/workout_entities.dart';
 
@@ -1130,6 +1131,273 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(18, 7154528718473751830),
+    name: 'ProgramRemoteStateEntity',
+    lastPropertyId: const obx_int.IdUid(7, 4879747200583058318),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 1026002163958318746),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 5186410677753706137),
+        name: 'programUuid',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(27, 3932069318567835438),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 1963816403621913522),
+        name: 'ownerAccountId',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 3221667450117875842),
+        name: 'serverRevision',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 2666364860977767477),
+        name: 'serverChangeSeq',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 6325167613048007008),
+        name: 'cursorEpoch',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(7, 4879747200583058318),
+        name: 'deleted',
+        type: 1,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(19, 1929154285402153936),
+    name: 'ProgramRestoreCursorEntity',
+    lastPropertyId: const obx_int.IdUid(6, 7961929422387585410),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 821464177547428914),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 719102613423969702),
+        name: 'ownerAccountId',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(28, 6322533251577760715),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 7918744048297032123),
+        name: 'cursorEpoch',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 726600345928666114),
+        name: 'nextCursor',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 9121342379050819063),
+        name: 'blockedCode',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 7961929422387585410),
+        name: 'blockedAtMs',
+        type: 6,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(20, 3577915459381197031),
+    name: 'ProgramRestoreSkipEntity',
+    lastPropertyId: const obx_int.IdUid(4, 5485774142328806263),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 1734061875895511873),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 8928966140273665216),
+        name: 'programUuid',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(29, 5387854100493148978),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 8974222604512466577),
+        name: 'ownerAccountId',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 5485774142328806263),
+        name: 'serverChangeSeq',
+        type: 6,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(21, 8970711199928133514),
+    name: 'ProgramSyncNoticeEntity',
+    lastPropertyId: const obx_int.IdUid(6, 7849302939568844031),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 8328489387241707709),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 1249724429167791796),
+        name: 'programUuid',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(30, 2763950327177967049),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 7366760206693746861),
+        name: 'kind',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 3978005586729832047),
+        name: 'programName',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 8585474687933872274),
+        name: 'createdAtMs',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 7849302939568844031),
+        name: 'detail',
+        type: 9,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(22, 2239557085412331520),
+    name: 'ProgramSyncOutboxEntity',
+    lastPropertyId: const obx_int.IdUid(12, 1551458779162554823),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 3367637929688405185),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 7360317799319120667),
+        name: 'operationUuid',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(31, 2278757681722172052),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 3347349714739729177),
+        name: 'programUuid',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(32, 6621336395157676024),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 6985574671821941499),
+        name: 'action',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 4580671296541420978),
+        name: 'payloadJson',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 2690713901780191168),
+        name: 'state',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(33, 3516540091161688038),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(7, 1347376189919510224),
+        name: 'createdAtMs',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(8, 8885508905448808896),
+        name: 'attemptedAtMs',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(9, 7631858989444173757),
+        name: 'attempts',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(10, 554663968050631327),
+        name: 'serverRevision',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(11, 4197090984090686089),
+        name: 'serverChangeSeq',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(12, 1551458779162554823),
+        name: 'errorCode',
+        type: 9,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -1175,8 +1443,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(17, 6720957768684527144),
-    lastIndexId: const obx_int.IdUid(26, 8144494775830105733),
+    lastEntityId: const obx_int.IdUid(22, 2239557085412331520),
+    lastIndexId: const obx_int.IdUid(33, 3516540091161688038),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [],
@@ -2628,6 +2896,356 @@ obx_int.ModelDefinition getObjectBoxModel() {
             return object;
           },
         ),
+    ProgramRemoteStateEntity:
+        obx_int.EntityDefinition<ProgramRemoteStateEntity>(
+          model: _entities[17],
+          toOneRelations: (ProgramRemoteStateEntity object) => [],
+          toManyRelations: (ProgramRemoteStateEntity object) => {},
+          getId: (ProgramRemoteStateEntity object) => object.id,
+          setId: (ProgramRemoteStateEntity object, int id) {
+            object.id = id;
+          },
+          objectToFB: (ProgramRemoteStateEntity object, fb.Builder fbb) {
+            final programUuidOffset = fbb.writeString(object.programUuid);
+            final ownerAccountIdOffset = fbb.writeString(object.ownerAccountId);
+            final cursorEpochOffset = fbb.writeString(object.cursorEpoch);
+            fbb.startTable(8);
+            fbb.addInt64(0, object.id);
+            fbb.addOffset(1, programUuidOffset);
+            fbb.addOffset(2, ownerAccountIdOffset);
+            fbb.addInt64(3, object.serverRevision);
+            fbb.addInt64(4, object.serverChangeSeq);
+            fbb.addOffset(5, cursorEpochOffset);
+            fbb.addBool(6, object.deleted);
+            fbb.finish(fbb.endTable());
+            return object.id;
+          },
+          objectFromFB: (obx.Store store, ByteData fbData) {
+            final buffer = fb.BufferContext(fbData);
+            final rootOffset = buffer.derefObject(0);
+            final idParam = const fb.Int64Reader().vTableGet(
+              buffer,
+              rootOffset,
+              4,
+              0,
+            );
+            final programUuidParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGet(buffer, rootOffset, 6, '');
+            final ownerAccountIdParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGet(buffer, rootOffset, 8, '');
+            final serverRevisionParam = const fb.Int64Reader().vTableGet(
+              buffer,
+              rootOffset,
+              10,
+              0,
+            );
+            final serverChangeSeqParam = const fb.Int64Reader().vTableGet(
+              buffer,
+              rootOffset,
+              12,
+              0,
+            );
+            final cursorEpochParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGet(buffer, rootOffset, 14, '');
+            final deletedParam = const fb.BoolReader().vTableGet(
+              buffer,
+              rootOffset,
+              16,
+              false,
+            );
+            final object = ProgramRemoteStateEntity(
+              id: idParam,
+              programUuid: programUuidParam,
+              ownerAccountId: ownerAccountIdParam,
+              serverRevision: serverRevisionParam,
+              serverChangeSeq: serverChangeSeqParam,
+              cursorEpoch: cursorEpochParam,
+              deleted: deletedParam,
+            );
+
+            return object;
+          },
+        ),
+    ProgramRestoreCursorEntity:
+        obx_int.EntityDefinition<ProgramRestoreCursorEntity>(
+          model: _entities[18],
+          toOneRelations: (ProgramRestoreCursorEntity object) => [],
+          toManyRelations: (ProgramRestoreCursorEntity object) => {},
+          getId: (ProgramRestoreCursorEntity object) => object.id,
+          setId: (ProgramRestoreCursorEntity object, int id) {
+            object.id = id;
+          },
+          objectToFB: (ProgramRestoreCursorEntity object, fb.Builder fbb) {
+            final ownerAccountIdOffset = fbb.writeString(object.ownerAccountId);
+            final cursorEpochOffset = object.cursorEpoch == null
+                ? null
+                : fbb.writeString(object.cursorEpoch!);
+            final blockedCodeOffset = object.blockedCode == null
+                ? null
+                : fbb.writeString(object.blockedCode!);
+            fbb.startTable(7);
+            fbb.addInt64(0, object.id);
+            fbb.addOffset(1, ownerAccountIdOffset);
+            fbb.addOffset(2, cursorEpochOffset);
+            fbb.addInt64(3, object.nextCursor);
+            fbb.addOffset(4, blockedCodeOffset);
+            fbb.addInt64(5, object.blockedAtMs);
+            fbb.finish(fbb.endTable());
+            return object.id;
+          },
+          objectFromFB: (obx.Store store, ByteData fbData) {
+            final buffer = fb.BufferContext(fbData);
+            final rootOffset = buffer.derefObject(0);
+            final idParam = const fb.Int64Reader().vTableGet(
+              buffer,
+              rootOffset,
+              4,
+              0,
+            );
+            final ownerAccountIdParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGet(buffer, rootOffset, 6, '');
+            final cursorEpochParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGetNullable(buffer, rootOffset, 8);
+            final nextCursorParam = const fb.Int64Reader().vTableGet(
+              buffer,
+              rootOffset,
+              10,
+              0,
+            );
+            final blockedCodeParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGetNullable(buffer, rootOffset, 12);
+            final blockedAtMsParam = const fb.Int64Reader().vTableGetNullable(
+              buffer,
+              rootOffset,
+              14,
+            );
+            final object = ProgramRestoreCursorEntity(
+              id: idParam,
+              ownerAccountId: ownerAccountIdParam,
+              cursorEpoch: cursorEpochParam,
+              nextCursor: nextCursorParam,
+              blockedCode: blockedCodeParam,
+              blockedAtMs: blockedAtMsParam,
+            );
+
+            return object;
+          },
+        ),
+    ProgramRestoreSkipEntity:
+        obx_int.EntityDefinition<ProgramRestoreSkipEntity>(
+          model: _entities[19],
+          toOneRelations: (ProgramRestoreSkipEntity object) => [],
+          toManyRelations: (ProgramRestoreSkipEntity object) => {},
+          getId: (ProgramRestoreSkipEntity object) => object.id,
+          setId: (ProgramRestoreSkipEntity object, int id) {
+            object.id = id;
+          },
+          objectToFB: (ProgramRestoreSkipEntity object, fb.Builder fbb) {
+            final programUuidOffset = fbb.writeString(object.programUuid);
+            final ownerAccountIdOffset = fbb.writeString(object.ownerAccountId);
+            fbb.startTable(5);
+            fbb.addInt64(0, object.id);
+            fbb.addOffset(1, programUuidOffset);
+            fbb.addOffset(2, ownerAccountIdOffset);
+            fbb.addInt64(3, object.serverChangeSeq);
+            fbb.finish(fbb.endTable());
+            return object.id;
+          },
+          objectFromFB: (obx.Store store, ByteData fbData) {
+            final buffer = fb.BufferContext(fbData);
+            final rootOffset = buffer.derefObject(0);
+            final idParam = const fb.Int64Reader().vTableGet(
+              buffer,
+              rootOffset,
+              4,
+              0,
+            );
+            final programUuidParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGet(buffer, rootOffset, 6, '');
+            final ownerAccountIdParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGet(buffer, rootOffset, 8, '');
+            final serverChangeSeqParam = const fb.Int64Reader().vTableGet(
+              buffer,
+              rootOffset,
+              10,
+              0,
+            );
+            final object = ProgramRestoreSkipEntity(
+              id: idParam,
+              programUuid: programUuidParam,
+              ownerAccountId: ownerAccountIdParam,
+              serverChangeSeq: serverChangeSeqParam,
+            );
+
+            return object;
+          },
+        ),
+    ProgramSyncNoticeEntity: obx_int.EntityDefinition<ProgramSyncNoticeEntity>(
+      model: _entities[20],
+      toOneRelations: (ProgramSyncNoticeEntity object) => [],
+      toManyRelations: (ProgramSyncNoticeEntity object) => {},
+      getId: (ProgramSyncNoticeEntity object) => object.id,
+      setId: (ProgramSyncNoticeEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (ProgramSyncNoticeEntity object, fb.Builder fbb) {
+        final programUuidOffset = fbb.writeString(object.programUuid);
+        final kindOffset = fbb.writeString(object.kind);
+        final programNameOffset = fbb.writeString(object.programName);
+        final detailOffset = fbb.writeString(object.detail);
+        fbb.startTable(7);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, programUuidOffset);
+        fbb.addOffset(2, kindOffset);
+        fbb.addOffset(3, programNameOffset);
+        fbb.addInt64(4, object.createdAtMs);
+        fbb.addOffset(5, detailOffset);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final programUuidParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final kindParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final programNameParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 10, '');
+        final detailParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 14, '');
+        final createdAtMsParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          12,
+          0,
+        );
+        final object = ProgramSyncNoticeEntity(
+          id: idParam,
+          programUuid: programUuidParam,
+          kind: kindParam,
+          programName: programNameParam,
+          detail: detailParam,
+          createdAtMs: createdAtMsParam,
+        );
+
+        return object;
+      },
+    ),
+    ProgramSyncOutboxEntity: obx_int.EntityDefinition<ProgramSyncOutboxEntity>(
+      model: _entities[21],
+      toOneRelations: (ProgramSyncOutboxEntity object) => [],
+      toManyRelations: (ProgramSyncOutboxEntity object) => {},
+      getId: (ProgramSyncOutboxEntity object) => object.id,
+      setId: (ProgramSyncOutboxEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (ProgramSyncOutboxEntity object, fb.Builder fbb) {
+        final operationUuidOffset = fbb.writeString(object.operationUuid);
+        final programUuidOffset = fbb.writeString(object.programUuid);
+        final actionOffset = fbb.writeString(object.action);
+        final payloadJsonOffset = fbb.writeString(object.payloadJson);
+        final stateOffset = fbb.writeString(object.state);
+        final errorCodeOffset = object.errorCode == null
+            ? null
+            : fbb.writeString(object.errorCode!);
+        fbb.startTable(13);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, operationUuidOffset);
+        fbb.addOffset(2, programUuidOffset);
+        fbb.addOffset(3, actionOffset);
+        fbb.addOffset(4, payloadJsonOffset);
+        fbb.addOffset(5, stateOffset);
+        fbb.addInt64(6, object.createdAtMs);
+        fbb.addInt64(7, object.attemptedAtMs);
+        fbb.addInt64(8, object.attempts);
+        fbb.addInt64(9, object.serverRevision);
+        fbb.addInt64(10, object.serverChangeSeq);
+        fbb.addOffset(11, errorCodeOffset);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final operationUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final programUuidParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final actionParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 10, '');
+        final payloadJsonParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 12, '');
+        final stateParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 14, '');
+        final createdAtMsParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          16,
+          0,
+        );
+        final attemptedAtMsParam = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          18,
+        );
+        final attemptsParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          20,
+          0,
+        );
+        final serverRevisionParam = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          22,
+        );
+        final serverChangeSeqParam = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          24,
+        );
+        final errorCodeParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 26);
+        final object = ProgramSyncOutboxEntity(
+          id: idParam,
+          operationUuid: operationUuidParam,
+          programUuid: programUuidParam,
+          action: actionParam,
+          payloadJson: payloadJsonParam,
+          state: stateParam,
+          createdAtMs: createdAtMsParam,
+          attemptedAtMs: attemptedAtMsParam,
+          attempts: attemptsParam,
+          serverRevision: serverRevisionParam,
+          serverChangeSeq: serverChangeSeqParam,
+          errorCode: errorCodeParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -3481,4 +4099,207 @@ class HealthExportSettingEntity_ {
       obx.QueryIntegerProperty<HealthExportSettingEntity>(
         _entities[16].properties[2],
       );
+}
+
+/// [ProgramRemoteStateEntity] entity fields to define ObjectBox queries.
+class ProgramRemoteStateEntity_ {
+  /// See [ProgramRemoteStateEntity.id].
+  static final id = obx.QueryIntegerProperty<ProgramRemoteStateEntity>(
+    _entities[17].properties[0],
+  );
+
+  /// See [ProgramRemoteStateEntity.programUuid].
+  static final programUuid = obx.QueryStringProperty<ProgramRemoteStateEntity>(
+    _entities[17].properties[1],
+  );
+
+  /// See [ProgramRemoteStateEntity.ownerAccountId].
+  static final ownerAccountId =
+      obx.QueryStringProperty<ProgramRemoteStateEntity>(
+        _entities[17].properties[2],
+      );
+
+  /// See [ProgramRemoteStateEntity.serverRevision].
+  static final serverRevision =
+      obx.QueryIntegerProperty<ProgramRemoteStateEntity>(
+        _entities[17].properties[3],
+      );
+
+  /// See [ProgramRemoteStateEntity.serverChangeSeq].
+  static final serverChangeSeq =
+      obx.QueryIntegerProperty<ProgramRemoteStateEntity>(
+        _entities[17].properties[4],
+      );
+
+  /// See [ProgramRemoteStateEntity.cursorEpoch].
+  static final cursorEpoch = obx.QueryStringProperty<ProgramRemoteStateEntity>(
+    _entities[17].properties[5],
+  );
+
+  /// See [ProgramRemoteStateEntity.deleted].
+  static final deleted = obx.QueryBooleanProperty<ProgramRemoteStateEntity>(
+    _entities[17].properties[6],
+  );
+}
+
+/// [ProgramRestoreCursorEntity] entity fields to define ObjectBox queries.
+class ProgramRestoreCursorEntity_ {
+  /// See [ProgramRestoreCursorEntity.id].
+  static final id = obx.QueryIntegerProperty<ProgramRestoreCursorEntity>(
+    _entities[18].properties[0],
+  );
+
+  /// See [ProgramRestoreCursorEntity.ownerAccountId].
+  static final ownerAccountId =
+      obx.QueryStringProperty<ProgramRestoreCursorEntity>(
+        _entities[18].properties[1],
+      );
+
+  /// See [ProgramRestoreCursorEntity.cursorEpoch].
+  static final cursorEpoch =
+      obx.QueryStringProperty<ProgramRestoreCursorEntity>(
+        _entities[18].properties[2],
+      );
+
+  /// See [ProgramRestoreCursorEntity.nextCursor].
+  static final nextCursor =
+      obx.QueryIntegerProperty<ProgramRestoreCursorEntity>(
+        _entities[18].properties[3],
+      );
+
+  /// See [ProgramRestoreCursorEntity.blockedCode].
+  static final blockedCode =
+      obx.QueryStringProperty<ProgramRestoreCursorEntity>(
+        _entities[18].properties[4],
+      );
+
+  /// See [ProgramRestoreCursorEntity.blockedAtMs].
+  static final blockedAtMs =
+      obx.QueryIntegerProperty<ProgramRestoreCursorEntity>(
+        _entities[18].properties[5],
+      );
+}
+
+/// [ProgramRestoreSkipEntity] entity fields to define ObjectBox queries.
+class ProgramRestoreSkipEntity_ {
+  /// See [ProgramRestoreSkipEntity.id].
+  static final id = obx.QueryIntegerProperty<ProgramRestoreSkipEntity>(
+    _entities[19].properties[0],
+  );
+
+  /// See [ProgramRestoreSkipEntity.programUuid].
+  static final programUuid = obx.QueryStringProperty<ProgramRestoreSkipEntity>(
+    _entities[19].properties[1],
+  );
+
+  /// See [ProgramRestoreSkipEntity.ownerAccountId].
+  static final ownerAccountId =
+      obx.QueryStringProperty<ProgramRestoreSkipEntity>(
+        _entities[19].properties[2],
+      );
+
+  /// See [ProgramRestoreSkipEntity.serverChangeSeq].
+  static final serverChangeSeq =
+      obx.QueryIntegerProperty<ProgramRestoreSkipEntity>(
+        _entities[19].properties[3],
+      );
+}
+
+/// [ProgramSyncNoticeEntity] entity fields to define ObjectBox queries.
+class ProgramSyncNoticeEntity_ {
+  /// See [ProgramSyncNoticeEntity.id].
+  static final id = obx.QueryIntegerProperty<ProgramSyncNoticeEntity>(
+    _entities[20].properties[0],
+  );
+
+  /// See [ProgramSyncNoticeEntity.programUuid].
+  static final programUuid = obx.QueryStringProperty<ProgramSyncNoticeEntity>(
+    _entities[20].properties[1],
+  );
+
+  /// See [ProgramSyncNoticeEntity.kind].
+  static final kind = obx.QueryStringProperty<ProgramSyncNoticeEntity>(
+    _entities[20].properties[2],
+  );
+
+  /// See [ProgramSyncNoticeEntity.programName].
+  static final programName = obx.QueryStringProperty<ProgramSyncNoticeEntity>(
+    _entities[20].properties[3],
+  );
+
+  /// See [ProgramSyncNoticeEntity.createdAtMs].
+  static final createdAtMs = obx.QueryIntegerProperty<ProgramSyncNoticeEntity>(
+    _entities[20].properties[4],
+  );
+
+  /// See [ProgramSyncNoticeEntity.detail].
+  static final detail = obx.QueryStringProperty<ProgramSyncNoticeEntity>(
+    _entities[20].properties[5],
+  );
+}
+
+/// [ProgramSyncOutboxEntity] entity fields to define ObjectBox queries.
+class ProgramSyncOutboxEntity_ {
+  /// See [ProgramSyncOutboxEntity.id].
+  static final id = obx.QueryIntegerProperty<ProgramSyncOutboxEntity>(
+    _entities[21].properties[0],
+  );
+
+  /// See [ProgramSyncOutboxEntity.operationUuid].
+  static final operationUuid = obx.QueryStringProperty<ProgramSyncOutboxEntity>(
+    _entities[21].properties[1],
+  );
+
+  /// See [ProgramSyncOutboxEntity.programUuid].
+  static final programUuid = obx.QueryStringProperty<ProgramSyncOutboxEntity>(
+    _entities[21].properties[2],
+  );
+
+  /// See [ProgramSyncOutboxEntity.action].
+  static final action = obx.QueryStringProperty<ProgramSyncOutboxEntity>(
+    _entities[21].properties[3],
+  );
+
+  /// See [ProgramSyncOutboxEntity.payloadJson].
+  static final payloadJson = obx.QueryStringProperty<ProgramSyncOutboxEntity>(
+    _entities[21].properties[4],
+  );
+
+  /// See [ProgramSyncOutboxEntity.state].
+  static final state = obx.QueryStringProperty<ProgramSyncOutboxEntity>(
+    _entities[21].properties[5],
+  );
+
+  /// See [ProgramSyncOutboxEntity.createdAtMs].
+  static final createdAtMs = obx.QueryIntegerProperty<ProgramSyncOutboxEntity>(
+    _entities[21].properties[6],
+  );
+
+  /// See [ProgramSyncOutboxEntity.attemptedAtMs].
+  static final attemptedAtMs =
+      obx.QueryIntegerProperty<ProgramSyncOutboxEntity>(
+        _entities[21].properties[7],
+      );
+
+  /// See [ProgramSyncOutboxEntity.attempts].
+  static final attempts = obx.QueryIntegerProperty<ProgramSyncOutboxEntity>(
+    _entities[21].properties[8],
+  );
+
+  /// See [ProgramSyncOutboxEntity.serverRevision].
+  static final serverRevision =
+      obx.QueryIntegerProperty<ProgramSyncOutboxEntity>(
+        _entities[21].properties[9],
+      );
+
+  /// See [ProgramSyncOutboxEntity.serverChangeSeq].
+  static final serverChangeSeq =
+      obx.QueryIntegerProperty<ProgramSyncOutboxEntity>(
+        _entities[21].properties[10],
+      );
+
+  /// See [ProgramSyncOutboxEntity.errorCode].
+  static final errorCode = obx.QueryStringProperty<ProgramSyncOutboxEntity>(
+    _entities[21].properties[11],
+  );
 }

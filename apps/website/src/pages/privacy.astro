@@ -44,17 +44,23 @@ import { SITE } from '../site';
     record that a workout was deleted so your other phones remove it too.
   </p>
   <p>
+    BeyondRep also backs up your training programs so you can restore them on another phone. A backed-up program contains
+    its name and description, which weekday it starts on, the workouts on each of its seven days (name, description,
+    exercises with sets, reps or time, rest and notes), and a short record that a program was deleted so your other phones
+    remove it too. Which program is active and which days you did or missed stay on your phone.
+  </p>
+  <p>
     Workout and exercise names are free text. Please don’t put sensitive information in them.
   </p>
   <p>
     To stop the same upload being saved twice, we keep a receipt of each upload for 90 days. It contains identifiers and a
-    one-way hash of the upload, not the workout itself.
+    one-way hash of the upload, not the workout or program itself.
   </p>
 
   <h3>What is never backed up</h3>
   <ul>
     <li>Workouts in progress, paused or discarded, and rest-timer state</li>
-    <li>Your plans, templates and their notes, and custom exercises in the catalog</li>
+    <li>Old saved workouts that are not in a program, and which program is active or which program days you did</li>
     <li>Any Apple Health or Health Connect data</li>
   </ul>
   <p>These stay on your phone. Your phone’s local BeyondRep data is excluded from iCloud, iTunes and Android backups.</p>

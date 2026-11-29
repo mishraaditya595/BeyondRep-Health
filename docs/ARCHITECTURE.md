@@ -56,7 +56,7 @@ These pipelines have **separate triggers, IDs, receipts and permissions**. Do no
 - Feature-first `lib/features/<feature>/presentation`, adding `domain`/`data` as needed; `lib/app` owns routing, `lib/core` owns shared design/security/telemetry interfaces.
 - Widgets do not import ObjectBox entity APIs, Supabase DTOs, HealthKit wrappers or Firebase packages. Repositories translate immutable domain models to persistence/transport.
 - Store BeyondRep-origin detailed workouts, plans and recovery checkpoints locally before confirming UI actions. One ObjectBox transaction also enqueues remote sync operations when appropriate.
-- **Cloud sync requires an account**, and backs up completed BeyondRep-authored phone workouts only. Unfinished sessions, rest timer/checkpoint data and custom plans/catalogs remain local. No health measurements in cloud. See ADR-0005.
+- **Cloud sync requires an account**, and backs up completed BeyondRep-authored phone workouts only. Unfinished sessions, rest timer/checkpoint data and old standalone plans/catalogs remain local. Training programs are also backed up (ADR-0017). No health measurements in cloud. See ADR-0005.
 - Platform health store remains the source of measurements. ObjectBox health caches are expiring and never remotely uploaded.
 - Watch-generated set logs are backed up through phone coordinator. On-watch durable storage is independent of mobile ObjectBox.
 - Origin/writer and platform export receipt prevent duplicate HealthKit/Health Connect workouts.

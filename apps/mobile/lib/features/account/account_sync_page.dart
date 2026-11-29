@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
 import '../../core/design/page_header.dart';
+import '../programs/application/program_providers.dart';
+import '../programs/data/program_notice_repository.dart';
 import '../sync/workout_conflict_resolution.dart';
 import '../watch/widgets/watch_account_section.dart';
 import '../sync/workout_upload_coordinator.dart';
@@ -182,6 +184,8 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
             blockedOperations: ref.watch(blockedWorkoutCountProvider),
             restorePaused: ref.watch(workoutRestoreBlockedCodeProvider) != null,
           );
+          final programs = ref.watch(programBackupStatusProvider);
+          final restoreBlocked = ref.watch(programRestoreBlockedCodeProvider);
           final kick = ref.watch(workoutUploadKickProvider);
           final online = auth.cloudBackupReady;
 
@@ -228,9 +232,10 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                         const SizedBox(height: 8),
                         Text(
                           online
-                              ? 'Signed in on this device. Only completed '
-                                    'BeyondRep phone workouts are eligible for '
-                                    'automatic cloud backup while the app is active.'
+                              ? 'Signed in on this device. Completed BeyondRep '
+                                    'phone workouts and your programs are eligible '
+                                    'for automatic cloud backup while the app is '
+                                    'active.'
                               : 'Your saved workouts remain available on this '
                                     'device. Cloud transfers need a renewed sign-in '
                                     'and a working connection.',
@@ -267,6 +272,10 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                                 ref.invalidate(workoutSyncFlagsProvider);
                                 ref.invalidate(blockedWorkoutCountProvider);
                                 ref.invalidate(workoutRestoreCursorProvider);
+                                ref.invalidate(programBackupStatusProvider);
+                                ref.invalidate(
+                                  programRestoreBlockedCodeProvider,
+                                );
                                 showNsMessage(
                                   context,
                                   'Status re-read from this device.',
@@ -314,6 +323,70 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                       '${overview.localOnly} local-only workout${overview.localOnly == 1 ? '' : 's'}',
                   subtitle: 'These workouts cannot be backed up in their current form.',
                 ),
+                const SizedBox(height: 8),
+                if (programs.unknown)
+                  const NsListCard(
+                    icon: Icons.event_repeat_outlined,
+                    title: 'Could not check program backup.',
+                    subtitle: 'Programs stay on this device. Try again later.',
+                  )
+                else ...[
+                  if (programs.pending == 0 && programs.rejected == 0)
+                    const NsListCard(
+                      icon: Icons.event_repeat_outlined,
+                      title: 'All programs backed up',
+                      subtitle:
+                          'Programs back up while the app is open. Which '
+                          'program is active stays on this device.',
+                    ),
+                  if (programs.pending > 0)
+                    NsListCard(
+                      icon: Icons.event_repeat_outlined,
+                      title:
+                          '${programs.pending} program '
+                          'change${programs.pending == 1 ? '' : 's'} '
+                          'waiting to back up',
+                      subtitle:
+                          'Programs back up while the app is open. Which '
+                          'program is active stays on this device.',
+                    ),
+                  if (programs.rejected > 0) ...[
+                    if (programs.pending > 0) const SizedBox(height: 8),
+                    NsListCard(
+                      icon: Icons.error_outline,
+                      title:
+                          '${programs.rejected} '
+                          'program${programs.rejected == 1 ? '' : 's'} '
+                          'could not be backed up',
+                      subtitle:
+                          'The cloud refused the saved version. Edit the '
+                          'program to try again.',
+                    ),
+                  ],
+                ],
+                if (restoreBlocked != null) ...[
+                  const SizedBox(height: 8),
+                  NsListCard(
+                    icon: Icons.cloud_off_outlined,
+                    title: 'Program restore is paused.',
+                    subtitle: restoreBlocked == 'newer_schema'
+                        ? 'Update BeyondRep to restore your programs.'
+                        : 'A program from another device could not be read.',
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: () {
+                        ref
+                            .read(programNoticeRepositoryProvider)
+                            .clearBlocked();
+                        ref.invalidate(programRestoreBlockedCodeProvider);
+                        kick?.call();
+                      },
+                      child: const Text('Retry'),
+                    ),
+                  ),
+                ],
                 if (overview.blockedOperations > 0) ...[
                   const SizedBox(height: 8),
                   Text(
@@ -355,9 +428,10 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                 const SizedBox(height: 8),
                 const Text(
                   'Completed phone workouts (including sets, loads, exercise '
-                  'labels and timestamps) can be backed up automatically. '
-                  'Unfinished sessions, programs and preferences stay '
-                  'on this device. Readings from Apple Health or Health '
+                  'labels and timestamps) and your programs (their workouts '
+                  'and exercises) can be backed up automatically. '
+                  'Unfinished sessions and preferences stay '
+                  'on this device, as does which program is active. Readings from Apple Health or Health '
                   'Connect are read on this device when shown and are never '
                   'saved or backed up by BeyondRep. Signing out never deletes '
                   'either local or cloud records.',
@@ -376,18 +450,18 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Exports include completed phone workouts currently in '
-                  'your cloud account. Pending local workouts, programs, '
-                  'unfinished sessions and HealthKit/Health Connect data '
-                  'are excluded. Choose the destination in the system '
+                  'Exports include completed phone workouts and backed-up '
+                  'programs currently in your cloud account. Pending local '
+                  'changes, unfinished sessions and HealthKit/Health Connect '
+                  'data are excluded. Choose the destination in the system '
                   'document picker; treat the file as private.',
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'Deleting an account permanently removes its cloud history '
-                  'and disables sign-in on other devices. Any unfinished or '
-                  'unsynced workouts and programs on this device are NOT '
-                  'part of the cloud export. A confirmed deletion also erases '
+                  'Deleting an account permanently removes its cloud history, '
+                  'including backed-up programs, and disables sign-in on '
+                  'other devices. Any unfinished session or change not yet '
+                  'backed up on this device is NOT part of the cloud export. A confirmed deletion also erases '
                   'this account\'s local workouts and programs; an uncertain '
                   'server result only locks them.',
                 ),

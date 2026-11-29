@@ -967,10 +967,244 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "18:7154528718473751830",
+      "lastPropertyId": "7:4879747200583058318",
+      "name": "ProgramRemoteStateEntity",
+      "properties": [
+        {
+          "id": "1:1026002163958318746",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:5186410677753706137",
+          "name": "programUuid",
+          "indexId": "27:3932069318567835438",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "3:1963816403621913522",
+          "name": "ownerAccountId",
+          "type": 9
+        },
+        {
+          "id": "4:3221667450117875842",
+          "name": "serverRevision",
+          "type": 6
+        },
+        {
+          "id": "5:2666364860977767477",
+          "name": "serverChangeSeq",
+          "type": 6
+        },
+        {
+          "id": "6:6325167613048007008",
+          "name": "cursorEpoch",
+          "type": 9
+        },
+        {
+          "id": "7:4879747200583058318",
+          "name": "deleted",
+          "type": 1
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "19:1929154285402153936",
+      "lastPropertyId": "6:7961929422387585410",
+      "name": "ProgramRestoreCursorEntity",
+      "properties": [
+        {
+          "id": "1:821464177547428914",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:719102613423969702",
+          "name": "ownerAccountId",
+          "indexId": "28:6322533251577760715",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "3:7918744048297032123",
+          "name": "cursorEpoch",
+          "type": 9
+        },
+        {
+          "id": "4:726600345928666114",
+          "name": "nextCursor",
+          "type": 6
+        },
+        {
+          "id": "5:9121342379050819063",
+          "name": "blockedCode",
+          "type": 9
+        },
+        {
+          "id": "6:7961929422387585410",
+          "name": "blockedAtMs",
+          "type": 6
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "20:3577915459381197031",
+      "lastPropertyId": "4:5485774142328806263",
+      "name": "ProgramRestoreSkipEntity",
+      "properties": [
+        {
+          "id": "1:1734061875895511873",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:8928966140273665216",
+          "name": "programUuid",
+          "indexId": "29:5387854100493148978",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "3:8974222604512466577",
+          "name": "ownerAccountId",
+          "type": 9
+        },
+        {
+          "id": "4:5485774142328806263",
+          "name": "serverChangeSeq",
+          "type": 6
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "21:8970711199928133514",
+      "lastPropertyId": "6:7849302939568844031",
+      "name": "ProgramSyncNoticeEntity",
+      "properties": [
+        {
+          "id": "1:8328489387241707709",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:1249724429167791796",
+          "name": "programUuid",
+          "indexId": "30:2763950327177967049",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "3:7366760206693746861",
+          "name": "kind",
+          "type": 9
+        },
+        {
+          "id": "4:3978005586729832047",
+          "name": "programName",
+          "type": 9
+        },
+        {
+          "id": "5:8585474687933872274",
+          "name": "createdAtMs",
+          "type": 6
+        },
+        {
+          "id": "6:7849302939568844031",
+          "name": "detail",
+          "type": 9
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "22:2239557085412331520",
+      "lastPropertyId": "12:1551458779162554823",
+      "name": "ProgramSyncOutboxEntity",
+      "properties": [
+        {
+          "id": "1:3367637929688405185",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:7360317799319120667",
+          "name": "operationUuid",
+          "indexId": "31:2278757681722172052",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "3:3347349714739729177",
+          "name": "programUuid",
+          "indexId": "32:6621336395157676024",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "4:6985574671821941499",
+          "name": "action",
+          "type": 9
+        },
+        {
+          "id": "5:4580671296541420978",
+          "name": "payloadJson",
+          "type": 9
+        },
+        {
+          "id": "6:2690713901780191168",
+          "name": "state",
+          "indexId": "33:3516540091161688038",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "7:1347376189919510224",
+          "name": "createdAtMs",
+          "type": 6
+        },
+        {
+          "id": "8:8885508905448808896",
+          "name": "attemptedAtMs",
+          "type": 6
+        },
+        {
+          "id": "9:7631858989444173757",
+          "name": "attempts",
+          "type": 6
+        },
+        {
+          "id": "10:554663968050631327",
+          "name": "serverRevision",
+          "type": 6
+        },
+        {
+          "id": "11:4197090984090686089",
+          "name": "serverChangeSeq",
+          "type": 6
+        },
+        {
+          "id": "12:1551458779162554823",
+          "name": "errorCode",
+          "type": 9
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "17:6720957768684527144",
-  "lastIndexId": "26:8144494775830105733",
+  "lastEntityId": "22:2239557085412331520",
+  "lastIndexId": "33:3516540091161688038",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,

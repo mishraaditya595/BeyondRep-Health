@@ -16,6 +16,7 @@ import '../catalog/domain/catalog_templates.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/objectbox_program_repository.dart';
 import '../programs/domain/program_models.dart';
+import '../programs/domain/program_payload.dart';
 import '../programs/domain/program_repository.dart';
 import '../programs/domain/program_schedule.dart';
 import '../programs/domain/program_status.dart';
@@ -75,6 +76,8 @@ class _MyProgramPageState extends ConsumerState<MyProgramPage> {
       action(ref.read(programRepositoryProvider));
     } on ProgramWorkoutLimit {
       _failed('A program can hold up to $maxProgramWorkouts workouts.');
+    } on ProgramTooLargeToBackUp {
+      _failed(programTooBigMessage);
     } on Object {
       _failed('Could not save this change. Try again.');
     }
@@ -262,6 +265,31 @@ class _MyProgramPageState extends ConsumerState<MyProgramPage> {
     }
   }
 
+  /// Missing, or deleted on another device (ADR-0017), which says so and
+  /// offers the way out.
+  Widget _unavailable(BuildContext context) {
+    if (!ref.watch(programDeletedElsewhereProvider(widget.programUuid))) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Text("This program isn't available."),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('This program was deleted on another device.'),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => context.go('/train/programs'),
+            child: const Text('Back to programs'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final program = ref.watch(localProgramProvider(widget.programUuid));
@@ -283,10 +311,7 @@ class _MyProgramPageState extends ConsumerState<MyProgramPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
           child: program == null
-              ? const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text("This program isn't available."),
-                )
+              ? _unavailable(context)
               : _body(context, program, now),
         ),
       ),

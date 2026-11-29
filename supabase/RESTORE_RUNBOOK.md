@@ -17,6 +17,7 @@ A point-in-time restore can rewind account-local sync sequences; after new write
    ```sql
    begin;
    select northstar_private.rotate_workout_restore_epoch() as new_epoch;
+   select northstar_private.rotate_program_restore_epoch() as new_program_epoch; -- once 20261129090000_program_backup.sql is deployed (ADR-0017)
    commit;
    ```
 

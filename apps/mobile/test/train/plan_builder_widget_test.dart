@@ -6,6 +6,7 @@ import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
+import 'package:beyondrep/features/programs/domain/program_payload.dart';
 import 'package:beyondrep/features/programs/domain/program_repository.dart';
 import 'package:beyondrep/features/train/plan_editor_page.dart';
 import 'package:beyondrep/features/train/train_page.dart';
@@ -20,6 +21,7 @@ class FakeLibrary implements WorkoutLibraryRepository {
   final planRecords = <String, WorkoutPlanRecord>{};
   int archiveCalls = 0;
   bool rejectArchivedOnSave = false;
+  bool tooBigToBackUp = false;
   final extraExercises = <ExerciseRecord>[];
   final exercise = const ExerciseRecord(
     uuid: 'builtin.v1.bench-press',
@@ -110,6 +112,7 @@ class FakeLibrary implements WorkoutLibraryRepository {
         (original != null && original.updatedAtMs != expectedUpdatedAtMs)) {
       throw const PlanEditConflict();
     }
+    if (tooBigToBackUp) throw const ProgramTooLargeToBackUp();
     final record = WorkoutPlanRecord(
       uuid: uuid,
       name: name,
@@ -135,6 +138,7 @@ class FakeLibrary implements WorkoutLibraryRepository {
 class _FakePrograms implements ProgramRepository {
   final added = <(String, ProgramWorkoutSource, int, String)>[];
   bool full = false;
+  bool tooBig = false;
 
   @override
   String addWorkout(
@@ -144,6 +148,7 @@ class _FakePrograms implements ProgramRepository {
     required String requestUuid,
   }) {
     if (full) throw const ProgramWorkoutLimit();
+    if (tooBig) throw const ProgramTooLargeToBackUp();
     added.add((programUuid, source, dayIndex, requestUuid));
     return requestUuid;
   }
@@ -326,6 +331,26 @@ void main() {
       await fillAndSave(tester, name: 'One too many');
       expect(
         find.text('A program can hold up to 30 workouts.'),
+        findsOneWidget,
+      );
+      expect(results, isEmpty);
+    });
+
+    testWidgets('program mode over the backup size shows the size message', (
+      tester,
+    ) async {
+      final programs = _FakePrograms()..tooBig = true;
+      final results = await pumpEditor(
+        tester,
+        fake: FakeLibrary(),
+        programs: programs,
+        editor: const PlanEditorPage(programUuid: 'prog-1', programDay: 0),
+      );
+      await fillAndSave(tester, name: 'Too heavy');
+      expect(
+        find.text(
+          'This program is too big to back up. Remove some notes or exercises.',
+        ),
         findsOneWidget,
       );
       expect(results, isEmpty);
@@ -845,6 +870,68 @@ void main() {
     await tester.tap(find.text('Save workout'));
     await tester.pumpAndSettle();
     expect(find.textContaining('archived'), findsWidgets);
+    expect(fake.planRecords['existing']!.name, 'Upper A');
+  });
+
+  testWidgets('saving a program workout over the backup size says so', (
+    tester,
+  ) async {
+    final fake = FakeLibrary()..tooBigToBackUp = true;
+    fake.planRecords['existing'] = const WorkoutPlanRecord(
+      uuid: 'existing',
+      name: 'Upper A',
+      description: '',
+      updatedAtMs: 7,
+      exercises: [
+        PlanExerciseRecord(
+          uuid: 'item-a',
+          exerciseUuid: 'builtin.v1.bench-press',
+          position: 0,
+          targetSets: 3,
+          targetRepsMax: 12,
+        ),
+      ],
+    );
+    final router = GoRouter(
+      initialLocation: '/train/plans/existing/edit',
+      routes: [
+        GoRoute(path: '/train', builder: (_, _) => const _HomeStub()),
+        GoRoute(
+          path: '/train/plans/:id/edit',
+          builder: (_, _) => const PlanEditorPage(planUuid: 'existing'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...catalogTestOverrides(),
+          workoutLibraryRepositoryProvider.overrideWithValue(fake),
+          activeWorkoutProvider.overrideWith(
+            (ref) => const AsyncData<ActiveWorkoutView?>(null),
+          ),
+        ],
+        child: MaterialApp.router(
+          theme: BeyondRepTheme.build(Brightness.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Upper A');
+    await tester.ensureVisible(find.text('Save workout'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -150));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save workout'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'This program is too big to back up. Remove some notes or exercises.',
+      ),
+      findsOneWidget,
+    );
     expect(fake.planRecords['existing']!.name, 'Upper A');
   });
 

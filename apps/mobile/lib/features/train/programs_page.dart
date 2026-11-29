@@ -14,6 +14,7 @@ import '../catalog/domain/catalog_filter.dart';
 import '../catalog/domain/catalog_models.dart';
 import '../catalog/domain/exercise_choices.dart';
 import '../programs/application/program_providers.dart';
+import '../programs/data/program_notice_repository.dart';
 import '../programs/domain/program_models.dart';
 import 'catalog_filter_sheet.dart';
 import 'exercise_picker_sheet.dart';
@@ -74,6 +75,7 @@ class _ProgramsPageState extends ConsumerState<ProgramsPage> {
   Widget build(BuildContext context) {
     final all = ref.watch(catalogProgramsProvider);
     final mine = ref.watch(localProgramsProvider);
+    final notices = ref.watch(programNoticesProvider);
     final status = safeCatalogState(() => ref.watch(catalogStateProvider))
         .status;
     final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
@@ -82,6 +84,21 @@ class _ProgramsPageState extends ConsumerState<ProgramsPage> {
         if (matchesProgram(p, filter)) p,
     ];
     final headers = <Widget>[
+      for (final notice in notices)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: InsightCard(
+            icon: Icons.cloud_sync_outlined,
+            text: TextSpan(text: notice.text),
+            actionLabel: 'OK',
+            onAction: () {
+              ref
+                  .read(programNoticeRepositoryProvider)
+                  .dismiss(notice.programUuid);
+              ref.invalidate(programNoticesProvider);
+            },
+          ),
+        ),
       FilledButton.icon(
         onPressed: () => context.push('/train/programs/new'),
         style: FilledButton.styleFrom(
