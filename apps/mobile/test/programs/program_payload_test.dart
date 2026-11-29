@@ -104,8 +104,7 @@ void main() {
       'a day with an unknown workout': (d) =>
           ((d['days']! as List)[1] as Map)['workout_id'] =
               '00000000-0000-4000-8000-000000000fff',
-      'no workouts while a day names one': (d) =>
-          d['workouts'] = <Object?>[],
+      'no workouts while a day names one': (d) => d['workouts'] = <Object?>[],
       '31 workouts': (d) {
         final list = _workouts(d);
         for (var i = 0; i < 29; i++) {

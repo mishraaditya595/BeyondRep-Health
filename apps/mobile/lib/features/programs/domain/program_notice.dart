@@ -4,6 +4,7 @@ class ProgramNotice {
     required this.programUuid,
     required this.kind,
     required this.programName,
+    this.detail = '',
   });
 
   final String programUuid;
@@ -12,7 +13,16 @@ class ProgramNotice {
   final String kind;
   final String programName;
 
-  String get text => kind == 'deleted_elsewhere'
-      ? '$programName was deleted on another device.'
-      : '$programName changed on another device. We kept both versions.';
+  /// `kept_both`: the name of the copy of this phone's version.
+  final String detail;
+
+  String get text {
+    if (kind == 'deleted_elsewhere') {
+      return '$programName was deleted on another device.';
+    }
+    final both =
+        '$programName changed on another device. '
+        'We kept both versions.';
+    return detail.isEmpty ? both : '$both Your copy is named $detail.';
+  }
 }

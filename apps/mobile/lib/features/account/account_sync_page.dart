@@ -7,6 +7,7 @@ import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
 import '../../core/design/page_header.dart';
 import '../programs/application/program_providers.dart';
+import '../programs/data/program_notice_repository.dart';
 import '../sync/workout_conflict_resolution.dart';
 import '../watch/widgets/watch_account_section.dart';
 import '../sync/workout_upload_coordinator.dart';
@@ -183,7 +184,8 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
             blockedOperations: ref.watch(blockedWorkoutCountProvider),
             restorePaused: ref.watch(workoutRestoreBlockedCodeProvider) != null,
           );
-          final programChanges = ref.watch(programBackupPendingProvider);
+          final programs = ref.watch(programBackupStatusProvider);
+          final restoreBlocked = ref.watch(programRestoreBlockedCodeProvider);
           final kick = ref.watch(workoutUploadKickProvider);
           final online = auth.cloudBackupReady;
 
@@ -270,7 +272,10 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                                 ref.invalidate(workoutSyncFlagsProvider);
                                 ref.invalidate(blockedWorkoutCountProvider);
                                 ref.invalidate(workoutRestoreCursorProvider);
-                                ref.invalidate(programBackupPendingProvider);
+                                ref.invalidate(programBackupStatusProvider);
+                                ref.invalidate(
+                                  programRestoreBlockedCodeProvider,
+                                );
                                 showNsMessage(
                                   context,
                                   'Status re-read from this device.',
@@ -319,17 +324,69 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                   subtitle: 'These workouts cannot be backed up in their current form.',
                 ),
                 const SizedBox(height: 8),
-                NsListCard(
-                  icon: Icons.event_repeat_outlined,
-                  title: programChanges == 0
-                      ? 'All programs backed up'
-                      : '$programChanges program '
-                            'change${programChanges == 1 ? '' : 's'} '
-                            'waiting to back up',
-                  subtitle:
-                      'Programs back up while the app is open. Which program '
-                      'is active stays on this device.',
-                ),
+                if (programs.unknown)
+                  const NsListCard(
+                    icon: Icons.event_repeat_outlined,
+                    title: 'Could not check program backup.',
+                    subtitle: 'Programs stay on this device. Try again later.',
+                  )
+                else ...[
+                  if (programs.pending == 0 && programs.rejected == 0)
+                    const NsListCard(
+                      icon: Icons.event_repeat_outlined,
+                      title: 'All programs backed up',
+                      subtitle:
+                          'Programs back up while the app is open. Which '
+                          'program is active stays on this device.',
+                    ),
+                  if (programs.pending > 0)
+                    NsListCard(
+                      icon: Icons.event_repeat_outlined,
+                      title:
+                          '${programs.pending} program '
+                          'change${programs.pending == 1 ? '' : 's'} '
+                          'waiting to back up',
+                      subtitle:
+                          'Programs back up while the app is open. Which '
+                          'program is active stays on this device.',
+                    ),
+                  if (programs.rejected > 0) ...[
+                    if (programs.pending > 0) const SizedBox(height: 8),
+                    NsListCard(
+                      icon: Icons.error_outline,
+                      title:
+                          '${programs.rejected} '
+                          'program${programs.rejected == 1 ? '' : 's'} '
+                          'could not be backed up',
+                      subtitle:
+                          'The cloud refused the saved version. Edit the '
+                          'program to try again.',
+                    ),
+                  ],
+                ],
+                if (restoreBlocked != null) ...[
+                  const SizedBox(height: 8),
+                  NsListCard(
+                    icon: Icons.cloud_off_outlined,
+                    title: 'Program restore is paused.',
+                    subtitle: restoreBlocked == 'newer_schema'
+                        ? 'Update BeyondRep to restore your programs.'
+                        : 'A program from another device could not be read.',
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: () {
+                        ref
+                            .read(programNoticeRepositoryProvider)
+                            .clearBlocked();
+                        ref.invalidate(programRestoreBlockedCodeProvider);
+                        kick?.call();
+                      },
+                      child: const Text('Retry'),
+                    ),
+                  ),
+                ],
                 if (overview.blockedOperations > 0) ...[
                   const SizedBox(height: 8),
                   Text(

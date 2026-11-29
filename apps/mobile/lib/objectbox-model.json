@@ -1088,7 +1088,7 @@
     },
     {
       "id": "21:8970711199928133514",
-      "lastPropertyId": "5:8585474687933872274",
+      "lastPropertyId": "6:7849302939568844031",
       "name": "ProgramSyncNoticeEntity",
       "properties": [
         {
@@ -1118,6 +1118,11 @@
           "id": "5:8585474687933872274",
           "name": "createdAtMs",
           "type": 6
+        },
+        {
+          "id": "6:7849302939568844031",
+          "name": "detail",
+          "type": 9
         }
       ],
       "relations": []

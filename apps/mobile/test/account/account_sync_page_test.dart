@@ -1,13 +1,18 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
 import 'package:beyondrep/features/account/account_sync_page.dart';
+import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
+import 'package:beyondrep/features/programs/data/program_sync_entities.dart';
+import 'package:beyondrep/objectbox.g.dart';
 import 'package:beyondrep/features/sync/workout_conflict_resolution.dart';
 import 'package:beyondrep/features/sync/workout_upload_coordinator.dart';
 import 'package:beyondrep/features/watch/application/watch_status_provider.dart';
@@ -30,6 +35,11 @@ void main() {
     WidgetTester tester,
     WatchLinkState? watch, {
     int programChanges = 0,
+    int programRejected = 0,
+    bool programUnknown = false,
+    String? restoreBlocked,
+    bool realRestoreBlock = false,
+    List<Override> extra = const [],
   }) async {
     final api = FakeAuthApi()..sessionId = accountA;
     final auth = controller(api, FakeBoundAccountStore()..saved = accountA);
@@ -43,7 +53,16 @@ void main() {
           workoutSyncFlagsProvider.overrideWithValue(const {}),
           blockedWorkoutCountProvider.overrideWithValue(0),
           workoutRestoreBlockedCodeProvider.overrideWithValue(null),
-          programBackupPendingProvider.overrideWithValue(programChanges),
+          programBackupStatusProvider.overrideWithValue(
+            ProgramBackupStatus(
+              pending: programChanges,
+              rejected: programRejected,
+              unknown: programUnknown,
+            ),
+          ),
+          if (!realRestoreBlock)
+            programRestoreBlockedCodeProvider.overrideWithValue(restoreBlocked),
+          ...extra,
           if (watch != null)
             watchLinkStateProvider.overrideWith(() => _SeededWatch(watch)),
         ],
@@ -73,6 +92,102 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('All programs backed up'), findsNothing);
+  });
+
+  testWidgets('programs the server refused are listed apart, never as all '
+      'backed up', (tester) async {
+    await pumpPage(tester, null, programRejected: 2);
+    await tester.scrollUntilVisible(
+      find.text('2 programs could not be backed up'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('All programs backed up'), findsNothing);
+  });
+
+  testWidgets('one refused program reads in the singular', (tester) async {
+    await pumpPage(tester, null, programRejected: 1, programChanges: 2);
+    await tester.scrollUntilVisible(
+      find.text('1 program could not be backed up'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('2 program changes waiting to back up'), findsOneWidget);
+  });
+
+  testWidgets('a store error says so instead of all backed up', (tester) async {
+    await pumpPage(tester, null, programUnknown: true);
+    await tester.scrollUntilVisible(
+      find.text('Could not check program backup.'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('All programs backed up'), findsNothing);
+  });
+
+  testWidgets('a paused program restore says so', (tester) async {
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpPage(tester, null, restoreBlocked: 'invalid_change');
+    expect(find.text('Program restore is paused.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(
+      find.text('Update BeyondRep to restore your programs.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a program feed from a newer app asks for an update', (
+    tester,
+  ) async {
+    await pumpPage(tester, null, restoreBlocked: 'newer_schema');
+    await tester.scrollUntilVisible(
+      find.text('Update BeyondRep to restore your programs.'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Program restore is paused.'), findsOneWidget);
+  });
+
+  testWidgets('Retry clears the block and asks for a sync', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('beyondrep-prog-retry-');
+    final store = Store(getObjectBoxModel(), directory: dir.path);
+    addTearDown(() {
+      store.close();
+      dir.deleteSync(recursive: true);
+    });
+    store.box<ProgramRestoreCursorEntity>().put(
+      ProgramRestoreCursorEntity(
+        ownerAccountId: accountA,
+        cursorEpoch: null,
+        nextCursor: 4,
+        blockedCode: 'invalid_change',
+        blockedAtMs: 1,
+      ),
+    );
+    var kicks = 0;
+    await pumpPage(
+      tester,
+      null,
+      realRestoreBlock: true,
+      extra: [
+        objectBoxStoreProvider.overrideWithValue(store),
+        workoutUploadKickProvider.overrideWithValue(() => kicks++),
+      ],
+    );
+    await tester.scrollUntilVisible(
+      find.text('Retry'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    final row = store.box<ProgramRestoreCursorEntity>().getAll().single;
+    expect(row.blockedCode, isNull);
+    expect(row.nextCursor, 4);
+    expect(kicks, 1);
+    expect(find.text('Program restore is paused.'), findsNothing);
   });
 
   testWidgets('one change reads in the singular', (tester) async {
@@ -513,6 +628,8 @@ void main() {
           .onPressed,
       isNotNull,
     );
+    await tester.ensureVisible(find.text('Review sync issues'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Review sync issues'));
     await tester.pumpAndSettle();
     expect(find.text('Recovery route reached'), findsOneWidget);

@@ -111,13 +111,14 @@ final workoutUploadCoordinatorProvider = Provider<WorkoutUploadCoordinator>((
     onProgramsChanged: () => invalidateProgramsFrom(ref),
     onQueueChanged: () {
       ref.invalidate(blockedWorkoutCountProvider);
-      ref.invalidate(programBackupPendingProvider);
+      ref.invalidate(programBackupStatusProvider);
     },
     // Rebuild tagged UI only when a workout's sync state actually changed.
     onSyncStateChanged: () {
       // The restore cursor can become blocked even when no workout flag
       // changes. Keep Today and an open Review page in sync after each drain.
-      ref.invalidate(programBackupPendingProvider);
+      ref.invalidate(programBackupStatusProvider);
+      ref.invalidate(programRestoreBlockedCodeProvider);
       ref.invalidate(workoutRestoreCursorProvider);
       ref.invalidate(workoutRestoreBlockedCodeProvider);
       ref.invalidate(workoutConflictCandidatesProvider);
@@ -419,13 +420,16 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
         }
       }
       await _resolveLeftoverProgramConflicts(queue);
+      // Ten per pass: the workout pull and the program pull run in between,
+      // and the rest go on the next pass.
+      const perPass = 10;
       var sent = 0;
-      while (_isAuthorized && sent < 50) {
-        final batch = queue.nextBatch(25);
+      while (_isAuthorized && sent < perPass) {
+        final batch = queue.nextBatch(perPass);
         if (batch.isEmpty) break;
         var stop = false;
         for (final operation in batch) {
-          if (!_isAuthorized || sent >= 50) {
+          if (!_isAuthorized || sent >= perPass) {
             stop = true;
             break;
           }
@@ -436,6 +440,9 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
           }
         }
         if (stop) break;
+      }
+      if (sent >= perPass && _isAuthorized && queue.nextBatch(1).isNotEmpty) {
+        _rerunRequested = true;
       }
     } catch (_) {
       // Neither a payload nor a raw exception is exposed in diagnostics.
@@ -593,8 +600,12 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
     if (!_isAuthorized) return false;
     final change = lookup.change;
     if (change == null) {
-      lastProgramFailureKind = 'conflict_unresolved';
-      return false;
+      // The cloud has no record: forget the remembered revision and send the
+      // program again from revision 0 under a new operation.
+      importer.requeueWithoutCloudRecord(programUuid);
+      onQueueChanged?.call();
+      lastProgramFailureKind = null;
+      return true;
     }
     importer.resolveEditConflict(
       programUuid,
@@ -615,10 +626,16 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
     for (final uuid in queue.conflictedPrograms()) {
       if (!_isAuthorized) return;
       try {
-        if (!await _resolveProgramConflict(uuid)) return;
+        // One that cannot be resolved now must not hold up the others.
+        final custom = onProgramConflict;
+        if (custom != null) {
+          await custom(uuid);
+          continue;
+        }
+        if (!await _resolveProgramConflict(uuid)) continue;
       } catch (_) {
         if (_isAuthorized) lastProgramFailureKind = 'conflict_lookup_failed';
-        return;
+        continue;
       }
     }
   }
@@ -650,6 +667,26 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
     }
   }
 
+  /// An undecodable change, a newer schema or an id that collides with
+  /// another workout pauses the feed durably; other failures stay transient.
+  void _blockProgramFeed(
+    ObjectBoxProgramRestoreImporter importer,
+    ProgramRestoreCursor cursor,
+    String code,
+  ) {
+    if (code != 'invalid_change' && code != 'newer_schema') return;
+    try {
+      importer.recordBlocked(
+        afterSeq: cursor.nextCursor,
+        requestedEpoch: cursor.epoch,
+        code: code,
+      );
+      onProgramsChanged?.call();
+    } catch (_) {
+      lastProgramRestoreFailureKind = 'restore_store_failure';
+    }
+  }
+
   /// Bounded foreground pull of the program feed. The importer commits the
   /// programs and the cursor in one transaction; a failure moves nothing.
   Future<void> _pullPrograms() async {
@@ -668,12 +705,17 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
         }
         return;
       }
+      // A paused feed stays paused until the person retries.
+      if (cursor.blockedCode != null) {
+        lastProgramRestoreFailureKind = cursor.blockedCode;
+        return;
+      }
       try {
         final page = await pull
             .fetchPage(
               afterSeq: cursor.nextCursor,
               cursorEpoch: cursor.epoch,
-              limit: 100,
+              limit: 10,
             )
             .timeout(const Duration(seconds: 20));
         // A sign-out or dispose during the RPC cannot write to the Store.
@@ -707,14 +749,14 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
         }
         if (index == maxPages - 1) _rerunRequested = true;
       } on ProgramFeedException catch (error) {
-        if (_isAuthorized) {
-          lastProgramRestoreFailureKind = error.code;
-        }
+        if (!_isAuthorized) return;
+        _blockProgramFeed(importer, cursor, error.code);
+        lastProgramRestoreFailureKind = error.code;
         return;
       } on ProgramRestoreException catch (error) {
-        if (_isAuthorized) {
-          lastProgramRestoreFailureKind = error.code;
-        }
+        if (!_isAuthorized) return;
+        _blockProgramFeed(importer, cursor, error.code);
+        lastProgramRestoreFailureKind = error.code;
         return;
       } on AuthException {
         if (_isAuthorized) {

@@ -1269,7 +1269,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(21, 8970711199928133514),
     name: 'ProgramSyncNoticeEntity',
-    lastPropertyId: const obx_int.IdUid(5, 8585474687933872274),
+    lastPropertyId: const obx_int.IdUid(6, 7849302939568844031),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -1301,6 +1301,12 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(5, 8585474687933872274),
         name: 'createdAtMs',
         type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 7849302939568844031),
+        name: 'detail',
+        type: 9,
         flags: 0,
       ),
     ],
@@ -3094,12 +3100,14 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final programUuidOffset = fbb.writeString(object.programUuid);
         final kindOffset = fbb.writeString(object.kind);
         final programNameOffset = fbb.writeString(object.programName);
-        fbb.startTable(6);
+        final detailOffset = fbb.writeString(object.detail);
+        fbb.startTable(7);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, programUuidOffset);
         fbb.addOffset(2, kindOffset);
         fbb.addOffset(3, programNameOffset);
         fbb.addInt64(4, object.createdAtMs);
+        fbb.addOffset(5, detailOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -3118,6 +3126,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
             .vTableGet(buffer, rootOffset, 8, '');
         final programNameParam = const fb.StringReader(asciiOptimization: true)
             .vTableGet(buffer, rootOffset, 10, '');
+        final detailParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 14, '');
         final createdAtMsParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -3129,6 +3139,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           programUuid: programUuidParam,
           kind: kindParam,
           programName: programNameParam,
+          detail: detailParam,
           createdAtMs: createdAtMsParam,
         );
 
@@ -4219,6 +4230,11 @@ class ProgramSyncNoticeEntity_ {
   /// See [ProgramSyncNoticeEntity.createdAtMs].
   static final createdAtMs = obx.QueryIntegerProperty<ProgramSyncNoticeEntity>(
     _entities[20].properties[4],
+  );
+
+  /// See [ProgramSyncNoticeEntity.detail].
+  static final detail = obx.QueryStringProperty<ProgramSyncNoticeEntity>(
+    _entities[20].properties[5],
   );
 }
 

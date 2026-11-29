@@ -9,10 +9,12 @@ import 'program_sync_entities.dart';
 class ObjectBoxProgramNoticeRepository {
   ObjectBoxProgramNoticeRepository(Store store)
     : _notices = store.box<ProgramSyncNoticeEntity>(),
-      _remote = store.box<ProgramRemoteStateEntity>();
+      _remote = store.box<ProgramRemoteStateEntity>(),
+      _cursors = store.box<ProgramRestoreCursorEntity>();
 
   final Box<ProgramSyncNoticeEntity> _notices;
   final Box<ProgramRemoteStateEntity> _remote;
+  final Box<ProgramRestoreCursorEntity> _cursors;
 
   /// Oldest first.
   List<ProgramNotice> list() {
@@ -24,6 +26,7 @@ class ObjectBoxProgramNoticeRepository {
           programUuid: row.programUuid,
           kind: row.kind,
           programName: row.programName,
+          detail: row.detail,
         ),
     ];
   }
@@ -36,6 +39,21 @@ class ObjectBoxProgramNoticeRepository {
       _notices.removeMany([for (final row in query.find()) row.id]);
     } finally {
       query.close();
+    }
+  }
+
+  /// Why the program feed is paused, or null.
+  String? blockedCode() =>
+      _cursors.getAll().map((c) => c.blockedCode).nonNulls.firstOrNull;
+
+  /// Retry: clears the block; the next sync asks for the same position again.
+  void clearBlocked() {
+    for (final cursor in _cursors.getAll()) {
+      if (cursor.blockedCode == null) continue;
+      cursor
+        ..blockedCode = null
+        ..blockedAtMs = null;
+      _cursors.put(cursor);
     }
   }
 

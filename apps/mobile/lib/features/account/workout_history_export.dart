@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/storage/account_store.dart';
-import '../programs/domain/program_payload.dart';
 import '../sync/cloud_session_guard.dart';
 import '../workouts/domain/workout_models.dart' show WorkoutOrigin;
 import 'account_auth_provider.dart';
@@ -297,14 +296,9 @@ class CompletedWorkoutHistoryExporter {
           throw const WorkoutExportException('invalid_order');
         }
         final payload = row['payload'];
-        try {
-          if (payload is! Map ||
-              decodeProgramPayload(Map<String, Object?>.from(payload))
-                      .programId !=
-                  id) {
-            throw const WorkoutExportException('invalid_payload');
-          }
-        } on FormatException {
+        // Passed through as stored: a payload this app cannot decode must
+        // never fail the workout export.
+        if (payload is! Map) {
           throw const WorkoutExportException('invalid_payload');
         }
         if (programCount != 0) chunk.write(',');

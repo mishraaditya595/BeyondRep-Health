@@ -1027,12 +1027,13 @@ void main() {
   });
 
   group('cloud notices', () {
-    void notice(String kind, String name) =>
+    void notice(String kind, String name, {String detail = ''}) =>
         store.box<ProgramSyncNoticeEntity>().put(
           ProgramSyncNoticeEntity(
             programUuid: 'program-$kind',
             kind: kind,
             programName: name,
+            detail: detail,
             createdAtMs: 1,
           ),
         );
@@ -1055,11 +1056,12 @@ void main() {
     testWidgets('a kept-both notice names the program and clears on OK', (
       tester,
     ) async {
-      notice('kept_both', 'Push pull');
+      notice('kept_both', 'Push pull', detail: 'Push pull (this phone)');
       await open(tester, '/train/programs');
       expect(
         find.text(
-          'Push pull changed on another device. We kept both versions.',
+          'Push pull changed on another device. We kept both versions. '
+          'Your copy is named Push pull (this phone).',
         ),
         findsOneWidget,
       );

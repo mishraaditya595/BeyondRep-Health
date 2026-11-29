@@ -29,7 +29,7 @@ class ProgramRemoteChange {
   /// Strict decode of one feed or lookup entry. The program id is canonical
   /// lower case; a live entry must carry a payload for the same program.
   static ProgramRemoteChange decode(Object? raw) {
-    if (raw is! Map) throw const ProgramFeedException('invalid_object');
+    if (raw is! Map) throw const ProgramFeedException('invalid_change');
     const keys = {
       'program_id',
       'server_revision',
@@ -38,7 +38,7 @@ class ProgramRemoteChange {
       'payload',
     };
     if (raw.length != keys.length || !keys.every(raw.containsKey)) {
-      throw const ProgramFeedException('invalid_object');
+      throw const ProgramFeedException('invalid_change');
     }
     final id = raw['program_id'];
     final revision = raw['server_revision'];
@@ -57,18 +57,22 @@ class ProgramRemoteChange {
     ProgramSnapshot? snapshot;
     if (deleted) {
       if (raw['payload'] != null) {
-        throw const ProgramFeedException('tombstone_with_payload');
+        throw const ProgramFeedException('invalid_change');
       }
     } else {
       final payload = raw['payload'];
-      if (payload is! Map) throw const ProgramFeedException('missing_payload');
+      if (payload is! Map) throw const ProgramFeedException('invalid_change');
+      final schema = payload['schema_version'];
+      if (schema is int && schema > programPayloadSchemaVersion) {
+        throw const ProgramFeedException('newer_schema');
+      }
       try {
         snapshot = decodeProgramPayload(Map<String, Object?>.from(payload));
       } on FormatException {
-        throw const ProgramFeedException('invalid_payload');
+        throw const ProgramFeedException('invalid_change');
       }
       if (snapshot.programId.toLowerCase() != programUuid) {
-        throw const ProgramFeedException('program_id_mismatch');
+        throw const ProgramFeedException('invalid_change');
       }
     }
     return ProgramRemoteChange(
@@ -154,6 +158,12 @@ class ProgramRestorePage {
       'has_more',
       'changes',
     };
+    if (raw is Map) {
+      final schemaVersion = raw['schema_version'];
+      if (schemaVersion is int && schemaVersion > 1) {
+        throw const ProgramFeedException('newer_schema');
+      }
+    }
     if (raw is! Map ||
         raw.length != keys.length ||
         !keys.every(raw.containsKey)) {

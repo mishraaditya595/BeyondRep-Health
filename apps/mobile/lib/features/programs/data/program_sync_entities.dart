@@ -127,6 +127,9 @@ class ProgramSyncNoticeEntity {
   /// `deleted_elsewhere` or `kept_both`.
   String kind;
   String programName;
+
+  /// `kept_both`: the name of the "(this phone)" copy. Empty otherwise.
+  String detail;
   int createdAtMs;
 
   ProgramSyncNoticeEntity({
@@ -134,6 +137,7 @@ class ProgramSyncNoticeEntity {
     required this.programUuid,
     required this.kind,
     required this.programName,
+    this.detail = '',
     required this.createdAtMs,
   });
 }

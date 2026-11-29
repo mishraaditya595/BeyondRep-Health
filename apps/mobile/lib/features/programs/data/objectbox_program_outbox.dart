@@ -471,6 +471,19 @@ class ObjectBoxProgramOutbox {
     });
   }
 
+  /// Snapshots the server refused for good. They never block other programs;
+  /// the next edit of the program replaces them.
+  int rejectedCount() {
+    final query = _operations
+        .query(ProgramSyncOutboxEntity_.state.equals('rejected'))
+        .build();
+    try {
+      return query.count();
+    } finally {
+      query.close();
+    }
+  }
+
   /// Programs with an entry waiting on the conflict resolver, oldest first.
   List<String> conflictedPrograms() => _store.runInTransaction(TxMode.read, () {
     final query = _operations

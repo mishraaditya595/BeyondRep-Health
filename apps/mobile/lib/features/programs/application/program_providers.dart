@@ -47,13 +47,46 @@ final localProgramProvider = Provider.autoDispose
       }
     });
 
-/// Program changes still waiting to reach the cloud, for Account & sync. Zero
-/// when the store is unavailable. Invalidated after each sync drain.
-final programBackupPendingProvider = Provider.autoDispose<int>((ref) {
+/// What Account & sync says about program backup.
+class ProgramBackupStatus {
+  const ProgramBackupStatus({
+    this.pending = 0,
+    this.rejected = 0,
+    this.unknown = false,
+  });
+
+  /// Changes still waiting to reach the cloud.
+  final int pending;
+
+  /// Snapshots the server refused for good.
+  final int rejected;
+
+  /// The store could not be read: nothing can be said.
+  final bool unknown;
+}
+
+/// Invalidated after each sync drain.
+final programBackupStatusProvider = Provider.autoDispose<ProgramBackupStatus>((
+  ref,
+) {
   try {
-    return ref.watch(programOutboxProvider).pendingCount();
+    final outbox = ref.watch(programOutboxProvider);
+    return ProgramBackupStatus(
+      pending: outbox.pendingCount(),
+      rejected: outbox.rejectedCount(),
+    );
   } on Object {
-    return 0;
+    return const ProgramBackupStatus(unknown: true);
+  }
+});
+
+/// Why restoring programs is paused (`invalid_change`, `newer_schema`), or
+/// null.
+final programRestoreBlockedCodeProvider = Provider.autoDispose<String?>((ref) {
+  try {
+    return ref.watch(programNoticeRepositoryProvider).blockedCode();
+  } on Object {
+    return null;
   }
 });
 
@@ -226,7 +259,8 @@ void invalidateProgramsFrom(Ref ref) {
   ref.invalidate(trainLibraryProvider);
   ref.invalidate(programNoticesProvider);
   ref.invalidate(programDeletedElsewhereProvider);
-  ref.invalidate(programBackupPendingProvider);
+  ref.invalidate(programBackupStatusProvider);
+  ref.invalidate(programRestoreBlockedCodeProvider);
 }
 
 void invalidatePrograms(WidgetRef ref) {

@@ -79,19 +79,38 @@ void main() {
     );
   });
 
-  test('another owner, a bad payload or a wrong order is refused', () async {
+  test('another owner, a payload that is not an object or a wrong order is refused', () async {
     Future<void> expectRefused(List<Map<String, dynamic>> rows) => expectLater(
       makeExporter(FakeExportReader(const [], programRows: rows)).exportJson(),
       throwsA(isA<WorkoutExportException>()),
     );
     await expectRefused([programExportRow(0, owner: accountB)]);
-    final wrongId = programExportRow(0);
-    (wrongId['payload'] as Map<String, dynamic>)['program_id'] = programId(9);
-    await expectRefused([wrongId]);
-    final extra = programExportRow(1);
-    (extra['payload'] as Map<String, dynamic>)['surprise'] = true;
-    await expectRefused([extra]);
+    final notAnObject = programExportRow(1)..['payload'] = 'oops';
+    await expectRefused([notAnObject]);
     await expectRefused([programExportRow(1), programExportRow(1)]);
+  });
+
+  test('program payloads pass through as stored, so an undecodable one never '
+      'fails the workout export', () async {
+    final odd = programExportRow(1);
+    (odd['payload'] as Map<String, dynamic>)
+      ..['schema_version'] = 2
+      ..['name'] = ''
+      ..['surprise'] = true;
+    final data = jsonDecode(
+      await makeExporter(
+        FakeExportReader(
+          [exportRow(0)],
+          programRows: [programExportRow(0), odd],
+        ),
+      ).exportJson(),
+    ) as Map<String, dynamic>;
+    expect(data['workout_count'], 1);
+    final programs = data['programs'] as List<dynamic>;
+    expect(programs, hasLength(2));
+    final payload = (programs.last as Map)['payload'] as Map;
+    expect(payload['schema_version'], 2);
+    expect(payload['surprise'], true);
   });
 
   test('a program change during the export fails closed', () async {

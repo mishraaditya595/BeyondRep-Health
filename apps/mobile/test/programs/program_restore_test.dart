@@ -157,6 +157,8 @@ ProgramRestorePage _reset(String epoch) => ProgramRestorePage(
 
 class _RestoreTransport implements ProgramRestoreTransport {
   final requests = <({int afterSeq, String? epoch})>[];
+  final limits = <int>[];
+  final log = <String>[];
   Future<ProgramRestorePage> Function(int afterSeq, String? epoch)? handler;
 
   @override
@@ -166,6 +168,8 @@ class _RestoreTransport implements ProgramRestoreTransport {
     int limit = 100,
   }) async {
     requests.add((afterSeq: afterSeq, epoch: cursorEpoch));
+    limits.add(limit);
+    log.add('fetch');
     final impl = handler;
     if (impl != null) return impl(afterSeq, cursorEpoch);
     return _page(const [], epoch: _epoch);
@@ -174,12 +178,14 @@ class _RestoreTransport implements ProgramRestoreTransport {
 
 class _UploadTransport implements ProgramUploadTransport {
   final sent = <ProgramSyncOperation>[];
+  List<String>? log;
   Future<Map<String, dynamic>> Function(ProgramSyncOperation op)? handler;
   Future<ProgramRemoteLookup> Function(String programUuid)? lookupHandler;
 
   @override
   Future<Map<String, dynamic>> send(ProgramSyncOperation operation) async {
     sent.add(operation);
+    log?.add('send');
     final impl = handler;
     if (impl != null) return impl(operation);
     return {
@@ -383,6 +389,35 @@ void main() {
       );
     });
 
+    test('a newer schema is told apart from a broken change', () {
+      String codeOf(Object? raw) {
+        try {
+          decode(raw);
+        } on ProgramFeedException catch (e) {
+          return e.code;
+        }
+        return 'none';
+      }
+
+      expect(codeOf(body(schema: 2)), 'newer_schema');
+      final newer = change(_p1, 3);
+      (newer['payload'] as Map<String, dynamic>)['schema_version'] = 2;
+      expect(codeOf(body(changes: [newer])), 'newer_schema');
+      final broken = change(_p1, 3);
+      (broken['payload'] as Map<String, dynamic>)['name'] = '';
+      expect(codeOf(body(changes: [broken])), 'invalid_change');
+      expect(
+        codeOf(
+          body(
+            changes: [
+              {'program_id': _p1},
+            ],
+          ),
+        ),
+        'invalid_change',
+      );
+    });
+
     test('a cursor reset carries no changes', () {
       final page = decode(body(reset: true, next: 0));
       expect(page.cursorReset, isTrue);
@@ -548,6 +583,143 @@ void main() {
       expect(store.box<ProgramRestoreSkipEntity>().count(), 0);
     });
 
+    test('a rejected entry counts as an unsent local change, so restore '
+        'skips that program', () {
+      make(_p1, name: 'Local edit');
+      outbox.markRejected(entries().single.operationUuid, 'server_validation');
+      final applied = apply(_page([_live(_p1, 3, 4)]));
+      expect(applied.skipped, 1);
+      expect(program(_p1)!.name, 'Local edit');
+      expect(importer.releasableSkips(), isEmpty);
+    });
+
+    test('a later edit after a rejection queues a fresh snapshot in place of '
+        'the rejected entry', () {
+      make(_p1);
+      outbox.markRejected(entries().single.operationUuid, 'server_validation');
+      expect(outbox.rejectedCount(), 1);
+      programs.updateDetails(_p1, name: 'Fixed name', description: '');
+      final queued = entries().single;
+      expect([queued.state, queued.action], ['pending', 'upsert']);
+      expect(queued.payloadJson, contains('Fixed name'));
+      expect(outbox.rejectedCount(), 0);
+    });
+
+    test('a replayed cursor reset is a no-op', () {
+      apply(_page([_live(_p1, 1, 3)]));
+      final reset = _reset(_epoch2);
+      apply(reset, afterSeq: 3, epoch: _epoch);
+      final again = apply(reset, afterSeq: 3, epoch: _epoch);
+      expect(again.alreadyApplied, isTrue);
+      expect(again.cursor.epoch, _epoch2);
+      expect(again.cursor.nextCursor, 0);
+    });
+
+    test('after an epoch reset a cloud copy older than this phone never '
+        'overwrites it: the phone copy is queued again on top', () {
+      apply(_page([_live(_p1, 4, 9)]));
+      programs.updateDetails(_p1, name: 'Newer here', description: '');
+      outbox.ack(
+        entries().single.operationUuid,
+        5,
+        12,
+        ownerAccountId: accountA,
+      );
+      apply(_reset(_epoch2), afterSeq: 9, epoch: _epoch);
+      final replay = apply(
+        _page([_live(_p1, 1, 2)], epoch: _epoch2),
+        epoch: _epoch2,
+      );
+      expect(replay.imported, 0);
+      expect(program(_p1)!.name, 'Newer here');
+      final state = remote(_p1)!;
+      expect([state.serverRevision, state.cursorEpoch], [1, _epoch2]);
+      final queued = entries().single;
+      expect([queued.state, queued.action], ['pending', 'upsert']);
+    });
+
+    test('the program cursor can be blocked durably and cleared', () {
+      expect(
+        importer.recordBlocked(
+          afterSeq: 0,
+          requestedEpoch: null,
+          code: 'invalid_change',
+        ),
+        isTrue,
+      );
+      expect(importer.readCursor().blockedCode, 'invalid_change');
+      expect(
+        importer.recordBlocked(
+          afterSeq: 5,
+          requestedEpoch: _epoch,
+          code: 'newer_schema',
+        ),
+        isFalse,
+        reason: 'only the cursor the page was fetched for can be blocked',
+      );
+      expect(importer.readCursor().blockedCode, 'invalid_change');
+      importer.clearBlocked();
+      expect(importer.readCursor().blockedCode, isNull);
+    });
+
+    test('a workout id owned by a standalone plan fails as invalid_change '
+        'and writes nothing', () {
+      store.box<WorkoutPlanEntity>().put(
+        WorkoutPlanEntity(
+          uuid: _w1,
+          name: 'Standalone',
+          createdAtMs: 1,
+          updatedAtMs: 1,
+        ),
+      );
+      expect(
+        () => apply(_page([_live(_p1, 1, 3)])),
+        throwsA(
+          isA<ProgramRestoreException>().having(
+            (e) => e.code,
+            'code',
+            'invalid_change',
+          ),
+        ),
+      );
+      expect(program(_p1), isNull);
+      expect(plansOf(_p1), isEmpty);
+      expect(importer.readCursor().nextCursor, 0);
+      expect(
+        store.box<WorkoutPlanEntity>().getAll().single.programUuid,
+        isNull,
+      );
+    });
+
+    test('a row id owned by a plan outside the program fails as '
+        'invalid_change', () {
+      store.box<WorkoutPlanEntity>().put(
+        WorkoutPlanEntity(
+          uuid: '00000000-0000-4000-8000-000000000b99',
+          name: 'Standalone',
+          createdAtMs: 1,
+          updatedAtMs: 1,
+        ),
+      );
+      store.box<PlanExerciseEntity>().put(
+        PlanExerciseEntity(
+          uuid: '00000000-0000-4000-8000-000000000d01',
+          planUuid: '00000000-0000-4000-8000-000000000b99',
+          exerciseUuid: _press,
+          position: 0,
+        ),
+      );
+      expect(
+        () => apply(_page([_live(_p1, 1, 3)])),
+        throwsA(isA<ProgramRestoreException>()),
+      );
+      expect(program(_p1), isNull);
+      expect(
+        store.box<PlanExerciseEntity>().getAll().single.planUuid,
+        '00000000-0000-4000-8000-000000000b99',
+      );
+    });
+
     test('a cursor reset keeps queued entries', () {
       make(_p1);
       apply(_reset(_epoch));
@@ -600,10 +772,14 @@ void main() {
       );
       final original = program(_p1)!;
       expect(original.name, 'Cloud name');
-      expect(original.isActive, isFalse);
+      expect(
+        original.isActive,
+        isTrue,
+        reason: 'the original keeps this week and its active flag',
+      );
       final copy = program(_p2)!;
       expect(copy.name, 'Synthetic split (this phone)');
-      expect(copy.isActive, isTrue);
+      expect(copy.isActive, isFalse);
       expect(copy.archivedAtMs, isNull);
       final copyPlans = plansOf(_p2);
       expect(copyPlans, hasLength(1));
@@ -628,12 +804,12 @@ void main() {
       expect([state.serverRevision, state.serverChangeSeq], [4, 9]);
       final notice = notices().single;
       expect(
-        [notice.kind, notice.programName],
-        ['kept_both', 'Synthetic split'],
+        [notice.kind, notice.programName, notice.detail],
+        ['kept_both', 'Cloud name', 'Synthetic split (this phone)'],
       );
     });
 
-    test('an inactive local program gives an inactive copy, and a taken '
+    test('an inactive local program stays inactive, and a taken '
         'copy name is made unique', () {
       make(_p1, active: false);
       outbox.markConflict(entries().single.operationUuid);
@@ -657,7 +833,9 @@ void main() {
       );
       final copy = program(_p2)!;
       expect(copy.isActive, isFalse);
+      expect(program(_p1)!.isActive, isFalse);
       expect(copy.name, 'Synthetic split (this phone) (2)');
+      expect(notices().single.detail, 'Synthetic split (this phone) (2)');
     });
 
     test('a later local edit queued behind the conflict is part of the copy '
@@ -836,6 +1014,136 @@ void main() {
         expect(importer.readCursor().nextCursor, 0);
       },
     );
+
+    test('the feed is asked for ten programs at a time', () async {
+      await uploader.drain();
+      expect(pull.limits, [10]);
+    });
+
+    test('a change the phone cannot decode blocks the program pull until '
+        'cleared', () async {
+      final broken = _live(_p1, 1, 3);
+      pull.handler = (afterSeq, epoch) async =>
+          throw const ProgramFeedException('invalid_change');
+      await uploader.drain();
+      expect(importer.readCursor().blockedCode, 'invalid_change');
+      expect(uploader.lastProgramRestoreFailureKind, 'invalid_change');
+      final asked = pull.requests.length;
+      await uploader.drain();
+      expect(pull.requests.length, asked, reason: 'a blocked cursor is idle');
+      importer.clearBlocked();
+      pull.handler = (afterSeq, epoch) async => _page([broken]);
+      await uploader.drain();
+      expect(program(_p1), isNotNull);
+      expect(importer.readCursor().blockedCode, isNull);
+    });
+
+    test('a newer schema blocks with its own code', () async {
+      pull.handler = (afterSeq, epoch) async =>
+          throw const ProgramFeedException('newer_schema');
+      await uploader.drain();
+      expect(importer.readCursor().blockedCode, 'newer_schema');
+    });
+
+    test('a colliding row id blocks as invalid_change', () async {
+      store.box<WorkoutPlanEntity>().put(
+        WorkoutPlanEntity(
+          uuid: _w1,
+          name: 'Standalone',
+          createdAtMs: 1,
+          updatedAtMs: 1,
+        ),
+      );
+      pull.handler = (afterSeq, epoch) async => _page([_live(_p1, 1, 3)]);
+      await uploader.drain();
+      expect(importer.readCursor().blockedCode, 'invalid_change');
+      expect(program(_p1), isNull);
+    });
+
+    test('a network failure on the feed stays transient', () async {
+      pull.handler = (afterSeq, epoch) async =>
+          throw TimeoutException('offline');
+      await uploader.drain();
+      expect(importer.readCursor().blockedCode, isNull);
+      expect(uploader.lastProgramRestoreFailureKind, 'restore_timeout');
+    });
+
+    test('a conflict where the cloud has no record queues the program again '
+        'at revision zero under a new operation', () async {
+      make(_p1, name: 'Local edit');
+      await uploader.drain();
+      programs.updateDetails(_p1, name: 'Edited again', description: '');
+      var first = true;
+      push.handler = (op) async {
+        if (first) {
+          first = false;
+          return {'result': 'conflict', 'reason': 'revision', 'revision': 0};
+        }
+        return {
+          'result': 'applied',
+          'revision': 1,
+          'change_seq': 30,
+          'replay': false,
+          'processing': 'processed',
+        };
+      };
+      push.lookupHandler = (id) async =>
+          const ProgramRemoteLookup(cursorEpoch: _epoch, change: null);
+      final conflictedOp = entries().single.operationUuid;
+      await uploader.drain();
+      expect(push.sent.last.expectedRevision, 0);
+      expect(push.sent.last.operationUuid, isNot(conflictedOp));
+      expect(entries(), isEmpty);
+      expect(remote(_p1)!.serverRevision, 1);
+      expect(notices(), isEmpty);
+    });
+
+    test('one conflict that cannot be resolved this drain does not hold up '
+        'the next', () async {
+      make(_p1, name: 'First');
+      make(_p2, name: 'Second', active: false);
+      for (final e in entries()) {
+        outbox.markConflict(e.operationUuid);
+      }
+      push.lookupHandler = (id) async {
+        if (id == _p1) throw TimeoutException('offline');
+        return ProgramRemoteLookup(
+          cursorEpoch: _epoch,
+          change: _live(id, 4, 9, snapshot: _snapshot(id, name: 'Cloud two')),
+        );
+      };
+      await uploader.drain();
+      expect(program(_p2)!.name, 'Cloud two');
+      expect(
+        entries().any((e) => e.programUuid == _p1 && e.state == 'conflict'),
+        isTrue,
+      );
+    });
+
+    test('at most ten programs go out per pass, then the pull runs, then '
+        'the rest follow', () async {
+      final log = <String>[];
+      push.log = log;
+      pull.log.clear();
+      for (var i = 0; i < 12; i++) {
+        make(
+          '00000000-0000-4000-8000-00000000f${i.toRadixString(16).padLeft(3, '0')}',
+          name: 'Program $i',
+          active: false,
+        );
+      }
+      final shared = <String>[];
+      push.log = shared;
+      pull.handler = (afterSeq, epoch) async {
+        shared.add('fetch');
+        return _page(const [], epoch: _epoch);
+      };
+      await uploader.drain();
+      expect(push.sent, hasLength(12));
+      expect(shared.take(10).every((e) => e == 'send'), isTrue);
+      expect(shared[10], 'fetch');
+      expect(shared.skip(11).where((e) => e == 'send'), hasLength(2));
+    });
 
     test('a cursor reset is followed by a pull from zero', () async {
       pull.handler = (afterSeq, epoch) async {

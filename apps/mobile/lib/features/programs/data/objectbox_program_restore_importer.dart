@@ -8,10 +8,18 @@ import 'program_sync_entities.dart';
 
 /// The durable program feed position for one owner.
 class ProgramRestoreCursor {
-  const ProgramRestoreCursor({required this.epoch, required this.nextCursor});
+  const ProgramRestoreCursor({
+    required this.epoch,
+    required this.nextCursor,
+    this.blockedCode,
+  });
 
   final String? epoch;
   final int nextCursor;
+
+  /// Why the feed is paused (`invalid_change`, `newer_schema`), kept across
+  /// restarts until the person retries.
+  final String? blockedCode;
 }
 
 /// What one page did.
@@ -181,7 +189,13 @@ class ObjectBoxProgramRestoreImporter {
     return archived;
   }
 
-  void _setNotice(String programUuid, String kind, String name, int now) {
+  void _setNotice(
+    String programUuid,
+    String kind,
+    String name,
+    int now, {
+    String detail = '',
+  }) {
     final notices = _find(
       _notices,
       ProgramSyncNoticeEntity_.programUuid,
@@ -193,6 +207,7 @@ class ObjectBoxProgramRestoreImporter {
         programUuid: programUuid,
         kind: kind,
         programName: name,
+        detail: detail,
         createdAtMs: now,
       ),
     );
@@ -220,10 +235,41 @@ class ObjectBoxProgramRestoreImporter {
       ProgramRestoreCursor(
         epoch: c?.cursorEpoch,
         nextCursor: c?.nextCursor ?? 0,
+        blockedCode: c?.blockedCode,
       );
 
   ProgramRestoreCursor readCursor() =>
       _store.runInTransaction(TxMode.read, () => _cursorValue(_cursorEntity()));
+
+  /// Records why the feed cannot go on, against the cursor the page was fetched
+  /// for. False when the cursor has moved on meanwhile.
+  bool recordBlocked({
+    required int afterSeq,
+    required String? requestedEpoch,
+    required String code,
+  }) => _store.runInTransaction(TxMode.write, () {
+    final state = _cursorEntity();
+    if ((state?.nextCursor ?? 0) != afterSeq ||
+        state?.cursorEpoch != requestedEpoch) {
+      return false;
+    }
+    final row = state ?? ProgramRestoreCursorEntity(ownerAccountId: accountId);
+    row
+      ..blockedCode = code
+      ..blockedAtMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    _cursors.put(row);
+    return true;
+  });
+
+  /// Retry: the next pull asks for the same position again.
+  void clearBlocked() => _store.runInTransaction(TxMode.write, () {
+    final row = _cursorEntity();
+    if (row == null) return;
+    row
+      ..blockedCode = null
+      ..blockedAtMs = null;
+    _cursors.put(row);
+  });
 
   /// Imports one page and moves the cursor in the same transaction. A replay of
   /// a page already imported writes nothing.
@@ -238,6 +284,13 @@ class ObjectBoxProgramRestoreImporter {
         current.epoch == page.cursorEpoch &&
         page.nextCursor <= current.nextCursor &&
         afterSeq < current.nextCursor) {
+      return ProgramRestoreApplied(cursor: current, alreadyApplied: true);
+    }
+    // The same reset delivered twice must not rewind a cursor that moved on.
+    if (page.cursorReset &&
+        current.epoch == page.cursorEpoch &&
+        current.nextCursor == 0 &&
+        afterSeq != 0) {
       return ProgramRestoreApplied(cursor: current, alreadyApplied: true);
     }
     if (current.nextCursor != afterSeq || current.epoch != requestedEpoch) {
@@ -283,7 +336,8 @@ class ObjectBoxProgramRestoreImporter {
         (e) =>
             e.state == 'pending' ||
             e.state == 'attempted' ||
-            e.state == 'conflict',
+            e.state == 'conflict' ||
+            e.state == 'rejected',
       );
 
   _Outcome _applyChange(ProgramRemoteChange change, String epoch, int now) {
@@ -328,9 +382,29 @@ class ObjectBoxProgramRestoreImporter {
       return _Outcome.skipped;
     }
     if (known != null && known.serverRevision >= change.serverRevision) {
-      if (known.cursorEpoch != epoch) {
+      // After a restore of the server (a new epoch) the cloud can be behind
+      // this phone. Never overwrite the newer local copy: take the cloud's
+      // position and send the phone's version again on top of it.
+      final rewound =
+          known.cursorEpoch.isNotEmpty &&
+          known.cursorEpoch != epoch &&
+          change.serverRevision < known.serverRevision;
+      if (rewound) {
+        known
+          ..serverRevision = change.serverRevision
+          ..serverChangeSeq = change.changeSeq;
+      }
+      if (rewound || known.cursorEpoch != epoch) {
         known.cursorEpoch = epoch;
         _remote.put(known);
+      }
+      if (rewound &&
+          _find(
+            _programs,
+            TrainingProgramEntity_.uuid,
+            uuid,
+          ).any((p) => p.archivedAtMs == null)) {
+        _outbox.enqueueInTransaction(uuid);
       }
       _dropSkip(uuid);
       return _Outcome.unchanged;
@@ -411,15 +485,24 @@ class ObjectBoxProgramRestoreImporter {
         plan.uuid: plan,
     };
     final wanted = <String>{};
+    // Only this program's own workouts and rows may be rewritten. An id that
+    // belongs to another program or a standalone workout is not reassigned.
+    final ownPlanIds = {
+      ...owned.keys,
+      for (final w in snapshot.workouts) w.workoutId,
+    };
     for (final workout in snapshot.workouts) {
       wanted.add(workout.workoutId);
-      final plan =
-          owned[workout.workoutId] ??
+      if (!owned.containsKey(workout.workoutId) &&
           _find(
             _plans,
             WorkoutPlanEntity_.uuid,
             workout.workoutId,
-          ).firstOrNull ??
+          ).isNotEmpty) {
+        throw const ProgramRestoreException('invalid_change');
+      }
+      final plan =
+          owned[workout.workoutId] ??
           WorkoutPlanEntity(
             uuid: workout.workoutId,
             name: workout.name,
@@ -437,8 +520,16 @@ class ObjectBoxProgramRestoreImporter {
       for (final row in workout.rows) {
         _ensureExercise(row.exercise, now);
         keep.add(row.rowId);
+        final existing = _find(
+          _items,
+          PlanExerciseEntity_.uuid,
+          row.rowId,
+        ).firstOrNull;
+        if (existing != null && !ownPlanIds.contains(existing.planUuid)) {
+          throw const ProgramRestoreException('invalid_change');
+        }
         final item =
-            _find(_items, PlanExerciseEntity_.uuid, row.rowId).firstOrNull ??
+            existing ??
             PlanExerciseEntity(
               uuid: row.rowId,
               planUuid: plan.uuid,
@@ -598,8 +689,8 @@ class ObjectBoxProgramRestoreImporter {
         sourceId: local.sourceId,
         sourceRelease: local.sourceRelease,
         firstDayWeekday: local.firstDayWeekday,
-        isActive: local.isActive,
-        activatedLocalDate: local.activatedLocalDate,
+        // The original keeps this week's sessions and its active flag; the
+        // copy waits to be picked.
         createdAtMs: now,
         updatedAtMs: now,
       );
@@ -661,7 +752,6 @@ class ObjectBoxProgramRestoreImporter {
       if (queued.isNotEmpty) {
         _operations.removeMany([for (final e in queued) e.id]);
       }
-      local.isActive = false;
       _writeContent(local, cloud.snapshot!, now);
       _setRemote(
         programUuid,
@@ -671,8 +761,51 @@ class ObjectBoxProgramRestoreImporter {
         cursorEpoch: cursorEpoch,
       );
       _dropSkip(programUuid);
-      _setNotice(programUuid, 'kept_both', localName, now);
+      _setNotice(
+        programUuid,
+        'kept_both',
+        cloud.snapshot!.name,
+        now,
+        detail: copy.name,
+      );
       _outbox.enqueueInTransaction(copyUuid);
     });
   }
+
+  /// The cloud has no record of [programUuid] although this phone thought it
+  /// did (a restored server, say). The remembered revision is dropped and the
+  /// current local program is queued again at revision 0 under a new operation
+  /// UUID. Nothing is deleted from the program itself.
+  void requeueWithoutCloudRecord(String programUuid) => _store.runInTransaction(
+    TxMode.write,
+    () {
+      final queued = _find(
+        _operations,
+        ProgramSyncOutboxEntity_.programUuid,
+        programUuid,
+      );
+      final stale = [
+        for (final e in queued)
+          if (e.state == 'conflict' ||
+              e.state == 'pending' ||
+              e.state == 'rejected')
+            e.id,
+      ];
+      if (stale.isNotEmpty) _operations.removeMany(stale);
+      final remote = _find(
+        _remote,
+        ProgramRemoteStateEntity_.programUuid,
+        programUuid,
+      );
+      if (remote.isNotEmpty) _remote.removeMany([for (final r in remote) r.id]);
+      _dropSkip(programUuid);
+      if (_find(
+        _programs,
+        TrainingProgramEntity_.uuid,
+        programUuid,
+      ).any((p) => p.archivedAtMs == null)) {
+        _outbox.enqueueInTransaction(programUuid);
+      }
+    },
+  );
 }
