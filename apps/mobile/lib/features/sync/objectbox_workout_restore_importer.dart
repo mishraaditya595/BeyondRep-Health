@@ -6,6 +6,7 @@ import '../../core/storage/account_store.dart';
 import '../../core/storage/objectbox_store_provider.dart';
 import '../../objectbox.g.dart';
 import '../workouts/data/activity_entity_mapper.dart';
+import '../workouts/data/activity_route_store.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/data/workout_entities.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
@@ -553,6 +554,7 @@ class ObjectBoxWorkoutRestoreImporter {
         local.name = 'Deleted workout';
         local.planUuid = null;
         clearActivityValues(local);
+        deleteActivityRouteInTransaction(_store, local.uuid);
         _sessions.put(local);
         localRevision = local.revision;
       }
@@ -862,6 +864,7 @@ class ObjectBoxWorkoutRestoreImporter {
           local.name = 'Deleted workout';
           local.planUuid = null;
           clearActivityValues(local);
+          deleteActivityRouteInTransaction(_store, local.uuid);
           _sessions.put(local);
           importedRevision = local.revision;
         }

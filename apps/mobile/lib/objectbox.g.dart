@@ -18,6 +18,7 @@ import 'features/health/data/health_connection_entity.dart';
 import 'features/health/data/health_export_entities.dart';
 import 'features/programs/data/program_sync_entities.dart';
 import 'features/watch/data/watch_workout_receipt_entity.dart';
+import 'features/workouts/data/activity_route_entities.dart';
 import 'features/workouts/data/workout_entities.dart';
 
 export 'package:objectbox/objectbox.dart'; // so that callers only have to import this file
@@ -1452,6 +1453,118 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(23, 7741070858106474159),
+    name: 'ActivityRouteChunkEntity',
+    lastPropertyId: const obx_int.IdUid(5, 5460020101081967655),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 1375633892017730608),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 5433615099320615194),
+        name: 'sessionUuid',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(34, 4710345399259252220),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 3291718918769728941),
+        name: 'sequence',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 4591467680206491819),
+        name: 'startsSegment',
+        type: 1,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 5460020101081967655),
+        name: 'points',
+        type: 26,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(24, 972819958003665069),
+    name: 'ActivityRouteEntity',
+    lastPropertyId: const obx_int.IdUid(10, 6628048703172054087),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 6277213313814338634),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 2693631415696717840),
+        name: 'sessionUuid',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(35, 4132989727819607283),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 6559347907525441415),
+        name: 'distanceMeters',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 4501615746954157010),
+        name: 'autoPausedMs',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 5040461079391052880),
+        name: 'chunkCount',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 7766127628695527930),
+        name: 'lastLatitude',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(7, 4611925398893339999),
+        name: 'lastLongitude',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(8, 1417773194198444966),
+        name: 'lastFixAtMs',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(9, 5061736229564959437),
+        name: 'lastAccuracyMeters',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(10, 6628048703172054087),
+        name: 'updatedAtMs',
+        type: 6,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -1497,8 +1610,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(22, 2239557085412331520),
-    lastIndexId: const obx_int.IdUid(33, 3516540091161688038),
+    lastEntityId: const obx_int.IdUid(24, 972819958003665069),
+    lastIndexId: const obx_int.IdUid(35, 4132989727819607283),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [],
@@ -3358,6 +3471,160 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    ActivityRouteChunkEntity:
+        obx_int.EntityDefinition<ActivityRouteChunkEntity>(
+          model: _entities[22],
+          toOneRelations: (ActivityRouteChunkEntity object) => [],
+          toManyRelations: (ActivityRouteChunkEntity object) => {},
+          getId: (ActivityRouteChunkEntity object) => object.id,
+          setId: (ActivityRouteChunkEntity object, int id) {
+            object.id = id;
+          },
+          objectToFB: (ActivityRouteChunkEntity object, fb.Builder fbb) {
+            final sessionUuidOffset = fbb.writeString(object.sessionUuid);
+            final pointsOffset = fbb.writeListInt32(object.points);
+            fbb.startTable(6);
+            fbb.addInt64(0, object.id);
+            fbb.addOffset(1, sessionUuidOffset);
+            fbb.addInt64(2, object.sequence);
+            fbb.addBool(3, object.startsSegment);
+            fbb.addOffset(4, pointsOffset);
+            fbb.finish(fbb.endTable());
+            return object.id;
+          },
+          objectFromFB: (obx.Store store, ByteData fbData) {
+            final buffer = fb.BufferContext(fbData);
+            final rootOffset = buffer.derefObject(0);
+            final idParam = const fb.Int64Reader().vTableGet(
+              buffer,
+              rootOffset,
+              4,
+              0,
+            );
+            final sessionUuidParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGet(buffer, rootOffset, 6, '');
+            final sequenceParam = const fb.Int64Reader().vTableGet(
+              buffer,
+              rootOffset,
+              8,
+              0,
+            );
+            final startsSegmentParam = const fb.BoolReader().vTableGet(
+              buffer,
+              rootOffset,
+              10,
+              false,
+            );
+            final pointsParam = const obx_int.Int32ListReader().vTableGet(
+              buffer,
+              rootOffset,
+              12,
+              Int32List(0),
+            );
+            final object = ActivityRouteChunkEntity(
+              id: idParam,
+              sessionUuid: sessionUuidParam,
+              sequence: sequenceParam,
+              startsSegment: startsSegmentParam,
+              points: pointsParam,
+            );
+
+            return object;
+          },
+        ),
+    ActivityRouteEntity: obx_int.EntityDefinition<ActivityRouteEntity>(
+      model: _entities[23],
+      toOneRelations: (ActivityRouteEntity object) => [],
+      toManyRelations: (ActivityRouteEntity object) => {},
+      getId: (ActivityRouteEntity object) => object.id,
+      setId: (ActivityRouteEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (ActivityRouteEntity object, fb.Builder fbb) {
+        final sessionUuidOffset = fbb.writeString(object.sessionUuid);
+        fbb.startTable(11);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, sessionUuidOffset);
+        fbb.addFloat64(2, object.distanceMeters);
+        fbb.addInt64(3, object.autoPausedMs);
+        fbb.addInt64(4, object.chunkCount);
+        fbb.addFloat64(5, object.lastLatitude);
+        fbb.addFloat64(6, object.lastLongitude);
+        fbb.addInt64(7, object.lastFixAtMs);
+        fbb.addFloat64(8, object.lastAccuracyMeters);
+        fbb.addInt64(9, object.updatedAtMs);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final sessionUuidParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final distanceMetersParam = const fb.Float64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          8,
+          0,
+        );
+        final autoPausedMsParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          10,
+          0,
+        );
+        final chunkCountParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          12,
+          0,
+        );
+        final lastLatitudeParam = const fb.Float64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          14,
+        );
+        final lastLongitudeParam = const fb.Float64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          16,
+        );
+        final lastFixAtMsParam = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          18,
+        );
+        final lastAccuracyMetersParam = const fb.Float64Reader()
+            .vTableGetNullable(buffer, rootOffset, 20);
+        final updatedAtMsParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          22,
+          0,
+        );
+        final object = ActivityRouteEntity(
+          id: idParam,
+          sessionUuid: sessionUuidParam,
+          distanceMeters: distanceMetersParam,
+          autoPausedMs: autoPausedMsParam,
+          chunkCount: chunkCountParam,
+          lastLatitude: lastLatitudeParam,
+          lastLongitude: lastLongitudeParam,
+          lastFixAtMs: lastFixAtMsParam,
+          lastAccuracyMeters: lastAccuracyMetersParam,
+          updatedAtMs: updatedAtMsParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -4464,5 +4731,87 @@ class ProgramSyncOutboxEntity_ {
   /// See [ProgramSyncOutboxEntity.errorCode].
   static final errorCode = obx.QueryStringProperty<ProgramSyncOutboxEntity>(
     _entities[21].properties[11],
+  );
+}
+
+/// [ActivityRouteChunkEntity] entity fields to define ObjectBox queries.
+class ActivityRouteChunkEntity_ {
+  /// See [ActivityRouteChunkEntity.id].
+  static final id = obx.QueryIntegerProperty<ActivityRouteChunkEntity>(
+    _entities[22].properties[0],
+  );
+
+  /// See [ActivityRouteChunkEntity.sessionUuid].
+  static final sessionUuid = obx.QueryStringProperty<ActivityRouteChunkEntity>(
+    _entities[22].properties[1],
+  );
+
+  /// See [ActivityRouteChunkEntity.sequence].
+  static final sequence = obx.QueryIntegerProperty<ActivityRouteChunkEntity>(
+    _entities[22].properties[2],
+  );
+
+  /// See [ActivityRouteChunkEntity.startsSegment].
+  static final startsSegment =
+      obx.QueryBooleanProperty<ActivityRouteChunkEntity>(
+        _entities[22].properties[3],
+      );
+
+  /// See [ActivityRouteChunkEntity.points].
+  static final points =
+      obx.QueryIntegerVectorProperty<ActivityRouteChunkEntity>(
+        _entities[22].properties[4],
+      );
+}
+
+/// [ActivityRouteEntity] entity fields to define ObjectBox queries.
+class ActivityRouteEntity_ {
+  /// See [ActivityRouteEntity.id].
+  static final id = obx.QueryIntegerProperty<ActivityRouteEntity>(
+    _entities[23].properties[0],
+  );
+
+  /// See [ActivityRouteEntity.sessionUuid].
+  static final sessionUuid = obx.QueryStringProperty<ActivityRouteEntity>(
+    _entities[23].properties[1],
+  );
+
+  /// See [ActivityRouteEntity.distanceMeters].
+  static final distanceMeters = obx.QueryDoubleProperty<ActivityRouteEntity>(
+    _entities[23].properties[2],
+  );
+
+  /// See [ActivityRouteEntity.autoPausedMs].
+  static final autoPausedMs = obx.QueryIntegerProperty<ActivityRouteEntity>(
+    _entities[23].properties[3],
+  );
+
+  /// See [ActivityRouteEntity.chunkCount].
+  static final chunkCount = obx.QueryIntegerProperty<ActivityRouteEntity>(
+    _entities[23].properties[4],
+  );
+
+  /// See [ActivityRouteEntity.lastLatitude].
+  static final lastLatitude = obx.QueryDoubleProperty<ActivityRouteEntity>(
+    _entities[23].properties[5],
+  );
+
+  /// See [ActivityRouteEntity.lastLongitude].
+  static final lastLongitude = obx.QueryDoubleProperty<ActivityRouteEntity>(
+    _entities[23].properties[6],
+  );
+
+  /// See [ActivityRouteEntity.lastFixAtMs].
+  static final lastFixAtMs = obx.QueryIntegerProperty<ActivityRouteEntity>(
+    _entities[23].properties[7],
+  );
+
+  /// See [ActivityRouteEntity.lastAccuracyMeters].
+  static final lastAccuracyMeters =
+      obx.QueryDoubleProperty<ActivityRouteEntity>(_entities[23].properties[8]);
+
+  /// See [ActivityRouteEntity.updatedAtMs].
+  static final updatedAtMs = obx.QueryIntegerProperty<ActivityRouteEntity>(
+    _entities[23].properties[9],
   );
 }

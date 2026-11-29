@@ -9,6 +9,7 @@ import '../domain/activity.dart';
 import '../domain/muscles.dart';
 import '../domain/workout_models.dart' show WorkoutOrigin;
 import 'activity_entity_mapper.dart';
+import 'activity_route_store.dart';
 import 'workout_entities.dart';
 
 final workoutOutboxProvider = Provider<ObjectBoxWorkoutOutbox>(
@@ -297,6 +298,7 @@ class ObjectBoxWorkoutOutbox {
       session.name = 'Deleted workout';
       session.planUuid = null;
       clearActivityValues(session);
+      deleteActivityRouteInTransaction(_store, session.uuid);
       _sessions.put(session);
       // Keep ACK CAS metadata but remove already-uploaded workout snapshots.
       // Pending/conflicted operations stay immutable until safe resolution.

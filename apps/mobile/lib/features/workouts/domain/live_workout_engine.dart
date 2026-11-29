@@ -94,8 +94,12 @@ abstract interface class LiveWorkoutEngine {
   /// Finishes a phone activity with the same replay, conflict and state
   /// checks as [finishWorkout] and the outbox entry in the same transaction.
   /// [distanceMeters] is null or 1..[maxActivityDistanceMeters] and null for
-  /// a sport; [effort] is null or 1..10 ([ArgumentError] otherwise). Throws
-  /// [StateError] for a strength session.
+  /// a sport; [effort] is null or 1..10 ([ArgumentError] otherwise). For an
+  /// outdoor activity with no [distanceMeters], the saved distance is the
+  /// phone-only GPS route distance (source `gps`) when it is at least 1 m,
+  /// else null; a given [distanceMeters] is a typed override. An outdoor
+  /// activity's moving time also excludes the route's auto-paused time.
+  /// Throws [StateError] for a strength session.
   WorkoutSessionRecord finishActivity(
     String sessionUuid, {
     required int expectedRevision,

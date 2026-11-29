@@ -8,6 +8,8 @@ import '../domain/live_workout_engine.dart';
 import '../domain/workout_library_models.dart';
 import '../domain/workout_models.dart';
 import '../domain/workout_repository.dart';
+import 'activity_route_entities.dart';
+import 'activity_route_store.dart';
 import 'objectbox_workout_repository.dart';
 import 'objectbox_workout_outbox.dart';
 import 'unfinished_workout_query.dart';
@@ -673,14 +675,29 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
           ? 0
           : atMs - pausedAt;
       final pausedMs = s.activityPausedMs + openPauseMs;
-      final movingMs = atMs - s.startedAtMs - pausedMs;
+      // An outdoor activity's route header carries the GPS distance and the
+      // time the tracker auto-paused; it is read in this same transaction.
+      final route = s.activityIndoor == false ? _routeHeader(uuid) : null;
+      final movingMs =
+          atMs - s.startedAtMs - pausedMs - (route?.autoPausedMs ?? 0);
+      final gpsMeters = route != null && kind.takesDistance
+          ? route.distanceMeters.round()
+          : 0;
       s.activityPausedMs = pausedMs;
       s.activityPausedAtMs = null;
       s.activityMovingSeconds = movingMs <= 0 ? 0 : movingMs ~/ 1000;
-      s.activityDistanceMeters = distanceMeters;
-      s.activityDistanceSource = distanceMeters == null
-          ? null
-          : DistanceSource.typed.wire;
+      if (distanceMeters != null) {
+        s.activityDistanceMeters = distanceMeters;
+        s.activityDistanceSource = DistanceSource.typed.wire;
+      } else if (gpsMeters >= 1) {
+        s.activityDistanceMeters = gpsMeters > maxActivityDistanceMeters
+            ? maxActivityDistanceMeters
+            : gpsMeters;
+        s.activityDistanceSource = DistanceSource.gps.wire;
+      } else {
+        s.activityDistanceMeters = null;
+        s.activityDistanceSource = null;
+      }
       s.activityEffort = effort;
       s.status = WorkoutStatus.completed.name;
       s.completedAtMs = atMs;
@@ -717,8 +734,21 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
       s.status = WorkoutStatus.discarded.name;
       _touch(s);
       _checkpoints.remove(checkpoint.id);
+      deleteActivityRouteInTransaction(_store, uuid);
     });
     return _reader.getSession(uuid)!;
+  }
+
+  ActivityRouteEntity? _routeHeader(String uuid) {
+    final query = _store
+        .box<ActivityRouteEntity>()
+        .query(ActivityRouteEntity_.sessionUuid.equals(uuid))
+        .build();
+    try {
+      return query.findFirst();
+    } finally {
+      query.close();
+    }
   }
 
   WorkoutSessionStateEntity _requireCheckpoint(String uuid, int revision) {
