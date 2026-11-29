@@ -146,6 +146,53 @@ void main() {
           as Map<String, dynamic>;
     }
 
+    void expectNoActivity(WorkoutSessionEntity s) {
+      expect(s.deletedAtMs, isNotNull);
+      expect(s.activityKind, isNull);
+      expect(s.activityIndoor, isNull);
+      expect(s.activityDistanceMeters, isNull);
+      expect(s.activityDistanceSource, isNull);
+      expect(s.activityMovingSeconds, isNull);
+      expect(s.activityEffort, isNull);
+      expect(s.activityPausedMs, 0);
+      expect(s.activityPausedAtMs, isNull);
+    }
+
+    test('deleting an activity leaves no activity values', () {
+      finishRun(distance: 5000, effort: 7);
+      store.box<WorkoutSessionEntity>().put(
+        store.box<WorkoutSessionEntity>().getAll().single
+          ..activityPausedMs = 5000,
+      );
+      ObjectBoxWorkoutOutbox(store).deleteCompletedWorkout(
+        sessionUuid: workoutId,
+        expectedLocalRevision: repository.getSession(workoutId)!.revision,
+        clock: () => DateTime.utc(2026, 10, 27),
+      );
+      expectNoActivity(store.box<WorkoutSessionEntity>().getAll().single);
+    });
+
+    test('moving seconds above seven digits block the upload only', () {
+      final started = engine.startActivity(
+        sessionUuid: workoutId,
+        kind: ActivityKind.walk,
+        indoor: true,
+        startedAtUtc: DateTime.utc(2026, 1, 1),
+        originalOffsetMinutes: 0,
+      );
+      engine.finishActivity(
+        workoutId,
+        expectedRevision: started.revision,
+        finishedAtUtc: DateTime.utc(2026, 6, 1),
+      );
+      expect(
+        repository.getSession(workoutId)!.activity!.movingSeconds,
+        greaterThan(maxMovingSeconds),
+      );
+      expect(outbox.pending(), isEmpty);
+      expect(outbox.blockedCount(), 1);
+    });
+
     test('strength payload has no activity key', () {
       final active = withSet();
       engine.finishWorkout(

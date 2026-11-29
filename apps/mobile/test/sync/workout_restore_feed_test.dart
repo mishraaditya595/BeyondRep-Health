@@ -989,6 +989,12 @@ void main() {
       expect(a.effort, isNull);
     });
 
+    test('moving seconds above seven digits are invalid_activity', () {
+      final raw = activityPayload({'moving_seconds': 10000000})
+        ..['completed_at_utc'] = '2027-10-25T06:00:00Z';
+      expectCode(raw, 'invalid_activity');
+    });
+
     test('accepts a stage 2 outdoor gps activity', () {
       final a = decodeActivity(
         activityPayload({'indoor': false, 'distance_source': 'gps'}),
@@ -1013,6 +1019,7 @@ void main() {
         {'moving_seconds': -1},
         {'moving_seconds': 3601},
         {'moving_seconds': '60'},
+        {'moving_seconds': 10000000},
         {'effort': 0},
         {'effort': 11},
         {'effort': 7.5},

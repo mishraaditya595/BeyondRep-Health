@@ -296,6 +296,7 @@ class ObjectBoxWorkoutOutbox {
       session.revision += 1;
       session.name = 'Deleted workout';
       session.planUuid = null;
+      clearActivityValues(session);
       _sessions.put(session);
       // Keep ACK CAS metadata but remove already-uploaded workout snapshots.
       // Pending/conflicted operations stay immutable until safe resolution.
@@ -448,7 +449,8 @@ class ObjectBoxWorkoutOutbox {
           (distance != null &&
               (distance < 1 || distance > maxActivityDistanceMeters)) ||
           (source == DistanceSource.gps && activity.indoor) ||
-          (moving != null && (moving < 0 || moving > seconds)) ||
+          (moving != null &&
+              (moving < 0 || moving > seconds || moving > maxMovingSeconds)) ||
           (effort != null && (effort < 1 || effort > 10))) {
         throw StateError('Invalid activity for cloud backup');
       }

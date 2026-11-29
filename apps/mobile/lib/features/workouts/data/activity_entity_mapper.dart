@@ -32,3 +32,16 @@ ActivitySummary? activitySummaryOf(WorkoutSessionEntity e) {
         : DateTime.fromMillisecondsSinceEpoch(pausedAtMs, isUtc: true),
   );
 }
+
+/// Removes every activity value from a session being turned into a tombstone,
+/// like its name and exercises, so a deleted activity leaves nothing behind.
+void clearActivityValues(WorkoutSessionEntity e) {
+  e.activityKind = null;
+  e.activityIndoor = null;
+  e.activityDistanceMeters = null;
+  e.activityDistanceSource = null;
+  e.activityMovingSeconds = null;
+  e.activityEffort = null;
+  e.activityPausedMs = 0;
+  e.activityPausedAtMs = null;
+}

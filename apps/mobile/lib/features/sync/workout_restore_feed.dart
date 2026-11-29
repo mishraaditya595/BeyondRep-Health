@@ -79,7 +79,11 @@ ActivitySummary _activity(
       (distance == null) != (sourceRaw == null) ||
       (sourceRaw != null && source == null) ||
       (source == DistanceSource.gps && indoor) ||
-      (moving != null && (moving is! int || moving < 0 || moving > seconds)) ||
+      (moving != null &&
+          (moving is! int ||
+              moving < 0 ||
+              moving > seconds ||
+              moving > maxMovingSeconds)) ||
       (effort != null && (effort is! int || effort < 1 || effort > 10))) {
     _invalid('invalid_activity');
   }

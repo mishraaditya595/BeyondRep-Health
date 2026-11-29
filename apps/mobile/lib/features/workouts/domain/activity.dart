@@ -5,6 +5,10 @@ library;
 /// Longest distance accepted for one activity, in metres.
 const maxActivityDistanceMeters = 1000000;
 
+/// Longest moving time accepted for one activity, in seconds (the server
+/// accepts at most seven digits).
+const maxMovingSeconds = 9999999;
+
 enum ActivityKind {
   walk('walk', 'Walk'),
   run('run', 'Run'),

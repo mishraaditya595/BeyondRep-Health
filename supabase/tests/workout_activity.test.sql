@@ -199,7 +199,7 @@ select is((select count(*) from public.workout_records
 
 -- Progress counts every activity as a workout with zero sets.
 select is((public.get_workout_progress('2026-11-29','2026-11-29')->'totals'->>'workouts')::integer,
- 8,'progress counts the 7 activities and the strength workout');
+ 8,'progress counts 6 activities, 1 empty workout and 1 strength workout');
 select is((public.get_workout_progress('2026-11-29','2026-11-29')->'totals'->>'completed_working_sets')::integer,
  1,'only the strength workout adds a completed working set');
 select is((select (r->>'completed_working_sets')::integer

@@ -200,6 +200,65 @@ void main() {
     expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
   });
 
+  test('a remote tombstone leaves no activity values', () {
+    final raw = dto(name: 'Indoor run')
+      ..['exercises'] = <Object?>[]
+      ..['activity'] = {
+        'kind': 'run',
+        'indoor': true,
+        'distance_meters': 5000,
+        'distance_source': 'typed',
+        'moving_seconds': 1800,
+        'effort': 7,
+      };
+    importer.applyPage(
+      WorkoutRestorePage.decode(
+        {
+          'schema_version': 1,
+          'cursor_epoch': epochA,
+          'cursor_reset': false,
+          'next_cursor': 1,
+          'has_more': false,
+          'changes': [
+            {
+              'workout_id': workout,
+              'server_revision': 1,
+              'change_seq': 1,
+              'deleted': false,
+              'payload': raw,
+            },
+          ],
+        },
+        afterSeq: 0,
+        requestedEpoch: null,
+        limit: 100,
+      ),
+      afterSeq: 0,
+      requestedEpoch: null,
+    );
+    importer.applyPage(
+      feed(
+        after: 1,
+        requestedEpoch: epochA,
+        seq: 2,
+        revision: 2,
+        tombstone: true,
+      ),
+      afterSeq: 1,
+      requestedEpoch: epochA,
+    );
+    final s = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(s.deletedAtMs, isNotNull);
+    expect(s.activityKind, isNull);
+    expect(s.activityIndoor, isNull);
+    expect(s.activityDistanceMeters, isNull);
+    expect(s.activityDistanceSource, isNull);
+    expect(s.activityMovingSeconds, isNull);
+    expect(s.activityEffort, isNull);
+    expect(s.activityPausedMs, 0);
+    expect(s.activityPausedAtMs, isNull);
+  });
+
   test('a restored strength workout has no activity fields', () {
     importer.applyPage(feed(), afterSeq: 0, requestedEpoch: null);
     final session = store.box<WorkoutSessionEntity>().getAll().single;

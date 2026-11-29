@@ -256,6 +256,29 @@ void main() {
     expect(session.activityDistanceMeters, isNull);
   });
 
+  test('a reviewed cloud deletion leaves no activity values', () {
+    seedActivity();
+    final sessions = store.box<WorkoutSessionEntity>();
+    sessions.put(sessions.getAll().single..activityPausedMs = 5000);
+    conflict();
+    importer.resolveReviewedWorkout(
+      workoutUuid: workout,
+      expectedLocalRevision: 1,
+      review: review(deleted: true),
+      action: WorkoutResolutionAction.useCloud,
+    );
+    final s = sessions.getAll().single;
+    expect(s.deletedAtMs, isNotNull);
+    expect(s.activityKind, isNull);
+    expect(s.activityIndoor, isNull);
+    expect(s.activityDistanceMeters, isNull);
+    expect(s.activityDistanceSource, isNull);
+    expect(s.activityMovingSeconds, isNull);
+    expect(s.activityEffort, isNull);
+    expect(s.activityPausedMs, 0);
+    expect(s.activityPausedAtMs, isNull);
+  });
+
   test('retryLocal works for a watch-origin workout', () {
     seed();
     final sessions = store.box<WorkoutSessionEntity>();
