@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../core/units/load_units.dart';
+import '../workouts/domain/activity.dart';
 import '../workouts/domain/muscles.dart';
 import '../workouts/domain/workout_models.dart';
 
@@ -44,6 +45,56 @@ class RestoreContractException extends FormatException {
     _invalid('invalid_exercise_muscles');
   }
   return (primary: primary, secondary: secondary);
+}
+
+/// Validates the optional `activity` object exactly like the server: six
+/// keys, known kind, gps only outdoors, distance and source null together.
+/// Every value error is one `invalid_activity` code.
+ActivitySummary _activity(
+  Object? raw, {
+  required WorkoutOrigin origin,
+  required int seconds,
+  required bool hasExercises,
+}) {
+  if (hasExercises) _invalid('activity_with_exercises');
+  if (origin != WorkoutOrigin.phone) _invalid('invalid_activity');
+  if (raw is! Map ||
+      raw.length != _activityFields.length ||
+      !_activityFields.every(raw.containsKey)) {
+    _invalid('invalid_activity');
+  }
+  final kind = ActivityKind.fromWire(raw['kind']);
+  final indoor = raw['indoor'];
+  final distance = raw['distance_meters'];
+  final sourceRaw = raw['distance_source'];
+  final moving = raw['moving_seconds'];
+  final effort = raw['effort'];
+  final source = DistanceSource.fromWire(sourceRaw);
+  if (kind == null ||
+      indoor is! bool ||
+      (distance != null &&
+          (distance is! int ||
+              distance < 1 ||
+              distance > maxActivityDistanceMeters)) ||
+      (distance == null) != (sourceRaw == null) ||
+      (sourceRaw != null && source == null) ||
+      (source == DistanceSource.gps && indoor) ||
+      (moving != null &&
+          (moving is! int ||
+              moving < 0 ||
+              moving > seconds ||
+              moving > maxMovingSeconds)) ||
+      (effort != null && (effort is! int || effort < 1 || effort > 10))) {
+    _invalid('invalid_activity');
+  }
+  return ActivitySummary(
+    kind: kind,
+    indoor: indoor,
+    distanceMeters: distance as int?,
+    distanceSource: source,
+    movingSeconds: moving as int?,
+    effort: effort as int?,
+  );
 }
 
 Never _invalid(String code) => throw RestoreContractException(code);
@@ -181,6 +232,26 @@ const _workoutFields = <String>{
   'completed_at_utc',
   'original_offset_minutes',
   'exercises',
+  'activity',
+};
+const _workoutRequired = <String>{
+  'schema_version',
+  'workout_id',
+  'origin',
+  'status',
+  'name',
+  'started_at_utc',
+  'completed_at_utc',
+  'original_offset_minutes',
+  'exercises',
+};
+const _activityFields = <String>{
+  'kind',
+  'indoor',
+  'distance_meters',
+  'distance_source',
+  'moving_seconds',
+  'effort',
 };
 const _exerciseRequired = <String>{'id', 'name', 'position', 'sets'};
 const _exerciseFields = <String>{
@@ -213,6 +284,7 @@ class RemoteWorkoutSnapshot {
     required this.exercises,
     required this.sets,
     required this.origin,
+    this.activity,
   });
 
   final String uuid;
@@ -223,6 +295,9 @@ class RemoteWorkoutSnapshot {
   final int originalOffsetMinutes;
   final List<WorkoutExerciseRecord> exercises;
   final List<WorkoutSetRecord> sets;
+
+  /// The activity details; null for a strength workout.
+  final ActivitySummary? activity;
   WorkoutStatus get status => WorkoutStatus.completed;
 }
 
@@ -391,7 +466,7 @@ class WorkoutRestorePage {
     } catch (_) {
       _invalid('invalid_payload');
     }
-    final data = _map(raw, _workoutFields);
+    final data = _map(raw, _workoutRequired, _workoutFields);
     if (data['schema_version'] != 1) _invalid('invalid_workout_schema');
     if (_id(data['workout_id']) != workoutId) _invalid('workout_id_mismatch');
     final origin = WorkoutOrigin.fromWire(data['origin']);
@@ -412,6 +487,14 @@ class WorkoutRestorePage {
       120,
       overflowCode: 'too_many_exercises',
     );
+    final activity = data.containsKey('activity')
+        ? _activity(
+            data['activity'],
+            origin: origin,
+            seconds: finish.difference(start).inSeconds,
+            hasExercises: exerciseRows.isNotEmpty,
+          )
+        : null;
     final exercises = <WorkoutExerciseRecord>[];
     final sets = <WorkoutSetRecord>[];
     // PostgreSQL requires uniqueness within exercises and within sets,
@@ -527,6 +610,7 @@ class WorkoutRestorePage {
       originalOffsetMinutes: offset,
       exercises: List.unmodifiable(exercises),
       sets: List.unmodifiable(sets),
+      activity: activity,
     );
   }
 }

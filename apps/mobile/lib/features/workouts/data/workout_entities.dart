@@ -122,6 +122,18 @@ class WorkoutSessionEntity {
   String? programUuid;
   String? programDayLocalDate;
 
+  /// Phone activity details (`ActivityKind.wire` and friends). All null on a
+  /// strength session. `activityPausedMs` and `activityPausedAtMs` are local
+  /// only, never part of the sync payload.
+  String? activityKind;
+  bool? activityIndoor;
+  int? activityDistanceMeters;
+  String? activityDistanceSource;
+  int? activityMovingSeconds;
+  int? activityEffort;
+  int activityPausedMs;
+  int? activityPausedAtMs;
+
   WorkoutSessionEntity({
     this.id = 0,
     required this.uuid,
@@ -137,6 +149,14 @@ class WorkoutSessionEntity {
     this.deletedAtMs,
     this.programUuid,
     this.programDayLocalDate,
+    this.activityKind,
+    this.activityIndoor,
+    this.activityDistanceMeters,
+    this.activityDistanceSource,
+    this.activityMovingSeconds,
+    this.activityEffort,
+    this.activityPausedMs = 0,
+    this.activityPausedAtMs,
   });
 }
 

@@ -154,6 +154,120 @@ void main() {
     expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
   });
 
+  test('restored activity keeps its summary', () {
+    final raw = dto(name: 'Indoor run')
+      ..['exercises'] = <Object?>[]
+      ..['activity'] = {
+        'kind': 'run',
+        'indoor': true,
+        'distance_meters': 5000,
+        'distance_source': 'typed',
+        'moving_seconds': 1800,
+        'effort': 7,
+      };
+    final page = WorkoutRestorePage.decode(
+      {
+        'schema_version': 1,
+        'cursor_epoch': epochA,
+        'cursor_reset': false,
+        'next_cursor': 1,
+        'has_more': false,
+        'changes': [
+          {
+            'workout_id': workout,
+            'server_revision': 1,
+            'change_seq': 1,
+            'deleted': false,
+            'payload': raw,
+          },
+        ],
+      },
+      afterSeq: 0,
+      requestedEpoch: null,
+      limit: 100,
+    );
+    importer.applyPage(page, afterSeq: 0, requestedEpoch: null);
+    final session = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(session.activityKind, 'run');
+    expect(session.activityIndoor, isTrue);
+    expect(session.activityDistanceMeters, 5000);
+    expect(session.activityDistanceSource, 'typed');
+    expect(session.activityMovingSeconds, 1800);
+    expect(session.activityEffort, 7);
+    expect(session.activityPausedMs, 0);
+    expect(session.activityPausedAtMs, isNull);
+    expect(store.box<WorkoutExerciseEntity>().count(), 0);
+    expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
+  });
+
+  test('a remote tombstone leaves no activity values', () {
+    final raw = dto(name: 'Indoor run')
+      ..['exercises'] = <Object?>[]
+      ..['activity'] = {
+        'kind': 'run',
+        'indoor': true,
+        'distance_meters': 5000,
+        'distance_source': 'typed',
+        'moving_seconds': 1800,
+        'effort': 7,
+      };
+    importer.applyPage(
+      WorkoutRestorePage.decode(
+        {
+          'schema_version': 1,
+          'cursor_epoch': epochA,
+          'cursor_reset': false,
+          'next_cursor': 1,
+          'has_more': false,
+          'changes': [
+            {
+              'workout_id': workout,
+              'server_revision': 1,
+              'change_seq': 1,
+              'deleted': false,
+              'payload': raw,
+            },
+          ],
+        },
+        afterSeq: 0,
+        requestedEpoch: null,
+        limit: 100,
+      ),
+      afterSeq: 0,
+      requestedEpoch: null,
+    );
+    importer.applyPage(
+      feed(
+        after: 1,
+        requestedEpoch: epochA,
+        seq: 2,
+        revision: 2,
+        tombstone: true,
+      ),
+      afterSeq: 1,
+      requestedEpoch: epochA,
+    );
+    final s = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(s.deletedAtMs, isNotNull);
+    expect(s.activityKind, isNull);
+    expect(s.activityIndoor, isNull);
+    expect(s.activityDistanceMeters, isNull);
+    expect(s.activityDistanceSource, isNull);
+    expect(s.activityMovingSeconds, isNull);
+    expect(s.activityEffort, isNull);
+    expect(s.activityPausedMs, 0);
+    expect(s.activityPausedAtMs, isNull);
+  });
+
+  test('a restored strength workout has no activity fields', () {
+    importer.applyPage(feed(), afterSeq: 0, requestedEpoch: null);
+    final session = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(session.activityKind, isNull);
+    expect(session.activityIndoor, isNull);
+    expect(session.activityDistanceMeters, isNull);
+    expect(session.activityEffort, isNull);
+  });
+
   test('restores a timed set with seconds and no reps', () {
     importer.applyPage(
       feed(setExtra: {'reps': null, 'duration_seconds': 45}),

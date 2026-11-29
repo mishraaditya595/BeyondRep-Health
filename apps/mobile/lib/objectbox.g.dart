@@ -337,7 +337,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(5, 9189008001757253012),
     name: 'WorkoutSessionEntity',
-    lastPropertyId: const obx_int.IdUid(14, 8177102868156759546),
+    lastPropertyId: const obx_int.IdUid(22, 5485801649526550632),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -424,6 +424,54 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(14, 8177102868156759546),
         name: 'programDayLocalDate',
         type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(15, 7614375150171200246),
+        name: 'activityKind',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(16, 93873447605219757),
+        name: 'activityIndoor',
+        type: 1,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(17, 8178144727727547704),
+        name: 'activityDistanceMeters',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(18, 2650331453123931049),
+        name: 'activityDistanceSource',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(19, 870436748161813472),
+        name: 'activityMovingSeconds',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(20, 5709460676862393647),
+        name: 'activityEffort',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(21, 4303256096808704521),
+        name: 'activityPausedMs',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(22, 5485801649526550632),
+        name: 'activityPausedAtMs',
+        type: 6,
         flags: 0,
       ),
     ],
@@ -1105,7 +1153,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(17, 6720957768684527144),
     name: 'HealthExportSettingEntity',
-    lastPropertyId: const obx_int.IdUid(3, 3687181931119667675),
+    lastPropertyId: const obx_int.IdUid(4, 730842874110241348),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -1125,6 +1173,12 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(3, 3687181931119667675),
         name: 'enabledAtMs',
         type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 730842874110241348),
+        name: 'distanceAccessAsked',
+        type: 1,
         flags: 0,
       ),
     ],
@@ -1877,7 +1931,14 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final programDayLocalDateOffset = object.programDayLocalDate == null
             ? null
             : fbb.writeString(object.programDayLocalDate!);
-        fbb.startTable(15);
+        final activityKindOffset = object.activityKind == null
+            ? null
+            : fbb.writeString(object.activityKind!);
+        final activityDistanceSourceOffset =
+            object.activityDistanceSource == null
+            ? null
+            : fbb.writeString(object.activityDistanceSource!);
+        fbb.startTable(23);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, uuidOffset);
         fbb.addOffset(2, nameOffset);
@@ -1892,6 +1953,14 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(11, object.deletedAtMs);
         fbb.addOffset(12, programUuidOffset);
         fbb.addOffset(13, programDayLocalDateOffset);
+        fbb.addOffset(14, activityKindOffset);
+        fbb.addBool(15, object.activityIndoor);
+        fbb.addInt64(16, object.activityDistanceMeters);
+        fbb.addOffset(17, activityDistanceSourceOffset);
+        fbb.addInt64(18, object.activityMovingSeconds);
+        fbb.addInt64(19, object.activityEffort);
+        fbb.addInt64(20, object.activityPausedMs);
+        fbb.addInt64(21, object.activityPausedAtMs);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -1953,6 +2022,33 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final programDayLocalDateParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGetNullable(buffer, rootOffset, 30);
+        final activityKindParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 32);
+        final activityIndoorParam = const fb.BoolReader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          34,
+        );
+        final activityDistanceMetersParam = const fb.Int64Reader()
+            .vTableGetNullable(buffer, rootOffset, 36);
+        final activityDistanceSourceParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 38);
+        final activityMovingSecondsParam = const fb.Int64Reader()
+            .vTableGetNullable(buffer, rootOffset, 40);
+        final activityEffortParam = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          42,
+        );
+        final activityPausedMsParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          44,
+          0,
+        );
+        final activityPausedAtMsParam = const fb.Int64Reader()
+            .vTableGetNullable(buffer, rootOffset, 46);
         final object = WorkoutSessionEntity(
           id: idParam,
           uuid: uuidParam,
@@ -1968,6 +2064,14 @@ obx_int.ModelDefinition getObjectBoxModel() {
           deletedAtMs: deletedAtMsParam,
           programUuid: programUuidParam,
           programDayLocalDate: programDayLocalDateParam,
+          activityKind: activityKindParam,
+          activityIndoor: activityIndoorParam,
+          activityDistanceMeters: activityDistanceMetersParam,
+          activityDistanceSource: activityDistanceSourceParam,
+          activityMovingSeconds: activityMovingSecondsParam,
+          activityEffort: activityEffortParam,
+          activityPausedMs: activityPausedMsParam,
+          activityPausedAtMs: activityPausedAtMsParam,
         );
 
         return object;
@@ -2862,10 +2966,11 @@ obx_int.ModelDefinition getObjectBoxModel() {
           },
           objectToFB: (HealthExportSettingEntity object, fb.Builder fbb) {
             final ownerAccountIdOffset = fbb.writeString(object.ownerAccountId);
-            fbb.startTable(4);
+            fbb.startTable(5);
             fbb.addInt64(0, object.id);
             fbb.addOffset(1, ownerAccountIdOffset);
             fbb.addInt64(2, object.enabledAtMs);
+            fbb.addBool(3, object.distanceAccessAsked);
             fbb.finish(fbb.endTable());
             return object.id;
           },
@@ -2887,10 +2992,17 @@ obx_int.ModelDefinition getObjectBoxModel() {
               8,
               0,
             );
+            final distanceAccessAskedParam = const fb.BoolReader().vTableGet(
+              buffer,
+              rootOffset,
+              10,
+              false,
+            );
             final object = HealthExportSettingEntity(
               id: idParam,
               ownerAccountId: ownerAccountIdParam,
               enabledAtMs: enabledAtMsParam,
+              distanceAccessAsked: distanceAccessAskedParam,
             );
 
             return object;
@@ -3563,6 +3675,51 @@ class WorkoutSessionEntity_ {
       obx.QueryStringProperty<WorkoutSessionEntity>(
         _entities[4].properties[13],
       );
+
+  /// See [WorkoutSessionEntity.activityKind].
+  static final activityKind = obx.QueryStringProperty<WorkoutSessionEntity>(
+    _entities[4].properties[14],
+  );
+
+  /// See [WorkoutSessionEntity.activityIndoor].
+  static final activityIndoor = obx.QueryBooleanProperty<WorkoutSessionEntity>(
+    _entities[4].properties[15],
+  );
+
+  /// See [WorkoutSessionEntity.activityDistanceMeters].
+  static final activityDistanceMeters =
+      obx.QueryIntegerProperty<WorkoutSessionEntity>(
+        _entities[4].properties[16],
+      );
+
+  /// See [WorkoutSessionEntity.activityDistanceSource].
+  static final activityDistanceSource =
+      obx.QueryStringProperty<WorkoutSessionEntity>(
+        _entities[4].properties[17],
+      );
+
+  /// See [WorkoutSessionEntity.activityMovingSeconds].
+  static final activityMovingSeconds =
+      obx.QueryIntegerProperty<WorkoutSessionEntity>(
+        _entities[4].properties[18],
+      );
+
+  /// See [WorkoutSessionEntity.activityEffort].
+  static final activityEffort = obx.QueryIntegerProperty<WorkoutSessionEntity>(
+    _entities[4].properties[19],
+  );
+
+  /// See [WorkoutSessionEntity.activityPausedMs].
+  static final activityPausedMs =
+      obx.QueryIntegerProperty<WorkoutSessionEntity>(
+        _entities[4].properties[20],
+      );
+
+  /// See [WorkoutSessionEntity.activityPausedAtMs].
+  static final activityPausedAtMs =
+      obx.QueryIntegerProperty<WorkoutSessionEntity>(
+        _entities[4].properties[21],
+      );
 }
 
 /// [WorkoutSessionStateEntity] entity fields to define ObjectBox queries.
@@ -4098,6 +4255,12 @@ class HealthExportSettingEntity_ {
   static final enabledAtMs =
       obx.QueryIntegerProperty<HealthExportSettingEntity>(
         _entities[16].properties[2],
+      );
+
+  /// See [HealthExportSettingEntity.distanceAccessAsked].
+  static final distanceAccessAsked =
+      obx.QueryBooleanProperty<HealthExportSettingEntity>(
+        _entities[16].properties[3],
       );
 }
 

@@ -7,6 +7,7 @@ import 'package:beyondrep/features/health/data/workout_health_exporter.dart';
 import 'package:beyondrep/features/health/domain/health_export_state.dart';
 import 'package:beyondrep/features/watch/data/watch_workout_receipt_entity.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -61,6 +62,9 @@ void main() {
     String status = 'completed',
     bool deleted = false,
     int updatedAtMs = 1000,
+    String? activityKind,
+    bool? activityIndoor,
+    int? activityDistanceMeters,
   }) {
     final end = ago(finishedAgo);
     final s = WorkoutSessionEntity(
@@ -75,6 +79,9 @@ void main() {
       originalOffsetMinutes: 60,
       updatedAtMs: updatedAtMs,
       deletedAtMs: deleted ? end.millisecondsSinceEpoch : null,
+      activityKind: activityKind,
+      activityIndoor: activityIndoor,
+      activityDistanceMeters: activityDistanceMeters,
     );
     store.box<WorkoutSessionEntity>().put(s);
     return s;
@@ -119,6 +126,87 @@ void main() {
     expect(r.platformRecordId, 'hk-0');
     expect(r.platform, 'healthkit');
     expect((result.saved, result.waiting, result.blocked), (1, 0, false));
+  });
+
+  group('activities', () {
+    test(
+      'an activity is written with its type, indoor flag and distance',
+      () async {
+        session(
+          1,
+          activityKind: 'run',
+          activityIndoor: true,
+          activityDistanceMeters: 5000,
+        );
+        await exporter().runPass();
+        final a = writer.writes.single.activity!;
+        expect(a.kind, ActivityKind.run);
+        expect(a.indoor, isTrue);
+        expect(a.distanceMeters, 5000);
+        expect(receipt(1)!.state, 'confirmed');
+      },
+    );
+
+    test('saves without distance when distance access is missing', () async {
+      writer = FakeHealthWorkoutWriter(isIos: false)
+        ..distanceAccess = false
+        ..accessGrantedByRequest = false;
+      session(
+        1,
+        activityKind: 'walk',
+        activityIndoor: true,
+        activityDistanceMeters: 2000,
+      );
+      await exporter().runPass();
+      expect(receipt(1)!.state, 'confirmed');
+      expect(writer.writes.single.activity!.kind, ActivityKind.walk);
+      expect(writer.writtenDistances, [null]);
+    });
+
+    test('a strength workout carries no activity', () async {
+      session(1);
+      await exporter().runPass();
+      expect(writer.writes.single.activity, isNull);
+    });
+
+    test(
+      'a deleted activity is removed by its receipt, not its kind',
+      () async {
+        final s = session(
+          1,
+          activityKind: 'run',
+          activityIndoor: true,
+          activityDistanceMeters: 5000,
+        );
+        await exporter().runPass();
+        s
+          ..deletedAtMs = _now.millisecondsSinceEpoch
+          ..activityKind = null
+          ..activityIndoor = null
+          ..activityDistanceMeters = null;
+        store.box<WorkoutSessionEntity>().put(s);
+        await exporter().runPass();
+        expect(writer.deletes.single.workoutUuid, _uuid(1));
+        expect(receipt(1)!.state, 'deleted');
+      },
+    );
+
+    test(
+      'hasPendingDistanceWrite is true only for an unsaved distance',
+      () async {
+        session(1);
+        expect(exporter().hasPendingDistanceWrite(), isFalse);
+        session(
+          2,
+          activityKind: 'walk',
+          activityIndoor: true,
+          activityDistanceMeters: 1000,
+        );
+        expect(exporter().hasPendingDistanceWrite(), isTrue);
+        await exporter().runPass();
+        expect(exporter().hasPendingDistanceWrite(), isFalse);
+      },
+    );
   });
 
   test('never writes watch-origin, active or other states', () async {

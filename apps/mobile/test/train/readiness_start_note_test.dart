@@ -7,6 +7,7 @@ import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/features/health/widgets/readiness_note.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/train_page.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +20,13 @@ import '../support/health_overview_fixtures.dart';
 
 class _Actions implements WorkoutActions {
   final started = <String>[];
+  final activities = <ActivityKind>[];
+
+  @override
+  startActivity(ActivityKind kind, {required bool indoor, String? name}) {
+    activities.add(kind);
+    throw StateError('synthetic: stop before navigation');
+  }
 
   @override
   startQuick(String name) {
@@ -173,6 +181,23 @@ HealthOverview _lowStartNoEnergy() {
 }
 
 void main() {
+  testWidgets('starting an activity never shows the energy note', (
+    tester,
+  ) async {
+    await _pump(tester, _drained());
+    await tester.tap(find.text('Start activity'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Run'));
+    await tester.pumpAndSettle();
+    expect(find.text('Energy is low right now'), findsNothing);
+    expect(_actions.activities, [ActivityKind.run]);
+    // The fake throws, so the neutral activity failure message shows.
+    expect(
+      find.textContaining('Could not start this activity'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('first low-day start shows the note, the second does not', (
     tester,
   ) async {

@@ -111,7 +111,9 @@ import 'sibling.dart'
               !i.startsWith('lib/features/health/domain/') &&
               // Pure value types, read by the outside workout merge and
               // training load.
-              i != 'lib/features/workouts/domain/workout_models.dart')
+              i != 'lib/features/workouts/domain/workout_models.dart' &&
+              // The activity value types an export candidate carries.
+              i != 'lib/features/workouts/domain/activity.dart')
             '$p -> $i',
     ];
     expect(offenders, isEmpty);

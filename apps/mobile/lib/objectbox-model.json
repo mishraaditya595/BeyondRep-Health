@@ -275,7 +275,7 @@
     },
     {
       "id": "5:9189008001757253012",
-      "lastPropertyId": "14:8177102868156759546",
+      "lastPropertyId": "22:5485801649526550632",
       "name": "WorkoutSessionEntity",
       "properties": [
         {
@@ -352,6 +352,46 @@
           "id": "14:8177102868156759546",
           "name": "programDayLocalDate",
           "type": 9
+        },
+        {
+          "id": "15:7614375150171200246",
+          "name": "activityKind",
+          "type": 9
+        },
+        {
+          "id": "16:93873447605219757",
+          "name": "activityIndoor",
+          "type": 1
+        },
+        {
+          "id": "17:8178144727727547704",
+          "name": "activityDistanceMeters",
+          "type": 6
+        },
+        {
+          "id": "18:2650331453123931049",
+          "name": "activityDistanceSource",
+          "type": 9
+        },
+        {
+          "id": "19:870436748161813472",
+          "name": "activityMovingSeconds",
+          "type": 6
+        },
+        {
+          "id": "20:5709460676862393647",
+          "name": "activityEffort",
+          "type": 6
+        },
+        {
+          "id": "21:4303256096808704521",
+          "name": "activityPausedMs",
+          "type": 6
+        },
+        {
+          "id": "22:5485801649526550632",
+          "name": "activityPausedAtMs",
+          "type": 6
         }
       ],
       "relations": []
@@ -944,7 +984,7 @@
     },
     {
       "id": "17:6720957768684527144",
-      "lastPropertyId": "3:3687181931119667675",
+      "lastPropertyId": "4:730842874110241348",
       "name": "HealthExportSettingEntity",
       "properties": [
         {
@@ -964,6 +1004,11 @@
           "id": "3:3687181931119667675",
           "name": "enabledAtMs",
           "type": 6
+        },
+        {
+          "id": "4:730842874110241348",
+          "name": "distanceAccessAsked",
+          "type": 1
         }
       ],
       "relations": []

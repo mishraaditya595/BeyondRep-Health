@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/features/progress/muscle_recovery.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 
 final _now = DateTime.utc(2026, 11, 24, 12);
@@ -98,6 +99,31 @@ WorkoutSessionRecord _fine(
         ),
       ...extraSets,
     ],
+  );
+}
+
+/// An activity of [minutes] moving time, finished just now.
+WorkoutSessionRecord _activity(
+  ActivityKind kind,
+  int minutes, {
+  int? effort,
+  Duration ago = Duration.zero,
+}) {
+  final at = _now.subtract(ago);
+  return WorkoutSessionRecord(
+    uuid: 'act',
+    name: kind.label,
+    status: WorkoutStatus.completed,
+    startedAtUtc: at.subtract(Duration(minutes: minutes)),
+    completedAtUtc: at,
+    originalOffsetMinutes: 0,
+    revision: 1,
+    activity: ActivitySummary(
+      kind: kind,
+      indoor: true,
+      movingSeconds: minutes * 60,
+      effort: effort,
+    ),
   );
 }
 
@@ -486,6 +512,80 @@ void main() {
         _fine('new', Duration.zero, ['chest'], count: 10),
       ]);
       expect(r.loadOf(Muscle.chest), 1);
+    });
+  });
+
+  group('activities', () {
+    test('45 minute unrated run loads legs 0.6', () {
+      final r = _recover([_activity(ActivityKind.run, 45)]);
+      expect(r.loadOf(Muscle.quads), closeTo(0.6, .001));
+      expect(r.loadOf(Muscle.hamstrings), closeTo(0.6, .001));
+      expect(r.loadOf(Muscle.abs), closeTo(0.3, .001));
+      expect(r.groups['Quads'], closeTo(0.6, .001));
+    });
+
+    test('60 minute walk loads legs 0.3', () {
+      final r = _recover([_activity(ActivityKind.walk, 60)]);
+      expect(r.loadOf(Muscle.quads), closeTo(0.3, .001));
+      expect(r.loadOf(Muscle.abs), closeTo(0.15, .001));
+    });
+
+    test('long walk is capped at 120 minutes', () {
+      final long = _recover([_activity(ActivityKind.walk, 300)]);
+      final capped = _recover([_activity(ActivityKind.walk, 120)]);
+      expect(long.loadOf(Muscle.quads), closeTo(0.6, .001));
+      expect(long.loadOf(Muscle.quads), capped.loadOf(Muscle.quads));
+    });
+
+    test('swim loads lats and shoulders', () {
+      final r = _recover([_activity(ActivityKind.swim, 30)]);
+      expect(r.loadOf(Muscle.lats), closeTo(0.3, .001));
+      expect(r.loadOf(Muscle.shoulders), closeTo(0.3, .001));
+      expect(r.loadOf(Muscle.chest), closeTo(0.15, .001));
+      expect(r.loadOf(Muscle.quads), 0);
+    });
+
+    test('rated effort weighs effort / 10, not the RPE bands', () {
+      expect(
+        _recover([_activity(ActivityKind.run, 45, effort: 8)])
+            .loadOf(Muscle.quads),
+        closeTo(0.6, .001),
+      );
+      expect(
+        _recover([_activity(ActivityKind.walk, 60, effort: 3)])
+            .loadOf(Muscle.quads),
+        closeTo(0.3, .001),
+      );
+      expect(
+        _recover([_activity(ActivityKind.run, 60, effort: 10)])
+            .loadOf(Muscle.quads),
+        closeTo(1.0, .001),
+      );
+    });
+
+    test('without moving time the elapsed time counts', () {
+      final at = _now;
+      final r = _recover([
+        WorkoutSessionRecord(
+          uuid: 'e',
+          name: 'Run',
+          status: WorkoutStatus.completed,
+          startedAtUtc: at.subtract(const Duration(minutes: 45)),
+          completedAtUtc: at,
+          originalOffsetMinutes: 0,
+          revision: 1,
+          activity: const ActivitySummary(kind: ActivityKind.run, indoor: true),
+        ),
+      ]);
+      expect(r.loadOf(Muscle.quads), closeTo(0.6, .001));
+    });
+
+    test('fades over the muscle window', () {
+      final r = _recover([
+        _activity(ActivityKind.run, 60, ago: const Duration(hours: 36)),
+      ]);
+      expect(r.loadOf(Muscle.quads), closeTo(0.4, .001));
+      expect(r.loadOf(Muscle.abs), closeTo(0.1, .001));
     });
   });
 }

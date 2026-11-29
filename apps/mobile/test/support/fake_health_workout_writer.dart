@@ -18,6 +18,10 @@ class FakeHealthWorkoutWriter implements HealthWorkoutWriter {
   bool watchHealthAccess = true;
   bool accessGrantedByRequest = true;
 
+  /// Android distance write; granted by the next `requestAccess` when
+  /// [accessGrantedByRequest] is true.
+  bool distanceAccess = true;
+
   /// Results returned by `write`, consumed in order; when empty a write
   /// succeeds with a generated id.
   final List<HealthWriteResult> writeResults = [];
@@ -30,6 +34,10 @@ class FakeHealthWorkoutWriter implements HealthWorkoutWriter {
   final List<OwnStoredWorkout> store = [];
 
   final writes = <HealthWorkoutRecord>[];
+
+  /// The distance the real writer would have sent with each write: null when
+  /// there is none or Android distance access is missing.
+  final writtenDistances = <int?>[];
   final deletes = <({String workoutUuid, String? platformRecordId})>[];
   final deleteWindows = <({DateTime? start, DateTime? end})>[];
   final lookups = <({DateTime start, DateTime end})>[];
@@ -53,10 +61,14 @@ class FakeHealthWorkoutWriter implements HealthWorkoutWriter {
     if (watchHealth) watchHealthRequests++;
     if (accessGrantedByRequest) {
       writeAccess = true;
+      distanceAccess = true;
       if (watchHealth) watchHealthAccess = true;
     }
     return watchHealth ? watchHealthAccess : writeAccess;
   }
+
+  @override
+  Future<bool> hasDistanceWriteAccess() async => isIos || distanceAccess;
 
   @override
   Future<bool> hasWatchHealthWriteAccess() async => watchHealthAccess;
@@ -67,6 +79,8 @@ class FakeHealthWorkoutWriter implements HealthWorkoutWriter {
   @override
   Future<HealthWriteResult> write(HealthWorkoutRecord r) async {
     writes.add(r);
+    final d = r.activity?.distanceMeters;
+    writtenDistances.add(d != null && (isIos || distanceAccess) ? d : null);
     await writeGate;
     final result = writeResults.isEmpty
         ? HealthWriteOk(isIos ? 'hk-${_next++}' : r.workoutUuid)

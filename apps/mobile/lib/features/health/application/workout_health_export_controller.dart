@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../account/account_auth_provider.dart';
@@ -43,6 +44,15 @@ final class HealthExportOn extends HealthExportStatus {
   /// written once the user allows it.
   final bool offersWatchHealthAccess;
 }
+
+/// True while the app is in the foreground. A pass kicked by a watch message
+/// can run in the background, where a permission prompt cannot show.
+final healthExportForegroundProvider = Provider<bool Function()>(
+  (ref) =>
+      () =>
+          WidgetsBinding.instance.lifecycleState == null ||
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+);
 
 class HealthExportController extends AsyncNotifier<HealthExportStatus> {
   WorkoutHealthExporter? _exporter;
@@ -102,6 +112,8 @@ class HealthExportController extends AsyncNotifier<HealthExportStatus> {
         .read(healthExportRepositoryProvider)
         .enable(owner, ref.read(healthClockProvider)());
     await writer.requestAccess();
+    // The first request already included distance (Android).
+    ref.read(healthExportRepositoryProvider).markDistanceAccessAsked(owner);
     if (!ref.mounted) return;
     ref.invalidateSelf();
     await future;
@@ -135,6 +147,8 @@ class HealthExportController extends AsyncNotifier<HealthExportStatus> {
       if (!ref.mounted || owner == null) return;
       if (state.requireValue is! HealthExportOn) return;
       final exporter = _exporterFor(owner);
+      await _askForDistanceOnce(owner, exporter);
+      if (!ref.mounted) return;
       final result = await exporter.runPass();
       if (!ref.mounted || ref.read(healthOwnerIdProvider) != owner) return;
       if (!ref.read(healthExportRepositoryProvider).isEnabled(owner)) return;
@@ -146,6 +160,29 @@ class HealthExportController extends AsyncNotifier<HealthExportStatus> {
     } catch (_) {
       // The next trigger retries; receipts hold the durable state.
     }
+  }
+
+  /// Android: an activity with a distance is about to be written and distance
+  /// access was never asked: ask once, only in the foreground, and remember
+  /// that whatever the answer. Without access the activity saves without its
+  /// distance.
+  Future<void> _askForDistanceOnce(
+    String owner,
+    WorkoutHealthExporter exporter,
+  ) async {
+    final writer = ref.read(healthWorkoutWriterProvider);
+    final repository = ref.read(healthExportRepositoryProvider);
+    if (writer.isIos ||
+        !repository.isEnabled(owner) ||
+        repository.distanceAccessAsked(owner) ||
+        !exporter.hasPendingDistanceWrite()) {
+      return;
+    }
+    if (!ref.read(healthExportForegroundProvider)()) return;
+    await writer.requestAccess();
+    // Only after the request returned: a request that never showed must not
+    // use up the one ask.
+    repository.markDistanceAccessAsked(owner);
   }
 
   Future<void> openSettings() async {

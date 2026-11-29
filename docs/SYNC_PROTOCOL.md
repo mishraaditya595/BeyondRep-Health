@@ -64,6 +64,7 @@ Workout: `schema_version` (1), `workout_id`, `origin` (`northstar_phone` or
 `original_offset_minutes`, `exercises` (at most 120).
 
 Exercise: `id`, `name`, `position`, `sets` (at most 300) are required.
+
 Optional: `muscle` (logged group text), `equipment` (text),
 `primary_muscles` and `secondary_muscles`.
 
@@ -83,6 +84,19 @@ Optional: `muscle` (logged group text), `equipment` (text),
 - Deploy order: the migration `20261126010000_workout_exercise_muscles.sql`
   must be deployed before any app build that uploads the arrays. Older app
   builds reject unknown exercise keys when restoring, so update every install.
+
+Activity (optional, ADR-0018): a completed phone activity carries one `activity`
+object `{kind, indoor, distance_meters, distance_source, moving_seconds, effort}`
+and an empty `exercises` array. `kind` is one of `walk, run, cycle, hike, swim,
+football, cricket, basketball, tennis, badminton, other_sport`; the closed key
+set, bounded distance (1 m to 1,000 km in the payload; 0.01 to 1,000 km typed in the app) and a moving time not longer than the
+session are enforced by `validate_workout_v1`. `schema_version` stays 1 and
+`origin` stays `northstar_phone`. A strength workout has no `activity` key.
+Restore and the export pass the object through unchanged. No route, calories or
+heart rate is ever part of it. Deploy order: migration
+`20261129120000_workout_activity.sql` (manual `supabase-database` job) before
+any build that uploads an activity; older builds reject the unknown key when
+restoring.
 
 Set: `id`, `position`, `kind` (`working|warmup`), `status`
 (`planned|completed|skipped`), `input_unit` (`kg|lb`) are required; optional

@@ -17,6 +17,7 @@ import '../progress/domain/progress_overview.dart';
 import '../watch/widgets/live_watch_workout_card.dart';
 import 'active_workout_state.dart';
 import 'quick_workout.dart';
+import 'start_activity.dart';
 
 class TrainPage extends ConsumerWidget {
   const TrainPage({super.key});
@@ -83,9 +84,9 @@ class TrainPage extends ConsumerWidget {
                       leading: const Icon(Icons.restore),
                       title: Text('Resume: ${view.session.name}'),
                       subtitle: Text(
-                        view.session.status.name == 'paused'
-                            ? 'Paused workout saved on this device'
-                            : 'Unfinished workout saved on this device',
+                        '${view.session.status.name == 'paused' ? 'Paused' : 'Unfinished'}'
+                        ' ${view.session.activity != null ? 'activity' : 'workout'}'
+                        ' saved on this device',
                       ),
                       trailing: const Icon(Icons.arrow_forward),
                       onTap: () => context.push('/train/workout'),
@@ -220,6 +221,13 @@ class TrainPage extends ConsumerWidget {
         icon: const Icon(Icons.play_arrow),
         label: const Text('Quick workout'),
       ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => startActivity(context, ref),
+        style: _startButtonStyle,
+        icon: const Icon(Icons.directions_run),
+        label: const Text('Start activity'),
+      ),
     ],
   );
 
@@ -265,11 +273,18 @@ class TrainPage extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Center(
-          child: TextButton(
-            onPressed: () => startQuickWorkout(context, ref),
-            child: const Text('Quick workout'),
-          ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            TextButton(
+              onPressed: () => startQuickWorkout(context, ref),
+              child: const Text('Quick workout'),
+            ),
+            TextButton(
+              onPressed: () => startActivity(context, ref),
+              child: const Text('Start activity'),
+            ),
+          ],
         ),
       ],
     );

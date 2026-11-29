@@ -5,6 +5,9 @@ import '../../core/design/dialogs.dart';
 import '../../core/design/page_header.dart';
 import '../account/account_auth_provider.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
+import '../workouts/domain/activity.dart';
+import '../workouts/domain/activity_format.dart';
+import '../progress/domain/progress_overview.dart';
 import 'objectbox_workout_restore_importer.dart';
 import 'workout_conflict_resolution.dart';
 import 'workout_review_choices.dart';
@@ -34,14 +37,18 @@ class _WorkoutConflictReviewPageState
       final localSummary = candidate.deletedLocally
           ? 'deleted'
           : candidate.hasLocalWorkout
-          ? '${candidate.name} (${candidate.exerciseCount} exercises, ${candidate.setCount} sets)'
+          ? candidate.activity != null
+                ? activityConflictSummary(candidate.name, candidate.activity!)
+                : '${candidate.name} (${candidate.exerciseCount} exercises, ${candidate.setCount} sets)'
           : 'no local copy';
       final cloudSnapshot = remote.change?.snapshot;
       final cloudSummary = remote.change == null
           ? 'no cloud record'
           : remote.change!.deleted
           ? 'deleted (revision ${remote.change!.serverRevision})'
-          : '${cloudSnapshot!.name} (${cloudSnapshot.exercises.length} exercises, ${cloudSnapshot.sets.length} sets, revision ${remote.change!.serverRevision})';
+          : cloudSnapshot!.activity != null
+          ? '${activityConflictSummary(cloudSnapshot.name, cloudSnapshot.activity!)}, revision ${remote.change!.serverRevision}'
+          : '${cloudSnapshot.name} (${cloudSnapshot.exercises.length} exercises, ${cloudSnapshot.sets.length} sets, revision ${remote.change!.serverRevision})';
       final action = await showNsDialog<WorkoutResolutionAction>(
         context: context,
         builder: (dialogContext) => NsDialog(
@@ -286,4 +293,16 @@ class _WorkoutConflictReviewPageState
             ),
     );
   }
+}
+
+/// "Morning run (Run, 5.20 km, 00:30:00)" for an activity copy: the label,
+/// distance (a dash without one) and moving time, never exercise or set
+/// counts.
+String activityConflictSummary(String name, ActivitySummary activity) {
+  final seconds = activity.movingSeconds;
+  final time = seconds == null
+      ? '—'
+      : formatDurationClock(Duration(seconds: seconds));
+  return '$name (${activity.kind.label}, '
+      '${formatDistanceKm(activity.distanceMeters)}, $time)';
 }

@@ -1075,7 +1075,7 @@ void main() {
     });
 
     test('the Android manifest asks for exercise, heart rate write and '
-        'calories (watch workouts, Wear OS 3b), never distance', () {
+        'calories (watch workouts, Wear OS 3b) and distance write only', () {
       final manifest = File('android/app/src/main/AndroidManifest.xml')
           .readAsStringSync();
       for (final p in [
@@ -1088,7 +1088,8 @@ void main() {
       ]) {
         expect(manifest, contains('android.permission.health.$p"'));
       }
-      expect(manifest, isNot(contains('DISTANCE')));
+      expect(manifest, contains('android.permission.health.WRITE_DISTANCE"'));
+      expect(manifest, isNot(contains('READ_DISTANCE')));
     });
 
     test('a platform failure never throws', () async {

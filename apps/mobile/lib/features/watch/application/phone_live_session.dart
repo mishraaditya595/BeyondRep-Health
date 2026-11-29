@@ -319,7 +319,13 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
 
   // MARK: The phone's workout
 
-  void _onActive(ActiveWorkoutView? view) {
+  /// A phone activity (walk, run, sport) never goes over the watch link in
+  /// this stage: the watch sees only strength workouts.
+  static ActiveWorkoutView? _strengthOnly(ActiveWorkoutView? view) =>
+      view?.session.activity == null ? view : null;
+
+  void _onActive(ActiveWorkoutView? incoming) {
+    final view = _strengthOnly(incoming);
     if (view == null) {
       final last = _lastView;
       _lastView = null;
@@ -385,7 +391,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
   /// not answered.
   void _answerEnded(String sessionId) {
     final stored = _stored(sessionId.toLowerCase());
-    if (stored == null) return;
+    if (stored == null || stored.activity != null) return;
     final reason = switch (stored.status) {
       WorkoutStatus.completed => 'completed',
       WorkoutStatus.discarded => 'discarded',
@@ -495,7 +501,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       // Pick up changes the page made without a provider notification.
       ref.invalidate(activeWorkoutProvider);
       // A workout that ended meanwhile is handled by the provider listener.
-      final value = ref.read(activeWorkoutProvider).value;
+      final value = _strengthOnly(ref.read(activeWorkoutProvider).value);
       if (value == null) return;
       _lastView = value;
       _broadcast(force: true);
@@ -507,7 +513,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
   /// The "Open on Apple Watch" action: launches the watch app for the running
   /// workout and sends its state. Silent when it cannot.
   Future<void> openOnWatch() async {
-    if (!_linked) return;
+    if (!_linked || _fresh() == null) return;
     try {
       await _link.startWatchApp();
     } catch (_) {
@@ -543,7 +549,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
 
   ActiveWorkoutView? _fresh() {
     ref.invalidate(activeWorkoutProvider);
-    final value = ref.read(activeWorkoutProvider).value;
+    final value = _strengthOnly(ref.read(activeWorkoutProvider).value);
     if (value != null) _lastView = value;
     return value;
   }
@@ -605,7 +611,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     }
     ref.invalidate(activeWorkoutProvider);
     ref.invalidate(programWeekProvider);
-    final value = ref.read(activeWorkoutProvider).value;
+    final value = _strengthOnly(ref.read(activeWorkoutProvider).value);
     if (value == null) {
       // The workout ended: the page's own finish and discard refresh these.
       ref.invalidate(completedWorkoutHistoryProvider);

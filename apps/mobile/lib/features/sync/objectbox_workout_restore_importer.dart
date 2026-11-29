@@ -5,6 +5,8 @@ import '../../core/ids/uuid_factory.dart';
 import '../../core/storage/account_store.dart';
 import '../../core/storage/objectbox_store_provider.dart';
 import '../../objectbox.g.dart';
+import '../workouts/data/activity_entity_mapper.dart';
+import '../workouts/domain/activity.dart';
 import '../workouts/data/workout_entities.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
 import '../workouts/domain/workout_models.dart' show WorkoutOrigin;
@@ -62,6 +64,7 @@ class WorkoutConflictCandidate {
     required this.exerciseCount,
     required this.setCount,
     required this.canKeepLocalOnly,
+    this.activity,
     this.canDismissMissing = false,
     this.skippedEpoch,
     this.skippedChangeSeq,
@@ -75,6 +78,9 @@ class WorkoutConflictCandidate {
   final int exerciseCount;
   final int setCount;
   final bool canKeepLocalOnly;
+
+  /// The local copy's activity details; null for a strength workout.
+  final ActivitySummary? activity;
   final bool canDismissMissing;
   final String? skippedEpoch;
   final int? skippedChangeSeq;
@@ -546,6 +552,7 @@ class ObjectBoxWorkoutRestoreImporter {
         local.updatedAtMs = local.deletedAtMs!;
         local.name = 'Deleted workout';
         local.planUuid = null;
+        clearActivityValues(local);
         _sessions.put(local);
         localRevision = local.revision;
       }
@@ -655,6 +662,7 @@ class ObjectBoxWorkoutRestoreImporter {
               exerciseCount: exercises.length,
               setCount: setCount,
               canKeepLocalOnly: keepLocalOnly,
+              activity: session == null ? null : activitySummaryOf(session),
               canDismissMissing: canDismissMissing,
               skippedEpoch: skip?.cursorEpoch,
               skippedChangeSeq: skip?.serverChangeSeq,
@@ -853,6 +861,7 @@ class ObjectBoxWorkoutRestoreImporter {
           local.updatedAtMs = local.deletedAtMs!;
           local.name = 'Deleted workout';
           local.planUuid = null;
+          clearActivityValues(local);
           _sessions.put(local);
           importedRevision = local.revision;
         }

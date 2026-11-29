@@ -1,5 +1,6 @@
 import 'package:beyondrep/features/health/domain/outside_workouts.dart';
 import 'package:beyondrep/features/health/domain/training_load.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,6 +45,18 @@ WorkoutSessionRecord session(List<WorkoutSetRecord> sets) =>
       originalOffsetMinutes: 0,
       revision: 1,
       sets: sets,
+    );
+
+WorkoutSessionRecord activitySession(ActivitySummary activity) =>
+    WorkoutSessionRecord(
+      uuid: 'a',
+      name: 'A',
+      status: WorkoutStatus.completed,
+      startedAtUtc: DateTime.utc(2026, 3, 1, 10),
+      completedAtUtc: DateTime.utc(2026, 3, 1, 12),
+      originalOffsetMinutes: 0,
+      revision: 1,
+      activity: activity,
     );
 
 void main() {
@@ -135,6 +148,50 @@ void main() {
       expect(l, hasLength(2));
       final outside = l.firstWhere((s) => s.intensity == 0.7);
       expect(outside.minutes, 30);
+    });
+
+    test('activity uses moving time', () {
+      final l = loadSessions([
+        activitySession(
+          const ActivitySummary(
+            kind: ActivityKind.walk,
+            indoor: true,
+            movingSeconds: 5400,
+          ),
+        ),
+      ], const WorkoutMerge());
+      expect(l.single.minutes, 90);
+    });
+
+    test('activity without moving time uses elapsed time', () {
+      final l = loadSessions([
+        activitySession(
+          const ActivitySummary(kind: ActivityKind.walk, indoor: true),
+        ),
+      ], const WorkoutMerge());
+      expect(l.single.minutes, 120);
+    });
+
+    test('rated activity intensity is effort / 10', () {
+      final l = loadSessions([
+        activitySession(
+          const ActivitySummary(
+            kind: ActivityKind.run,
+            indoor: true,
+            effort: 7,
+          ),
+        ),
+      ], const WorkoutMerge());
+      expect(l.single.intensity, closeTo(0.7, 1e-9));
+    });
+
+    test('unrated walk uses 0.5', () {
+      final l = loadSessions([
+        activitySession(
+          const ActivitySummary(kind: ActivityKind.walk, indoor: true),
+        ),
+      ], const WorkoutMerge());
+      expect(l.single.intensity, 0.5);
     });
   });
 }

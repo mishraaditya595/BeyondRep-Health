@@ -16,7 +16,9 @@ import 'package:beyondrep/features/watch/data/watch_live_link.dart';
 import 'package:beyondrep/features/watch/domain/watch_account_key.dart';
 import 'package:beyondrep/features/watch/domain/watch_message.dart';
 import 'package:beyondrep/features/watch/domain/watch_status.dart';
+import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_repository.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
@@ -933,6 +935,149 @@ void main() {
         h.dispose();
       },
     );
+
+    Future<WorkoutSessionRecord> startAct(_Harness h, String uuid) async {
+      final started = h.container
+          .read(liveWorkoutEngineProvider)
+          .startActivity(
+            sessionUuid: uuid,
+            kind: ActivityKind.walk,
+            indoor: true,
+            startedAtUtc: h.t0,
+            originalOffsetMinutes: 0,
+          );
+      h.container.invalidate(activeWorkoutProvider);
+      h.container.read(activeWorkoutProvider);
+      await h.tester.pump();
+      return started;
+    }
+
+    Future<void> refresh(_Harness h) async {
+      h.container.invalidate(activeWorkoutProvider);
+      h.container.read(activeWorkoutProvider);
+      await h.tester.pump();
+    }
+
+    testWidgets('an activity never launches or updates the watch', (
+      tester,
+    ) async {
+      final h = _Harness(tester, store: store);
+      await h.start();
+      final engine = h.container.read(liveWorkoutEngineProvider);
+      final started = await startAct(h, _sessionId);
+      final paused = engine.pauseWorkout(
+        _sessionId,
+        expectedRevision: started.revision,
+      );
+      await refresh(h);
+      await h.advance(const Duration(seconds: 60));
+      await h.live.openOnWatch();
+      final resumed = engine.resumeWorkout(
+        _sessionId,
+        expectedRevision: paused.revision,
+      );
+      engine.finishActivity(
+        _sessionId,
+        expectedRevision: resumed.revision,
+        finishedAtUtc: h.t0.add(const Duration(minutes: 30)),
+      );
+      await refresh(h);
+      await h.advance(const Duration(seconds: 60));
+      expect(h.link.watchAppStarts, 0);
+      expect(h.link.states, isEmpty);
+      h.dispose();
+    });
+
+    testWidgets('a watch command for an activity is not applied', (
+      tester,
+    ) async {
+      final h = _Harness(tester, store: store);
+      await h.start();
+      final started = await startAct(h, _sessionId);
+      h.container
+          .read(liveWorkoutEngineProvider)
+          .pauseWorkout(_sessionId, expectedRevision: started.revision);
+      await refresh(h);
+      h.sessionUuid = _sessionId;
+      h.link.receive(h.command('resume'));
+      await tester.pump();
+      expect(h.repo.getSession(_sessionId)!.status, WorkoutStatus.paused);
+      expect(h.link.states, isEmpty);
+      h.dispose();
+    });
+
+    testWidgets('a join for a finished activity gets no state', (tester) async {
+      final h = _Harness(tester, store: store);
+      await h.start();
+      final started = await startAct(h, _sessionId);
+      h.container
+          .read(liveWorkoutEngineProvider)
+          .finishActivity(
+            _sessionId,
+            expectedRevision: started.revision,
+            finishedAtUtc: h.t0.add(const Duration(minutes: 30)),
+          );
+      await refresh(h);
+      final join = JoinMessage(
+        messageId: '55555555-3333-4333-8333-000000000009',
+        sentAtUtc: h.t0.toIso8601String(),
+        accountKey: watchAccountKey(accountA),
+        sessionId: _sessionId,
+      );
+      h.link.receive(jsonEncode(join.toJson()));
+      await tester.pump();
+      expect(h.link.states, isEmpty);
+      h.dispose();
+    });
+
+    testWidgets('a strength workout after an activity launches the watch', (
+      tester,
+    ) async {
+      final h = _Harness(tester, store: store);
+      await h.start();
+      final started = await startAct(h, _sessionId);
+      h.container
+          .read(liveWorkoutEngineProvider)
+          .finishActivity(
+            _sessionId,
+            expectedRevision: started.revision,
+            finishedAtUtc: h.t0.add(const Duration(minutes: 30)),
+          );
+      await refresh(h);
+      expect(h.link.watchAppStarts, 0);
+      await h.seed();
+      expect(h.link.watchAppStarts, 1);
+      expect(h.link.states, isNotEmpty);
+      h.dispose();
+    });
+
+    testWidgets('an activity after a strength workout stays silent', (
+      tester,
+    ) async {
+      final h = _Harness(tester, store: store);
+      await h.start();
+      final strength = await h.seed();
+      h.container
+          .read(workoutActionsProvider)
+          .finish(h.repo.getSession(strength.uuid)!);
+      await refresh(h);
+      final starts = h.link.watchAppStarts;
+      h.link.states.clear();
+      await startAct(h, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01');
+      await h.advance(const Duration(seconds: 60));
+      expect(h.link.watchAppStarts, starts);
+      expect(
+        h.link.states.where(
+          (j) =>
+              (jsonDecode(j) as Map<String, Object?>)['body'] is Map &&
+              ((jsonDecode(j) as Map<String, Object?>)['body']
+                      as Map)['session_id'] ==
+                  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01',
+        ),
+        isEmpty,
+      );
+      h.dispose();
+    });
 
     testWidgets('a workout recovered at launch does not launch the watch', (
       tester,

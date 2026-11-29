@@ -2,6 +2,7 @@
 library;
 
 import '../../../core/units/load_units.dart';
+import 'activity.dart';
 
 /// Where a completed workout was logged. `wire` is the cloud payload value.
 enum WorkoutOrigin {
@@ -141,6 +142,7 @@ class WorkoutSessionRecord {
     this.programUuid,
     this.programDayLocalDate,
     this.origin = WorkoutOrigin.phone,
+    this.activity,
   });
   final String uuid;
   final String name;
@@ -159,4 +161,7 @@ class WorkoutSessionRecord {
 
   /// Which device logged the workout.
   final WorkoutOrigin origin;
+
+  /// Set for a phone activity; null for strength.
+  final ActivitySummary? activity;
 }

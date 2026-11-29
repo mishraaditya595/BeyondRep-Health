@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/ids/uuid_factory.dart';
 import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../objectbox.g.dart';
+import '../domain/activity.dart';
 import '../domain/muscles.dart';
 import '../domain/workout_models.dart' show WorkoutOrigin;
+import 'activity_entity_mapper.dart';
 import 'workout_entities.dart';
 
 final workoutOutboxProvider = Provider<ObjectBoxWorkoutOutbox>(
@@ -294,6 +296,7 @@ class ObjectBoxWorkoutOutbox {
       session.revision += 1;
       session.name = 'Deleted workout';
       session.planUuid = null;
+      clearActivityValues(session);
       _sessions.put(session);
       // Keep ACK CAS metadata but remove already-uploaded workout snapshots.
       // Pending/conflicted operations stay immutable until safe resolution.
@@ -433,6 +436,25 @@ class ObjectBoxWorkoutOutbox {
         workout.completedAtMs! < workout.startedAtMs) {
       throw StateError('Invalid workout for cloud backup');
     }
+    final activity = activitySummaryOf(workout);
+    if (activity != null) {
+      final seconds = (workout.completedAtMs! - workout.startedAtMs) ~/ 1000;
+      final distance = activity.distanceMeters;
+      final source = activity.distanceSource;
+      final moving = activity.movingSeconds;
+      final effort = activity.effort;
+      if (items.isNotEmpty ||
+          workout.origin != 'northstar_phone' ||
+          (distance == null) != (source == null) ||
+          (distance != null &&
+              (distance < 1 || distance > maxActivityDistanceMeters)) ||
+          (source == DistanceSource.gps && activity.indoor) ||
+          (moving != null &&
+              (moving < 0 || moving > seconds || moving > maxMovingSeconds)) ||
+          (effort != null && (effort < 1 || effort > 10))) {
+        throw StateError('Invalid activity for cloud backup');
+      }
+    }
     final payload = jsonEncode({
       'schema_version': 1,
       'workout_id': normalizedWorkoutUuid,
@@ -449,6 +471,17 @@ class ObjectBoxWorkoutOutbox {
       ).toIso8601String(),
       'original_offset_minutes': workout.originalOffsetMinutes,
       'exercises': items,
+      // Only activities carry the key, so strength payloads stay unchanged.
+      // The local-only pause fields are never sent.
+      if (activity != null)
+        'activity': {
+          'kind': activity.kind.wire,
+          'indoor': activity.indoor,
+          'distance_meters': activity.distanceMeters,
+          'distance_source': activity.distanceSource?.wire,
+          'moving_seconds': activity.movingSeconds,
+          'effort': activity.effort,
+        },
     });
     // PostgreSQL measures octet_length(jsonb::text), which adds a space
     // after every object colon and array/object comma. Add a 1024-byte
