@@ -16,7 +16,6 @@ import '../programs/presentation/start_program_day.dart';
 import '../progress/domain/progress_overview.dart';
 import '../watch/widgets/live_watch_workout_card.dart';
 import 'active_workout_state.dart';
-import 'outdoor_route_recorder.dart';
 import 'quick_workout.dart';
 import 'start_activity.dart';
 
@@ -30,9 +29,6 @@ class TrainPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Starts route recording after a cold start that restores an outdoor
-    // activity, without rebuilding Train on every update.
-    ref.listen(outdoorRecorderProvider, (_, _) {});
     final now = ref.watch(localNowProvider);
     final colors = Theme.of(context).extension<BeyondRepColors>()!;
     final card = ref.watch(activeProgramCardProvider);

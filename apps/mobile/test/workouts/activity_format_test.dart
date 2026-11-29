@@ -49,6 +49,41 @@ void main() {
     );
   });
 
+  test('formatLivePace for run and cycle, null for null and zero', () {
+    // 1000 m / 312 s.
+    expect(formatLivePace(ActivityKind.run, 1000 / 312), '5:12 /km');
+    expect(formatLivePace(ActivityKind.walk, 1000 / 600), '10:00 /km');
+    expect(formatLivePace(ActivityKind.cycle, 18.4 / 3.6), '18.4 km/h');
+    expect(formatLivePace(ActivityKind.run, null), isNull);
+    expect(formatLivePace(ActivityKind.run, 0), isNull);
+    expect(formatLivePace(ActivityKind.run, -1), isNull);
+    expect(formatLivePace(ActivityKind.football, 3), isNull);
+  });
+
+  test('formatAveragePace uses moving time', () {
+    expect(
+      formatAveragePace(ActivityKind.run, 5000, const Duration(minutes: 30)),
+      '6:00 /km',
+    );
+    expect(
+      formatAveragePace(ActivityKind.cycle, 24000, const Duration(hours: 1)),
+      '24.0 km/h',
+    );
+    expect(
+      formatAveragePace(ActivityKind.run, null, const Duration(minutes: 30)),
+      isNull,
+    );
+    expect(
+      formatAveragePace(ActivityKind.run, 0, const Duration(minutes: 30)),
+      isNull,
+    );
+    expect(formatAveragePace(ActivityKind.run, 5000, Duration.zero), isNull);
+    expect(
+      formatAveragePace(ActivityKind.tennis, 5000, const Duration(minutes: 30)),
+      isNull,
+    );
+  });
+
   test('typed kilometres to metres', () {
     expect(parseDistanceKm('5.2'), 5200);
     expect(parseDistanceKm('5,2'), 5200);

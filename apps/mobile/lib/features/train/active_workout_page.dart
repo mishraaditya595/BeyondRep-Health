@@ -28,7 +28,6 @@ import 'previous_sets.dart';
 import 'timed_sets.dart';
 import 'train_library_state.dart';
 import 'active_workout_state.dart';
-import 'outdoor_route_recorder.dart';
 import 'rest_timer_card.dart';
 import 'activity_session_body.dart';
 import 'exercise_picker_sheet.dart';
@@ -187,9 +186,6 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
   @override
   Widget build(BuildContext context) {
     final active = ref.watch(activeWorkoutProvider);
-    // Starts route recording after a cold start that restores an outdoor
-    // activity.
-    ref.listen(outdoorRecorderProvider, (_, _) {});
     return Scaffold(
       appBar: AppBar(
         leading: const NsBackButton(),

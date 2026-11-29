@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:beyondrep/app/beyondrep_app.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
+import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
+import 'package:beyondrep/features/today/today_page.dart';
 import 'package:beyondrep/features/train/outdoor_route_recorder.dart';
 import 'package:beyondrep/features/workouts/data/activity_route_store.dart';
 import 'package:beyondrep/features/workouts/data/location_feed.dart';
@@ -15,6 +18,9 @@ import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../catalog/catalog_fixtures.dart';
+import '../support/fake_health_overview.dart';
 
 const _session = '00000000-0000-4000-8000-000000000c01';
 final _t0 = DateTime.utc(2026, 11, 29, 7);
@@ -365,6 +371,82 @@ void main() {
     expect(h.live!.signal, isNot(GpsSignal.unavailable));
     await h.deliver(_at(33, 12));
     expect(h.live!.signal, GpsSignal.good);
+    h.close();
+  });
+
+  testWidgets('feed ending while recording marks unavailable and retries', (
+    tester,
+  ) async {
+    await setUpHarness(tester);
+    h.startOutdoor();
+    h.attach();
+    await tester.pump();
+    await h.deliver(_at(0, 1));
+    expect(h.live!.signal, GpsSignal.good);
+
+    await h.feed.controller!.close();
+    await tester.pump();
+    expect(h.live!.signal, GpsSignal.unavailable);
+    expect(h.live!.distanceMeters, 0);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(h.feed.subscriptions, 2);
+    expect(h.feed.listening, isTrue);
+    await h.deliver(_at(33, 12));
+    expect(h.live!.signal, GpsSignal.good);
+    expect(h.live!.distanceMeters, 33);
+    h.close();
+  });
+
+  testWidgets('restart with no route header starts fresh', (tester) async {
+    await setUpHarness(tester);
+    h.startOutdoor();
+    // The app died before the first checkpoint: no header was written.
+    expect(h.routes.readSnapshot(_session), isNull);
+    h.attach();
+    await tester.pump();
+    expect(h.feed.subscriptions, 1);
+    expect(h.live!.signal, GpsSignal.waiting);
+    expect(h.live!.distanceMeters, isNull);
+    expect(h.live!.autoPausedMs, 0);
+
+    await h.deliver(_at(0, 1));
+    expect(h.live!.distanceMeters, 0);
+    await h.deliver(_at(33, 12));
+    expect(h.live!.distanceMeters, 33);
+    h.close();
+  });
+
+  testWidgets('the signed-in app records a restored activity on Today', (
+    tester,
+  ) async {
+    await setUpHarness(tester);
+    h.startOutdoor();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          objectBoxStoreProvider.overrideWithValue(h.store),
+          workoutClockProvider.overrideWith(
+            (ref) =>
+                () => h.now,
+          ),
+          locationFeedProvider.overrideWithValue(h.feed),
+          fakeHealthOverview(FakeHealthOverviewController(null)),
+          ...catalogTestOverrides(
+            state: const CatalogState(status: CatalogStatus.unavailable),
+          ),
+        ],
+        child: const BeyondRepApp(),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(TodayPage), findsOneWidget);
+    expect(h.feed.subscriptions, 1);
+    expect(h.feed.listening, isTrue);
+    // Unmount the app so the recorder's timers stop.
+    await tester.pumpWidget(const SizedBox());
     h.close();
   });
 

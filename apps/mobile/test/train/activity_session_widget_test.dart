@@ -1,4 +1,7 @@
+import 'package:beyondrep/features/train/outdoor_route_recorder.dart';
+import 'package:beyondrep/features/workouts/data/activity_route_store.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
+import 'package:beyondrep/features/workouts/domain/route_tracking.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -256,6 +259,268 @@ void main() {
       tester.getRect(find.text('Finish')).right,
       lessThanOrEqualTo((1100 + 860) / 2),
     );
+  });
+  group('outdoor', () {
+    Future<FakeOutdoorRecorder> showOutdoor(
+      WidgetTester tester,
+      OutdoorLiveState? live, {
+      Duration startedAgo = const Duration(minutes: 10),
+      ActivityKind kind = ActivityKind.run,
+      Size? size,
+      double textScale = 1,
+      Brightness brightness = Brightness.light,
+      String? name,
+    }) async {
+      h.startOutdoor(kind: kind, startedAgo: startedAgo, name: name);
+      final recorder = FakeOutdoorRecorder(live);
+      h.router.go('/train/workout');
+      await h.show(
+        tester,
+        overrides: [recorder.asOverride],
+        size: size,
+        textScale: textScale,
+        brightness: brightness,
+      );
+      return recorder;
+    }
+
+    /// Writes the route header the engine reads the GPS distance from.
+    void recordedMeters(double meters) {
+      final written = ObjectBoxActivityRouteStore(h.store).appendCheckpoint(
+        '00000000-0000-4000-8000-0000000000a2',
+        points: const [],
+        snapshot: RouteTrackerSnapshot(distanceMeters: meters, autoPausedMs: 0),
+      );
+      expect(written, isTrue);
+    }
+
+    testWidgets(
+      'outdoor screen shows distance, pace and GPS state from the recorder',
+      (tester) async {
+        final recorder = await showOutdoor(
+          tester,
+          outdoorLive(distanceMeters: 2410, currentSpeedMps: 1000 / 312),
+        );
+        expect(find.text('RECORDING ROUTE ON THIS PHONE'), findsOneWidget);
+        expect(find.text('Distance'), findsOneWidget);
+        expect(find.text('2.41 km'), findsOneWidget);
+        expect(find.text('Pace'), findsOneWidget);
+        expect(find.text('5:12 /km'), findsOneWidget);
+        expect(find.text('Average pace'), findsOneWidget);
+        // 2.41 km in 10 minutes of moving time.
+        expect(find.text('4:09 /km'), findsOneWidget);
+        expect(find.text('GPS good'), findsOneWidget);
+
+        for (final (live, text) in [
+          (outdoorLive(signal: GpsSignal.weak), 'Weak GPS signal'),
+          (
+            outdoorLive(signal: GpsSignal.unavailable),
+            'GPS unavailable. Time is still recording.',
+          ),
+          (
+            outdoorLive(signal: GpsSignal.waiting),
+            'Waiting for GPS. You can start moving.',
+          ),
+          (outdoorLive(autoPaused: true), 'Auto-paused'),
+        ]) {
+          recorder.emit(live);
+          await tester.pump();
+          expect(find.text(text), findsOneWidget);
+        }
+
+        await tester.tap(find.text('Pause'));
+        await tester.pumpAndSettle();
+        expect(find.text('PAUSED · SAVED ON DEVICE'), findsOneWidget);
+        expect(find.text('Auto-paused'), findsNothing);
+      },
+    );
+
+    testWidgets('cycle shows speed', (tester) async {
+      await showOutdoor(
+        tester,
+        outdoorLive(distanceMeters: 4000, currentSpeedMps: 18.4 / 3.6),
+        kind: ActivityKind.cycle,
+      );
+      expect(find.text('Speed'), findsOneWidget);
+      expect(find.text('18.4 km/h'), findsOneWidget);
+      expect(find.text('Average speed'), findsOneWidget);
+      expect(find.text('24.0 km/h'), findsOneWidget);
+    });
+
+    testWidgets('moving clock subtracts auto-pause time', (tester) async {
+      final recorder = await showOutdoor(
+        tester,
+        outdoorLive(distanceMeters: 1200, autoPausedMs: 90000),
+      );
+      expect(_clock(tester, 'activity-moving-clock'), '00:08:30');
+      expect(_clock(tester, 'activity-elapsed-clock'), '00:10:00');
+      recorder.emit(outdoorLive(autoPausedMs: 11 * 60 * 1000));
+      await tester.pump();
+      expect(_clock(tester, 'activity-moving-clock'), '00:00:00');
+    });
+
+    testWidgets('distance shows a dash before the first fix, never 0.00 km', (
+      tester,
+    ) async {
+      final recorder = await showOutdoor(
+        tester,
+        outdoorLive(signal: GpsSignal.waiting),
+      );
+      expect(find.text('Distance'), findsOneWidget);
+      expect(find.text('0.00 km'), findsNothing);
+      // Distance, pace and average pace are all missing.
+      expect(find.text('—'), findsNWidgets(3));
+      recorder.emit(null);
+      await tester.pump();
+      expect(find.text('0.00 km'), findsNothing);
+      expect(find.text('—'), findsNWidgets(3));
+    });
+
+    testWidgets('finish holds the recorder and cancelling releases it', (
+      tester,
+    ) async {
+      final recorder = await showOutdoor(
+        tester,
+        outdoorLive(distanceMeters: 2410),
+      );
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(recorder.holds, [h.now]);
+      expect(recorder.releases, 0);
+      expect(find.text('GPS distance 2.41 km'), findsOneWidget);
+      expect(find.text('Type the distance instead'), findsOneWidget);
+
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(find.text('Save activity'), findsNothing);
+      expect(recorder.releases, 1);
+      expect(h.engine.recoverActiveWorkout(), isNotNull);
+    });
+
+    testWidgets('the sheet says when there is no GPS distance', (tester) async {
+      await showOutdoor(tester, outdoorLive(signal: GpsSignal.unavailable));
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(find.text('No GPS distance'), findsOneWidget);
+      expect(find.textContaining('GPS distance '), findsNothing);
+    });
+
+    testWidgets('finish without typing saves the GPS distance', (tester) async {
+      final recorder = await showOutdoor(
+        tester,
+        outdoorLive(distanceMeters: 2410),
+      );
+      recordedMeters(2410.4);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      final loaded = _completed(h, '00000000-0000-4000-8000-0000000000a2');
+      expect(loaded.activity!.distanceMeters, 2410);
+      expect(loaded.activity!.distanceSource, DistanceSource.gps);
+      expect(loaded.activity!.movingSeconds, 600);
+      expect(recorder.releases, 0);
+      expect(find.text('Activity saved.'), findsOneWidget);
+    });
+
+    testWidgets('typed distance replaces the GPS distance', (tester) async {
+      await showOutdoor(tester, outdoorLive(distanceMeters: 2410));
+      recordedMeters(2410);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), '3,1');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      final loaded = _completed(h, '00000000-0000-4000-8000-0000000000a2');
+      expect(loaded.activity!.distanceMeters, 3100);
+      expect(loaded.activity!.distanceSource, DistanceSource.typed);
+    });
+
+    testWidgets('a bad typed distance keeps the sheet open', (tester) async {
+      final recorder = await showOutdoor(
+        tester,
+        outdoorLive(distanceMeters: 2410),
+      );
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), '1001');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('0.01 to 1000 km'), findsOneWidget);
+      expect(recorder.releases, 0);
+      expect(h.engine.recoverActiveWorkout(), isNotNull);
+    });
+
+    testWidgets('a failed finish releases the recorder', (tester) async {
+      final recorder = await showOutdoor(
+        tester,
+        outdoorLive(distanceMeters: 2410),
+      );
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      // Changed elsewhere while the sheet is open: the save conflicts.
+      final stored = h.engine.recoverActiveWorkout()!;
+      h.engine.pauseWorkout(stored.uuid, expectedRevision: stored.revision);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('changed elsewhere'), findsOneWidget);
+      expect(recorder.holds, hasLength(1));
+      expect(recorder.releases, 1);
+      expect(h.engine.recoverActiveWorkout(), isNotNull);
+    });
+
+    testWidgets('outdoor screen at 200% text, dark mode and 860 dp width', (
+      tester,
+    ) async {
+      await showOutdoor(
+        tester,
+        outdoorLive(
+          signal: GpsSignal.unavailable,
+          distanceMeters: 12345,
+          currentSpeedMps: 3,
+        ),
+        name: 'Evening run with the club on the river path',
+        startedAgo: const Duration(hours: 12, minutes: 3),
+        size: const Size(860, 900),
+        textScale: 2,
+        brightness: Brightness.dark,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(find.text('Finish'), 200);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+        find.text('Save'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text('GPS distance 12.35 km'), findsOneWidget);
+    });
+  });
+
+  testWidgets('indoor screen is unchanged', (tester) async {
+    h.startActivity(startedAgo: const Duration(minutes: 10));
+    h.router.go('/train/workout');
+    await h.show(tester);
+    expect(
+      find.text('RECORDING LOCALLY · NO CONNECTION NEEDED'),
+      findsOneWidget,
+    );
+    expect(find.text('RECORDING ROUTE ON THIS PHONE'), findsNothing);
+    expect(find.text('Distance'), findsNothing);
+    expect(find.textContaining('GPS'), findsNothing);
+    expect(_clock(tester, 'activity-moving-clock'), '00:10:00');
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Distance (km, optional)'), findsOneWidget);
+    expect(find.textContaining('GPS'), findsNothing);
+    expect(find.text('Type the distance instead'), findsNothing);
   });
 }
 

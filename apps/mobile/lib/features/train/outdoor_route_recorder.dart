@@ -126,7 +126,7 @@ class OutdoorRouteRecorder extends Notifier<OutdoorLiveState?> {
   /// gap is never bridged.
   void release() {
     final tracker = _tracker;
-    if (!_held || tracker == null) return;
+    if (!ref.mounted || !_held || tracker == null) return;
     _held = false;
     final before = tracker.snapshot();
     tracker.breakSegment();
@@ -227,17 +227,21 @@ class OutdoorRouteRecorder extends Notifier<OutdoorLiveState?> {
 
   void _subscribe() {
     _unavailable = false;
-    _feed = ref
+    late final StreamSubscription<RouteFix> feed;
+    // An error or an ended feed while recording: unavailable until a resume
+    // subscribes again. A stale callback from an older feed is ignored.
+    void lost() {
+      if (_feed != feed) return;
+      _unavailable = true;
+      _cancelFeed();
+      _publish();
+    }
+
+    feed = ref
         .read(locationFeedProvider)
         .fixes(_kind!)
-        .listen(
-          _onFix,
-          onError: (Object _) {
-            _unavailable = true;
-            _cancelFeed();
-            _publish();
-          },
-        );
+        .listen(_onFix, onError: (Object _) => lost(), onDone: lost);
+    _feed = feed;
   }
 
   void _cancelFeed() {

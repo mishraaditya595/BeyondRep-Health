@@ -6,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
+import '../../core/design/status_line.dart';
 import '../progress/domain/progress_overview.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/workout_models.dart';
 import 'active_workout_state.dart';
+import 'outdoor_route_recorder.dart';
 
 /// Runs one local write for the logger page (busy flag, error text, cache
 /// invalidation, uploader kick). True once it committed.
@@ -35,7 +37,8 @@ Duration activityMovingTime(WorkoutSessionRecord session, DateTime nowUtc) {
 }
 
 /// The logger body for a phone activity: name, ticking time, Pause or Resume,
-/// Finish (distance and effort) and Discard.
+/// Finish (distance and effort) and Discard. Outdoors it also shows the GPS
+/// distance, pace and signal from [outdoorRecorderProvider].
 class ActivitySessionBody extends ConsumerStatefulWidget {
   const ActivitySessionBody({
     required this.session,
@@ -59,6 +62,7 @@ class ActivitySessionBody extends ConsumerStatefulWidget {
 
 class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
   Timer? _ticker;
+  bool _finishing = false;
 
   @override
   void initState() {
@@ -75,15 +79,47 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
   }
 
   Future<void> _finish() async {
+    if (_finishing) return;
+    _finishing = true;
+    try {
+      await _finishOnce();
+    } finally {
+      _finishing = false;
+    }
+  }
+
+  Future<void> _finishOnce() async {
     final session = widget.session;
+    final outdoor = !session.activity!.indoor;
     // The tap sets the finish time; a cancelled sheet discards it.
     final finishedAtUtc = ref.read(workoutClockProvider)().toUtc();
+    // Outdoors the recorder stops counting at the tap. Every way out that
+    // does not save releases it, so recording carries on.
+    OutdoorRouteRecorder? recorder;
+    int? gpsMeters;
+    if (outdoor) {
+      final held = ref.read(outdoorRecorderProvider.notifier);
+      recorder = held;
+      await held.hold(finishedAtUtc);
+      if (!mounted) {
+        held.release();
+        return;
+      }
+      gpsMeters = ref.read(outdoorRecorderProvider)?.distanceMeters;
+    }
     final result = await showNsSheet<ActivityFinish>(
       context,
       heightFactor: 0.85,
-      builder: (_) => ActivityFinishSheet(kind: session.activity!.kind),
+      builder: (_) => ActivityFinishSheet(
+        kind: session.activity!.kind,
+        outdoor: outdoor,
+        gpsDistanceMeters: gpsMeters,
+      ),
     );
-    if (result == null || !mounted) return;
+    if (result == null || !mounted) {
+      recorder?.release();
+      return;
+    }
     final messenger = nsMessengerOf(context);
     final saved = await widget.perform(
       (a) => a.finishActivity(
@@ -95,7 +131,11 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
       leaveOnSuccess: true,
       completedWorkoutUuid: session.uuid,
     );
-    if (saved) showNsMessageOn(messenger, 'Activity saved.');
+    if (saved) {
+      showNsMessageOn(messenger, 'Activity saved.');
+    } else {
+      recorder?.release();
+    }
   }
 
   Future<void> _discard() async {
@@ -118,8 +158,30 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
     final theme = Theme.of(context);
     final muted = theme.extension<BeyondRepColors>()!.muted;
     final now = ref.read(workoutClockProvider)().toUtc();
-    final moving = activityMovingTime(session, now);
+    final kind = session.activity!.kind;
+    final outdoor = !session.activity!.indoor;
+    final live = outdoor ? ref.watch(outdoorRecorderProvider) : null;
+    var moving = activityMovingTime(session, now);
+    if (live != null) {
+      moving -= Duration(milliseconds: live.autoPausedMs);
+      if (moving.isNegative) moving = Duration.zero;
+    }
     final elapsed = now.difference(session.startedAtUtc);
+    Widget stat(String value, String label) => MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          Text(label, style: TextStyle(color: muted)),
+        ],
+      ),
+    );
     return ListView(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -139,6 +201,8 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
         Text(
           paused
               ? 'PAUSED · SAVED ON DEVICE'
+              : outdoor
+              ? 'RECORDING ROUTE ON THIS PHONE'
               : 'RECORDING LOCALLY · NO CONNECTION NEEDED',
           style: theme.textTheme.labelSmall?.copyWith(
             color: muted,
@@ -188,6 +252,25 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
             ],
           ),
         ),
+        if (outdoor) ...[
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 28,
+            runSpacing: 14,
+            children: [
+              stat(formatDistanceKm(live?.distanceMeters), 'Distance'),
+              stat(
+                formatLivePace(kind, live?.currentSpeedMps) ?? '—',
+                paceLabel(kind),
+              ),
+              stat(
+                formatAveragePace(kind, live?.distanceMeters, moving) ?? '—',
+                'Average ${paceLabel(kind).toLowerCase()}',
+              ),
+            ],
+          ),
+          if (!paused && live != null) NsStatusLine(_gpsText(live)),
+        ],
         const SizedBox(height: 22),
         if (widget.error != null)
           Card(
@@ -245,13 +328,33 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
   }
 }
 
+String _gpsText(OutdoorLiveState live) {
+  if (live.signal == GpsSignal.unavailable) {
+    return 'GPS unavailable. Time is still recording.';
+  }
+  if (live.autoPaused) return 'Auto-paused';
+  return switch (live.signal) {
+    GpsSignal.waiting => 'Waiting for GPS. You can start moving.',
+    GpsSignal.good => 'GPS good',
+    GpsSignal.weak || GpsSignal.unavailable => 'Weak GPS signal',
+  };
+}
+
 /// What the finish sheet returns.
 typedef ActivityFinish = ({int? distanceMeters, int? effort});
 
 /// Distance in km (not for sports) and an effort of 1 to 10, both optional.
+/// [outdoor] shows the GPS distance, and a typed one replaces it.
 class ActivityFinishSheet extends StatefulWidget {
-  const ActivityFinishSheet({required this.kind, super.key});
+  const ActivityFinishSheet({
+    required this.kind,
+    this.outdoor = false,
+    this.gpsDistanceMeters,
+    super.key,
+  });
   final ActivityKind kind;
+  final bool outdoor;
+  final int? gpsDistanceMeters;
 
   @override
   State<ActivityFinishSheet> createState() => _ActivityFinishSheetState();
@@ -298,10 +401,23 @@ class _ActivityFinishSheetState extends State<ActivityFinishSheet> {
           ),
         ),
         if (widget.kind.takesDistance) ...[
+          if (widget.outdoor) ...[
+            const SizedBox(height: 12),
+            Text(
+              widget.gpsDistanceMeters == null
+                  ? 'No GPS distance'
+                  : 'GPS distance ${formatDistanceKm(widget.gpsDistanceMeters)}',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           NsTextField(
-            label: 'Distance (km, optional)',
-            hint: 'For example 5.2',
+            label: widget.outdoor
+                ? 'Type the distance instead'
+                : 'Distance (km, optional)',
+            hint: widget.outdoor ? 'In km, for example 5.2' : 'For example 5.2',
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             maxLength: 10,
             onChanged: (value) {
