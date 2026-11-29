@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/core/units/load_units.dart';
 import 'package:beyondrep/features/sync/workout_restore_feed.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 
 const epochA = '10000000-0000-4000-8000-0000000000a1';
@@ -923,6 +924,140 @@ void main() {
           reason: '$bad',
         );
       }
+    });
+  });
+
+  group('activity', () {
+    Map<String, dynamic> activityPayload([
+      Map<String, Object?> over = const {},
+    ]) => mutableSnapshot()
+      ..['exercises'] = <Object?>[]
+      ..['activity'] = {
+        'kind': 'run',
+        'indoor': true,
+        'distance_meters': 5000,
+        'distance_source': 'typed',
+        'moving_seconds': 1800,
+        'effort': 7,
+        ...over,
+      };
+
+    RemoteWorkoutSnapshot decodeActivity(Map<String, dynamic> raw) =>
+        decode(page(changes: [change()..['payload'] = raw]))
+            .changes
+            .single
+            .snapshot!;
+
+    void expectCode(Map<String, dynamic> raw, String code) => expect(
+      () => decodeActivity(raw),
+      throwsA(
+        isA<RestoreContractException>().having((e) => e.code, 'code', code),
+      ),
+      reason: '$raw',
+    );
+
+    test('parses an activity', () {
+      final snap = decodeActivity(activityPayload());
+      final a = snap.activity!;
+      expect(a.kind, ActivityKind.run);
+      expect(a.indoor, isTrue);
+      expect(a.distanceMeters, 5000);
+      expect(a.distanceSource, DistanceSource.typed);
+      expect(a.movingSeconds, 1800);
+      expect(a.effort, 7);
+      expect(a.pausedMs, 0);
+      expect(a.pausedAtUtc, isNull);
+      expect(snap.exercises, isEmpty);
+    });
+
+    test('a strength workout restores with no activity', () {
+      expect(decode(page()).changes.single.snapshot!.activity, isNull);
+    });
+
+    test('parses null distance, moving seconds and effort', () {
+      final a = decodeActivity(
+        activityPayload({
+          'distance_meters': null,
+          'distance_source': null,
+          'moving_seconds': null,
+          'effort': null,
+        }),
+      ).activity!;
+      expect(a.distanceMeters, isNull);
+      expect(a.distanceSource, isNull);
+      expect(a.movingSeconds, isNull);
+      expect(a.effort, isNull);
+    });
+
+    test('accepts a stage 2 outdoor gps activity', () {
+      final a = decodeActivity(
+        activityPayload({'indoor': false, 'distance_source': 'gps'}),
+      ).activity!;
+      expect(a.distanceSource, DistanceSource.gps);
+    });
+
+    test('rejects malformed values with invalid_activity', () {
+      for (final bad in <Map<String, Object?>>[
+        {'kind': 'moonwalk'},
+        {'kind': 1},
+        {'indoor': 'yes'},
+        {'indoor': null},
+        {'indoor': false, 'distance_source': 'estimated'},
+        {'indoor': true, 'distance_source': 'gps'},
+        {'distance_meters': 0},
+        {'distance_meters': 1000001},
+        {'distance_meters': 5.5},
+        {'distance_meters': null},
+        {'distance_source': null},
+        {'distance_meters': null, 'distance_source': 'typed'},
+        {'moving_seconds': -1},
+        {'moving_seconds': 3601},
+        {'moving_seconds': '60'},
+        {'effort': 0},
+        {'effort': 11},
+        {'effort': 7.5},
+      ]) {
+        expectCode(activityPayload(bad), 'invalid_activity');
+      }
+    });
+
+    test('rejects a missing, extra or non-object activity', () {
+      final missing = activityPayload();
+      (missing['activity'] as Map).remove('effort');
+      expectCode(missing, 'invalid_activity');
+      final extra = activityPayload({'pace': 5});
+      expectCode(extra, 'invalid_activity');
+      for (final bad in <Object?>['run', null, <Object?>[]]) {
+        expectCode(
+          mutableSnapshot()
+            ..['exercises'] = <Object?>[]
+            ..['activity'] = bad,
+          'invalid_activity',
+        );
+      }
+    });
+
+    test('rejects an activity from the watch origin', () {
+      expectCode(
+        activityPayload()..['origin'] = 'beyondrep_watch',
+        'invalid_activity',
+      );
+    });
+
+    test('rejects an activity with exercises', () {
+      expectCode(
+        activityPayload()..['exercises'] = mutableSnapshot()['exercises'],
+        'activity_with_exercises',
+      );
+    });
+
+    test('conflict review decodes the cloud copy of an activity', () {
+      final review = WorkoutRemoteReview.decode({
+        'schema_version': 1,
+        'cursor_epoch': epochA,
+        'change': change()..['payload'] = activityPayload(),
+      }, workoutId);
+      expect(review.change!.snapshot!.activity!.kind, ActivityKind.run);
     });
   });
 

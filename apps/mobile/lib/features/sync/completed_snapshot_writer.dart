@@ -82,6 +82,16 @@ int writeCompletedSnapshot(
   session.completedAtMs = snapshot.completedAtUtc.millisecondsSinceEpoch;
   session.originalOffsetMinutes = snapshot.originalOffsetMinutes;
   session.updatedAtMs = nowMs;
+  final activity = snapshot.activity;
+  session.activityKind = activity?.kind.wire;
+  session.activityIndoor = activity?.indoor;
+  session.activityDistanceMeters = activity?.distanceMeters;
+  session.activityDistanceSource = activity?.distanceSource?.wire;
+  session.activityMovingSeconds = activity?.movingSeconds;
+  session.activityEffort = activity?.effort;
+  // A completed session needs no pause state, and it is never restored.
+  session.activityPausedMs = 0;
+  session.activityPausedAtMs = null;
   session.deletedAtMs = null;
   session.revision = existing == null ? 1 : existing.revision + 1;
   sessions.put(session);

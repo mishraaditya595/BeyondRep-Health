@@ -11,6 +11,7 @@ import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repos
 import 'package:beyondrep/features/workouts/data/objectbox_workout_outbox.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_repository.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
@@ -123,6 +124,64 @@ void main() {
         (exercises.single as Map<String, dynamic>)['sets'] as List<dynamic>;
     expect((sets.single as Map<String, dynamic>)['load_grams'], 60000);
     expect(op.payloadJson, isNot(contains('restDeadline')));
+  });
+
+  group('activity payload', () {
+    Map<String, dynamic> finishRun({int? distance, int? effort}) {
+      final started = engine.startActivity(
+        sessionUuid: workoutId,
+        kind: ActivityKind.run,
+        indoor: true,
+        startedAtUtc: DateTime.utc(2026, 10, 25, 9),
+        originalOffsetMinutes: 330,
+      );
+      engine.finishActivity(
+        workoutId,
+        expectedRevision: started.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 9, 30),
+        distanceMeters: distance,
+        effort: effort,
+      );
+      return jsonDecode(outbox.pending().single.payloadJson)
+          as Map<String, dynamic>;
+    }
+
+    test('strength payload has no activity key', () {
+      final active = withSet();
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+      );
+      final dto = jsonDecode(
+        outbox.pending().single.payloadJson,
+      ) as Map<String, dynamic>;
+      expect(dto.containsKey('activity'), isFalse);
+    });
+
+    test('activity payload carries the summary and empty exercises', () {
+      final dto = finishRun(distance: 5000, effort: 7);
+      expect(dto['exercises'], isEmpty);
+      expect(dto['origin'], 'northstar_phone');
+      expect(dto['activity'], {
+        'kind': 'run',
+        'indoor': true,
+        'distance_meters': 5000,
+        'distance_source': 'typed',
+        'moving_seconds': 1800,
+        'effort': 7,
+      });
+    });
+
+    test('a missing distance and effort are explicit nulls', () {
+      final dto = finishRun();
+      final activity = dto['activity'] as Map<String, dynamic>;
+      expect(activity.keys, hasLength(6));
+      expect(activity['distance_meters'], isNull);
+      expect(activity['distance_source'], isNull);
+      expect(activity['effort'], isNull);
+      expect(outbox.pending().single.payloadJson, isNot(contains('paused')));
+    });
   });
 
   test('planned rest is local only and never in the cloud payload', () {

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/core/ids/uuid_factory.dart';
 import 'package:beyondrep/features/sync/objectbox_workout_restore_importer.dart';
@@ -74,6 +75,7 @@ void main() {
     int seq = 7,
     bool deleted = false,
     bool missing = false,
+    ActivitySummary? activity,
   }) => WorkoutRemoteReview(
     cursorEpoch: epoch,
     change: missing
@@ -100,6 +102,7 @@ void main() {
                     originalOffsetMinutes: 330,
                     exercises: const [],
                     sets: const [],
+                    activity: activity,
                   ),
           ),
   );
@@ -177,6 +180,81 @@ void main() {
       expect(importer.readCursor().blockedCode, isNull);
     },
   );
+
+  void seedActivity() {
+    seed();
+    store.box<WorkoutExerciseEntity>().removeAll();
+    store.box<WorkoutSetEntity>().removeAll();
+    final sessions = store.box<WorkoutSessionEntity>();
+    sessions.put(
+      sessions.getAll().single
+        ..activityKind = 'run'
+        ..activityIndoor = true
+        ..activityDistanceMeters = 5000
+        ..activityDistanceSource = 'typed'
+        ..activityMovingSeconds = 1800
+        ..activityEffort = 7,
+    );
+  }
+
+  test('kept copy keeps the activity', () {
+    seedActivity();
+    conflict();
+    importer.resolveReviewedWorkout(
+      workoutUuid: workout,
+      expectedLocalRevision: 1,
+      review: review(),
+      action: WorkoutResolutionAction.retryLocal,
+    );
+    final session = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(session.activityKind, 'run');
+    expect(session.activityDistanceMeters, 5000);
+    final records = store.box<WorkoutSyncOutboxEntity>().getAll()
+      ..sort((a, b) => a.localRevision.compareTo(b.localRevision));
+    final payload = jsonDecode(records.last.payloadJson) as Map;
+    expect((payload['activity'] as Map)['distance_meters'], 5000);
+    expect(payload['exercises'], isEmpty);
+  });
+
+  test('choosing the cloud copy writes its activity summary', () {
+    seed();
+    conflict();
+    importer.resolveReviewedWorkout(
+      workoutUuid: workout,
+      expectedLocalRevision: 1,
+      review: review(
+        activity: const ActivitySummary(
+          kind: ActivityKind.walk,
+          indoor: true,
+          distanceMeters: 2000,
+          distanceSource: DistanceSource.typed,
+          movingSeconds: 1200,
+          effort: 3,
+        ),
+      ),
+      action: WorkoutResolutionAction.useCloud,
+    );
+    final session = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(session.activityKind, 'walk');
+    expect(session.activityDistanceMeters, 2000);
+    expect(session.activityMovingSeconds, 1200);
+    expect(session.activityEffort, 3);
+    expect(store.box<WorkoutExerciseEntity>().count(), 0);
+  });
+
+  test('choosing a strength cloud copy clears a local activity summary', () {
+    seedActivity();
+    conflict();
+    importer.resolveReviewedWorkout(
+      workoutUuid: workout,
+      expectedLocalRevision: 1,
+      review: review(),
+      action: WorkoutResolutionAction.useCloud,
+    );
+    final session = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(session.activityKind, isNull);
+    expect(session.activityDistanceMeters, isNull);
+  });
 
   test('retryLocal works for a watch-origin workout', () {
     seed();
