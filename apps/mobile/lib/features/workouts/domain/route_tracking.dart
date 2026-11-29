@@ -141,6 +141,8 @@ class RouteTracker {
   double? _lastAccuracy;
   int? _pauseStartMs;
   int _lastStillMs = 0;
+  // Where the person stopped: the smoothed point when the pause began.
+  RouteFix? _pauseCentre;
   final List<RoutePoint> _buffer = [];
   final List<RouteFix> _recent = [];
   final List<RouteFix> _window = [];
@@ -236,7 +238,8 @@ class RouteTracker {
       if (d < max(10.0, 2 * fix.accuracyMeters)) {
         _remember(fix);
         _latest = point;
-        if (_between(anchor, fix) < max(2.0, 0.25 * fix.accuracyMeters)) {
+        if (_between(_pauseCentre ?? anchor, fix) <
+            max(3.0, 0.3 * fix.accuracyMeters)) {
           _lastStillMs = fix.timeMs;
         }
         return RouteFixVerdict.jitter;
@@ -371,6 +374,7 @@ class RouteTracker {
     if (speed < tuning.autoPauseBelowMps) {
       _pauseStartMs = oldest.timeMs;
       _lastStillMs = newest.timeMs;
+      _pauseCentre = newest;
     }
   }
 

@@ -312,4 +312,50 @@ void main() {
     t.breakSegment();
     expect(t.distanceMeters, closeTo(100, 4));
   });
+
+  for (final kind in [ActivityKind.walk, ActivityKind.run]) {
+    for (final accuracy in [5.0, 10.0]) {
+      test('a 120 s stop counts as paused wherever it happens '
+          '(${kind.wire}, accuracy $accuracy m)', () {
+        final speed = kind == ActivityKind.run ? 2.5 : 1.4;
+        for (final offset in [0.0, 0.7, 1.4, 2.1]) {
+          final t = _tracker(kind);
+          for (final f in straightWalk(
+            meters: 100 + offset,
+            speedMps: speed,
+            startMs: 0,
+            accuracy: accuracy,
+          )) {
+            t.add(f);
+          }
+          final standStart = t.lastFixAtMs! + 1000;
+          for (final f in standStill(
+            seconds: 120,
+            noiseMeters: 0.7,
+            accuracy: accuracy,
+            seed: 11,
+            startMs: standStart,
+            northM: 100 + offset,
+          )) {
+            t.add(f);
+          }
+          for (final f in straightWalk(
+            meters: 80,
+            speedMps: speed,
+            startMs: standStart + 120000,
+            accuracy: accuracy,
+            fromNorthM: 100 + offset,
+          )) {
+            t.add(f);
+          }
+          expect(t.autoPaused, isFalse, reason: 'offset $offset');
+          expect(
+            t.autoPausedMsAt(standStart + 400000),
+            closeTo(120000, 5000),
+            reason: 'offset $offset',
+          );
+        }
+      });
+    }
+  }
 }

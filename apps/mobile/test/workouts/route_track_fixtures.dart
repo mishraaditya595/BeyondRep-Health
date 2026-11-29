@@ -78,13 +78,14 @@ List<RouteFix> standStill({
   required double accuracy,
   required int seed,
   required int startMs,
+  double northM = 0,
 }) {
   final noise = _Noise(noiseMeters, seed);
   return [
     for (var i = 0; i < seconds; i++)
       () {
         final (dn, de) = noise.next();
-        return _fix(dn, de, startMs + i * 1000, accuracy);
+        return _fix(northM + dn, de, startMs + i * 1000, accuracy);
       }(),
   ];
 }
@@ -98,12 +99,18 @@ List<RouteFix> straightWalk({
   int gapSeconds = 0,
   required int startMs,
   double accuracy = 5,
+  double fromNorthM = 0,
 }) {
   final seconds = (meters / speedMps).ceil();
   return [
     for (var i = 0; i <= seconds; i++)
       if (i < gapFromSecond || i >= gapFromSecond + gapSeconds)
-        _fix(min(meters, speedMps * i), 0, startMs + i * 1000, accuracy),
+        _fix(
+          fromNorthM + min(meters, speedMps * i),
+          0,
+          startMs + i * 1000,
+          accuracy,
+        ),
   ];
 }
 
