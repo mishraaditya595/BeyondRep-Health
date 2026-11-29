@@ -100,12 +100,24 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
     if (outdoor) {
       final held = ref.read(outdoorRecorderProvider.notifier);
       recorder = held;
-      await held.hold(finishedAtUtc);
+      try {
+        await held.hold(finishedAtUtc);
+      } catch (_) {
+        // The route checkpoint could not be written: no finish this time.
+        held.release();
+        return;
+      }
       if (!mounted) {
         held.release();
         return;
       }
-      gpsMeters = ref.read(outdoorRecorderProvider)?.distanceMeters;
+      // What the engine will save: nothing under 1 m, capped at the maximum.
+      final meters = ref.read(outdoorRecorderProvider)?.distanceMeters;
+      gpsMeters = meters == null || meters < 1
+          ? null
+          : meters > maxActivityDistanceMeters
+          ? maxActivityDistanceMeters
+          : meters;
     }
     final result = await showNsSheet<ActivityFinish>(
       context,

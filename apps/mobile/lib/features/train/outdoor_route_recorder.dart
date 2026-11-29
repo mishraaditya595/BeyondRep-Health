@@ -101,7 +101,7 @@ class OutdoorRouteRecorder extends Notifier<OutdoorLiveState?> {
 
   /// Stops counting at [finishTappedAtUtc]: drops points stamped after it,
   /// counts the tail, writes the checkpoint the finish reads, and ignores
-  /// fixes until [release].
+  /// fixes until [release]. If the write throws, it releases and rethrows.
   Future<void> hold(DateTime finishTappedAtUtc) async {
     final tracker = _tracker;
     if (tracker == null) return;
@@ -118,7 +118,13 @@ class OutdoorRouteRecorder extends Notifier<OutdoorLiveState?> {
       _collect(before);
     }
     _held = true;
-    await flush();
+    try {
+      await flush();
+    } catch (_) {
+      // No finish follows a failed write: record again.
+      release();
+      rethrow;
+    }
     if (ref.mounted) _publish();
   }
 

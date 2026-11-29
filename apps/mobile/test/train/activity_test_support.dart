@@ -201,9 +201,14 @@ class FakeOutdoorRecorder extends OutdoorRouteRecorder {
 
   void emit(OutdoorLiveState? value) => state = value;
 
+  /// Thrown by [hold] when set, after recording the call.
+  Object? holdError;
+
   @override
-  Future<void> hold(DateTime finishTappedAtUtc) async =>
-      holds.add(finishTappedAtUtc);
+  Future<void> hold(DateTime finishTappedAtUtc) async {
+    holds.add(finishTappedAtUtc);
+    if (holdError != null) throw holdError!;
+  }
 
   @override
   void release() => releases++;

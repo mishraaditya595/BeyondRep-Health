@@ -405,6 +405,42 @@ void main() {
       expect(find.textContaining('GPS distance '), findsNothing);
     });
 
+    testWidgets('a GPS distance under 1 m reads as no GPS distance', (
+      tester,
+    ) async {
+      await showOutdoor(tester, outdoorLive(distanceMeters: 0));
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(find.text('No GPS distance'), findsOneWidget);
+      expect(find.text('GPS distance 0.00 km'), findsNothing);
+    });
+
+    testWidgets('the sheet caps the GPS distance like the engine', (
+      tester,
+    ) async {
+      await showOutdoor(tester, outdoorLive(distanceMeters: 1200000));
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(find.text('GPS distance 1000.00 km'), findsOneWidget);
+    });
+
+    testWidgets('a hold that throws releases and opens no sheet', (
+      tester,
+    ) async {
+      final recorder = FakeOutdoorRecorder(outdoorLive(distanceMeters: 2410))
+        ..holdError = StateError('disk full');
+      h.startOutdoor(startedAgo: const Duration(minutes: 10));
+      h.router.go('/train/workout');
+      await h.show(tester, overrides: [recorder.asOverride]);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(recorder.holds, hasLength(1));
+      expect(recorder.releases, 1);
+      expect(find.text('Save activity'), findsNothing);
+      expect(h.engine.recoverActiveWorkout(), isNotNull);
+    });
+
     testWidgets('finish without typing saves the GPS distance', (tester) async {
       final recorder = await showOutdoor(
         tester,

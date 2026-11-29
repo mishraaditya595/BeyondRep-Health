@@ -51,13 +51,33 @@ class _FakeFeed implements LocationFeed {
   }
 }
 
+/// The real store, except that a checkpoint write can be made to throw.
+class _FlakyRouteStore extends ObjectBoxActivityRouteStore {
+  _FlakyRouteStore(super.store);
+  bool fail = false;
+
+  @override
+  bool appendCheckpoint(
+    String sessionUuid, {
+    required List<RoutePoint> points,
+    required RouteTrackerSnapshot snapshot,
+  }) {
+    if (fail) throw StateError('disk full');
+    return super.appendCheckpoint(
+      sessionUuid,
+      points: points,
+      snapshot: snapshot,
+    );
+  }
+}
+
 class _Harness {
   _Harness(this.tester);
   final WidgetTester tester;
   late Directory directory;
   late Store store;
   late ObjectBoxLiveWorkoutEngine engine;
-  late ObjectBoxActivityRouteStore routes;
+  late _FlakyRouteStore routes;
   final feed = _FakeFeed();
   DateTime now = _t0;
   ProviderContainer? _container;
@@ -71,7 +91,7 @@ class _Harness {
       store,
       outbox: ObjectBoxWorkoutOutbox(store),
     );
-    routes = ObjectBoxActivityRouteStore(store);
+    routes = _FlakyRouteStore(store);
   }
 
   /// A container like the app's, with the recorder listened to (as the
@@ -85,6 +105,7 @@ class _Harness {
               () => now,
         ),
         locationFeedProvider.overrideWithValue(feed),
+        activityRouteStoreProvider.overrideWithValue(routes),
       ],
     );
     container.listen(outdoorRecorderProvider, (_, _) {});
@@ -307,6 +328,26 @@ void main() {
     expect(h.live!.distanceMeters, 33);
     expect(h.routes.readSnapshot(_session)!.distanceMeters, closeTo(33, 0.5));
     expect(h.storedPoints(), 2);
+    h.close();
+  });
+
+  testWidgets('a hold whose checkpoint throws is released', (tester) async {
+    await setUpHarness(tester);
+    h.startOutdoor();
+    h.attach();
+    await tester.pump();
+    await h.deliver(_at(0, 1));
+    await h.deliver(_at(33, 12));
+    h.routes.fail = true;
+    await expectLater(
+      h.recorder.hold(_t0.add(const Duration(seconds: 13))),
+      throwsStateError,
+    );
+    h.routes.fail = false;
+    // Not held: fixes count again, from a new segment.
+    await h.deliver(_at(233, 73));
+    await h.deliver(_at(266, 84));
+    expect(h.live!.distanceMeters, 66);
     h.close();
   });
 
