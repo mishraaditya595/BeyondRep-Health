@@ -19,6 +19,10 @@ import 'package:beyondrep/objectbox.g.dart';
 
 import '../support/fake_account_auth.dart';
 
+import 'package:beyondrep/features/programs/data/program_upload_transport.dart';
+
+import '../support/idle_program_transport.dart';
+
 const epoch = '00000000-0000-4000-8000-000000000901';
 const newEpoch = '00000000-0000-4000-8000-000000000902';
 const workout = '00000000-0000-4000-8000-000000000101';
@@ -835,6 +839,9 @@ void main() {
           objectBoxStoreProvider.overrideWithValue(store),
           accountAuthControllerProvider.overrideWithValue(auth),
           workoutUploadTransportProvider.overrideWithValue((_) => push),
+          programUploadTransportProvider.overrideWithValue(
+            (_) => IdleProgramUploadTransport(),
+          ),
           workoutRestoreTransportProvider.overrideWithValue((_) => pull),
         ],
       );
@@ -872,6 +879,9 @@ void main() {
           objectBoxStoreProvider.overrideWithValue(store),
           accountAuthControllerProvider.overrideWithValue(auth),
           workoutUploadTransportProvider.overrideWithValue((_) => push),
+          programUploadTransportProvider.overrideWithValue(
+            (_) => IdleProgramUploadTransport(),
+          ),
           workoutRestoreTransportProvider.overrideWithValue((_) => pull),
         ],
         child: const Directionality(

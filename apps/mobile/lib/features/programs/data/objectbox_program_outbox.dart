@@ -374,6 +374,75 @@ class ObjectBoxProgramOutbox {
     });
   }
 
+  /// A delete found the server revision moved. The user asked for the program to
+  /// be gone, so it is sent again on top of [serverRevision] under a NEW
+  /// operation UUID (the server hashes the expected revision, so the old UUID
+  /// cannot be reused). No conflict copy is made.
+  bool rebaseDelete(
+    String operationUuid, {
+    required String ownerAccountId,
+    required int serverRevision,
+    required int serverChangeSeq,
+  }) => _store.runInTransaction(TxMode.write, () {
+    final row = _byOperation(operationUuid);
+    if (row == null ||
+        row.action != 'delete' ||
+        (row.state != 'pending' && row.state != 'attempted')) {
+      return false;
+    }
+    final remote =
+        _remoteOf(row.programUuid) ??
+        ProgramRemoteStateEntity(
+          programUuid: row.programUuid,
+          ownerAccountId: ownerAccountId,
+          serverRevision: serverRevision,
+          serverChangeSeq: serverChangeSeq,
+        );
+    remote
+      ..ownerAccountId = ownerAccountId
+      ..serverRevision = serverRevision
+      ..serverChangeSeq = serverChangeSeq
+      ..deleted = false;
+    _remote.put(remote);
+    _operations.remove(row.id);
+    _operations.put(_newEntry(row.programUuid, 'delete', 'null'));
+    return true;
+  });
+
+  /// A delete found the cloud copy already gone (a tombstone, or never there).
+  /// The entry is finished; a known tombstone is recorded.
+  bool completeDelete(
+    String operationUuid, {
+    required String ownerAccountId,
+    int? serverRevision,
+    int? serverChangeSeq,
+  }) => _store.runInTransaction(TxMode.write, () {
+    final row = _byOperation(operationUuid);
+    if (row == null ||
+        row.action != 'delete' ||
+        (row.state != 'pending' && row.state != 'attempted')) {
+      return false;
+    }
+    if (serverRevision != null && serverChangeSeq != null) {
+      final remote =
+          _remoteOf(row.programUuid) ??
+          ProgramRemoteStateEntity(
+            programUuid: row.programUuid,
+            ownerAccountId: ownerAccountId,
+            serverRevision: serverRevision,
+            serverChangeSeq: serverChangeSeq,
+          );
+      remote
+        ..ownerAccountId = ownerAccountId
+        ..serverRevision = serverRevision
+        ..serverChangeSeq = serverChangeSeq
+        ..deleted = true;
+      _remote.put(remote);
+    }
+    _operations.remove(row.id);
+    return true;
+  });
+
   /// The server revision moved: the entry waits for the conflict resolver.
   void markConflict(String operationUuid) {
     _store.runInTransaction(TxMode.write, () {
