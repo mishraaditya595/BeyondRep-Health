@@ -545,22 +545,39 @@ void main() {
       expect(r.loadOf(Muscle.quads), 0);
     });
 
-    test('effort bands the weight like an RPE', () {
+    test('rated effort weighs effort / 10, not the RPE bands', () {
       expect(
-        _recover([_activity(ActivityKind.run, 60, effort: 9)])
+        _recover([_activity(ActivityKind.run, 45, effort: 8)])
+            .loadOf(Muscle.quads),
+        closeTo(0.6, .001),
+      );
+      expect(
+        _recover([_activity(ActivityKind.walk, 60, effort: 3)])
+            .loadOf(Muscle.quads),
+        closeTo(0.3, .001),
+      );
+      expect(
+        _recover([_activity(ActivityKind.run, 60, effort: 10)])
             .loadOf(Muscle.quads),
         closeTo(1.0, .001),
       );
-      expect(
-        _recover([_activity(ActivityKind.run, 60, effort: 6)])
-            .loadOf(Muscle.quads),
-        closeTo(0.75, .001),
-      );
-      expect(
-        _recover([_activity(ActivityKind.run, 60, effort: 3)])
-            .loadOf(Muscle.quads),
-        closeTo(0.5, .001),
-      );
+    });
+
+    test('without moving time the elapsed time counts', () {
+      final at = _now;
+      final r = _recover([
+        WorkoutSessionRecord(
+          uuid: 'e',
+          name: 'Run',
+          status: WorkoutStatus.completed,
+          startedAtUtc: at.subtract(const Duration(minutes: 45)),
+          completedAtUtc: at,
+          originalOffsetMinutes: 0,
+          revision: 1,
+          activity: const ActivitySummary(kind: ActivityKind.run, indoor: true),
+        ),
+      ]);
+      expect(r.loadOf(Muscle.quads), closeTo(0.6, .001));
     });
 
     test('fades over the muscle window', () {

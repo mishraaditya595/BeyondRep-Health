@@ -122,15 +122,15 @@ class MuscleRecovery {
       : 0.5;
 
   /// An activity's stimulus on its muscles: `min(minutes, 120) / 6` times an
-  /// effort weight (the RPE banding of its 1-10 effort, or the kind's default
-  /// when unrated), so a 45 minute unrated run adds 6.
+  /// effort weight (its 1-10 effort / 10, or the kind's default when
+  /// unrated, both on the same scale), so a 45 minute unrated run adds 6.
   static double _activityStimulus(ActivitySummary activity, Duration elapsed) {
     final seconds = activity.movingSeconds ?? elapsed.inSeconds;
     final minutes = (seconds / 60).clamp(0.0, 120.0);
     final effort = activity.effort;
     final weight = effort == null
         ? activity.kind.defaultMuscleEffort
-        : _rpeWeight(effort.toDouble());
+        : effort / 10;
     return minutes / 6 * weight;
   }
 
