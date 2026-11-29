@@ -159,6 +159,8 @@ void main() {
       );
       await exporter().runPass();
       expect(receipt(1)!.state, 'confirmed');
+      expect(writer.writes.single.activity!.kind, ActivityKind.walk);
+      expect(writer.writtenDistances, [null]);
     });
 
     test('a strength workout carries no activity', () async {

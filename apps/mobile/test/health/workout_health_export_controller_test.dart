@@ -30,6 +30,7 @@ void main() {
   late FakeHealthWorkoutWriter writer;
   late FakeHealthReader reader;
   late WatchStatus watch;
+  late bool foreground;
 
   setUp(() async {
     dir = Directory.systemTemp.createTempSync('beyondrep-hexport-ctl-');
@@ -40,6 +41,7 @@ void main() {
     writer = FakeHealthWorkoutWriter();
     reader = FakeHealthReader();
     watch = const WatchHidden();
+    foreground = true;
   });
   tearDown(() async {
     auth.dispose();
@@ -56,6 +58,7 @@ void main() {
         healthWorkoutWriterProvider.overrideWithValue(writer),
         healthReaderProvider.overrideWithValue(reader),
         healthClockProvider.overrideWithValue(() => _now),
+        healthExportForegroundProvider.overrideWithValue(() => foreground),
         watchStatusProvider.overrideWith((ref) => watch),
       ],
     );
@@ -123,6 +126,33 @@ void main() {
         ObjectBoxHealthExportRepository(store).distanceAccessAsked(accountA),
         isTrue,
       );
+    });
+
+    test('a pass in the background does not ask or use up the ask', () async {
+      ObjectBoxHealthExportRepository(store).enable(accountA, _now);
+      addWalk(1);
+      foreground = false;
+      final c = container();
+      await c.read(healthExportControllerProvider.future);
+      final n = c.read(healthExportControllerProvider.notifier);
+      await n.runPass();
+      expect(writer.requestAccessCalls, 0);
+      expect(
+        ObjectBoxHealthExportRepository(store).distanceAccessAsked(accountA),
+        isFalse,
+      );
+      expect(writer.writes, hasLength(1));
+      addWalk(2);
+      foreground = true;
+      await n.runPass();
+      expect(writer.requestAccessCalls, 1);
+      expect(
+        ObjectBoxHealthExportRepository(store).distanceAccessAsked(accountA),
+        isTrue,
+      );
+      addWalk(3);
+      await n.runPass();
+      expect(writer.requestAccessCalls, 1);
     });
 
     test('a strength workout alone never asks', () async {

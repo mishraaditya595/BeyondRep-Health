@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../account/account_auth_provider.dart';
@@ -43,6 +44,15 @@ final class HealthExportOn extends HealthExportStatus {
   /// written once the user allows it.
   final bool offersWatchHealthAccess;
 }
+
+/// True while the app is in the foreground. A pass kicked by a watch message
+/// can run in the background, where a permission prompt cannot show.
+final healthExportForegroundProvider = Provider<bool Function()>(
+  (ref) =>
+      () =>
+          WidgetsBinding.instance.lifecycleState == null ||
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+);
 
 class HealthExportController extends AsyncNotifier<HealthExportStatus> {
   WorkoutHealthExporter? _exporter;
@@ -153,7 +163,7 @@ class HealthExportController extends AsyncNotifier<HealthExportStatus> {
   }
 
   /// Android: an activity with a distance is about to be written and distance
-  /// access was never asked: ask once now, in the foreground, and remember
+  /// access was never asked: ask once, only in the foreground, and remember
   /// that whatever the answer. Without access the activity saves without its
   /// distance.
   Future<void> _askForDistanceOnce(
@@ -168,8 +178,11 @@ class HealthExportController extends AsyncNotifier<HealthExportStatus> {
         !exporter.hasPendingDistanceWrite()) {
       return;
     }
-    repository.markDistanceAccessAsked(owner);
+    if (!ref.read(healthExportForegroundProvider)()) return;
     await writer.requestAccess();
+    // Only after the request returned: a request that never showed must not
+    // use up the one ask.
+    repository.markDistanceAccessAsked(owner);
   }
 
   Future<void> openSettings() async {

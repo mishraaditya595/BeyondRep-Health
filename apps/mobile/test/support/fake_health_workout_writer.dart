@@ -34,6 +34,10 @@ class FakeHealthWorkoutWriter implements HealthWorkoutWriter {
   final List<OwnStoredWorkout> store = [];
 
   final writes = <HealthWorkoutRecord>[];
+
+  /// The distance the real writer would have sent with each write: null when
+  /// there is none or Android distance access is missing.
+  final writtenDistances = <int?>[];
   final deletes = <({String workoutUuid, String? platformRecordId})>[];
   final deleteWindows = <({DateTime? start, DateTime? end})>[];
   final lookups = <({DateTime start, DateTime end})>[];
@@ -75,6 +79,8 @@ class FakeHealthWorkoutWriter implements HealthWorkoutWriter {
   @override
   Future<HealthWriteResult> write(HealthWorkoutRecord r) async {
     writes.add(r);
+    final d = r.activity?.distanceMeters;
+    writtenDistances.add(d != null && (isIos || distanceAccess) ? d : null);
     await writeGate;
     final result = writeResults.isEmpty
         ? HealthWriteOk(isIos ? 'hk-${_next++}' : r.workoutUuid)

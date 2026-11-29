@@ -23,6 +23,7 @@ class _FakeHealth extends Fake implements Health {
   String? writeResult = 'new-uuid';
   bool deleteResult = true;
   final failingClientDeletes = <HealthDataType>{};
+  final throwingClientDeletes = <HealthDataType>{};
   bool? permitted = true;
   HealthConnectSdkStatus? sdk = HealthConnectSdkStatus.sdkAvailable;
   List<HealthDataType>? requestedTypes;
@@ -155,6 +156,13 @@ class _FakeHealth extends Fake implements Health {
   }) async {
     if (deleteError != null) throw deleteError!;
     deleteClientCalls.add((type: dataTypeKey, clientRecordId: clientRecordId));
+    if (throwingClientDeletes.contains(dataTypeKey)) {
+      throw HealthException(
+        dataTypeKey,
+        'x',
+        errorCode: HealthErrorCode.permissionDenied,
+      );
+    }
     return deleteResult && !failingClientDeletes.contains(dataTypeKey);
   }
 
@@ -689,8 +697,9 @@ void main() {
     });
 
     test('a failing distance delete does not fail the delete', () async {
-      health.failingClientDeletes.add(HealthDataType.DISTANCE_DELTA);
+      health.throwingClientDeletes.add(HealthDataType.DISTANCE_DELTA);
       expect(await android().delete('wk', 'wk'), isA<HealthWriteOk>());
+      expect(health.deleteClientCalls.last.type, HealthDataType.DISTANCE_DELTA);
     });
   });
 }
