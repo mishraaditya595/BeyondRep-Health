@@ -591,3 +591,19 @@ Owner actions on a physical iPhone, Android phone and, where available, both wat
 - [ ] Train and Today show no plan lists or "start a plan" wording; with no active program Today offers Pick a program and Quick workout (the name prompt appears), and a program store that cannot be read shows "Could not load your program" with Retry.
 - [ ] Apple Watch and Wear OS Train pages list the active program's workouts, today's first, with the new "No workouts yet" and "This workout is not on your watch yet" texts (watch string edits are unbuilt and unverified).
 - [ ] Light/dark, 200% text and a tablet width for the builder, the day sheet and Your program.
+
+## Programs replace plans, stage 2 (backup and restore, device checks, none run)
+
+Needs the migration `20261129090000_program_backup.sql` deployed to the target project first (manual `supabase-database` Codemagic job, preview then apply), before any TestFlight or Play build that uploads programs. Owner actions on two phones signed in to the same account:
+
+- [ ] Create a program on phone A. It uploads (Account & sync shows "All programs backed up") and appears on phone B after Sync now, inactive, with its workouts and exercises.
+- [ ] Edit the program on A several times offline, then go online: B shows the latest version once.
+- [ ] Edit the same program on both phones offline, then go online: one phone keeps the cloud version plus a "(this phone)" copy, and the Programs page says "We kept both versions." once; OK clears it.
+- [ ] Delete the program on A. B archives it, the Programs page says it was deleted on another device, and nothing is active if it was. With the program open on B, Your program shows "This program was deleted on another device." and Back to programs works.
+- [ ] Delete on A while B has an unsent edit: deletion wins on B.
+- [ ] A program over 512 KiB (many long notes) is refused at save with "too big to back up", and the previous version stays.
+- [ ] Airplane mode: edits save locally; Account & sync counts "program changes waiting to back up" and clears after reconnect.
+- [ ] The cloud export file contains a `programs` array with the backed-up programs and no deleted ones; account deletion copy mentions backed-up programs.
+- [ ] Sign out and in as another account mid-sync: nothing from one account appears in the other.
+- [ ] Light/dark, 200% text and a tablet width for the notice cards and the deleted-program message.
+
