@@ -131,9 +131,13 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final unfinished = active.value;
     final Widget hero = unfinished != null
         ? NsHeroFrame(
-            eyebrow: 'UNFINISHED WORKOUT',
+            eyebrow: unfinished.session.activity != null
+                ? 'ACTIVITY IN PROGRESS'
+                : 'UNFINISHED WORKOUT',
             title: unfinished.session.name,
-            subtitle: 'Saved on this device. Pick up where you left off.',
+            subtitle: unfinished.session.activity != null
+                ? 'Saved on this device. Time keeps counting.'
+                : 'Saved on this device. Pick up where you left off.',
             actions: [
               NsHeroAction('Resume', () => context.push('/train/workout')),
             ],

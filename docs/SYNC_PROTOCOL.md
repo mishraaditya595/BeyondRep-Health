@@ -89,7 +89,7 @@ Activity (optional, ADR-0018): a completed phone activity carries one `activity`
 object `{kind, indoor, distance_meters, distance_source, moving_seconds, effort}`
 and an empty `exercises` array. `kind` is one of `walk, run, cycle, hike, swim,
 football, cricket, basketball, tennis, badminton, other_sport`; the closed key
-set, bounded distance (0 to 1,000 km) and a moving time not longer than the
+set, bounded distance (1 m to 1,000 km in the payload; 0.01 to 1,000 km typed in the app) and a moving time not longer than the
 session are enforced by `validate_workout_v1`. `schema_version` stays 1 and
 `origin` stays `northstar_phone`. A strength workout has no `activity` key.
 Restore and the export pass the object through unchanged. No route, calories or

@@ -84,9 +84,9 @@ class TrainPage extends ConsumerWidget {
                       leading: const Icon(Icons.restore),
                       title: Text('Resume: ${view.session.name}'),
                       subtitle: Text(
-                        view.session.status.name == 'paused'
-                            ? 'Paused workout saved on this device'
-                            : 'Unfinished workout saved on this device',
+                        '${view.session.status.name == 'paused' ? 'Paused' : 'Unfinished'}'
+                        ' ${view.session.activity != null ? 'activity' : 'workout'}'
+                        ' saved on this device',
                       ),
                       trailing: const Icon(Icons.arrow_forward),
                       onTap: () => context.push('/train/workout'),

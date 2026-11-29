@@ -58,10 +58,12 @@ abstract interface class WorkoutActions {
     String? name,
   });
 
-  /// Finishes the activity [session] with an optional typed distance in
-  /// metres and an optional effort of 1 to 10.
+  /// Finishes the activity [session] at [finishedAtUtc] (the moment Finish
+  /// was tapped) with an optional typed distance in metres and an optional
+  /// effort of 1 to 10.
   WorkoutSessionRecord finishActivity(
     WorkoutSessionRecord session, {
+    required DateTime finishedAtUtc,
     int? distanceMeters,
     int? effort,
   });
@@ -196,12 +198,13 @@ class RepositoryWorkoutActions implements WorkoutActions {
   @override
   WorkoutSessionRecord finishActivity(
     WorkoutSessionRecord session, {
+    required DateTime finishedAtUtc,
     int? distanceMeters,
     int? effort,
   }) => engine.finishActivity(
     session.uuid,
     expectedRevision: session.revision,
-    finishedAtUtc: clock().toUtc(),
+    finishedAtUtc: finishedAtUtc.toUtc(),
     distanceMeters: distanceMeters,
     effort: effort,
   );

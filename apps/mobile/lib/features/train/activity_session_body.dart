@@ -76,6 +76,8 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
 
   Future<void> _finish() async {
     final session = widget.session;
+    // The tap sets the finish time; a cancelled sheet discards it.
+    final finishedAtUtc = ref.read(workoutClockProvider)().toUtc();
     final result = await showNsSheet<ActivityFinish>(
       context,
       heightFactor: 0.85,
@@ -86,6 +88,7 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
     final saved = await widget.perform(
       (a) => a.finishActivity(
         session,
+        finishedAtUtc: finishedAtUtc,
         distanceMeters: result.distanceMeters,
         effort: result.effort,
       ),

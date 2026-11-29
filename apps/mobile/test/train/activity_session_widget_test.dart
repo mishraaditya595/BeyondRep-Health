@@ -41,6 +41,24 @@ void main() {
     expect(find.text('Add exercise'), findsNothing);
   });
 
+  testWidgets('Today and the Train banner use activity wording', (
+    tester,
+  ) async {
+    h.startActivity(startedAgo: const Duration(minutes: 3));
+    h.router.go('/today');
+    await h.show(tester, size: const Size(800, 2400));
+    expect(find.text('ACTIVITY IN PROGRESS'), findsOneWidget);
+    expect(find.text('UNFINISHED WORKOUT'), findsNothing);
+    expect(find.textContaining('Pick up where'), findsNothing);
+    h.router.go('/train');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Unfinished activity saved on this device'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Unfinished workout'), findsNothing);
+  });
+
   testWidgets('pause and resume update the time', (tester) async {
     h.startActivity(startedAgo: const Duration(minutes: 2));
     h.router.go('/train/workout');
@@ -84,6 +102,43 @@ void main() {
     expect(loaded.activity!.effort, 7);
     expect(loaded.activity!.movingSeconds, 1800);
     expect(find.text('Activity saved.'), findsOneWidget);
+  });
+
+  testWidgets('finish uses the time of the Finish tap, not of Save', (
+    tester,
+  ) async {
+    final session = h.startActivity(startedAgo: const Duration(minutes: 30));
+    h.router.go('/train/workout');
+    await h.show(tester);
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    // The sheet stays open for ten more minutes.
+    h.now = h.now.add(const Duration(minutes: 10));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final loaded = _completed(h, session.uuid);
+    expect(loaded.completedAtUtc, DateTime.utc(2026, 11, 29, 10));
+    expect(loaded.activity!.movingSeconds, 1800);
+  });
+
+  testWidgets('a paused activity counts its open pause up to the tap only', (
+    tester,
+  ) async {
+    final session = h.startActivity(startedAgo: const Duration(minutes: 30));
+    h.router.go('/train/workout');
+    await h.show(tester);
+    await tester.tap(find.text('Pause'));
+    await tester.pumpAndSettle();
+    h.now = h.now.add(const Duration(minutes: 5));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    h.now = h.now.add(const Duration(minutes: 10));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final loaded = _completed(h, session.uuid);
+    expect(loaded.completedAtUtc, DateTime.utc(2026, 11, 29, 10, 5));
+    expect(loaded.activity!.movingSeconds, 1800);
   });
 
   testWidgets('a bad distance shows an inline error and saves nothing', (

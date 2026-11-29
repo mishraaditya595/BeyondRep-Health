@@ -33,6 +33,7 @@ class ActivityHarness {
   late ObjectBoxLiveWorkoutEngine engine;
 
   void setUp({String initialLocation = '/train'}) {
+    now = DateTime.utc(2026, 11, 29, 10);
     directory = Directory.systemTemp.createTempSync('beyondrep-activity-ui-');
     store = Store(getObjectBoxModel(), directory: directory.path);
     engine = ObjectBoxLiveWorkoutEngine(store);

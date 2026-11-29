@@ -9,6 +9,7 @@ import 'package:beyondrep/features/sync/workout_conflict_resolution.dart';
 import 'package:beyondrep/features/sync/workout_conflict_review_page.dart';
 import 'package:beyondrep/features/sync/workout_restore_feed.dart';
 import 'package:beyondrep/features/sync/workout_review_choices.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 
 import '../support/fake_account_auth.dart';
 
@@ -298,5 +299,19 @@ void main() {
     );
     expect(find.text('Cloud restore paused'), findsOneWidget);
     expect(find.text('Retry restore'), findsOneWidget);
+  });
+
+  test('an activity copy is summarised without exercise or set counts', () {
+    const run = ActivitySummary(
+      kind: ActivityKind.run,
+      indoor: false,
+      distanceMeters: 5200,
+      movingSeconds: 1800,
+    );
+    final text = activityConflictSummary('Outdoor run', run);
+    expect(text, 'Outdoor run (Run, 5.20 km, 00:30:00)');
+    expect(text, isNot(contains('exercises')));
+    const sport = ActivitySummary(kind: ActivityKind.tennis, indoor: true);
+    expect(activityConflictSummary('Tennis', sport), 'Tennis (Tennis, —, —)');
   });
 }

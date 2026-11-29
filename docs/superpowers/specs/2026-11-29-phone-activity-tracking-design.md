@@ -123,7 +123,7 @@ enum values per platform (some differ between HealthKit and Health Connect).
 - The v1 workout payload gains one optional `activity` object:
   `{kind, indoor, distance_meters, distance_source, moving_seconds, effort}`.
   `validate_workout_v1` accepts it (closed key set, bounded values: distance
-  0-1,000 km, moving time not longer than the session) and an empty
+  1 m to 1,000 km in the payload, 0.01 to 1,000 km typed in the app, moving time not longer than the session) and an empty
   `exercises` array when `activity` is present. `schema_version` stays 1, the
   origin stays `northstar_phone`. pgTAP cases for accept and reject (the
   cloud payload is defined by the validator and pgTAP;
