@@ -9,6 +9,8 @@ import '../../catalog/domain/catalog_programs.dart';
 import '../../train/train_library_state.dart';
 import '../../workouts/data/objectbox_workout_library_repository.dart';
 import '../data/objectbox_program_repository.dart';
+import '../data/program_notice_repository.dart';
+import '../domain/program_notice.dart';
 import '../domain/program_models.dart';
 import '../domain/program_schedule.dart';
 import '../domain/program_status.dart';
@@ -41,6 +43,28 @@ final localProgramProvider = Provider.autoDispose
         return program == null || program.archivedAtMs != null ? null : program;
       } on Object {
         return null;
+      }
+    });
+
+/// Cloud notices for the Programs page. Empty when the store is unavailable.
+final programNoticesProvider = Provider.autoDispose<List<ProgramNotice>>((ref) {
+  try {
+    return ref.watch(programNoticeRepositoryProvider).list();
+  } on Object {
+    return const [];
+  }
+});
+
+/// Whether the cloud deleted this program (Your program says so instead of
+/// "not available").
+final programDeletedElsewhereProvider = Provider.autoDispose
+    .family<bool, String>((ref, uuid) {
+      try {
+        return ref
+            .watch(programNoticeRepositoryProvider)
+            .isDeletedInCloud(uuid);
+      } on Object {
+        return false;
       }
     });
 
@@ -180,6 +204,19 @@ final programsLoadFailedProvider = Provider.autoDispose<bool>((ref) {
 });
 
 /// Refresh every screen that shows programs or program plans.
+/// The same reload for the sync coordinator, which only has a provider [Ref]:
+/// cloud state (restore, deleted elsewhere, kept both) changed program rows.
+void invalidateProgramsFrom(Ref ref) {
+  ref.invalidate(localProgramsProvider);
+  ref.invalidate(localProgramProvider);
+  ref.invalidate(activeProgramCardProvider);
+  ref.invalidate(programWeekProvider);
+  ref.invalidate(programsLoadFailedProvider);
+  ref.invalidate(trainLibraryProvider);
+  ref.invalidate(programNoticesProvider);
+  ref.invalidate(programDeletedElsewhereProvider);
+}
+
 void invalidatePrograms(WidgetRef ref) {
   ref.invalidate(localProgramsProvider);
   ref.invalidate(localProgramProvider);

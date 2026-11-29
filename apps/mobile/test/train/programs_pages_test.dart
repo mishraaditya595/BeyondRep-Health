@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_templates.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
+import 'package:beyondrep/features/programs/data/objectbox_program_restore_importer.dart';
+import 'package:beyondrep/features/programs/data/program_sync_entities.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/objectbox.g.dart';
@@ -1021,6 +1023,81 @@ void main() {
       await open(tester, '/train/program/$uuid', now: wednesday);
       expect(find.text('No training days'), findsOneWidget);
       expect(find.text('Rest day today'), findsOneWidget);
+    });
+  });
+
+  group('cloud notices', () {
+    void notice(String kind, String name) =>
+        store.box<ProgramSyncNoticeEntity>().put(
+          ProgramSyncNoticeEntity(
+            programUuid: 'program-$kind',
+            kind: kind,
+            programName: name,
+            createdAtMs: 1,
+          ),
+        );
+
+    testWidgets('a deleted-elsewhere notice shows once and clears on OK', (
+      tester,
+    ) async {
+      notice('deleted_elsewhere', 'Old split');
+      await open(tester, '/train/programs');
+      expect(
+        find.text('Old split was deleted on another device.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('deleted on another device'), findsNothing);
+      expect(store.box<ProgramSyncNoticeEntity>().count(), 0);
+    });
+
+    testWidgets('a kept-both notice names the program and clears on OK', (
+      tester,
+    ) async {
+      notice('kept_both', 'Push pull');
+      await open(tester, '/train/programs');
+      expect(
+        find.text(
+          'Push pull changed on another device. We kept both versions.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('We kept both versions'), findsNothing);
+      expect(store.box<ProgramSyncNoticeEntity>().count(), 0);
+    });
+
+    testWidgets('no notice, no card', (tester) async {
+      await open(tester, '/train/programs');
+      expect(find.text('OK'), findsNothing);
+    });
+
+    testWidgets('an open program deleted on another device says so and goes '
+        'back to Programs', (tester) async {
+      final uuid = seed('prog.three');
+      ObjectBoxProgramRestoreImporter(
+        store,
+        accountId: 'account-a',
+      ).applyTombstone(uuid, serverRevision: 2, changeSeq: 3);
+      await open(tester, '/train/program/$uuid');
+      expect(
+        find.text('This program was deleted on another device.'),
+        findsOneWidget,
+      );
+      expect(find.text("This program isn't available."), findsNothing);
+      await tester.tap(find.text('Back to programs'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create program'), findsOneWidget);
+    });
+
+    testWidgets('a program that is just missing keeps the plain message', (
+      tester,
+    ) async {
+      await open(tester, '/train/program/no-such-program');
+      expect(find.text("This program isn't available."), findsOneWidget);
+      expect(find.text('Back to programs'), findsNothing);
     });
   });
 

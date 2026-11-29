@@ -19,6 +19,7 @@ import 'package:beyondrep/objectbox.g.dart';
 
 import '../support/fake_account_auth.dart';
 
+import 'package:beyondrep/features/programs/data/program_restore_transport.dart';
 import 'package:beyondrep/features/programs/data/program_upload_transport.dart';
 
 import '../support/idle_program_transport.dart';
@@ -842,6 +843,9 @@ void main() {
           programUploadTransportProvider.overrideWithValue(
             (_) => IdleProgramUploadTransport(),
           ),
+          programRestoreTransportProvider.overrideWithValue(
+            (_) => IdleProgramUploadTransport(),
+          ),
           workoutRestoreTransportProvider.overrideWithValue((_) => pull),
         ],
       );
@@ -880,6 +884,9 @@ void main() {
           accountAuthControllerProvider.overrideWithValue(auth),
           workoutUploadTransportProvider.overrideWithValue((_) => push),
           programUploadTransportProvider.overrideWithValue(
+            (_) => IdleProgramUploadTransport(),
+          ),
+          programRestoreTransportProvider.overrideWithValue(
             (_) => IdleProgramUploadTransport(),
           ),
           workoutRestoreTransportProvider.overrideWithValue((_) => pull),

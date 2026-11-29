@@ -20,6 +20,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/fake_account_auth.dart';
 
+import 'package:beyondrep/features/programs/data/program_restore_transport.dart';
 import 'package:beyondrep/features/programs/data/program_upload_transport.dart';
 
 import '../support/idle_program_transport.dart';
@@ -678,6 +679,9 @@ void main() {
         accountAuthControllerProvider.overrideWithValue(auth),
         workoutUploadTransportProvider.overrideWithValue((_) => transport),
         programUploadTransportProvider.overrideWithValue(
+          (_) => IdleProgramUploadTransport(),
+        ),
+        programRestoreTransportProvider.overrideWithValue(
           (_) => IdleProgramUploadTransport(),
         ),
         workoutRestoreTransportProvider.overrideWithValue(

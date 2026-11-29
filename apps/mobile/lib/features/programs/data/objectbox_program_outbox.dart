@@ -471,6 +471,19 @@ class ObjectBoxProgramOutbox {
     });
   }
 
+  /// Programs with an entry waiting on the conflict resolver, oldest first.
+  List<String> conflictedPrograms() => _store.runInTransaction(TxMode.read, () {
+    final query = _operations
+        .query(ProgramSyncOutboxEntity_.state.equals('conflict'))
+        .order(ProgramSyncOutboxEntity_.createdAtMs)
+        .build();
+    try {
+      return {for (final e in query.find()) e.programUuid}.toList();
+    } finally {
+      query.close();
+    }
+  });
+
   /// Changes still waiting to reach the cloud (pending, attempted or waiting on
   /// a conflict).
   int pendingCount() {
