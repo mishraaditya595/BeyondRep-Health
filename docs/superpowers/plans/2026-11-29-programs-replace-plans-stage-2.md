@@ -160,7 +160,7 @@ Rules (from the spec):
 - Import in one transaction per page of changes, with the cursor. A new program arrives **inactive**, its workouts are program-owned, and each exercise snapshot reuses the local exercise with that id or creates one from the snapshot (built-in and catalogue ids keep their ids; custom exercises are created as custom).
 - An update for a program with a `pending`/`attempted` local entry is skipped (`ProgramRestoreSkipEntity`) and re-fetched with `get_program_for_resolution` after the local upload resolves.
 - A tombstone archives the local program (and its workouts), drops any pending entry for it, records remote state `deleted`, and writes a `deleted_elsewhere` notice. If it was active, no program is active afterwards.
-- Edit conflict (Task 5 hands over): fetch the cloud version; in one transaction create a copy of the local version as a new program named "<name> (this phone)" (unique-name rule, active if the local one was), enqueue the copy, replace the original with the cloud version under its UUID, record remote state, write a `kept_both` notice.
+- Edit conflict (Task 5 hands over): fetch the cloud version; in one transaction create a copy of the local version as a new program named "<name> (this phone)" (unique-name rule; the copy arrives inactive and the original keeps its active flag), enqueue the copy, replace the original with the cloud version under its UUID, record remote state, write a `kept_both` notice.
 - Cursor reset follows `get_workout_changes` rules: reconcile pending entries before replaying from zero, never delete them.
 
 Copy:

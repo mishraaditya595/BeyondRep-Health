@@ -598,7 +598,8 @@ Needs the migration `20261129090000_program_backup.sql` deployed to the target p
 
 - [ ] Create a program on phone A. It uploads (Account & sync shows "All programs backed up") and appears on phone B after Sync now, inactive, with its workouts and exercises.
 - [ ] Edit the program on A several times offline, then go online: B shows the latest version once.
-- [ ] Edit the same program on both phones offline, then go online: one phone keeps the cloud version plus a "(this phone)" copy, and the Programs page says "We kept both versions." once; OK clears it.
+- [ ] Edit the same program on both phones offline, then go online: one phone keeps the cloud version plus a "(this phone)" copy, the original keeps its active flag, and the Programs page says "We kept both versions. Your copy is named <name> (this phone)." once; OK clears it.
+- [ ] A program with every day set to rest backs up and restores. Account & sync shows "n program(s) could not be backed up" for a refused one and "Program restore is paused." with Retry if a program from another device cannot be read.
 - [ ] Delete the program on A. B archives it, the Programs page says it was deleted on another device, and nothing is active if it was. With the program open on B, Your program shows "This program was deleted on another device." and Back to programs works.
 - [ ] Delete on A while B has an unsent edit: deletion wins on B.
 - [ ] A program over 512 KiB (many long notes) is refused at save with "too big to back up", and the previous version stays.
