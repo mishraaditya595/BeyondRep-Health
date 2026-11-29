@@ -1,6 +1,6 @@
 # Phone activity tracking (walks, runs, rides, swims, sports) design
 
-Status: draft for owner approval, 2026-11-29 (owner answers folded in). Owner: Adi. ADR to write: 0018.
+Status: APPROVED by Adi, 2026-11-29. Owner: Adi. ADR to write: 0018.
 
 ## Intent and why
 
