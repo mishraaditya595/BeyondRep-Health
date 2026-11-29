@@ -391,7 +391,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
   /// not answered.
   void _answerEnded(String sessionId) {
     final stored = _stored(sessionId.toLowerCase());
-    if (stored == null) return;
+    if (stored == null || stored.activity != null) return;
     final reason = switch (stored.status) {
       WorkoutStatus.completed => 'completed',
       WorkoutStatus.discarded => 'discarded',
@@ -513,10 +513,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
   /// The "Open on Apple Watch" action: launches the watch app for the running
   /// workout and sends its state. Silent when it cannot.
   Future<void> openOnWatch() async {
-    if (!_linked ||
-        _strengthOnly(ref.read(activeWorkoutProvider).value) == null) {
-      return;
-    }
+    if (!_linked || _fresh() == null) return;
     try {
       await _link.startWatchApp();
     } catch (_) {
