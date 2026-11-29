@@ -90,7 +90,7 @@ Because health data is processed only on the device and never leaves it, it is g
 
 - No analytics, crash reporting, advertising or attribution SDK. Firebase Crashlytics/Analytics is a decided future provider but **not integrated** (`docs/FIREBASE_PRIVACY.md`); adding it needs a policy update and consent.
 - No tracking across apps or websites (no ATT prompt needed); no sale or sharing of personal data.
-- Location is used on the device for outdoor activities (stage 2, not yet released) and is not collected: no route or position leaves the phone. No camera, microphone, contacts or photos access. The only Android permission on main is `INTERNET`.
+- Location is used on the device for outdoor activities (stage 2, not yet released) and is not collected: no route or position leaves the phone. No camera, microphone, contacts or photos access. The Android app declares `INTERNET`, the Health Connect read and write permissions it uses, and for outdoor activities fine and coarse location, a foreground service of type location and notifications (no background location).
 - No payments or subscriptions.
 - No server-side application logging in the `delete-account` function (no `console.*` calls).
 

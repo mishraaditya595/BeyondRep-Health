@@ -30,8 +30,9 @@ Implemented in source, **not released or device-verified**; the native Android a
   - Positions are smoothed with a 1/accuracy squared weighted average of the last 5 fixes, ignoring fixes more than 10 s older than the newest.
   - Minimum chord, below which a move is jitter: walk and hike max(5 m, newest accuracy); run and cycle max(2 m, 0.5 x the worse of anchor and newest accuracy).
   - Auto-pause when the speed over a 10 s window is under 0.5 m/s (walk, hike), 0.8 m/s (run) or 1.5 m/s (cycle). Auto-paused time is not moving time. Still radius: max(3 m, 0.3 x accuracy) around the pause centre. Resume when a fix is farther than max(10 m, 2 x accuracy) from that centre. Current pace uses a 30 s window.
+  - A fix stamped before the session start, or more than 10 s older than the clock when it arrives (a cached location at stream start), is dropped and never counts as distance.
   - `settle()` counts the smoothed tail at Finish and before a segment break, so the last few metres are not lost.
-- **Hike without location** is recorded as an indoor walk named "Hike". The Android ongoing notification text is fixed because `geolocator` cannot update it.
+- **Hike without location** is recorded as an indoor walk named "Hike". The Android ongoing notification text is fixed ("BeyondRep is recording your route") because `geolocator` cannot update it. This is an accepted deviation from the spec's live-values example ("Outdoor run, 2.4 km, 14:05"); the live distance and time are on the activity screen only.
 - **Known limits.** Circles smaller than the GPS accuracy read short. The 5-fix average trims sharp cycling corners slightly. Process death loses the unsettled tail (a few metres) and up to one 15 s checkpoint of route points.
 - **Not in stage 2:** a route map or view (stage 3), the Apple Watch following an activity (stage 4), calories, heart rate, background location, an outdoor swim.
 

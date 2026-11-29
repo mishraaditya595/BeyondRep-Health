@@ -64,11 +64,13 @@ class OutdoorRouteRecorder extends Notifier<OutdoorLiveState?> {
   static const _checkpointEvery = Duration(seconds: 15);
   static const _checkpointPoints = 20;
   static const _goodForMs = 10000;
+  static const _staleFixMs = 10000;
 
   String? _sessionUuid;
   ActivityKind? _kind;
   RouteTracker? _tracker;
   bool _hasDistance = false;
+  int _startedAtMs = 0;
 
   /// Accepted points not yet checkpointed, each with the tracker state from
   /// before it, so [hold] can rewind past a fix stamped after the tap.
@@ -112,7 +114,7 @@ class OutdoorRouteRecorder extends Notifier<OutdoorLiveState?> {
       _pending.removeRange(late, _pending.length);
       _tracker = RouteTracker(tracker.tuning, restored: before);
       _hasDistance = before.lastAccepted != null;
-    } else if ((tracker.lastFixAtMs ?? atMs) <= atMs) {
+    } else {
       final before = tracker.snapshot();
       tracker.settle();
       _collect(before);
@@ -161,7 +163,9 @@ class OutdoorRouteRecorder extends Notifier<OutdoorLiveState?> {
       _publish();
       return;
     }
-    if (_sessionUuid == null) _begin(session.uuid, activity.kind);
+    if (_sessionUuid == null) {
+      _begin(session.uuid, activity.kind, session.startedAtUtc);
+    }
     final inProgress = session.status == WorkoutStatus.inProgress;
     if (inProgress && !_recording) {
       _startRecording();
@@ -180,12 +184,13 @@ class OutdoorRouteRecorder extends Notifier<OutdoorLiveState?> {
     _ => false,
   };
 
-  void _begin(String sessionUuid, ActivityKind kind) {
+  void _begin(String sessionUuid, ActivityKind kind, DateTime startedAtUtc) {
     final restored = ref
         .read(activityRouteStoreProvider)
         .readSnapshot(sessionUuid);
     _sessionUuid = sessionUuid;
     _kind = kind;
+    _startedAtMs = startedAtUtc.toUtc().millisecondsSinceEpoch;
     _tracker = RouteTracker(RouteTuning.forKind(kind), restored: restored);
     _hasDistance = restored?.lastAccepted != null;
     _pending.clear();
@@ -264,6 +269,11 @@ class OutdoorRouteRecorder extends Notifier<OutdoorLiveState?> {
   void _onFix(RouteFix fix) {
     final tracker = _tracker;
     if (_held || tracker == null) return;
+    // A cached location from before the start, or one that is already old,
+    // is not where the person is now.
+    if (fix.timeMs < _startedAtMs || fix.timeMs < _nowMs() - _staleFixMs) {
+      return;
+    }
     final before = tracker.snapshot();
     final verdict = tracker.add(fix);
     _collect(before);

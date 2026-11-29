@@ -636,6 +636,7 @@ Owner actions on a physical iPhone and an Android phone, outdoors. The native An
 - [ ] Permission denied, approximate location only and location services off each offer an indoor activity.
 - [ ] Health shows the outdoor run with its distance (needs Save workouts on).
 - [ ] No location prompt for an indoor activity, a swim or sports.
+- [ ] If the OS starts the app in the background while an outdoor activity is in progress (for example a watch wake on iPhone), recording shows GPS unavailable and resumes when the app is opened; Android does not crash on a refused background location service start.
 - [ ] The route is not in the cloud export file, on the second phone after restore, or in Apple Health / Health Connect; deleting the activity or the account removes it from the phone.
 
 Owner tasks before any Play release: the Play Console foreground service (location) declaration with a short video; the App Store and Play privacy answers stay "location not collected"; the website privacy draft mentions on-device routes.

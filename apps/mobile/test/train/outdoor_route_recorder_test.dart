@@ -331,6 +331,72 @@ void main() {
     h.close();
   });
 
+  testWidgets(
+    'hold settles the tail when only a late jitter fix follows the tap',
+    (tester) async {
+      await setUpHarness(tester);
+      h.startOutdoor(kind: ActivityKind.walk);
+      h.attach();
+      await tester.pump();
+      await h.deliver(_at(0, 1));
+      await h.deliver(_at(20, 20));
+      final before = h.live!.distanceMeters!;
+      // Stamped after the tap, too small to be a point of its own.
+      await h.deliver(_at(26, 28));
+      expect(h.live!.distanceMeters, before);
+
+      await h.recorder.hold(_t0.add(const Duration(seconds: 25)));
+      expect(h.live!.distanceMeters, greaterThan(before));
+      expect(
+        h.routes.readSnapshot(_session)!.distanceMeters,
+        closeTo(h.live!.distanceMeters!, 0.5),
+      );
+      h.close();
+    },
+  );
+
+  testWidgets('a cached fix from before the start is ignored', (tester) async {
+    await setUpHarness(tester);
+    h.startOutdoor();
+    h.attach();
+    await tester.pump();
+    // Delivered at the start, stamped 20 minutes earlier and 5 km away.
+    await h.deliver(_at(5000, -1200));
+    expect(h.live!.distanceMeters, isNull);
+    expect(h.live!.signal, GpsSignal.waiting);
+    await h.deliver(_at(0, 1));
+    await h.deliver(_at(33, 12));
+    expect(h.live!.distanceMeters, 33);
+    h.close();
+  });
+
+  testWidgets('a fix older than 10 s on arrival is ignored', (tester) async {
+    await setUpHarness(tester);
+    h.startOutdoor();
+    h.attach();
+    await tester.pump();
+    await h.wait(const Duration(seconds: 60));
+    await h.deliver(_at(5000, 20));
+    expect(h.live!.distanceMeters, isNull);
+    await h.deliver(_at(0, 55));
+    await h.deliver(_at(33, 60));
+    expect(h.live!.distanceMeters, closeTo(17, 1));
+    h.close();
+  });
+
+  testWidgets('disposing the container cancels the feed subscription', (
+    tester,
+  ) async {
+    await setUpHarness(tester);
+    h.startOutdoor();
+    h.attach();
+    await tester.pump();
+    expect(h.feed.listening, isTrue);
+    h.detach();
+    expect(h.feed.listening, isFalse);
+    h.close();
+  });
+
   testWidgets('a hold whose checkpoint throws is released', (tester) async {
     await setUpHarness(tester);
     h.startOutdoor();
