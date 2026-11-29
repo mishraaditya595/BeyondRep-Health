@@ -15,7 +15,19 @@ const _acuteDays = 7;
 const _chronicDays = 28;
 const _minHistoryDays = 14;
 
+double _minutesOf(WorkoutSessionRecord session) {
+  final moving = session.activity?.movingSeconds;
+  return moving != null
+      ? moving / 60
+      : session.completedAtUtc!.difference(session.startedAtUtc).inSeconds / 60;
+}
+
 double _intensityOf(WorkoutSessionRecord session) {
+  final activity = session.activity;
+  if (activity != null) {
+    final effort = activity.effort;
+    return effort == null ? activity.kind.defaultIntensity : effort / 10;
+  }
   final rpes = [
     for (final s in session.sets)
       if (s.status == WorkoutSetStatus.completed &&
@@ -37,7 +49,7 @@ List<LoadSession> loadSessions(
     if (s.status == WorkoutStatus.completed && s.completedAtUtc != null)
       (
         start: s.startedAtUtc,
-        minutes: s.completedAtUtc!.difference(s.startedAtUtc).inSeconds / 60,
+        minutes: _minutesOf(s),
         intensity: _intensityOf(s),
       ),
   for (final w in merge.standalone)

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../workouts/domain/activity.dart';
 import '../workouts/domain/muscles.dart';
 import '../workouts/domain/workout_models.dart';
 import 'workout_history_state.dart';
@@ -110,14 +111,27 @@ class MuscleRecovery {
     final reps = set.reps;
     final repsFactor = reps == null || reps >= 5 ? 1.0 : 0.7;
     final rpe = set.rpe;
-    final effort = rpe == null
-        ? 0.8
-        : rpe >= 8
-        ? 1.0
-        : rpe >= 6
-        ? 0.75
-        : 0.5;
-    return repsFactor * effort;
+    return repsFactor * (rpe == null ? 0.8 : _rpeWeight(rpe));
+  }
+
+  /// RPE 8+ 1.0, 6-8 0.75, below 6 0.5.
+  static double _rpeWeight(double rpe) => rpe >= 8
+      ? 1.0
+      : rpe >= 6
+      ? 0.75
+      : 0.5;
+
+  /// An activity's stimulus on its muscles: `min(minutes, 120) / 6` times an
+  /// effort weight (the RPE banding of its 1-10 effort, or the kind's default
+  /// when unrated), so a 45 minute unrated run adds 6.
+  static double _activityStimulus(ActivitySummary activity, Duration elapsed) {
+    final seconds = activity.movingSeconds ?? elapsed.inSeconds;
+    final minutes = (seconds / 60).clamp(0.0, 120.0);
+    final effort = activity.effort;
+    final weight = effort == null
+        ? activity.kind.defaultMuscleEffort
+        : _rpeWeight(effort.toDouble());
+    return minutes / 6 * weight;
   }
 
   /// Muscles that recover in [_smallWindow] on the fine path.
@@ -137,7 +151,8 @@ class MuscleRecovery {
       ? 0.0
       : 1 - age.inSeconds / span.inSeconds;
 
-  /// A finished workout loads what it worked, within 72 h.
+  /// A finished workout loads what it worked, within 72 h. An activity loads
+  /// its kind's muscles through the same fine path (see [_activityStimulus]).
   ///
   /// Exercises with a muscle snapshot (catalogue exercises) work specific
   /// muscles: each completed working set adds its stimulus to every primary
@@ -168,6 +183,24 @@ class MuscleRecovery {
       if (age >= window) continue;
       final stimulus = <String, double>{};
       final fineStimulus = <Muscle, double>{};
+      final activity = session.activity;
+      if (activity != null) {
+        final value = _activityStimulus(
+          activity,
+          finished.difference(session.startedAtUtc),
+        );
+        for (final name in activity.kind.primaryMuscles) {
+          final m = muscleFromName(name);
+          if (m != null) fineStimulus[m] = (fineStimulus[m] ?? 0) + value;
+        }
+        for (final name in activity.kind.secondaryMuscles) {
+          final m = muscleFromName(name);
+          if (m != null) {
+            fineStimulus[m] =
+                (fineStimulus[m] ?? 0) + secondaryMuscleWeight * value;
+          }
+        }
+      }
       for (final exercise in session.exercises) {
         final primary = [
           for (final name in exercise.primaryMusclesSnapshot)
