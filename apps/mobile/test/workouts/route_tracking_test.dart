@@ -101,6 +101,7 @@ void main() {
       t.add(f);
     }
     expect(t.autoPaused, isFalse);
+    t.settle();
     expect(t.distanceMeters, closeTo(200, 10));
     expect(t.autoPausedMsAt(300000), closeTo(30000, 3000));
   });
@@ -170,7 +171,8 @@ void main() {
     expect(t.add(fixAt(northM: 400, timeMs: 200000)), RouteFixVerdict.accepted);
     expect(t.distanceMeters, closeTo(100, 5));
     final points = t.takeAccepted();
-    expect(points.single.startsSegment, isTrue);
+    expect(points.last.startsSegment, isTrue);
+    expect(points.length, 2); // the settled tail, then the new segment
   });
 
   test('restored snapshot keeps distance and starts a new segment', () {
@@ -252,7 +254,62 @@ void main() {
     t.breakSegment();
     t.add(fixAt(northM: 50, timeMs: 9000));
     final next = t.takeAccepted();
-    expect(next.single.startsSegment, isTrue);
-    expect(next.single.fix.timeMs, 9000);
+    expect(next.last.startsSegment, isTrue);
+    expect(next.last.fix.timeMs, 9000);
+  });
+
+  test('settle counts the tail after the last accepted fix', () {
+    final t = _tracker(ActivityKind.walk);
+    for (final f in straightWalk(
+      meters: 100,
+      speedMps: 1.4,
+      startMs: 0,
+      accuracy: 10,
+    )) {
+      t.add(f);
+    }
+    final before = t.distanceMeters;
+    t.takeAccepted();
+    t.settle();
+    expect(t.distanceMeters, greaterThan(before));
+    expect(t.distanceMeters, closeTo(100, 4));
+    expect(t.takeAccepted().length, 1);
+    final after = t.distanceMeters;
+    t.settle();
+    expect(t.distanceMeters, after);
+    expect(t.takeAccepted(), isEmpty);
+  });
+
+  test('settle does nothing while auto-paused', () {
+    final t = _tracker(ActivityKind.walk);
+    for (final f in standStill(
+      seconds: 40,
+      noiseMeters: 2,
+      accuracy: 10,
+      seed: 4,
+      startMs: 0,
+    )) {
+      t.add(f);
+    }
+    expect(t.autoPaused, isTrue);
+    final distance = t.distanceMeters;
+    t.takeAccepted();
+    t.settle();
+    expect(t.distanceMeters, distance);
+    expect(t.takeAccepted(), isEmpty);
+  });
+
+  test('breakSegment settles before breaking', () {
+    final t = _tracker(ActivityKind.walk);
+    for (final f in straightWalk(
+      meters: 100,
+      speedMps: 1.4,
+      startMs: 0,
+      accuracy: 10,
+    )) {
+      t.add(f);
+    }
+    t.breakSegment();
+    expect(t.distanceMeters, closeTo(100, 4));
   });
 }

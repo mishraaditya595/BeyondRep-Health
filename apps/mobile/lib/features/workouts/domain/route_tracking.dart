@@ -134,6 +134,8 @@ class RouteTracker {
   // The anchor and every measured point are smoothed positions.
   RouteFix? _anchor;
   RouteFix? _lastAccepted;
+  // Newest smoothed point, measured or not; `settle` counts the tail to it.
+  RouteFix? _latest;
   int? _lastTimeMs;
   int? _lastFixAtMs;
   double? _lastAccuracy;
@@ -170,9 +172,21 @@ class RouteTracker {
     return out;
   }
 
+  /// Counts the tail between the anchor and the newest smoothed point, which
+  /// the chord gate held back. Call when the activity finishes.
+  void settle() {
+    final anchor = _anchor;
+    final latest = _latest;
+    if (autoPaused || anchor == null || latest == null) return;
+    final d = _between(anchor, latest);
+    if (d > max(2.0, 0.5 * latest.accuracyMeters)) _accept(latest, d);
+  }
+
   void breakSegment() {
+    settle();
     _closePause(_lastTimeMs);
     _anchor = null;
+    _latest = null;
     _recent.clear();
     _window.clear();
     _implausible.clear();
@@ -221,7 +235,10 @@ class RouteTracker {
     if (paused != null) {
       if (d < max(10.0, 2 * fix.accuracyMeters)) {
         _remember(fix);
-        if (d < jitterLimit) _lastStillMs = fix.timeMs;
+        _latest = point;
+        if (_between(anchor, fix) < max(2.0, 0.25 * fix.accuracyMeters)) {
+          _lastStillMs = fix.timeMs;
+        }
         return RouteFixVerdict.jitter;
       }
       if (d / dtSeconds > tuning.maxSpeedMps) return _implausibleFix(fix);
@@ -231,18 +248,21 @@ class RouteTracker {
       _window.clear();
       _pace.clear();
       _remember(fix);
+      _latest = point;
       _accept(point, d);
       return RouteFixVerdict.accepted;
     }
 
     if (d < jitterLimit) {
       _remember(fix);
+      _latest = point;
       _pushWindow(point);
       _evaluateAutoPause();
       return RouteFixVerdict.jitter;
     }
     if (d / dtSeconds > tuning.maxSpeedMps) return _implausibleFix(fix);
     _remember(fix);
+    _latest = point;
     _accept(point, d);
     _pushWindow(point);
     _evaluateAutoPause();
@@ -290,6 +310,7 @@ class RouteTracker {
 
   void _startSegment(RouteFix fix) {
     _anchor = fix;
+    _latest = fix;
     _lastAccepted = fix;
     _implausible.clear();
     _recent
