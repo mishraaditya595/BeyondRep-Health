@@ -17,6 +17,7 @@ import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -80,6 +81,7 @@ class ActivityHarness {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     Size? size,
+    List<Override> overrides = const [],
   }) async {
     if (size != null) {
       tester.view.physicalSize = size;
@@ -90,6 +92,7 @@ class ActivityHarness {
       ProviderScope(
         overrides: [
           objectBoxStoreProvider.overrideWithValue(store),
+          ...overrides,
           workoutClockProvider.overrideWith(
             (ref) =>
                 () => now,

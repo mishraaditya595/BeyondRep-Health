@@ -189,6 +189,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Run'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Indoor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
     expect(find.text('Energy is low right now'), findsNothing);
     expect(_actions.activities, [ActivityKind.run]);
     // The fake throws, so the neutral activity failure message shows.
