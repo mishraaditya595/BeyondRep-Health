@@ -120,7 +120,7 @@ The JSON the phone sends to `sync_program`, the server stores, `get_program_chan
 | --- | --- | --- |
 | Program | `schema_version` (1), `program_id` (UUID), `name`, `description`, `source_id`, `source_release`, `first_day_weekday`, `days`, `workouts` | name 1-100, description up to 1000, `source_id` 1-100 chars, `source_release` 0-100000, `first_day_weekday` 1-7 |
 | Day | `day_index`, `workout_id` (UUID or `null` for a rest day) | exactly 7 days, `day_index` 0-6 unique, a non-null `workout_id` must be in `workouts` |
-| Workout | `workout_id` (UUID), `name`, `description`, `exercises` | 1-30 workouts, name 1-100, description up to 1000, 1-100 exercises |
+| Workout | `workout_id` (UUID), `name`, `description`, `exercises` | 0-30 workouts (all-rest week = 0), name 1-100, description up to 1000, 1-100 exercises |
 | Exercise row | `row_id` (UUID), `position`, `target_sets`, `target_reps_min`, `target_reps_max`, `target_duration_seconds`, `rest_seconds`, `notes`, `exercise` | sets 1-30, reps 1-1000 with max >= min, duration 1-3600 and never together with reps, rest 0-3600, notes up to 1000 |
 | Exercise snapshot | `exercise_id` (UUID string or a `builtin.v1.*` or catalogue id, 1-128 chars), `name` (1-100), `muscle_group`, `equipment`, `movement_category` (each up to 64), `input_mode` (`reps_load` or `duration`), `primary_muscles`, `secondary_muscles` (arrays of up to 12 strings of up to 64), `is_built_in` (boolean) | |
 

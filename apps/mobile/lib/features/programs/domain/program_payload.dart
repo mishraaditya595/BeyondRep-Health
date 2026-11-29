@@ -257,7 +257,7 @@ ProgramSnapshot decodeProgramPayload(Map<String, Object?> json) {
   for (final raw in _list(
     p['workouts'],
     'workouts',
-    min: 1,
+    min: 0,
     max: maxProgramWorkouts,
   )) {
     final w = _object(raw, const {

@@ -156,9 +156,12 @@ begin
     or pg_catalog.jsonb_typeof(p_payload->'days') <> 'array'
     or pg_catalog.jsonb_array_length(p_payload->'days') <> 7
     or pg_catalog.jsonb_typeof(p_payload->'workouts') <> 'array'
-    or pg_catalog.jsonb_array_length(p_payload->'workouts') not between 1 and 30
+    or pg_catalog.jsonb_array_length(p_payload->'workouts') not between 0 and 30
  then
    raise exception 'invalid program values' using errcode = '22023';
+ end if;
+ if (p_payload->>'program_id') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' then
+   raise exception 'invalid program id' using errcode = '22023';
  end if;
  perform (p_payload->>'program_id')::uuid;
 
@@ -179,6 +182,9 @@ begin
       or pg_catalog.jsonb_array_length(v_w->'exercises') not between 1 and 100
    then
      raise exception 'invalid workout values' using errcode = '22023';
+   end if;
+   if (v_w->>'workout_id') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' then
+     raise exception 'invalid workout id' using errcode = '22023';
    end if;
    perform (v_w->>'workout_id')::uuid;
    if pg_catalog.lower(v_w->>'workout_id') = any (v_workout_ids) then
@@ -205,6 +211,9 @@ begin
         or pg_catalog.jsonb_typeof(v_r->'exercise') <> 'object'
      then
        raise exception 'invalid exercise row values' using errcode = '22023';
+     end if;
+     if (v_r->>'row_id') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' then
+       raise exception 'invalid row id' using errcode = '22023';
      end if;
      perform (v_r->>'row_id')::uuid;
      if pg_catalog.lower(v_r->>'row_id') = any (v_row_ids) then
@@ -297,6 +306,9 @@ begin
    end if;
    v_day_idx := pg_catalog.array_append(v_day_idx, (v_day->>'day_index')::integer);
    if pg_catalog.jsonb_typeof(v_day->'workout_id') = 'string' then
+     if (v_day->>'workout_id') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' then
+       raise exception 'invalid day workout id' using errcode = '22023';
+     end if;
      perform (v_day->>'workout_id')::uuid;
      if pg_catalog.lower(v_day->>'workout_id') <> all (v_workout_ids) then
        raise exception 'day refers to an unknown workout' using errcode = '22023';

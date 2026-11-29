@@ -56,7 +56,7 @@ def program_errors(doc):
     if not _int(doc["first_day_weekday"], 1, 7):
         errors.append("first_day_weekday")
     workouts = doc["workouts"]
-    if not (isinstance(workouts, list) and 1 <= len(workouts) <= 30):
+    if not (isinstance(workouts, list) and 0 <= len(workouts) <= 30):
         return errors + ["workouts length"]
     ids, rows = set(), set()
     for w in workouts:
@@ -128,7 +128,7 @@ def program_errors(doc):
 class ProgramBackupFixturesTest(unittest.TestCase):
     def test_valid_fixtures(self):
         files = sorted((FIXTURES / "valid").glob("*.json"))
-        self.assertGreaterEqual(len(files), 2)
+        self.assertGreaterEqual(len(files), 3)
         for path in files:
             with self.subTest(file=path.name):
                 doc = json.loads(path.read_text(encoding="utf-8"))

@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(123);
+select plan(132);
 
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-0000000000a1','program-a@example.invalid'),
@@ -14,6 +14,14 @@ create function pg_temp.try_sync(op uuid, pid uuid, rev bigint, act text, doc js
 returns text language plpgsql security invoker as $$
 begin
  perform public.sync_program(op,pid,rev,act,doc);
+ return 'ok';
+exception when others then
+ return sqlstate;
+end $$;
+create function pg_temp.try_validate(doc jsonb)
+returns text language plpgsql security definer as $$
+begin
+ perform northstar_private.validate_program_v1(doc);
  return 'ok';
 exception when others then
  return sqlstate;
@@ -169,6 +177,29 @@ select is(pg_temp.try_sync(gen_random_uuid(),'00000000-0000-4000-8000-00000000a0
    '{workout_id}',to_jsonb('00000000-0000-4000-8000-' || lpad(to_hex(4096 + i),12,'0'))),
    '{exercises,0,row_id}',to_jsonb('00000000-0000-4000-8000-' || lpad(to_hex(65536 + i),12,'0'))))
   from generate_series(1,29) i))),'22023','31 workouts rejected');
+-- A program whose days are all rest holds 0 workouts.
+select is(pg_temp.try_validate(jsonb_set(jsonb_set(pg_temp.fx(),'{workouts}','[]'),'{days}',
+ (select jsonb_agg(jsonb_build_object('day_index',i,'workout_id',null) order by i) from generate_series(0,6) i))),
+ 'ok','0 workouts with seven rest days accepted');
+select is(pg_temp.try_validate(jsonb_set(pg_temp.fx(),'{workouts}','[]')),'22023',
+ '0 workouts with days that name a workout rejected');
+-- Identifiers: hyphenated 8-4-4-4-12 only (what the phone decoder requires).
+select is(pg_temp.try_validate(jsonb_set(pg_temp.fx(),'{program_id}','"{00000000-0000-4000-8000-00000000a001}"')),
+ '22023','braced program id rejected');
+select is(pg_temp.try_validate(jsonb_set(pg_temp.fx(),'{program_id}','"0000000000004000800000000000a001"')),
+ '22023','program id without hyphens rejected');
+select is(pg_temp.try_validate(jsonb_set(jsonb_set(jsonb_set(pg_temp.fx(),'{workouts,0,workout_id}','"{00000000-0000-4000-8000-00000000a101}"'),
+ '{days,0,workout_id}','"{00000000-0000-4000-8000-00000000a101}"'),'{days,4,workout_id}','"{00000000-0000-4000-8000-00000000a101}"')),
+ '22023','braced workout id rejected');
+select is(pg_temp.try_validate(jsonb_set(jsonb_set(jsonb_set(pg_temp.fx(),'{workouts,0,workout_id}','"0000000000004000800000000000a101"'),
+ '{days,0,workout_id}','"0000000000004000800000000000a101"'),'{days,4,workout_id}','"0000000000004000800000000000a101"')),
+ '22023','workout id without hyphens rejected');
+select is(pg_temp.try_validate(jsonb_set(pg_temp.fx(),'{workouts,0,exercises,0,row_id}','"{00000000-0000-4000-8000-00000000a201}"')),
+ '22023','braced row id rejected');
+select is(pg_temp.try_validate(jsonb_set(pg_temp.fx(),'{workouts,0,exercises,0,row_id}','"0000000000004000800000000000a201"')),
+ '22023','row id without hyphens rejected');
+select is(pg_temp.try_validate(jsonb_set(pg_temp.fx(),'{days,0,workout_id}','"0000000000004000800000000000a101"')),
+ '22023','day workout id without hyphens rejected');
 select is(pg_temp.try_sync(gen_random_uuid(),'00000000-0000-4000-8000-00000000a001',2,'upsert',
  jsonb_set(pg_temp.fx(),'{workouts,0,exercises}',(
   select jsonb_agg(jsonb_set(pg_temp.fx()->'workouts'->0->'exercises'->0,'{row_id}',
