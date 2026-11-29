@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../core/units/load_units.dart';
 import '../../../objectbox.g.dart';
+import '../../workouts/data/activity_entity_mapper.dart';
 import '../../workouts/data/workout_entities.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../../workouts/domain/workout_status_codec.dart';
@@ -181,6 +182,7 @@ class ObjectBoxWorkoutHistoryRepository implements WorkoutHistoryRepository {
             origin: WorkoutOrigin.fromWire(s.origin)!,
             exercises: List.unmodifiable(workoutExercises),
             sets: List.unmodifiable(workoutSets),
+            activity: activitySummaryOf(s),
           ),
         );
       }

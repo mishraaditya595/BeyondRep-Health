@@ -4,12 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/core/ids/uuid_factory.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
+import 'package:beyondrep/features/workouts/data/objectbox_workout_outbox.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_repository.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_repository.dart';
 import 'package:beyondrep/objectbox.g.dart';
+
+class _RecordingOutbox extends ObjectBoxWorkoutOutbox {
+  _RecordingOutbox(super.store);
+  final queued = <String>[];
+
+  @override
+  void enqueueCompletedInTransaction(
+    String workoutUuid, {
+    bool requireValid = false,
+  }) {
+    queued.add(workoutUuid);
+  }
+}
 
 class SequenceUuids implements UuidFactory {
   SequenceUuids(this.values);
@@ -1101,6 +1116,291 @@ void main() {
       expect(() => start(name: '  '), throwsArgumentError);
       expect(() => start(name: 'x' * 161), throwsArgumentError);
       expect(store.box<WorkoutSessionEntity>().count(), 0);
+    });
+  });
+
+  group('activities', () {
+    final t0 = DateTime.utc(2026, 11, 29, 10);
+    DateTime at(int minutes) => t0.add(Duration(minutes: minutes));
+
+    WorkoutSessionRecord start({
+      String uuid = 'act-1',
+      ActivityKind kind = ActivityKind.walk,
+      bool indoor = true,
+      String? name,
+      ObjectBoxLiveWorkoutEngine? using,
+    }) => (using ?? engine).startActivity(
+      sessionUuid: uuid,
+      kind: kind,
+      indoor: indoor,
+      name: name,
+      startedAtUtc: t0,
+      originalOffsetMinutes: 330,
+    );
+
+    test('startActivity creates an empty session with its summary', () {
+      final session = start(kind: ActivityKind.run, indoor: false);
+
+      expect(session.name, 'Outdoor run');
+      expect(session.status, WorkoutStatus.inProgress);
+      expect(session.exercises, isEmpty);
+      expect(session.sets, isEmpty);
+      expect(session.planUuid, isNull);
+      expect(session.programUuid, isNull);
+      expect(session.programDayLocalDate, isNull);
+      expect(session.activity!.kind, ActivityKind.run);
+      expect(session.activity!.indoor, isFalse);
+      expect(session.activity!.distanceMeters, isNull);
+      expect(session.activity!.pausedMs, 0);
+      expect(session.activity!.pausedAtUtc, isNull);
+      expect(engine.readCheckpoint('act-1'), isNotNull);
+      expect(engine.recoverActiveWorkout()!.uuid, 'act-1');
+      engine.discardWorkout('act-1', expectedRevision: session.revision);
+      expect(
+        start(uuid: 'act-2', name: '  Evening stroll ').name,
+        'Evening stroll',
+      );
+    });
+
+    test('startActivity replay returns the committed session', () {
+      final first = start();
+      final replay = start();
+      expect(replay.uuid, first.uuid);
+      expect(store.box<WorkoutSessionEntity>().count(), 1);
+      expect(() => start(kind: ActivityKind.run), throwsStateError);
+    });
+
+    test('startActivity refuses while another workout is active', () {
+      engine.startWorkout(
+        sessionUuid: 'strength',
+        quickName: 'Quick',
+        startedAtUtc: started,
+        originalOffsetMinutes: 0,
+      );
+      expect(
+        () => start(),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            'Finish or discard the existing workout first',
+          ),
+        ),
+      );
+      expect(store.box<WorkoutSessionEntity>().count(), 1);
+    });
+
+    test('startActivity rejects an outdoor swim and an indoor hike', () {
+      expect(
+        () => start(kind: ActivityKind.swim, indoor: false),
+        throwsArgumentError,
+      );
+      expect(
+        () => start(kind: ActivityKind.hike, indoor: true),
+        throwsArgumentError,
+      );
+      expect(store.box<WorkoutSessionEntity>().count(), 0);
+    });
+
+    test('otherSport needs a name', () {
+      expect(() => start(kind: ActivityKind.otherSport), throwsArgumentError);
+      expect(
+        () => start(kind: ActivityKind.otherSport, name: '   '),
+        throwsArgumentError,
+      );
+      expect(() => start(name: 'x' * 161), throwsArgumentError);
+      expect(
+        start(kind: ActivityKind.otherSport, name: 'Squash').name,
+        'Squash',
+      );
+    });
+
+    test('moving time excludes pauses', () {
+      final s = start();
+      final paused = engine.pauseWorkout(
+        'act-1',
+        expectedRevision: s.revision,
+        atUtc: at(10),
+      );
+      expect(paused.activity!.pausedAtUtc, at(10));
+      final resumed = engine.resumeWorkout(
+        'act-1',
+        expectedRevision: paused.revision,
+        atUtc: at(20),
+      );
+      expect(resumed.activity!.pausedAtUtc, isNull);
+      expect(resumed.activity!.pausedMs, 10 * 60 * 1000);
+      final done = engine.finishActivity(
+        'act-1',
+        expectedRevision: resumed.revision,
+        finishedAtUtc: at(40),
+      );
+      expect(done.status, WorkoutStatus.completed);
+      expect(done.activity!.movingSeconds, 1800);
+    });
+
+    test('finish while paused excludes the open pause', () {
+      final s = start();
+      final paused = engine.pauseWorkout(
+        'act-1',
+        expectedRevision: s.revision,
+        atUtc: at(10),
+      );
+      final done = engine.finishActivity(
+        'act-1',
+        expectedRevision: paused.revision,
+        finishedAtUtc: at(40),
+      );
+      expect(done.activity!.movingSeconds, 600);
+    });
+
+    test('recovered paused activity keeps its pause start', () {
+      final s = start();
+      engine.pauseWorkout('act-1', expectedRevision: s.revision, atUtc: at(10));
+      store.close();
+      store = Store(getObjectBoxModel(), directory: directory.path);
+      engine = ObjectBoxLiveWorkoutEngine(store);
+      final recovered = engine.recoverActiveWorkout()!;
+      expect(recovered.status, WorkoutStatus.paused);
+      expect(recovered.activity!.pausedAtUtc, at(10));
+      final done = engine.finishActivity(
+        'act-1',
+        expectedRevision: recovered.revision,
+        finishedAtUtc: at(25),
+      );
+      expect(done.activity!.movingSeconds, 600);
+    });
+
+    test('finishActivity enqueues the outbox entry atomically', () {
+      final outbox = _RecordingOutbox(store);
+      final withOutbox = ObjectBoxLiveWorkoutEngine(store, outbox: outbox);
+      final s = start(using: withOutbox);
+      final done = withOutbox.finishActivity(
+        'act-1',
+        expectedRevision: s.revision,
+        finishedAtUtc: at(30),
+        distanceMeters: 2500,
+        effort: 6,
+      );
+      expect(outbox.queued, ['act-1']);
+      expect(done.activity!.distanceMeters, 2500);
+      expect(done.activity!.distanceSource, DistanceSource.typed);
+      expect(done.activity!.effort, 6);
+      expect(done.activity!.movingSeconds, 1800);
+      expect(withOutbox.readCheckpoint('act-1'), isNull);
+      // Exact replay does not enqueue or change anything.
+      final replay = withOutbox.finishActivity(
+        'act-1',
+        expectedRevision: s.revision,
+        finishedAtUtc: at(30),
+        distanceMeters: 2500,
+        effort: 6,
+      );
+      expect(replay.revision, done.revision);
+      expect(outbox.queued, ['act-1']);
+      expect(
+        () => withOutbox.finishActivity(
+          'act-1',
+          expectedRevision: s.revision,
+          finishedAtUtc: at(31),
+        ),
+        throwsA(isA<WorkoutRevisionConflict>()),
+      );
+    });
+
+    test('finishActivity rejects distance for a sport and out-of-range '
+        'distance and effort', () {
+      final sport = start(kind: ActivityKind.football, indoor: false);
+      expect(
+        () => engine.finishActivity(
+          'act-1',
+          expectedRevision: sport.revision,
+          finishedAtUtc: at(30),
+          distanceMeters: 100,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => engine.finishActivity(
+          'act-1',
+          expectedRevision: sport.revision,
+          finishedAtUtc: at(30),
+          effort: 0,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => engine.finishActivity(
+          'act-1',
+          expectedRevision: sport.revision,
+          finishedAtUtc: at(30),
+          effort: 11,
+        ),
+        throwsArgumentError,
+      );
+      engine.discardWorkout('act-1', expectedRevision: sport.revision);
+      final walk = start(uuid: 'act-2');
+      for (final bad in [0, -1, maxActivityDistanceMeters + 1]) {
+        expect(
+          () => engine.finishActivity(
+            'act-2',
+            expectedRevision: walk.revision,
+            finishedAtUtc: at(30),
+            distanceMeters: bad,
+          ),
+          throwsArgumentError,
+        );
+      }
+      expect(
+        engine
+            .finishActivity(
+              'act-2',
+              expectedRevision: walk.revision,
+              finishedAtUtc: at(30),
+              distanceMeters: maxActivityDistanceMeters,
+            )
+            .activity!
+            .distanceMeters,
+        maxActivityDistanceMeters,
+      );
+    });
+
+    test('finishWorkout refuses an activity', () {
+      final s = start();
+      expect(
+        () => engine.finishWorkout(
+          'act-1',
+          expectedRevision: s.revision,
+          finishedAtUtc: at(30),
+        ),
+        throwsStateError,
+      );
+      expect(sessions.getSession('act-1')!.status, WorkoutStatus.inProgress);
+    });
+
+    test('finishActivity refuses a strength session', () {
+      final s = engine.startWorkout(
+        sessionUuid: 'strength',
+        quickName: 'Quick',
+        startedAtUtc: started,
+        originalOffsetMinutes: 0,
+      );
+      expect(
+        () => engine.finishActivity(
+          'strength',
+          expectedRevision: s.revision,
+          finishedAtUtc: finished,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('an unknown stored activity kind fails closed', () {
+      start();
+      final e = store.box<WorkoutSessionEntity>().getAll().single;
+      e.activityKind = 'teleport';
+      store.box<WorkoutSessionEntity>().put(e);
+      expect(() => sessions.getSession('act-1'), throwsStateError);
     });
   });
 }

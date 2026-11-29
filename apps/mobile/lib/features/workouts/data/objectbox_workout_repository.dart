@@ -7,6 +7,7 @@ import '../../../objectbox.g.dart';
 import '../domain/workout_models.dart';
 import '../domain/workout_repository.dart';
 import '../domain/workout_status_codec.dart';
+import 'activity_entity_mapper.dart';
 import 'unfinished_workout_query.dart';
 import 'objectbox_workout_outbox.dart';
 import 'workout_entities.dart';
@@ -191,6 +192,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
         sets: sets,
         programUuid: s.programUuid,
         programDayLocalDate: s.programDayLocalDate,
+        activity: activitySummaryOf(s),
       );
     });
   }
@@ -228,6 +230,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
                   ),
             programUuid: s.programUuid,
             programDayLocalDate: s.programDayLocalDate,
+            activity: activitySummaryOf(s),
           ),
     ];
   }

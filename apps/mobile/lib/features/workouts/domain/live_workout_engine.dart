@@ -1,3 +1,4 @@
+import 'activity.dart';
 import 'workout_library_models.dart';
 import 'workout_models.dart';
 
@@ -55,20 +56,52 @@ abstract interface class LiveWorkoutEngine {
     required int expectedCheckpointSavedAtMs,
   });
 
+  /// Starts a phone activity: a session with an [ActivitySummary] and no
+  /// exercises, sets, plan or program day. Same active-session and replay
+  /// rules as [startWorkout]. The name defaults to the kind's default name;
+  /// [ActivityKind.otherSport] needs one. An [indoor] value the kind cannot
+  /// do throws [ArgumentError] and nothing is written.
+  WorkoutSessionRecord startActivity({
+    required String sessionUuid,
+    required ActivityKind kind,
+    required bool indoor,
+    String? name,
+    required DateTime startedAtUtc,
+    required int originalOffsetMinutes,
+  });
+
+  /// [atUtc] (default now) is when an activity's pause begins or ends; a
+  /// strength session ignores it.
   WorkoutSessionRecord pauseWorkout(
     String sessionUuid, {
     required int expectedRevision,
+    DateTime? atUtc,
   });
 
   WorkoutSessionRecord resumeWorkout(
     String sessionUuid, {
     required int expectedRevision,
+    DateTime? atUtc,
   });
 
+  /// Finishes a strength session. Throws [StateError] for an activity.
   WorkoutSessionRecord finishWorkout(
     String sessionUuid, {
     required int expectedRevision,
     required DateTime finishedAtUtc,
+  });
+
+  /// Finishes a phone activity with the same replay, conflict and state
+  /// checks as [finishWorkout] and the outbox entry in the same transaction.
+  /// [distanceMeters] is null or 1..[maxActivityDistanceMeters] and null for
+  /// a sport; [effort] is null or 1..10 ([ArgumentError] otherwise). Throws
+  /// [StateError] for a strength session.
+  WorkoutSessionRecord finishActivity(
+    String sessionUuid, {
+    required int expectedRevision,
+    required DateTime finishedAtUtc,
+    int? distanceMeters,
+    int? effort,
   });
 
   /// Preserves a discarded session record for audit/reconciliation, but

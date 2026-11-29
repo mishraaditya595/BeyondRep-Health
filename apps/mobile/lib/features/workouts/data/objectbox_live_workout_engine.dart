@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/ids/uuid_factory.dart';
 import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../objectbox.g.dart';
+import '../domain/activity.dart';
 import '../domain/live_workout_engine.dart';
 import '../domain/workout_library_models.dart';
 import '../domain/workout_models.dart';
@@ -187,6 +188,7 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
     required int nowMs,
     required List<(PlanExerciseEntity, ExerciseDefinitionEntity)> template,
     ({String programUuid, String localDate})? programDay,
+    ({ActivityKind kind, bool indoor})? activity,
   }) {
     _sessions.put(
       WorkoutSessionEntity(
@@ -198,6 +200,8 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
         updatedAtMs: nowMs,
         programUuid: programDay?.programUuid,
         programDayLocalDate: programDay?.localDate,
+        activityKind: activity?.kind.wire,
+        activityIndoor: activity?.indoor,
       ),
     );
     String? firstExerciseUuid;
@@ -310,6 +314,67 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
         originalOffsetMinutes: originalOffsetMinutes,
         nowMs: nowMs,
         template: template,
+      );
+    });
+    return _reader.getSession(sessionUuid)!;
+  }
+
+  @override
+  WorkoutSessionRecord startActivity({
+    required String sessionUuid,
+    required ActivityKind kind,
+    required bool indoor,
+    String? name,
+    required DateTime startedAtUtc,
+    required int originalOffsetMinutes,
+  }) {
+    if (sessionUuid.isEmpty ||
+        originalOffsetMinutes < -840 ||
+        originalOffsetMinutes > 840) {
+      throw ArgumentError('Choose a valid session and offset');
+    }
+    if (indoor ? !kind.canBeIndoor : !kind.canBeOutdoor) {
+      throw ArgumentError(
+        '${kind.label} cannot be ${indoor ? 'indoor' : 'outdoor'}',
+      );
+    }
+    final trimmed = name?.trim();
+    if (trimmed != null && (trimmed.isEmpty || trimmed.runes.length > 160)) {
+      throw ArgumentError.value(name, 'name');
+    }
+    if (kind == ActivityKind.otherSport && trimmed == null) {
+      throw ArgumentError('Other sport needs a name');
+    }
+    final label =
+        trimmed ?? ActivitySummary(kind: kind, indoor: indoor).defaultName;
+    final atMs = startedAtUtc.toUtc().millisecondsSinceEpoch;
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    _store.runInTransaction(TxMode.write, () {
+      final prior = _one(_sessions, WorkoutSessionEntity_.uuid, sessionUuid);
+      if (prior != null) {
+        if (prior.deletedAtMs != null ||
+            prior.activityKind != kind.wire ||
+            prior.activityIndoor != indoor ||
+            prior.planUuid != null ||
+            prior.startedAtMs != atMs ||
+            prior.originalOffsetMinutes != originalOffsetMinutes ||
+            prior.name != label) {
+          throw StateError('Conflicting session UUID');
+        }
+        return;
+      }
+      if (_singleUnfinished() != null) {
+        throw StateError('Finish or discard the existing workout first');
+      }
+      _putSession(
+        sessionUuid: sessionUuid,
+        label: label,
+        planUuid: null,
+        atMs: atMs,
+        originalOffsetMinutes: originalOffsetMinutes,
+        nowMs: nowMs,
+        template: const [],
+        activity: (kind: kind, indoor: indoor),
       );
     });
     return _reader.getSession(sessionUuid)!;
@@ -441,9 +506,11 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
   WorkoutSessionRecord pauseWorkout(
     String sessionUuid, {
     required int expectedRevision,
+    DateTime? atUtc,
   }) => _changeStatus(
     sessionUuid,
     expectedRevision: expectedRevision,
+    atUtc: atUtc,
     from: WorkoutStatus.inProgress,
     to: WorkoutStatus.paused,
   );
@@ -452,9 +519,11 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
   WorkoutSessionRecord resumeWorkout(
     String sessionUuid, {
     required int expectedRevision,
+    DateTime? atUtc,
   }) => _changeStatus(
     sessionUuid,
     expectedRevision: expectedRevision,
+    atUtc: atUtc,
     from: WorkoutStatus.paused,
     to: WorkoutStatus.inProgress,
   );
@@ -464,6 +533,7 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
     required int expectedRevision,
     required WorkoutStatus from,
     required WorkoutStatus to,
+    DateTime? atUtc,
   }) {
     if (expectedRevision < 1) throw ArgumentError.value(expectedRevision);
     _store.runInTransaction(TxMode.write, () {
@@ -493,6 +563,18 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
         checkpoint.restDeadlineUtcMs = left > 0 ? now + left : null;
         checkpoint.restRemainingMsWhenPaused = null;
       }
+      if (session.activityKind != null) {
+        final atMs = (atUtc ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+        if (to == WorkoutStatus.paused) {
+          session.activityPausedAtMs = atMs;
+        } else {
+          final pausedAt = session.activityPausedAtMs;
+          if (pausedAt != null && atMs > pausedAt) {
+            session.activityPausedMs += atMs - pausedAt;
+          }
+          session.activityPausedAtMs = null;
+        }
+      }
       session.status = to.name;
       _touch(session);
       _touchCheckpoint(checkpoint, session.revision);
@@ -513,6 +595,9 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
       if (s == null || s.deletedAtMs != null) {
         throw StateError('Workout is missing or deleted');
       }
+      if (s.activityKind != null) {
+        throw StateError('An activity finishes with finishActivity');
+      }
       if (s.status == WorkoutStatus.completed.name &&
           s.completedAtMs == atMs &&
           s.revision == expectedRevision + 1) {
@@ -529,6 +614,74 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
         throw ArgumentError('End precedes start');
       }
       final checkpoint = _requireCheckpoint(uuid, s.revision);
+      s.status = WorkoutStatus.completed.name;
+      s.completedAtMs = atMs;
+      _touch(s);
+      _checkpoints.remove(checkpoint.id);
+      outbox?.enqueueCompletedInTransaction(uuid);
+    });
+    return _reader.getSession(uuid)!;
+  }
+
+  @override
+  WorkoutSessionRecord finishActivity(
+    String uuid, {
+    required int expectedRevision,
+    required DateTime finishedAtUtc,
+    int? distanceMeters,
+    int? effort,
+  }) {
+    if (expectedRevision < 1) throw ArgumentError.value(expectedRevision);
+    if (distanceMeters != null &&
+        (distanceMeters < 1 || distanceMeters > maxActivityDistanceMeters)) {
+      throw ArgumentError.value(distanceMeters, 'distanceMeters');
+    }
+    if (effort != null && (effort < 1 || effort > 10)) {
+      throw ArgumentError.value(effort, 'effort');
+    }
+    final atMs = finishedAtUtc.toUtc().millisecondsSinceEpoch;
+    _store.runInTransaction(TxMode.write, () {
+      final s = _one(_sessions, WorkoutSessionEntity_.uuid, uuid);
+      if (s == null || s.deletedAtMs != null) {
+        throw StateError('Workout is missing or deleted');
+      }
+      final kind = ActivityKind.fromWire(s.activityKind);
+      if (kind == null) {
+        throw StateError('Only an activity finishes with finishActivity');
+      }
+      if (s.status == WorkoutStatus.completed.name &&
+          s.completedAtMs == atMs &&
+          s.revision == expectedRevision + 1) {
+        return; // Exact replay of finish after an ACK was lost.
+      }
+      if (s.revision != expectedRevision) {
+        throw WorkoutRevisionConflict(expectedRevision, s.revision);
+      }
+      if (s.status != WorkoutStatus.inProgress.name &&
+          s.status != WorkoutStatus.paused.name) {
+        throw StateError('Workout cannot be finished');
+      }
+      if (atMs < s.startedAtMs) {
+        throw ArgumentError('End precedes start');
+      }
+      if (distanceMeters != null && !kind.takesDistance) {
+        throw ArgumentError('${kind.label} takes no distance');
+      }
+      final checkpoint = _requireCheckpoint(uuid, s.revision);
+      final pausedAt = s.activityPausedAtMs;
+      final openPauseMs = pausedAt == null || atMs < pausedAt
+          ? 0
+          : atMs - pausedAt;
+      final pausedMs = s.activityPausedMs + openPauseMs;
+      final movingMs = atMs - s.startedAtMs - pausedMs;
+      s.activityPausedMs = pausedMs;
+      s.activityPausedAtMs = null;
+      s.activityMovingSeconds = movingMs <= 0 ? 0 : movingMs ~/ 1000;
+      s.activityDistanceMeters = distanceMeters;
+      s.activityDistanceSource = distanceMeters == null
+          ? null
+          : DistanceSource.typed.wire;
+      s.activityEffort = effort;
       s.status = WorkoutStatus.completed.name;
       s.completedAtMs = atMs;
       _touch(s);
