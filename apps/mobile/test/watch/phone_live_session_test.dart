@@ -16,7 +16,9 @@ import 'package:beyondrep/features/watch/data/watch_live_link.dart';
 import 'package:beyondrep/features/watch/domain/watch_account_key.dart';
 import 'package:beyondrep/features/watch/domain/watch_message.dart';
 import 'package:beyondrep/features/watch/domain/watch_status.dart';
+import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_repository.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
@@ -933,6 +935,51 @@ void main() {
         h.dispose();
       },
     );
+
+    testWidgets('an activity never launches or updates the watch', (
+      tester,
+    ) async {
+      final h = _Harness(tester, store: store);
+      await h.start();
+      final engine = h.container.read(liveWorkoutEngineProvider);
+      final started = engine.startActivity(
+        sessionUuid: _sessionId,
+        kind: ActivityKind.walk,
+        indoor: true,
+        startedAtUtc: h.t0,
+        originalOffsetMinutes: 0,
+      );
+      h.container.invalidate(activeWorkoutProvider);
+      h.container.read(activeWorkoutProvider);
+      await tester.pump();
+      expect(h.container.read(activeWorkoutProvider).value, isNotNull);
+      final paused = engine.pauseWorkout(
+        _sessionId,
+        expectedRevision: started.revision,
+      );
+      h.container.invalidate(activeWorkoutProvider);
+      h.container.read(activeWorkoutProvider);
+      await tester.pump();
+      await h.advance(const Duration(seconds: 60));
+      h.link.receive(h.command('resume', sessionOverride: _sessionId));
+      await h.live.openOnWatch();
+      expect(h.link.watchAppStarts, 0);
+      final resumed = engine.resumeWorkout(
+        _sessionId,
+        expectedRevision: paused.revision,
+      );
+      engine.finishActivity(
+        _sessionId,
+        expectedRevision: resumed.revision,
+        finishedAtUtc: h.t0.add(const Duration(minutes: 30)),
+      );
+      h.container.invalidate(activeWorkoutProvider);
+      h.container.read(activeWorkoutProvider);
+      await tester.pump();
+      await h.advance(const Duration(seconds: 60));
+      expect(h.link.states, isEmpty);
+      h.dispose();
+    });
 
     testWidgets('a workout recovered at launch does not launch the watch', (
       tester,
