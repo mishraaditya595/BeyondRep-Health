@@ -1,0 +1,232 @@
+import 'package:beyondrep/features/workouts/domain/activity.dart';
+import 'package:beyondrep/features/workouts/domain/route_tracking.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'route_track_fixtures.dart';
+
+RouteTracker _tracker(ActivityKind kind) =>
+    RouteTracker(RouteTuning.forKind(kind));
+
+void main() {
+  test('haversine of 0.01 degree latitude is about 1112 m', () {
+    expect(haversineMeters(51.5, 0, 51.51, 0), closeTo(1111.95, 0.5));
+  });
+
+  test('a 400 m track run 5 times measures 2000 m within 2%', () {
+    final t = _tracker(ActivityKind.run);
+    for (final f in trackLoop(
+      laps: 5,
+      speedMps: 3.5,
+      accuracy: 5,
+      noiseMeters: 2,
+      seed: 1,
+      startMs: 0,
+    )) {
+      t.add(f);
+    }
+    expect(t.distanceMeters, closeTo(2000, 40));
+    expect(t.autoPausedMsAt(600000), 0);
+  });
+
+  test('a walk around the track counts every lap', () {
+    final t = _tracker(ActivityKind.walk);
+    for (final f in trackLoop(
+      laps: 3,
+      speedMps: 1.4,
+      accuracy: 5,
+      noiseMeters: 1.5,
+      seed: 3,
+      startMs: 0,
+    )) {
+      t.add(f);
+    }
+    expect(t.distanceMeters, closeTo(1200, 36));
+  });
+
+  test('standing still for a minute adds under 10 m and auto-pauses', () {
+    final t = _tracker(ActivityKind.walk);
+    for (final f in standStill(
+      seconds: 60,
+      noiseMeters: 4,
+      accuracy: 10,
+      seed: 2,
+      startMs: 0,
+    )) {
+      t.add(f);
+    }
+    expect(t.distanceMeters, lessThan(10));
+    expect(t.autoPaused, isTrue);
+    expect(t.autoPausedMsAt(60000), inInclusiveRange(48000, 60000));
+  });
+
+  test('auto-pause ends when the person walks on and counts that step', () {
+    final t = _tracker(ActivityKind.walk);
+    for (final f in standStill(
+      seconds: 20,
+      noiseMeters: 2,
+      accuracy: 10,
+      seed: 4,
+      startMs: 0,
+    )) {
+      t.add(f);
+    }
+    expect(t.autoPaused, isTrue);
+    for (final f in straightWalk(meters: 200, speedMps: 2.5, startMs: 20000)) {
+      t.add(f);
+    }
+    expect(t.autoPaused, isFalse);
+    expect(t.distanceMeters, closeTo(200, 10));
+    expect(t.autoPausedMsAt(100000), inInclusiveRange(18000, 30000));
+  });
+
+  test('a 90 s tunnel gap in a 1 km walk still measures 1 km within 3%', () {
+    final t = _tracker(ActivityKind.walk);
+    for (final f in straightWalk(
+      meters: 1000,
+      speedMps: 1.4,
+      gapFromSecond: 300,
+      gapSeconds: 90,
+      startMs: 0,
+    )) {
+      t.add(f);
+    }
+    expect(t.distanceMeters, closeTo(1000, 30));
+  });
+
+  test('a fix 500 m away is rejected and adds nothing', () {
+    final t = _tracker(ActivityKind.walk);
+    t.add(fixAt(northM: 0, timeMs: 0));
+    t.add(fixAt(northM: 10, timeMs: 5000));
+    final before = t.distanceMeters;
+    expect(
+      t.add(fixAt(northM: 500, timeMs: 6000)),
+      RouteFixVerdict.implausible,
+    );
+    expect(t.distanceMeters, before);
+  });
+
+  test('fixes worse than 25 m accuracy are ignored', () {
+    final t = _tracker(ActivityKind.walk);
+    expect(
+      t.add(fixAt(northM: 0, timeMs: 0, accuracy: 50)),
+      RouteFixVerdict.inaccurate,
+    );
+    expect(t.distanceMeters, 0);
+    expect(t.snapshot().lastAccepted, isNull);
+    expect(t.lastAccuracyMeters, 50);
+    expect(t.lastFixAtMs, 0);
+  });
+
+  test('a fix with a non-increasing time is rejected', () {
+    final t = _tracker(ActivityKind.walk);
+    t.add(fixAt(northM: 0, timeMs: 5000));
+    expect(t.add(fixAt(northM: 20, timeMs: 5000)), RouteFixVerdict.inaccurate);
+  });
+
+  test('five consistent fixes away from a bad first anchor re-anchor', () {
+    final t = _tracker(ActivityKind.walk);
+    t.add(fixAt(northM: 2000, timeMs: 0));
+    for (final f in straightWalk(meters: 200, speedMps: 1.4, startMs: 1000)) {
+      t.add(f);
+    }
+    expect(t.distanceMeters, closeTo(200, 15));
+    final points = t.takeAccepted();
+    expect(points.where((p) => p.startsSegment).length, 2);
+  });
+
+  test('no distance is counted across breakSegment', () {
+    final t = _tracker(ActivityKind.walk);
+    for (final f in straightWalk(meters: 100, speedMps: 1.4, startMs: 0)) {
+      t.add(f);
+    }
+    t.takeAccepted();
+    t.breakSegment();
+    expect(t.add(fixAt(northM: 400, timeMs: 200000)), RouteFixVerdict.accepted);
+    expect(t.distanceMeters, closeTo(100, 5));
+    final points = t.takeAccepted();
+    expect(points.single.startsSegment, isTrue);
+  });
+
+  test('restored snapshot keeps distance and starts a new segment', () {
+    final first = _tracker(ActivityKind.walk);
+    for (final f in straightWalk(meters: 50, speedMps: 1.4, startMs: 0)) {
+      first.add(f);
+    }
+    final snap = first.snapshot();
+    expect(snap.lastAccepted, isNotNull);
+    final t = RouteTracker(
+      RouteTuning.forKind(ActivityKind.walk),
+      restored: snap,
+    );
+    expect(t.distanceMeters, snap.distanceMeters);
+    t.add(fixAt(northM: 300, timeMs: 500000));
+    expect(t.distanceMeters, snap.distanceMeters);
+    expect(t.takeAccepted().single.startsSegment, isTrue);
+  });
+
+  test(
+    'current speed is over the last 30 s and null when auto-paused or stale',
+    () {
+      final t = _tracker(ActivityKind.run);
+      final run = trackLoop(
+        laps: 1,
+        speedMps: 3.5,
+        accuracy: 5,
+        noiseMeters: 0,
+        seed: 5,
+        startMs: 0,
+      );
+      for (final f in run) {
+        t.add(f);
+      }
+      final last = run.last.timeMs;
+      expect(t.currentSpeedMps(last), closeTo(3.5, 0.3));
+      expect(t.currentSpeedMps(last + 11000), isNull);
+
+      final still = _tracker(ActivityKind.run);
+      final stand = standStill(
+        seconds: 40,
+        noiseMeters: 1,
+        accuracy: 5,
+        seed: 6,
+        startMs: 0,
+      );
+      for (final f in stand) {
+        still.add(f);
+      }
+      expect(still.autoPaused, isTrue);
+      expect(still.currentSpeedMps(stand.last.timeMs), isNull);
+    },
+  );
+
+  test('forKind rejects swim and sports', () {
+    expect(() => RouteTuning.forKind(ActivityKind.swim), throwsArgumentError);
+    expect(
+      () => RouteTuning.forKind(ActivityKind.football),
+      throwsArgumentError,
+    );
+  });
+
+  test('forKind uses per-kind speed limits', () {
+    expect(RouteTuning.forKind(ActivityKind.hike).maxSpeedMps, 4);
+    expect(RouteTuning.forKind(ActivityKind.run).autoPauseBelowMps, 0.8);
+    expect(RouteTuning.forKind(ActivityKind.cycle).maxSpeedMps, 30);
+  });
+
+  test('takeAccepted returns each accepted point once with segment flags', () {
+    final t = _tracker(ActivityKind.walk);
+    t.add(fixAt(northM: 0, timeMs: 0));
+    t.add(fixAt(northM: 5, timeMs: 3000));
+    t.add(fixAt(northM: 5.5, timeMs: 6000)); // jitter, not a point
+    final first = t.takeAccepted();
+    expect(first.length, 2);
+    expect(first[0].startsSegment, isTrue);
+    expect(first[1].startsSegment, isFalse);
+    expect(t.takeAccepted(), isEmpty);
+    t.breakSegment();
+    t.add(fixAt(northM: 50, timeMs: 9000));
+    final next = t.takeAccepted();
+    expect(next.single.startsSegment, isTrue);
+    expect(next.single.fix.timeMs, 9000);
+  });
+}
