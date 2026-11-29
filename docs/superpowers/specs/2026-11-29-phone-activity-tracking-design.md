@@ -35,15 +35,11 @@ give the true distance and pace, not the straight line from start to finish.
 
 ## Non-goals (this design)
 
-- Recording activities on the Apple Watch or Wear OS app. The watches keep
-  recording strength only. An activity the person also records with Apple's or
+- Starting activities on the Apple Watch or Wear OS app. The watches keep
+  starting strength workouts only (following a phone activity is stage 4,
+  below). An activity the person also records with Apple's or
   Samsung's own workout app shows up as an outside workout and is merged by
   the existing overlap rule (ADR-0011).
-- The watch following a phone activity. Today a phone session in progress
-  launches the Apple Watch follower (`PhoneLiveSessionController._onActive`,
-  stage 5b), which would save a strength `HKWorkout`. Activities are gated
-  out of the live link: no `startWatchApp`, no `session_state`, no
-  `workout_link` (Claude's call; a phone-side gate, no contract change).
 - Activities in programs. A program day cannot hold an activity, and doing
   an activity on a program day does not mark it done or keep it from being
   missed (Adi, 2026-11-29). Possible later stage.
@@ -249,6 +245,23 @@ and Progress history count them.
    Android.
 3. **Route view.** The finished route drawn on the detail page with per-km
    splits, start and finish markers.
+
+4. **The Apple Watch follows a phone activity (Adi, 2026-11-29: "starting
+   the activity in the phone should show the activity going on in the watch
+   as well").** Today the phone launches the watch follower for every phone
+   session (stage 5b, `PhoneLiveSessionController._onActive`) and the
+   follower saves a strength `HKWorkout`. Stages 1-3 hold activities back
+   from the live link so no wrong strength entry appears. Stage 4 adds the
+   activity type, outdoor flag, distance and moving time to `session_state`
+   (`contracts/watch_link/v1`, new cases), the watch shows a live activity
+   page (elapsed time, distance, pace or speed, pause and finish), and the
+   follower saves its one `HKWorkout` with the right activity type, with the
+   watch's heart rate and calories and, outdoors, the distance watchOS
+   measures itself. That watch entry is the Health copy (ADR-0012, one
+   HKWorkout per session); the phone skips its own Health save through the
+   existing `workout_link` receipt. Claude's call: a typed swim distance does
+   not reach Health when the watch saved the workout. Wear OS follows once
+   its live-link stage exists.
 
 Each stage is one PR (Adi prefers one PR per stage).
 
