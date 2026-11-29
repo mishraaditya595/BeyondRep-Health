@@ -13,7 +13,7 @@ ActivitySummary _a(ActivityKind kind, {int? meters, int? moving}) =>
 void main() {
   test('distance in kilometres, a dash when missing', () {
     expect(formatDistanceKm(5200), '5.20 km');
-    expect(formatDistanceKm(1), '0.00 km');
+    expect(formatDistanceKm(10), '0.01 km');
     expect(formatDistanceKm(null), '—');
   });
 
@@ -52,7 +52,8 @@ void main() {
   test('typed kilometres to metres', () {
     expect(parseDistanceKm('5.2'), 5200);
     expect(parseDistanceKm('5,2'), 5200);
-    expect(parseDistanceKm(' 0.001 '), 1);
+    expect(parseDistanceKm(' 0.01 '), 10);
+    expect(parseDistanceKm('0.009'), isNull);
     expect(parseDistanceKm('1000'), 1000000);
     expect(parseDistanceKm(''), isNull);
     expect(parseDistanceKm('abc'), isNull);

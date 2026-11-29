@@ -43,6 +43,7 @@ Future<void> startActivity(BuildContext context, WidgetRef ref) async {
     () => ref
         .read(workoutActionsProvider)
         .startActivity(choice.kind, indoor: true, name: choice.name),
+    activity: true,
   );
 }
 
@@ -59,8 +60,15 @@ class _ActivityTypeSheetState extends State<_ActivityTypeSheet> {
   String _name = '';
   String? _error;
 
-  void _pick(ActivityKind kind) =>
-      Navigator.pop(context, (kind: kind, name: null));
+  bool _done = false;
+
+  void _close(ActivityChoice choice) {
+    if (_done) return;
+    _done = true;
+    Navigator.pop(context, choice);
+  }
+
+  void _pick(ActivityKind kind) => _close((kind: kind, name: null));
 
   void _startOther() {
     final name = _name.trim();
@@ -68,7 +76,7 @@ class _ActivityTypeSheetState extends State<_ActivityTypeSheet> {
       setState(() => _error = 'Enter a name for the sport.');
       return;
     }
-    Navigator.pop(context, (kind: ActivityKind.otherSport, name: name));
+    _close((kind: ActivityKind.otherSport, name: name));
   }
 
   @override

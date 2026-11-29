@@ -9,6 +9,7 @@ import 'package:beyondrep/features/progress/workout_history_detail_page.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/train_page.dart';
+import 'package:beyondrep/features/today/today_page.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
@@ -45,6 +46,10 @@ class ActivityHarness {
         GoRoute(
           path: '/train/workout',
           builder: (_, _) => const ActiveWorkoutPage(),
+        ),
+        GoRoute(
+          path: '/today',
+          builder: (_, _) => const Scaffold(body: TodayPage()),
         ),
         GoRoute(
           path: '/progress',
@@ -130,6 +135,7 @@ class ActivityHarness {
     String uuid = '00000000-0000-4000-8000-0000000000b1',
     ActivityKind kind = ActivityKind.run,
     int minutes = 30,
+    Duration? length,
     int? meters,
     int? effort,
   }) {
@@ -137,7 +143,7 @@ class ActivityHarness {
       sessionUuid: uuid,
       kind: kind,
       indoor: true,
-      startedAtUtc: now.subtract(Duration(minutes: minutes)),
+      startedAtUtc: now.subtract(length ?? Duration(minutes: minutes)),
       originalOffsetMinutes: 330,
     );
     return engine.finishActivity(

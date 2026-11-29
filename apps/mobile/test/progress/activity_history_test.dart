@@ -39,12 +39,12 @@ void main() {
       uuid: '00000000-0000-4000-8000-0000000000c2',
       kind: ActivityKind.swim,
       meters: 1500,
-      minutes: 1875 ~/ 60,
+      length: const Duration(seconds: 1875),
     );
     await h.show(tester, size: const Size(800, 4200));
     expect(find.text('24.0 km/h'), findsOneWidget);
     expect(find.text('Speed'), findsOneWidget);
-    expect(find.textContaining('/100 m'), findsOneWidget);
+    expect(find.text('2:05 /100 m'), findsOneWidget);
   });
 
   testWidgets('missing distance shows a dash and no pace', (tester) async {

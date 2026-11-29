@@ -189,7 +189,11 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
     return Scaffold(
       appBar: AppBar(
         leading: const NsBackButton(),
-        title: const Text('Workout in progress'),
+        title: Text(
+          active.value?.session.activity != null
+              ? 'Activity in progress'
+              : 'Workout in progress',
+        ),
         actions: [
           IconButton(
             onPressed: () => ref.invalidate(activeWorkoutProvider),

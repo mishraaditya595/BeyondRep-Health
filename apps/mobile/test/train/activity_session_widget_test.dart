@@ -30,6 +30,17 @@ void main() {
     expect(_clock(tester, 'activity-moving-clock'), '00:03:05');
   });
 
+  testWidgets('resume opens the activity body from Today', (tester) async {
+    h.startActivity(startedAgo: const Duration(minutes: 3));
+    h.router.go('/today');
+    await h.show(tester, size: const Size(800, 2400));
+    await tester.tap(find.text('Resume'));
+    await tester.pumpAndSettle();
+    expect(find.text('Moving time'), findsOneWidget);
+    expect(find.text('Activity in progress'), findsOneWidget);
+    expect(find.text('Add exercise'), findsNothing);
+  });
+
   testWidgets('pause and resume update the time', (tester) async {
     h.startActivity(startedAgo: const Duration(minutes: 2));
     h.router.go('/train/workout');
@@ -86,7 +97,7 @@ void main() {
     await tester.enterText(find.byType(EditableText), '1001');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('0.001 to 1000 km'), findsOneWidget);
+    expect(find.textContaining('0.01 to 1000 km'), findsOneWidget);
     expect(h.engine.recoverActiveWorkout(), isNotNull);
   });
 
@@ -183,7 +194,13 @@ void main() {
     final clock = tester.getRect(
       find.byKey(const Key('activity-moving-clock')),
     );
-    expect(clock.right, lessThan(1100 / 2 + 430 + 1));
+    // The 860 dp column is centred: the clock sits inside it, not at the
+    // window's left edge.
+    expect(clock.left, greaterThanOrEqualTo((1100 - 860) / 2));
+    expect(
+      tester.getRect(find.text('Finish')).right,
+      lessThanOrEqualTo((1100 + 860) / 2),
+    );
   });
 }
 

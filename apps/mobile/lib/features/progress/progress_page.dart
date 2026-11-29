@@ -721,6 +721,7 @@ class _SessionSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final activity = session.activity;
+    final pace = activity == null ? null : formatPace(activity);
     final summary = calculateWorkoutHistory([session]);
     final duration = session.completedAtUtc!.difference(session.startedAtUtc);
     final volume = summary.loadedWorkingSets == 0
@@ -801,16 +802,11 @@ class _SessionSummaryCard extends StatelessWidget {
                     Expanded(child: _Fact(volume, 'Volume')),
                   ],
                 ),
-              ] else if (formatPace(activity) != null) ...[
+              ] else if (pace != null) ...[
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(
-                      child: _Fact(
-                        formatPace(activity)!,
-                        paceLabel(activity.kind),
-                      ),
-                    ),
+                    Expanded(child: _Fact(pace, paceLabel(activity.kind))),
                     const Spacer(),
                   ],
                 ),

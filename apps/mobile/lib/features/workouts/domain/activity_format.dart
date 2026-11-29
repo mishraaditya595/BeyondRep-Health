@@ -34,14 +34,19 @@ String? formatPace(ActivitySummary a) {
 String paceLabel(ActivityKind kind) =>
     kind == ActivityKind.cycle ? 'Speed' : 'Pace';
 
+/// Shortest distance a person can type (10 m); the engine and server accept 1 m.
+const minTypedDistanceMeters = 10;
+
 /// Typed kilometres ("5.2" or "5,2") to whole metres. Null when empty, not a
-/// number, or outside 1 m to [maxActivityDistanceMeters].
+/// number, or outside [minTypedDistanceMeters] to [maxActivityDistanceMeters].
 int? parseDistanceKm(String text) {
   final cleaned = text.trim().replaceAll(',', '.');
   if (cleaned.isEmpty) return null;
   final km = double.tryParse(cleaned);
   if (km == null || !km.isFinite) return null;
   final meters = (km * 1000).round();
-  if (meters < 1 || meters > maxActivityDistanceMeters) return null;
+  if (meters < minTypedDistanceMeters || meters > maxActivityDistanceMeters) {
+    return null;
+  }
   return meters;
 }

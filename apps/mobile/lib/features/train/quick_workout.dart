@@ -49,20 +49,26 @@ Future<void> startQuickWorkout(BuildContext context, WidgetRef ref) async {
 }
 
 /// Starts a session with [action] and opens the logger, or says why not.
+///
+/// An [activity] start skips the live-watch check (its caller already made
+/// it before asking which activity) and the energy note, whose advice is
+/// about sets and effort.
 Future<void> startWorkoutAndOpen(
   BuildContext context,
   WidgetRef ref,
-  void Function() action,
-) async {
-  if (openLiveWatchWorkoutInstead(context, ref)) return;
+  void Function() action, {
+  bool activity = false,
+}) async {
+  if (!activity && openLiveWatchWorkoutInstead(context, ref)) return;
   // The start would fail while a workout is unfinished or unrecoverable:
   // say so before the readiness note, which only shows once a day.
   final active = ref.read(activeWorkoutProvider);
   if (active.value != null || active.hasError) {
-    _showStartFailed(context, ref);
+    _showStartFailed(context, ref, activity);
     return;
   }
-  if (!await confirmReadinessBeforeStart(context, ref) || !context.mounted) {
+  if (!activity &&
+      (!await confirmReadinessBeforeStart(context, ref) || !context.mounted)) {
     return;
   }
   try {
@@ -70,14 +76,15 @@ Future<void> startWorkoutAndOpen(
     ref.invalidate(activeWorkoutProvider);
     context.push('/train/workout');
   } catch (_) {
-    _showStartFailed(context, ref);
+    _showStartFailed(context, ref, activity);
   }
 }
 
-void _showStartFailed(BuildContext context, WidgetRef ref) {
+void _showStartFailed(BuildContext context, WidgetRef ref, bool activity) {
   showNsMessage(
     context,
-    'Could not start this workout. Check any unfinished workout.',
+    'Could not start this ${activity ? 'activity' : 'workout'}. '
+    'Check any unfinished workout.',
   );
   ref.invalidate(activeWorkoutProvider);
 }

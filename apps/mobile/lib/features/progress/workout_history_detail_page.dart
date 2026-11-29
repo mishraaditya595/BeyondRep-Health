@@ -164,7 +164,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         ),
         const SizedBox(height: 18),
         if (session.activity != null)
-          ..._activityFacts(session.activity!, duration)
+          ..._activityFacts(session.activity!)
         else
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,7 +321,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
   }
 
   /// Distance, pace or speed, moving time and effort: only what was saved.
-  List<Widget> _activityFacts(ActivitySummary activity, Duration duration) {
+  List<Widget> _activityFacts(ActivitySummary activity) {
     final pace = formatPace(activity);
     final tiles = [
       if (activity.kind.takesDistance)

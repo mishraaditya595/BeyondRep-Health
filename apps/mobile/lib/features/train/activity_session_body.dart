@@ -144,35 +144,47 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
           ),
         ),
         const SizedBox(height: 22),
-        Semantics(
-          label: 'Moving time',
-          value: formatDurationClock(moving),
-          excludeSemantics: true,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              formatDurationClock(moving),
-              key: const Key('activity-moving-clock'),
-              style: theme.textTheme.displayMedium?.copyWith(
-                fontWeight: FontWeight.w900,
-                letterSpacing: -2,
-                fontFeatures: const [FontFeature.tabularFigures()],
+        // One screen-reader stop per clock: the value read with its label.
+        MergeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  formatDurationClock(moving),
+                  key: const Key('activity-moving-clock'),
+                  style: theme.textTheme.displayMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -2,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
-            ),
+              Text('Moving time', style: TextStyle(color: muted)),
+            ],
           ),
         ),
-        Text('Moving time', style: TextStyle(color: muted)),
         const SizedBox(height: 14),
-        Text(
-          formatDurationClock(elapsed.isNegative ? Duration.zero : elapsed),
-          key: const Key('activity-elapsed-clock'),
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-            fontFeatures: const [FontFeature.tabularFigures()],
+        MergeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                formatDurationClock(
+                  elapsed.isNegative ? Duration.zero : elapsed,
+                ),
+                key: const Key('activity-elapsed-clock'),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              Text('Elapsed', style: TextStyle(color: muted)),
+            ],
           ),
         ),
-        Text('Elapsed', style: TextStyle(color: muted)),
         const SizedBox(height: 22),
         if (widget.error != null)
           Card(
@@ -246,18 +258,21 @@ class _ActivityFinishSheetState extends State<ActivityFinishSheet> {
   String _distance = '';
   int? _effort;
   String? _error;
+  bool _done = false;
 
   void _save() {
+    if (_done) return;
     int? meters;
     if (widget.kind.takesDistance && _distance.trim().isNotEmpty) {
       meters = parseDistanceKm(_distance);
       if (meters == null) {
         setState(
-          () => _error = 'Enter a distance from 0.001 to 1000 km, like 5.2.',
+          () => _error = 'Enter a distance from 0.01 to 1000 km, like 5.2.',
         );
         return;
       }
     }
+    _done = true;
     Navigator.pop(context, (distanceMeters: meters, effort: _effort));
   }
 
