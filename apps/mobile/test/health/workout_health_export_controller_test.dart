@@ -80,6 +80,70 @@ void main() {
     );
   }
 
+  group('distance access on Android', () {
+    void addWalk(int i, {int? distance = 1500}) {
+      addWorkout(i);
+      final box = store.box<WorkoutSessionEntity>();
+      final w = box.getAll().firstWhere((e) => e.name == 'W$i')
+        ..activityKind = 'walk'
+        ..activityIndoor = true
+        ..activityDistanceMeters = distance;
+      box.put(w);
+    }
+
+    setUp(() => writer = FakeHealthWorkoutWriter(isIos: false));
+
+    test('turning on asks for distance in the same request', () async {
+      addWalk(1);
+      final c = container();
+      await c.read(healthExportControllerProvider.future);
+      await c.read(healthExportControllerProvider.notifier).turnOn();
+      expect(writer.requestAccessCalls, 1);
+      expect(writer.writes.single.activity!.distanceMeters, 1500);
+    });
+
+    test('asks once when the switch was already on and a distance activity '
+        'arrives; denied still saves', () async {
+      ObjectBoxHealthExportRepository(store).enable(accountA, _now);
+      writer
+        ..accessGrantedByRequest = false
+        ..distanceAccess = false;
+      addWalk(1);
+      final c = container();
+      await c.read(healthExportControllerProvider.future);
+      final n = c.read(healthExportControllerProvider.notifier);
+      await n.runPass();
+      expect(writer.requestAccessCalls, 1);
+      expect(writer.writes, hasLength(1));
+      addWalk(2);
+      await n.runPass();
+      expect(writer.requestAccessCalls, 1);
+      expect(writer.writes, hasLength(2));
+      expect(
+        ObjectBoxHealthExportRepository(store).distanceAccessAsked(accountA),
+        isTrue,
+      );
+    });
+
+    test('a strength workout alone never asks', () async {
+      ObjectBoxHealthExportRepository(store).enable(accountA, _now);
+      addWorkout(1);
+      final c = container();
+      await c.read(healthExportControllerProvider.future);
+      await c.read(healthExportControllerProvider.notifier).runPass();
+      expect(writer.requestAccessCalls, 0);
+    });
+
+    test('an activity without a distance never asks', () async {
+      ObjectBoxHealthExportRepository(store).enable(accountA, _now);
+      addWalk(1, distance: null);
+      final c = container();
+      await c.read(healthExportControllerProvider.future);
+      await c.read(healthExportControllerProvider.notifier).runPass();
+      expect(writer.requestAccessCalls, 0);
+    });
+  });
+
   test('is Off by default', () async {
     final c = container();
     expect(

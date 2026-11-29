@@ -984,7 +984,7 @@
     },
     {
       "id": "17:6720957768684527144",
-      "lastPropertyId": "3:3687181931119667675",
+      "lastPropertyId": "4:730842874110241348",
       "name": "HealthExportSettingEntity",
       "properties": [
         {
@@ -1004,6 +1004,11 @@
           "id": "3:3687181931119667675",
           "name": "enabledAtMs",
           "type": 6
+        },
+        {
+          "id": "4:730842874110241348",
+          "name": "distanceAccessAsked",
+          "type": 1
         }
       ],
       "relations": []

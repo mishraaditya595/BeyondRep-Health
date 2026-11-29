@@ -5,6 +5,8 @@ import 'package:flutter/services.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart' hide HealthValue;
 
+import '../../workouts/domain/activity.dart';
+
 /// One minute of a watch workout: the average heart rate of the minute that
 /// starts at [at]. Held in memory for the write only.
 class HeartRateMinute {
@@ -14,9 +16,43 @@ class HeartRateMinute {
   final int bpm;
 }
 
+/// The health-store workout type of a session. Null is a strength workout.
+/// A cycle is a stationary bike on Android when indoors; on iOS the indoor
+/// flag in the metadata says so.
+HealthWorkoutActivityType healthTypeOf(
+  ActivitySummary? a, {
+  required bool isIos,
+}) {
+  if (a == null) {
+    return isIos
+        ? HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING
+        : HealthWorkoutActivityType.STRENGTH_TRAINING;
+  }
+  return switch (a.kind) {
+    ActivityKind.walk => HealthWorkoutActivityType.WALKING,
+    ActivityKind.run =>
+      a.indoor
+          ? HealthWorkoutActivityType.RUNNING_TREADMILL
+          : HealthWorkoutActivityType.RUNNING,
+    ActivityKind.cycle =>
+      a.indoor && !isIos
+          ? HealthWorkoutActivityType.BIKING_STATIONARY
+          : HealthWorkoutActivityType.BIKING,
+    ActivityKind.hike => HealthWorkoutActivityType.HIKING,
+    ActivityKind.swim => HealthWorkoutActivityType.SWIMMING_POOL,
+    ActivityKind.football => HealthWorkoutActivityType.SOCCER,
+    ActivityKind.cricket => HealthWorkoutActivityType.CRICKET,
+    ActivityKind.basketball => HealthWorkoutActivityType.BASKETBALL,
+    ActivityKind.tennis => HealthWorkoutActivityType.TENNIS,
+    ActivityKind.badminton => HealthWorkoutActivityType.BADMINTON,
+    ActivityKind.otherSport => HealthWorkoutActivityType.OTHER,
+  };
+}
+
 /// One BeyondRep workout summary to save: name, start and end. A phone
-/// workout carries nothing else: no heart rate, calories, distance, sets or
-/// reps (ADR-0014). A watch workout on Android (Wear OS stage 3b, ADR-0015)
+/// strength workout carries nothing else: no heart rate, calories, distance,
+/// sets or reps (ADR-0014); a phone activity adds its type, indoor flag and
+/// typed distance. A watch workout on Android (Wear OS stage 3b, ADR-0015)
 /// also carries its total calories and per-minute heart rate, which live only
 /// in memory during the write.
 class HealthWorkoutRecord {
@@ -29,6 +65,7 @@ class HealthWorkoutRecord {
     required this.version,
     this.totalKcal,
     this.heartRate = const [],
+    this.activity,
   });
 
   /// Lowercase BeyondRep workout UUID; the platform id for idempotent rewrites.
@@ -46,6 +83,9 @@ class HealthWorkoutRecord {
 
   /// One average per minute, oldest first; empty for a phone workout.
   final List<HeartRateMinute> heartRate;
+
+  /// The activity details of a phone activity; null for strength.
+  final ActivitySummary? activity;
 }
 
 sealed class HealthWriteResult {
@@ -175,6 +215,10 @@ abstract interface class HealthWorkoutWriter {
   Future<bool> requestAccess({bool watchHealth = false});
   Future<bool> hasWriteAccess();
 
+  /// Android: distance write is granted. Always true on iOS, where the
+  /// distance is stored on the workout itself.
+  Future<bool> hasDistanceWriteAccess();
+
   /// Android: exercise, heart rate and total calories write are all granted.
   /// False on iOS, where the Apple Watch saves its own workout.
   Future<bool> hasWatchHealthWriteAccess();
@@ -249,8 +293,11 @@ class PlatformHealthWorkoutWriter implements HealthWorkoutWriter {
     try {
       await _configure();
       return await _health.requestAuthorization(
-        _types(watchHealth),
-        permissions: _access(watchHealth),
+        [..._types(watchHealth), if (!isIos) HealthDataType.DISTANCE_DELTA],
+        permissions: [
+          ..._access(watchHealth),
+          if (!isIos) HealthDataAccess.WRITE,
+        ],
       );
     } catch (_) {
       return false;
@@ -293,6 +340,21 @@ class PlatformHealthWorkoutWriter implements HealthWorkoutWriter {
   }
 
   @override
+  Future<bool> hasDistanceWriteAccess() async {
+    if (isIos) return true;
+    try {
+      await _configure();
+      final granted = await _health.hasPermissions(
+        [HealthDataType.DISTANCE_DELTA],
+        permissions: [HealthDataAccess.WRITE],
+      );
+      return granted == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
   Future<bool> hasWatchHealthWriteAccess() async {
     if (isIos) return false;
     try {
@@ -324,17 +386,18 @@ class PlatformHealthWorkoutWriter implements HealthWorkoutWriter {
       final kcal = (isIos || record.totalKcal == null)
           ? null
           : record.totalKcal!.round();
+      final distance = record.activity?.distanceMeters;
+      final withDistance =
+          distance != null && (isIos || await hasDistanceWriteAccess());
       final id = await _health.writeWorkoutDataUUID(
-        activityType: isIos
-            ? HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING
-            : HealthWorkoutActivityType.STRENGTH_TRAINING,
+        activityType: healthTypeOf(record.activity, isIos: isIos),
         start: record.start,
         end: record.end,
         title: isIos ? null : record.name,
         metadata: isIos
             ? WorkoutMetadata(
                 workoutBrandName: 'BeyondRep',
-                indoorWorkout: true,
+                indoorWorkout: record.activity?.indoor ?? true,
                 syncIdentifier: record.workoutUuid,
                 syncVersion: record.version,
               )
@@ -344,6 +407,7 @@ class PlatformHealthWorkoutWriter implements HealthWorkoutWriter {
         startZoneOffset: isIos ? null : offset,
         endZoneOffset: isIos ? null : offset,
         totalEnergyBurned: kcal,
+        totalDistance: withDistance ? distance : null,
       );
       final returned = (id == null || id == 'null') ? '' : id;
       // The plugin turns every native failure into an empty result (Android
@@ -389,6 +453,17 @@ class PlatformHealthWorkoutWriter implements HealthWorkoutWriter {
           dataTypeKey: HealthDataType.WORKOUT,
           clientRecordId: workoutUuid,
         );
+        if (deleted && start == null) {
+          // A phone workout may be an activity with a distance record of its
+          // own. A deleted activity has lost its kind, so this goes by id;
+          // a missing record or revoked access is not a failed delete.
+          try {
+            await _health.deleteByClientRecordId(
+              dataTypeKey: HealthDataType.DISTANCE_DELTA,
+              clientRecordId: '$workoutUuid:distance',
+            );
+          } catch (_) {}
+        }
         if (deleted && start != null && end != null) {
           // A watch workout. Once its session is gone the calories and the
           // single heart rate record go on a best-effort basis: a failure

@@ -102,6 +102,8 @@ class HealthExportController extends AsyncNotifier<HealthExportStatus> {
         .read(healthExportRepositoryProvider)
         .enable(owner, ref.read(healthClockProvider)());
     await writer.requestAccess();
+    // The first request already included distance (Android).
+    ref.read(healthExportRepositoryProvider).markDistanceAccessAsked(owner);
     if (!ref.mounted) return;
     ref.invalidateSelf();
     await future;
@@ -135,6 +137,8 @@ class HealthExportController extends AsyncNotifier<HealthExportStatus> {
       if (!ref.mounted || owner == null) return;
       if (state.requireValue is! HealthExportOn) return;
       final exporter = _exporterFor(owner);
+      await _askForDistanceOnce(owner, exporter);
+      if (!ref.mounted) return;
       final result = await exporter.runPass();
       if (!ref.mounted || ref.read(healthOwnerIdProvider) != owner) return;
       if (!ref.read(healthExportRepositoryProvider).isEnabled(owner)) return;
@@ -146,6 +150,26 @@ class HealthExportController extends AsyncNotifier<HealthExportStatus> {
     } catch (_) {
       // The next trigger retries; receipts hold the durable state.
     }
+  }
+
+  /// Android: an activity with a distance is about to be written and distance
+  /// access was never asked: ask once now, in the foreground, and remember
+  /// that whatever the answer. Without access the activity saves without its
+  /// distance.
+  Future<void> _askForDistanceOnce(
+    String owner,
+    WorkoutHealthExporter exporter,
+  ) async {
+    final writer = ref.read(healthWorkoutWriterProvider);
+    final repository = ref.read(healthExportRepositoryProvider);
+    if (writer.isIos ||
+        !repository.isEnabled(owner) ||
+        repository.distanceAccessAsked(owner) ||
+        !exporter.hasPendingDistanceWrite()) {
+      return;
+    }
+    repository.markDistanceAccessAsked(owner);
+    await writer.requestAccess();
   }
 
   Future<void> openSettings() async {

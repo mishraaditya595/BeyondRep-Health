@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../objectbox.g.dart';
 import '../../watch/data/watch_workout_receipt_entity.dart';
+import '../../workouts/data/activity_entity_mapper.dart';
 import '../../workouts/data/workout_entities.dart';
 import '../domain/health_export_state.dart';
 import '../domain/outside_workouts.dart';
@@ -205,8 +206,37 @@ class WorkoutHealthExporter {
           deleted: s.deletedAtMs != null,
           version: s.updatedAtMs,
           offsetMinutes: s.originalOffsetMinutes,
+          activity: s.deletedAtMs == null ? activitySummaryOf(s) : null,
         ),
   ];
+
+  /// True when a phone activity with a distance still has to be written; the
+  /// controller then asks once for distance access in the foreground.
+  bool hasPendingDistanceWrite() {
+    final receipts = {
+      for (final r in repository.allReceipts()) r.workoutUuid: r,
+    };
+    final linked = _watchLinked();
+    for (final c in _candidates()) {
+      if (c.origin != 'northstar_phone' ||
+          c.deleted ||
+          c.activity?.distanceMeters == null ||
+          linked.contains(c.uuid)) {
+        continue;
+      }
+      final r = receipts[c.uuid];
+      final state = HealthExportState.fromWire(r?.state ?? '');
+      if (state == HealthExportState.skippedWatch ||
+          state == HealthExportState.supersededByWatch) {
+        continue;
+      }
+      if (state != HealthExportState.confirmed ||
+          (r?.exportedVersion ?? 0) < c.version) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   Set<String> _watchLinked() => {
     for (final r in store.box<WatchWorkoutReceiptEntity>().getAll())
@@ -315,6 +345,7 @@ class WorkoutHealthExporter {
         end: end,
         offsetMinutes: c.offsetMinutes,
         version: c.version,
+        activity: c.activity,
       ),
     );
     if (!stillCurrent()) return;

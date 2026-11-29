@@ -1,3 +1,4 @@
+import '../../workouts/domain/activity.dart';
 import 'health_export_state.dart';
 
 /// A BeyondRep workout as the export planner sees it. No health values.
@@ -12,6 +13,7 @@ class ExportCandidate {
     required this.deleted,
     required this.version,
     required this.offsetMinutes,
+    this.activity,
   });
 
   /// Lowercase workout UUID.
@@ -27,6 +29,9 @@ class ExportCandidate {
   /// recovery, and is used as the platform record version.
   final int version;
   final int offsetMinutes;
+
+  /// The activity details; null for strength and for a deleted workout.
+  final ActivitySummary? activity;
 }
 
 /// What this phone last did for one workout (a local receipt row).

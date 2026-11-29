@@ -9,6 +9,10 @@ abstract interface class HealthExportRepository {
   void enable(String ownerAccountId, DateTime at);
   void disable(String ownerAccountId);
 
+  /// Distance write access was asked once for this enabled account.
+  bool distanceAccessAsked(String ownerAccountId);
+  void markDistanceAccessAsked(String ownerAccountId);
+
   HealthExportReceiptEntity? receipt(String workoutUuid);
   List<HealthExportReceiptEntity> allReceipts();
 
@@ -53,8 +57,32 @@ class ObjectBoxHealthExportRepository implements HealthExportRepository {
           id: existing?.id ?? 0,
           ownerAccountId: ownerAccountId,
           enabledAtMs: existing?.enabledAtMs ?? at.millisecondsSinceEpoch,
+          distanceAccessAsked: existing?.distanceAccessAsked ?? false,
         ),
       );
+    } finally {
+      query.close();
+    }
+  }
+
+  @override
+  bool distanceAccessAsked(String ownerAccountId) {
+    final query = _byOwner(ownerAccountId);
+    try {
+      return query.findFirst()?.distanceAccessAsked ?? false;
+    } finally {
+      query.close();
+    }
+  }
+
+  @override
+  void markDistanceAccessAsked(String ownerAccountId) {
+    final query = _byOwner(ownerAccountId);
+    try {
+      final existing = query.findFirst();
+      if (existing == null || existing.distanceAccessAsked) return;
+      existing.distanceAccessAsked = true;
+      _settings.put(existing);
     } finally {
       query.close();
     }

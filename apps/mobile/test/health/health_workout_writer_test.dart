@@ -1,4 +1,5 @@
 import 'package:beyondrep/features/health/data/health_workout_writer.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 
 import '../support/fake_heart_rate_native_writer.dart';
 
@@ -311,10 +312,10 @@ void main() {
       type: HealthDataType.WORKOUT,
     ));
     expect(await android().delete('wk', 'wk'), isA<HealthWriteOk>());
-    expect(health.deleteClientCalls.single, (
-      type: HealthDataType.WORKOUT,
-      clientRecordId: 'wk',
-    ));
+    expect(health.deleteClientCalls, [
+      (type: HealthDataType.WORKOUT, clientRecordId: 'wk'),
+      (type: HealthDataType.DISTANCE_DELTA, clientRecordId: 'wk:distance'),
+    ]);
   });
 
   test('a delete that returns false is a failure; errors map', () async {
@@ -338,6 +339,15 @@ void main() {
     await ios().requestAccess();
     expect(health.requestedTypes, [HealthDataType.WORKOUT]);
     expect(health.requestedAccess, [HealthDataAccess.READ_WRITE]);
+    await android().requestAccess();
+    expect(health.requestedTypes, [
+      HealthDataType.WORKOUT,
+      HealthDataType.DISTANCE_DELTA,
+    ]);
+    expect(health.requestedAccess, [
+      HealthDataAccess.READ_WRITE,
+      HealthDataAccess.WRITE,
+    ]);
   });
 
   test(
@@ -522,21 +532,165 @@ void main() {
       'requestAccess asks for heart rate and calories write only on request',
       () async {
         await android().requestAccess();
-        expect(health.requestedTypes, [HealthDataType.WORKOUT]);
+        expect(health.requestedTypes, [
+          HealthDataType.WORKOUT,
+          HealthDataType.DISTANCE_DELTA,
+        ]);
         await android().requestAccess(watchHealth: true);
         expect(health.requestedTypes, [
           HealthDataType.WORKOUT,
           HealthDataType.HEART_RATE,
           HealthDataType.TOTAL_CALORIES_BURNED,
+          HealthDataType.DISTANCE_DELTA,
         ]);
         expect(health.requestedAccess, [
           HealthDataAccess.READ_WRITE,
           HealthDataAccess.READ_WRITE,
           HealthDataAccess.READ_WRITE,
+          HealthDataAccess.WRITE,
         ]);
         await ios().requestAccess(watchHealth: true);
         expect(health.requestedTypes, [HealthDataType.WORKOUT]);
       },
     );
+  });
+
+  group('activities', () {
+    HealthWorkoutRecord activity(ActivitySummary a) => HealthWorkoutRecord(
+      workoutUuid: 'abcdef00-0000-4000-8000-000000000002',
+      name: 'Evening run',
+      start: _start,
+      end: _end,
+      offsetMinutes: 60,
+      version: 5,
+      activity: a,
+    );
+
+    test('health type table', () {
+      const w = HealthWorkoutActivityType.WALKING;
+      final expected = <(ActivityKind, bool, bool), HealthWorkoutActivityType>{
+        for (final ios in [true, false]) ...{
+          (ActivityKind.walk, true, ios): w,
+          (ActivityKind.walk, false, ios): w,
+          (ActivityKind.run, true, ios):
+              HealthWorkoutActivityType.RUNNING_TREADMILL,
+          (ActivityKind.run, false, ios): HealthWorkoutActivityType.RUNNING,
+          (ActivityKind.cycle, false, ios): HealthWorkoutActivityType.BIKING,
+          (ActivityKind.hike, false, ios): HealthWorkoutActivityType.HIKING,
+          (ActivityKind.swim, true, ios):
+              HealthWorkoutActivityType.SWIMMING_POOL,
+          (ActivityKind.football, true, ios): HealthWorkoutActivityType.SOCCER,
+          (ActivityKind.cricket, true, ios): HealthWorkoutActivityType.CRICKET,
+          (ActivityKind.basketball, true, ios):
+              HealthWorkoutActivityType.BASKETBALL,
+          (ActivityKind.tennis, true, ios): HealthWorkoutActivityType.TENNIS,
+          (ActivityKind.badminton, true, ios):
+              HealthWorkoutActivityType.BADMINTON,
+          (ActivityKind.otherSport, true, ios): HealthWorkoutActivityType.OTHER,
+        },
+        (ActivityKind.cycle, true, true): HealthWorkoutActivityType.BIKING,
+        (ActivityKind.cycle, true, false):
+            HealthWorkoutActivityType.BIKING_STATIONARY,
+      };
+      for (final kind in ActivityKind.values) {
+        expect(
+          expected.keys.any((k) => k.$1 == kind),
+          isTrue,
+          reason: '$kind is in the table',
+        );
+      }
+      expected.forEach((k, type) {
+        expect(
+          healthTypeOf(
+            ActivitySummary(kind: k.$1, indoor: k.$2),
+            isIos: k.$3,
+          ),
+          type,
+          reason: '$k',
+        );
+      });
+      expect(
+        healthTypeOf(null, isIos: true),
+        HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING,
+      );
+      expect(
+        healthTypeOf(null, isIos: false),
+        HealthWorkoutActivityType.STRENGTH_TRAINING,
+      );
+    });
+
+    test('indoor run writes treadmill on Android', () async {
+      await android().write(
+        activity(const ActivitySummary(kind: ActivityKind.run, indoor: true)),
+      );
+      final a = health.writeCalls.single.args;
+      expect(a['activityType'], HealthWorkoutActivityType.RUNNING_TREADMILL);
+      expect(a['title'], 'Evening run');
+    });
+
+    test('writes distance and indoor metadata on iOS', () async {
+      await ios().write(
+        activity(
+          const ActivitySummary(
+            kind: ActivityKind.cycle,
+            indoor: true,
+            distanceMeters: 12500,
+          ),
+        ),
+      );
+      final a = health.writeCalls.single.args;
+      expect(a['activityType'], HealthWorkoutActivityType.BIKING);
+      expect(a['totalDistance'], 12500);
+      expect((a['metadata'] as WorkoutMetadata).indoorWorkout, isTrue);
+      // iOS needs no extra permission: no access check is made.
+      expect(health.requestedTypes, isNull);
+    });
+
+    test('Android writes the distance only with distance access', () async {
+      const run = ActivitySummary(
+        kind: ActivityKind.run,
+        indoor: true,
+        distanceMeters: 5000,
+      );
+      await android().write(activity(run));
+      expect(health.writeCalls.last.args['totalDistance'], 5000);
+      health.permitted = false;
+      expect(await android().write(activity(run)), isA<HealthWriteOk>());
+      expect(health.writeCalls.last.args['totalDistance'], isNull);
+    });
+
+    test('strength write unchanged', () async {
+      await android().write(_record());
+      final a = health.writeCalls.single.args;
+      expect(a['totalDistance'], isNull);
+      expect(a['activityType'], HealthWorkoutActivityType.STRENGTH_TRAINING);
+      expect(health.requestedTypes, isNull);
+    });
+
+    test(
+      'hasDistanceWriteAccess checks WRITE on Android, true on iOS',
+      () async {
+        expect(await ios().hasDistanceWriteAccess(), isTrue);
+        expect(health.requestedTypes, isNull);
+        expect(await android().hasDistanceWriteAccess(), isTrue);
+        expect(health.requestedTypes, [HealthDataType.DISTANCE_DELTA]);
+        expect(health.requestedAccess, [HealthDataAccess.WRITE]);
+        health.permitted = null;
+        expect(await android().hasDistanceWriteAccess(), isFalse);
+      },
+    );
+
+    test('delete removes the distance record', () async {
+      expect(await android().delete('wk', 'wk'), isA<HealthWriteOk>());
+      expect(health.deleteClientCalls.last, (
+        type: HealthDataType.DISTANCE_DELTA,
+        clientRecordId: 'wk:distance',
+      ));
+    });
+
+    test('a failing distance delete does not fail the delete', () async {
+      health.failingClientDeletes.add(HealthDataType.DISTANCE_DELTA);
+      expect(await android().delete('wk', 'wk'), isA<HealthWriteOk>());
+    });
   });
 }

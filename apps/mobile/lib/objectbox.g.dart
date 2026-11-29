@@ -1153,7 +1153,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(17, 6720957768684527144),
     name: 'HealthExportSettingEntity',
-    lastPropertyId: const obx_int.IdUid(3, 3687181931119667675),
+    lastPropertyId: const obx_int.IdUid(4, 730842874110241348),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -1173,6 +1173,12 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(3, 3687181931119667675),
         name: 'enabledAtMs',
         type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 730842874110241348),
+        name: 'distanceAccessAsked',
+        type: 1,
         flags: 0,
       ),
     ],
@@ -2960,10 +2966,11 @@ obx_int.ModelDefinition getObjectBoxModel() {
           },
           objectToFB: (HealthExportSettingEntity object, fb.Builder fbb) {
             final ownerAccountIdOffset = fbb.writeString(object.ownerAccountId);
-            fbb.startTable(4);
+            fbb.startTable(5);
             fbb.addInt64(0, object.id);
             fbb.addOffset(1, ownerAccountIdOffset);
             fbb.addInt64(2, object.enabledAtMs);
+            fbb.addBool(3, object.distanceAccessAsked);
             fbb.finish(fbb.endTable());
             return object.id;
           },
@@ -2985,10 +2992,17 @@ obx_int.ModelDefinition getObjectBoxModel() {
               8,
               0,
             );
+            final distanceAccessAskedParam = const fb.BoolReader().vTableGet(
+              buffer,
+              rootOffset,
+              10,
+              false,
+            );
             final object = HealthExportSettingEntity(
               id: idParam,
               ownerAccountId: ownerAccountIdParam,
               enabledAtMs: enabledAtMsParam,
+              distanceAccessAsked: distanceAccessAskedParam,
             );
 
             return object;
@@ -4241,6 +4255,12 @@ class HealthExportSettingEntity_ {
   static final enabledAtMs =
       obx.QueryIntegerProperty<HealthExportSettingEntity>(
         _entities[16].properties[2],
+      );
+
+  /// See [HealthExportSettingEntity.distanceAccessAsked].
+  static final distanceAccessAsked =
+      obx.QueryBooleanProperty<HealthExportSettingEntity>(
+        _entities[16].properties[3],
       );
 }
 

@@ -10,10 +10,14 @@ class HealthExportSettingEntity {
   String ownerAccountId;
   int enabledAtMs;
 
+  /// Android: distance write access was asked once (whatever the answer).
+  bool distanceAccessAsked;
+
   HealthExportSettingEntity({
     this.id = 0,
     required this.ownerAccountId,
     required this.enabledAtMs,
+    this.distanceAccessAsked = false,
   });
 }
 
