@@ -157,6 +157,7 @@ class CodemagicTemplateTest(unittest.TestCase):
             {
                 "NS_RELEASE_TYPE": "${{ inputs.release_type }}",
                 "NS_VERSION_NAME": "${{ inputs.version_name }}",
+                "BYPASS_PERMISSION_LOCATION_ALWAYS": "1",
                 "NS_BUILD_NUMBER": "${{ inputs.build_number }}",
             },
         )

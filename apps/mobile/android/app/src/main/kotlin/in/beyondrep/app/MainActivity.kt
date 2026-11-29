@@ -1,12 +1,17 @@
 package `in`.beyondrep.app
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import java.io.File
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -33,6 +38,8 @@ class MainActivity : FlutterFragmentActivity() {
     private var writeInProgress = false
     private var pendingFile: File? = null
     private val exportRequest = 7411
+    private val notificationRequest = 7412
+    private var pendingNotification: MethodChannel.Result? = null
     private val exportPrefs by lazy {
         getSharedPreferences("northstar_export_recovery", MODE_PRIVATE)
     }
@@ -124,6 +131,45 @@ class MainActivity : FlutterFragmentActivity() {
         return false
     }
 
+    // POST_NOTIFICATIONS is a runtime permission on API 33+. Answers true when
+    // granted (or not needed), false when the user declines; never throws.
+    private fun requestNotificationPermission(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                this, Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED) {
+            result.success(true)
+            return
+        }
+        if (pendingNotification != null) {
+            result.success(false)
+            return
+        }
+        pendingNotification = result
+        try {
+            ActivityCompat.requestPermissions(
+                this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequest,
+            )
+        } catch (_: Exception) {
+            pendingNotification = null
+            result.success(false)
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != notificationRequest) return
+        val callback = pendingNotification ?: return
+        pendingNotification = null
+        callback.success(
+            grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         wearLink?.dispose()
@@ -135,6 +181,16 @@ class MainActivity : FlutterFragmentActivity() {
         weightWriter?.dispose()
         weightWriter = WeightWriter(this, flutterEngine.dartExecutor.binaryMessenger)
             .also { it.register() }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "beyondrep/notifications",
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "request") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            requestNotificationPermission(result)
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "northstar/health_settings",
@@ -290,6 +346,8 @@ class MainActivity : FlutterFragmentActivity() {
         weightWriter?.dispose()
         weightWriter = null
         pendingFile = null
+        pendingNotification?.success(false)
+        pendingNotification = null
         if (!writeInProgress) {
             // A picker that hasn't returned cannot complete after teardown.
             // A write already in progress MUST keep its result until the

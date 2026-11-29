@@ -355,6 +355,9 @@ workflows:
         NS_RELEASE_TYPE: "${{ inputs.release_type }}"
         NS_VERSION_NAME: "${{ inputs.version_name }}"
         NS_BUILD_NUMBER: "${{ inputs.build_number }}"
+        # Location is when-in-use only: strips geolocator_apple's always-authorization
+        # code (Swift Package Manager build), so no Always purpose string is needed.
+        BYPASS_PERMISSION_LOCATION_ALWAYS: "1"
     scripts:
       - name: "Check public Supabase client settings"
         script: |
