@@ -9,6 +9,7 @@ import '../programs/domain/program_status.dart';
 import '../workouts/data/objectbox_live_workout_engine.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/data/objectbox_workout_repository.dart';
+import '../workouts/domain/activity.dart';
 import '../workouts/domain/live_workout_engine.dart';
 import '../workouts/domain/workout_library_models.dart';
 import '../workouts/domain/workout_library_repository.dart';
@@ -48,6 +49,22 @@ final activeWorkoutProvider = Provider<AsyncValue<ActiveWorkoutView?>>((ref) {
 
 abstract interface class WorkoutActions {
   WorkoutSessionRecord startQuick(String name);
+
+  /// Starts a phone activity (no exercises, sets, plan or program day).
+  /// [name] is required for [ActivityKind.otherSport].
+  WorkoutSessionRecord startActivity(
+    ActivityKind kind, {
+    required bool indoor,
+    String? name,
+  });
+
+  /// Finishes the activity [session] with an optional typed distance in
+  /// metres and an optional effort of 1 to 10.
+  WorkoutSessionRecord finishActivity(
+    WorkoutSessionRecord session, {
+    int? distanceMeters,
+    int? effort,
+  });
   WorkoutSessionRecord startPlan(String planUuid);
 
   /// Starts the workout scheduled for the current local date (read now, at
@@ -158,6 +175,36 @@ class RepositoryWorkoutActions implements WorkoutActions {
       originalOffsetMinutes: now.timeZoneOffset.inMinutes,
     );
   }
+
+  @override
+  WorkoutSessionRecord startActivity(
+    ActivityKind kind, {
+    required bool indoor,
+    String? name,
+  }) {
+    final now = clock();
+    return engine.startActivity(
+      sessionUuid: ids.newId(),
+      kind: kind,
+      indoor: indoor,
+      name: name,
+      startedAtUtc: now.toUtc(),
+      originalOffsetMinutes: now.timeZoneOffset.inMinutes,
+    );
+  }
+
+  @override
+  WorkoutSessionRecord finishActivity(
+    WorkoutSessionRecord session, {
+    int? distanceMeters,
+    int? effort,
+  }) => engine.finishActivity(
+    session.uuid,
+    expectedRevision: session.revision,
+    finishedAtUtc: clock().toUtc(),
+    distanceMeters: distanceMeters,
+    effort: effort,
+  );
 
   @override
   WorkoutSessionRecord startPlan(String planUuid) {
@@ -368,11 +415,19 @@ class RepositoryWorkoutActions implements WorkoutActions {
 
   @override
   WorkoutSessionRecord pause(WorkoutSessionRecord session) =>
-      engine.pauseWorkout(session.uuid, expectedRevision: session.revision);
+      engine.pauseWorkout(
+        session.uuid,
+        expectedRevision: session.revision,
+        atUtc: clock().toUtc(),
+      );
 
   @override
   WorkoutSessionRecord resume(WorkoutSessionRecord session) =>
-      engine.resumeWorkout(session.uuid, expectedRevision: session.revision);
+      engine.resumeWorkout(
+        session.uuid,
+        expectedRevision: session.revision,
+        atUtc: clock().toUtc(),
+      );
 
   @override
   WorkoutSessionRecord finish(WorkoutSessionRecord session) =>

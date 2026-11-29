@@ -20,6 +20,7 @@ import '../health/health_format.dart';
 import '../health/widgets/health_card_frame.dart';
 import '../health/widgets/outside_workout_ui.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
+import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/workout_models.dart';
 import 'domain/progress_overview.dart';
 import 'muscle_map.dart';
@@ -719,6 +720,7 @@ class _SessionSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final activity = session.activity;
     final summary = calculateWorkoutHistory([session]);
     final duration = session.completedAtUtc!.difference(session.startedAtUtc);
     final volume = summary.loadedWorkingSets == 0
@@ -746,6 +748,7 @@ class _SessionSummaryCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
+                  if (activity != null) NsTag(activity.kind.label),
                   if (session.origin == WorkoutOrigin.watch)
                     NsTag(watchName(defaultTargetPlatform)),
                   if (syncFlag != null) NsTag(syncFlag!.label, warning: true),
@@ -770,23 +773,48 @@ class _SessionSummaryCard extends StatelessWidget {
                       'Duration',
                     ),
                   ),
-                  Expanded(
-                    child: _Fact('${session.exercises.length}', 'Exercises'),
-                  ),
+                  if (activity == null)
+                    Expanded(
+                      child: _Fact('${session.exercises.length}', 'Exercises'),
+                    )
+                  else if (activity.kind.takesDistance)
+                    Expanded(
+                      child: _Fact(
+                        formatDistanceKm(activity.distanceMeters),
+                        'Distance',
+                      ),
+                    )
+                  else
+                    const Spacer(),
                 ],
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _Fact(
-                      '${countWorkingSets(session)}',
-                      'Working sets',
+              if (activity == null) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _Fact(
+                        '${countWorkingSets(session)}',
+                        'Working sets',
+                      ),
                     ),
-                  ),
-                  Expanded(child: _Fact(volume, 'Volume')),
-                ],
-              ),
+                    Expanded(child: _Fact(volume, 'Volume')),
+                  ],
+                ),
+              ] else if (formatPace(activity) != null) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _Fact(
+                        formatPace(activity)!,
+                        paceLabel(activity.kind),
+                      ),
+                    ),
+                    const Spacer(),
+                  ],
+                ),
+              ],
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(

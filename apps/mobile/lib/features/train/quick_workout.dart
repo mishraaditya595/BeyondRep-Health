@@ -41,14 +41,15 @@ Future<void> startQuickWorkout(BuildContext context, WidgetRef ref) async {
     showNsMessage(context, 'Enter a workout name first.');
     return;
   }
-  await _startWorkout(
+  await startWorkoutAndOpen(
     context,
     ref,
     () => ref.read(workoutActionsProvider).startQuick(chosen),
   );
 }
 
-Future<void> _startWorkout(
+/// Starts a session with [action] and opens the logger, or says why not.
+Future<void> startWorkoutAndOpen(
   BuildContext context,
   WidgetRef ref,
   void Function() action,

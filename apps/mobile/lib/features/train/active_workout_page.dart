@@ -29,6 +29,7 @@ import 'timed_sets.dart';
 import 'train_library_state.dart';
 import 'active_workout_state.dart';
 import 'rest_timer_card.dart';
+import 'activity_session_body.dart';
 import 'exercise_picker_sheet.dart';
 
 class ActiveWorkoutPage extends ConsumerStatefulWidget {
@@ -249,6 +250,18 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
     WorkoutSessionRecord session,
     WorkoutRecoveryCheckpoint checkpoint,
   ) {
+    if (session.activity != null) {
+      return ActivitySessionBody(
+        session: session,
+        busy: _busy,
+        error: _error,
+        perform: _perform,
+        onReload: () {
+          setState(() => _error = null);
+          ref.invalidate(activeWorkoutProvider);
+        },
+      );
+    }
     final paused = session.status == WorkoutStatus.paused;
     final completed = session.sets
         .where((e) => e.status == WorkoutSetStatus.completed)

@@ -18,7 +18,9 @@ import 'domain/progress_overview.dart';
 import '../../core/units/load_units.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
 import '../sync/workout_upload_coordinator.dart';
+import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/durations.dart';
+import '../workouts/domain/activity.dart';
 import '../workouts/domain/workout_models.dart';
 import 'domain/workout_history_models.dart';
 import 'workout_history_state.dart';
@@ -129,6 +131,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               '${started.hour.toString().padLeft(2, '0')}:'
               '${started.minute.toString().padLeft(2, '0')}',
             ),
+            if (session.activity != null) NsTag(session.activity!.kind.label),
             if (session.origin == WorkoutOrigin.watch)
               NsTag(watchName(defaultTargetPlatform)),
             if (syncFlag != null) NsTag(syncFlag.label, warning: true),
@@ -160,30 +163,33 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
           style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
         ),
         const SizedBox(height: 18),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: StatTile(
-                label: 'Volume',
-                value: volume ?? '—',
-                unit: volume == null ? null : (lb ? 'lb' : 'kg'),
-                caption: volume == null ? 'No loaded sets' : null,
+        if (session.activity != null)
+          ..._activityFacts(session.activity!, duration)
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: StatTile(
+                  label: 'Volume',
+                  value: volume ?? '—',
+                  unit: volume == null ? null : (lb ? 'lb' : 'kg'),
+                  caption: volume == null ? 'No loaded sets' : null,
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: StatTile(label: 'Sets', value: '${sets.length}'),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: StatTile(
-                label: 'Exercises',
-                value: '${session.exercises.length}',
+              const SizedBox(width: 10),
+              Expanded(
+                child: StatTile(label: 'Sets', value: '${sets.length}'),
               ),
-            ),
-          ],
-        ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: StatTile(
+                  label: 'Exercises',
+                  value: '${session.exercises.length}',
+                ),
+              ),
+            ],
+          ),
         // iOS: any workout with a receipt holds an HKWorkout the watch saved:
         // its own, or the one it saved while following this phone workout.
         // Android: only a watch workout has heart rate and calories in Health
@@ -205,101 +211,105 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                     )
                     .value,
         ),
-        const SizedBox(height: 24),
-        SectionHeading(
-          '${session.exercises.length} '
-          '${session.exercises.length == 1 ? 'exercise' : 'exercises'}',
-        ),
-        if (session.exercises.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(18),
-              child: Text('No exercises were recorded in this session.'),
-            ),
+        if (session.activity == null) ...[
+          const SizedBox(height: 24),
+          SectionHeading(
+            '${session.exercises.length} '
+            '${session.exercises.length == 1 ? 'exercise' : 'exercises'}',
           ),
-        for (final exercise in session.exercises) ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    exercise.nameSnapshot,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  if (exercise.equipmentSnapshot.isNotEmpty)
-                    Text(
-                      exercise.equipmentSnapshot,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.mutedColor,
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 44,
-                        child: Text('SET', style: _head(theme)),
-                      ),
-                      Expanded(child: Text('PERFORMANCE', style: _head(theme))),
-                      Text('TYPE', style: _head(theme)),
-                    ],
-                  ),
-                  const Divider(height: 14),
-                  for (final set in session.sets.where(
-                    (set) => set.exerciseUuid == exercise.uuid,
-                  )) ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 44,
-                            child: Text(
-                              set.kind == WorkoutSetKind.warmup
-                                  ? 'W'
-                                  : '${set.position + 1}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: set.kind == WorkoutSetKind.warmup
-                                    ? const Color(0xFFE5A92B)
-                                    : theme.colorScheme.onSurface,
-                              ),
-                            ),
-                          ),
-                          Expanded(child: Text(_label(set))),
-                          Text(
-                            set.kind == WorkoutSetKind.warmup
-                                ? 'Warm-up'
-                                : set.kind == WorkoutSetKind.working
-                                ? 'Working'
-                                : 'Unknown',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.mutedColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
+          if (session.exercises.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(18),
+                child: Text('No exercises were recorded in this session.'),
               ),
             ),
+          for (final exercise in session.exercises) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      exercise.nameSnapshot,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (exercise.equipmentSnapshot.isNotEmpty)
+                      Text(
+                        exercise.equipmentSnapshot,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.mutedColor,
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 44,
+                          child: Text('SET', style: _head(theme)),
+                        ),
+                        Expanded(
+                          child: Text('PERFORMANCE', style: _head(theme)),
+                        ),
+                        Text('TYPE', style: _head(theme)),
+                      ],
+                    ),
+                    const Divider(height: 14),
+                    for (final set in session.sets.where(
+                      (set) => set.exerciseUuid == exercise.uuid,
+                    )) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 44,
+                              child: Text(
+                                set.kind == WorkoutSetKind.warmup
+                                    ? 'W'
+                                    : '${set.position + 1}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: set.kind == WorkoutSetKind.warmup
+                                      ? const Color(0xFFE5A92B)
+                                      : theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
+                            Expanded(child: Text(_label(set))),
+                            Text(
+                              set.kind == WorkoutSetKind.warmup
+                                  ? 'Warm-up'
+                                  : set.kind == WorkoutSetKind.working
+                                  ? 'Working'
+                                  : 'Unknown',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.mutedColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          const InsightCard(
+            icon: Icons.info_outline,
+            text: TextSpan(
+              text:
+                  'Historical snapshots are read-only. '
+                  'Edits to the original exercise catalog or workout '
+                  'cannot rewrite a completed workout.',
+            ),
           ),
-          const SizedBox(height: 10),
         ],
-        const InsightCard(
-          icon: Icons.info_outline,
-          text: TextSpan(
-            text:
-                'Historical snapshots are read-only. '
-                'Edits to the original exercise catalog or workout '
-                'cannot rewrite a completed workout.',
-          ),
-        ),
         const SizedBox(height: 14),
         TextButton.icon(
           onPressed: () => _confirmDelete(context, ref, session),
@@ -308,6 +318,43 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  /// Distance, pace or speed, moving time and effort: only what was saved.
+  List<Widget> _activityFacts(ActivitySummary activity, Duration duration) {
+    final pace = formatPace(activity);
+    final tiles = [
+      if (activity.kind.takesDistance)
+        StatTile(
+          label: 'Distance',
+          value: formatDistanceKm(activity.distanceMeters),
+        ),
+      if (pace != null) StatTile(label: paceLabel(activity.kind), value: pace),
+      if (activity.movingSeconds != null)
+        StatTile(
+          label: 'Moving time',
+          value: formatDurationClock(
+            Duration(seconds: activity.movingSeconds!),
+          ),
+        ),
+      if (activity.effort != null)
+        StatTile(label: 'Effort', value: '${activity.effort} / 10'),
+    ];
+    return [
+      for (var i = 0; i < tiles.length; i += 2) ...[
+        if (i > 0) const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: tiles[i]),
+            const SizedBox(width: 10),
+            Expanded(
+              child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox(),
+            ),
+          ],
+        ),
+      ],
+    ];
   }
 
   /// Optional detail: nothing while loading, on failure or without a value.
