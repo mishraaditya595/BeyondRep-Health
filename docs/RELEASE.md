@@ -608,3 +608,18 @@ Needs the migration `20261129090000_program_backup.sql` deployed to the target p
 - [ ] Sign out and in as another account mid-sync: nothing from one account appears in the other.
 - [ ] Light/dark, 200% text and a tablet width for the notice cards and the deleted-program message.
 
+## Phone activities, stage 1 (indoor and sports, ADR-0018, device checks, none run)
+
+Needs the migration `20261129120000_workout_activity.sql` deployed to the target project first (manual `supabase-database` Codemagic job, preview then apply), before any TestFlight or Play build that uploads an activity. Owner actions on a physical iPhone, an Android phone and a second phone signed in to the same account:
+
+- [ ] Start, pause, resume and finish an indoor run (type a distance) and a pool swim from Train, "Start activity". History shows both with distance and moving time, and a missing distance shows "—".
+- [ ] Apple Health shows the run and the swim with the right workout type and the distance; no calories or heart rate were added by BeyondRep (needs "Save workouts" on).
+- [ ] Android: Health Connect shows the distance permission prompt once, in the foreground, the first time an activity with a distance is saved (and when turning Save workouts on); with it denied the activity is saved without distance, and granting later does not add distance to activities already saved.
+- [ ] Delete an activity: it disappears from Apple Health / Health Connect and from the second phone after Sync now.
+- [ ] Restore on a second phone: the activities arrive with kind, distance and moving time; the cloud export file contains the `activity` objects.
+- [ ] Energy and training load and the muscle map move after an activity, and strength workouts show the same numbers as before.
+- [ ] Kill the app mid-activity and while paused: the session is recovered with its moving time.
+- [ ] Airplane mode: an activity saves locally and uploads after reconnect.
+- [ ] A distance below 0.01 km or above 1000 km is refused with a message.
+- [ ] Starting an activity does not offer an Apple Watch or Wear OS follow; no program day is marked done by one.
+- [ ] Light/dark, 200% text and a tablet width for the Start activity sheet, the running page and history detail.
