@@ -727,7 +727,7 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run.
 
 - [ ] Train at 200% text on a small phone: workout names and exercise lists wrap or end in an ellipsis, and every Start is fully visible and easy to tap.
-- [ ] VoiceOver and TalkBack read a card as "Next, <workout>" (or the name alone), reach its Start and its ⋯ menu, and the menu offers Edit and Remove from program.
+- [ ] VoiceOver and TalkBack read a card as "Next, <workout>. <exercises>" (or the name and exercises alone), announce it as a button with the hint Edit, reach its Start and its ⋯ menu, and the menu offers Edit and Remove from program.
 - [ ] Remove from program asks first, and after removing the last workout Train shows "Add a workout to <program>".
 - [ ] Finish a workout from a card: Next moves to the following workout without leaving Train.
 - [ ] With a workout open, Resume is above the program and a card's Start refuses a second workout with a message.

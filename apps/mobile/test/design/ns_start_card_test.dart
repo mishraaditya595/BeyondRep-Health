@@ -151,6 +151,65 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('semantics reads tag, title and preview as one button', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(
+      tester,
+      NsStartCard(
+        title: 'Legs',
+        tag: 'Next',
+        preview: 'Back squat, Leg press',
+        primary: true,
+        startLabel: 'Start',
+        onStart: () {},
+        onTap: () {},
+        tapHint: 'Edit',
+      ),
+    );
+    final node = tester.getSemantics(
+      find.bySemanticsLabel('Next, Legs. Back squat, Leg press'),
+    );
+    expect(node.flagsCollection.isButton, isTrue);
+    expect(node.hint, 'Edit');
+    semantics.dispose();
+  });
+
+  testWidgets('no hint by default', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(
+      tester,
+      NsStartCard(
+        title: 'Legs',
+        primary: false,
+        startLabel: 'Start',
+        onStart: () {},
+        onTap: () {},
+      ),
+    );
+    final node = tester.getSemantics(find.bySemanticsLabel('Legs'));
+    expect(node.hint, isEmpty);
+    semantics.dispose();
+  });
+
+  testWidgets('body tap target is at least 48 dp without a preview', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      NsStartCard(
+        title: 'Legs',
+        primary: false,
+        startLabel: 'Start',
+        onStart: () {},
+        onTap: () {},
+      ),
+    );
+    final rect = tester.getRect(find.byType(InkWell).first);
+    expect(rect.height, greaterThanOrEqualTo(48));
+  });
+
   testWidgets('tapping the body calls onTap', (tester) async {
     var taps = 0;
     await _pump(

@@ -138,6 +138,7 @@ class TrainPage extends ConsumerWidget {
         onFailed: (message) => showNsMessage(context, message),
       ),
       onTap: edit,
+      tapHint: 'Edit',
       moreActions: const [
         NsAction(value: 'edit', label: 'Edit'),
         NsAction(value: 'remove', label: 'Remove from program'),

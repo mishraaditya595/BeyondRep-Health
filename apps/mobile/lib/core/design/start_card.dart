@@ -25,6 +25,7 @@ class NsStartCard extends StatelessWidget {
     this.moreActions = const [],
     this.onMore,
     this.onTap,
+    this.tapHint,
     super.key,
   });
 
@@ -44,6 +45,9 @@ class NsStartCard extends StatelessWidget {
   /// Tapping the card body.
   final VoidCallback? onTap;
 
+  /// Screen-reader hint for the body tap, e.g. "Edit". None by default.
+  final String? tapHint;
+
   Future<void> _openMore(BuildContext context) async {
     final value = await showNsActionSheet<String>(
       context,
@@ -56,7 +60,9 @@ class NsStartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final label = tag == null ? title : '$tag, $title';
+    final head = tag == null ? title : '$tag, $title';
+    final hasPreview = preview != null && preview!.isNotEmpty;
+    final label = hasPreview ? '$head. $preview' : head;
     final titleStyle = theme.textTheme.titleMedium?.copyWith(
       fontSize: 17,
       fontWeight: FontWeight.w600,
@@ -96,34 +102,39 @@ class NsStartCard extends StatelessWidget {
                     onTap: onTap,
                     child: Semantics(
                       label: label,
+                      button: onTap != null,
+                      hint: onTap == null ? null : tapHint,
                       excludeSemantics: true,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(title, style: titleStyle),
-                                if (tag != null) NsTag(tag!),
-                              ],
-                            ),
-                            if (preview != null && preview!.isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                preview!,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontSize: 13,
-                                  color: theme.mutedColor,
-                                ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(title, style: titleStyle),
+                                  if (tag != null) NsTag(tag!),
+                                ],
                               ),
+                              if (hasPreview) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  preview!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontSize: 13,
+                                    color: theme.mutedColor,
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
