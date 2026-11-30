@@ -70,6 +70,9 @@ class _RowTargetsBodyState extends State<_RowTargetsBody> {
   late int _seconds = widget.row.targetDurationSeconds ?? 30;
   late int _rest = widget.row.restSeconds ?? 90;
 
+  /// A row saved without rest keeps none until the person changes it.
+  late bool _restSet = widget.row.restSeconds != null;
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -107,7 +110,7 @@ class _RowTargetsBodyState extends State<_RowTargetsBody> {
             label: 'Fewest reps',
             value: _min,
             min: 1,
-            max: 100,
+            max: 1000,
             onChanged: (v) => setState(() {
               _min = v;
               if (_max < v) _max = v;
@@ -117,7 +120,7 @@ class _RowTargetsBodyState extends State<_RowTargetsBody> {
             label: 'Most reps',
             value: _max,
             min: 1,
-            max: 100,
+            max: 1000,
             onChanged: (v) => setState(() {
               _max = v;
               if (_min > v) _min = v;
@@ -128,10 +131,13 @@ class _RowTargetsBodyState extends State<_RowTargetsBody> {
           label: 'Rest',
           value: _rest,
           min: 0,
-          max: 600,
+          max: 3600,
           step: 15,
-          format: restClock,
-          onChanged: (v) => setState(() => _rest = v),
+          format: (v) => _restSet ? restClock(v) : 'Not set',
+          onChanged: (v) => setState(() {
+            _rest = v;
+            _restSet = true;
+          }),
         ),
         const SizedBox(height: 16),
         FilledButton(
@@ -140,7 +146,7 @@ class _RowTargetsBodyState extends State<_RowTargetsBody> {
             repsMin: widget.timed ? null : _min,
             repsMax: widget.timed ? null : _max,
             durationSeconds: widget.timed ? _seconds : null,
-            restSeconds: _rest,
+            restSeconds: _restSet ? _rest : null,
           )),
           style: FilledButton.styleFrom(
             minimumSize: const Size(double.infinity, 48),
