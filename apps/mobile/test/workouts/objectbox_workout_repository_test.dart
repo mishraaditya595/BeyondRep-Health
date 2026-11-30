@@ -1056,6 +1056,51 @@ void main() {
       expect(after.sets.single.position, 0);
     });
 
+    test('removing the selected exercise clears the checkpoint selection', () {
+      final session = seedTwoExercises();
+      final before = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(before.selectedExerciseUuid, 'exercise-2');
+      repository.removeExercise(
+        sessionUuid: session.uuid,
+        exerciseUuid: 'exercise-2',
+        expectedRevision: session.revision,
+      );
+      final after = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(after.selectedExerciseUuid, isNull);
+      expect(after.selectedSetUuid, isNull);
+    });
+
+    test('removing another exercise keeps the checkpoint selection', () {
+      final session = seedTwoExercises();
+      repository.removeExercise(
+        sessionUuid: session.uuid,
+        exerciseUuid: 'exercise-1',
+        expectedRevision: session.revision,
+      );
+      final after = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(after.selectedExerciseUuid, 'exercise-2');
+    });
+
+    test('a running rest timer keeps running', () {
+      final session = seedTwoExercises();
+      final box = store.box<WorkoutSessionStateEntity>();
+      final running = box.getAll().single
+        ..restState = 'running'
+        ..restDeadlineUtcMs = DateTime.now()
+            .toUtc()
+            .add(const Duration(minutes: 5))
+            .millisecondsSinceEpoch;
+      box.put(running);
+      repository.removeExercise(
+        sessionUuid: session.uuid,
+        exerciseUuid: 'exercise-1',
+        expectedRevision: session.revision,
+      );
+      final after = box.getAll().single;
+      expect(after.restState, 'running');
+      expect(after.restDeadlineUtcMs, running.restDeadlineUtcMs);
+    });
+
     test('no outbox entry is written', () {
       final session = seedTwoExercises();
       repository.removeExercise(

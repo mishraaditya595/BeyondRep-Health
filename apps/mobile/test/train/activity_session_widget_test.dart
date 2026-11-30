@@ -271,12 +271,21 @@ void main() {
     // The 860 dp column is centred: the clock sits inside it, not at the
     // window's left edge.
     expect(clock.left, greaterThanOrEqualTo((1100 - 860) / 2));
-    // Finish is in the full-width top bar, still on screen.
+    // Finish is in the full-width top bar, inside the window, and tappable.
+    final finish = tester.getRect(find.byKey(const Key('logger-finish')));
+    final bar = tester.getRect(find.byType(AppBar));
+    expect(bar.contains(finish.topLeft), isTrue);
+    expect(bar.contains(finish.bottomRight), isTrue);
     expect(
-      tester.getRect(find.byKey(const Key('logger-finish'))).right,
-      lessThanOrEqualTo(1100),
+      const Rect.fromLTWH(0, 0, 1100, 800).contains(finish.center),
+      isTrue,
     );
+    expect(finish.right, lessThanOrEqualTo(1100));
+    await tester.tap(find.byKey(const Key('logger-finish')));
+    await tester.pumpAndSettle();
+    expect(find.text('Save'), findsOneWidget);
   });
+
   group('outdoor', () {
     Future<FakeOutdoorRecorder> showOutdoor(
       WidgetTester tester,

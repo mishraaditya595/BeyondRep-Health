@@ -578,6 +578,9 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
       if (removedSetUuids.contains(checkpoint.selectedSetUuid)) {
         checkpoint.selectedSetUuid = null;
       }
+      if (checkpoint.selectedExerciseUuid == exerciseUuid) {
+        checkpoint.selectedExerciseUuid = null;
+      }
       final now = DateTime.now().toUtc().millisecondsSinceEpoch;
       checkpoint.checkpointRevision = session.revision;
       checkpoint.savedAtMs = now > checkpoint.savedAtMs
