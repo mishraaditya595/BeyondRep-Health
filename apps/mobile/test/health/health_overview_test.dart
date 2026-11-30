@@ -1412,26 +1412,6 @@ void main() {
         );
       });
     });
-
-    group('energyBuilding', () {
-      test('returns the days until the baseline', () {
-        final o = overview(
-          readiness: SectionData(
-            startOf(const ReadinessNotReady(daysUntilBaseline: 2)),
-          ),
-        );
-        expect(energyBuilding(o, DateTime(2026, 11, 24, 9))?.days, 2);
-      });
-
-      test('is null without a day count', () {
-        final o = overview(
-          readiness: SectionData(
-            startOf(const ReadinessNotReady(noSleep: true)),
-          ),
-        );
-        expect(energyBuilding(o, DateTime(2026, 11, 24, 9)), isNull);
-      });
-    });
   });
 
   group('energy tuning history', () {

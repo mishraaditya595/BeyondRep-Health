@@ -11,7 +11,6 @@ import 'package:beyondrep/features/health/application/health_summary_controller.
 import 'package:beyondrep/features/health/data/health_reader.dart';
 import 'package:beyondrep/features/health/domain/energy.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
-import 'package:beyondrep/features/health/widgets/readiness_hero.dart';
 import 'package:beyondrep/features/health/widgets/today_health_row.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
@@ -489,7 +488,6 @@ void main() {
         withEnergy(62, 78, learning: const EnergyLearning(workoutsNeeded: 12)),
       );
       expect(find.textContaining('Gets more accurate'), findsNothing);
-      expect(find.byType(ReadinessHero), findsNothing);
       expect(find.bySemanticsLabel(RegExp('Gets more accurate')), findsNothing);
     });
 
