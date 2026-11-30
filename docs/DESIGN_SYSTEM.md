@@ -42,6 +42,7 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Form dialog | `showNsDialog` + `NsDialog` | `dialogs.dart` |
 | Yes/no question (dismiss = no) | `showNsConfirm` | `dialogs.dart` |
 | Picker sheet (`enableDrag: false` while a save is running) | `showNsSheet` | `dialogs.dart` |
+| Small menu as a bottom sheet (`NsAction` rows, destructive in the error colour) and the three-dots button that opens it (`NsMoreButton`, 48 dp) | `showNsActionSheet`, `NsMoreButton` | `dialogs.dart` |
 | Short message (optional one action) | `showNsMessage` | `dialogs.dart` |
 | Short message on a messenger captured earlier (survives a closing sheet) | `showNsMessageOn(messenger, ...)` | `dialogs.dart` |
 | Capture the messenger before opening a sheet | `nsMessengerOf(context)` | `dialogs.dart` |
