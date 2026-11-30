@@ -60,7 +60,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
           'Other devices will lose access. Once deletion is confirmed, '
           'this device will also erase this account\'s local workouts, '
           'programs and pending uploads. If the response is uncertain, local '
-          'data stays locked instead. Export your cloud workout history FIRST. '
+          'data stays locked instead. Export your cloud workout history first. '
           'You must verify a new code sent using the normal Supabase '
           'sign-in email template before deletion.',
       confirmLabel: 'Send deletion code',
@@ -212,7 +212,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
               children: [
                 const WatchAccountSection(),
                 Text(
-                  'BACKUP & PRIVACY',
+                  'Backup and privacy',
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
                 const SizedBox(height: 18),

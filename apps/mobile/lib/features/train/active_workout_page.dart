@@ -167,7 +167,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
       final selected = await showExercisePicker(
         context,
         ref,
-        title: 'ADD EXERCISE',
+        title: 'Add exercise',
       );
       if (selected == null || !mounted) {
         return;
@@ -495,8 +495,8 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
         .length;
     final units = widget.sets.map((e) => e.inputUnit).toSet();
     final loadHeader = units.length > 1
-        ? 'LOAD'
-        : (units.firstOrNull == LoadUnit.lb ? 'LB' : 'KG');
+        ? 'Load'
+        : (units.firstOrNull == LoadUnit.lb ? 'lb' : 'kg');
     var working = 0;
     final numbers = <String, int>{};
     for (final set in widget.sets) {
@@ -552,13 +552,13 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                   children: [
                     SizedBox(
                       width: SetEditorTile.badgeWidth,
-                      child: Center(child: Text('SET', style: head(context))),
+                      child: Center(child: Text('Set', style: head(context))),
                     ),
                     const SizedBox(width: SetEditorTile.gap),
                     Expanded(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text('PREVIOUS', style: head(context)),
+                        child: Text('Previous', style: head(context)),
                       ),
                     ),
                     const SizedBox(width: SetEditorTile.gap),
@@ -566,7 +566,7 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                       width: SetEditorTile.loadWidth,
                       child: Center(
                         child: Text(
-                          timed ? 'TIMER' : loadHeader,
+                          timed ? 'Timer' : loadHeader,
                           style: head(context),
                         ),
                       ),
@@ -576,7 +576,7 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                       width: SetEditorTile.repsWidth,
                       child: Center(
                         child: Text(
-                          timed ? 'SEC' : 'REPS',
+                          timed ? 'Sec' : 'Reps',
                           style: head(context),
                         ),
                       ),

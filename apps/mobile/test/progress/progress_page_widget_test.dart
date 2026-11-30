@@ -520,7 +520,7 @@ void main() {
     expect(find.textContaining('Best logged load · 137.79 lb'), findsOneWidget);
     expect(find.textContaining('lb'), findsWidgets);
     await tester.scrollUntilVisible(
-      find.text('LOADED VOLUME'),
+      find.text('Loaded volume'),
       -200,
       scrollable: find.byType(Scrollable).first,
     );

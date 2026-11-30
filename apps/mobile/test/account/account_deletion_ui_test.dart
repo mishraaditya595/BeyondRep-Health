@@ -33,7 +33,7 @@ void main() {
       MaterialApp(home: AccountSignInPage(controller: auth)),
     );
     await tester.pumpAndSettle();
-    expect(find.text('FINISH DATA REMOVAL'), findsOneWidget);
+    expect(find.text('Finish data removal'), findsOneWidget);
     expect(find.text('Retry local data removal'), findsOneWidget);
     expect(
       find.text('Erase local workouts and use another account'),
@@ -72,7 +72,7 @@ void main() {
 
       const keepLabel = 'Use another account (keep old data locked)';
       const eraseLabel = 'Erase local data and leave';
-      expect(find.text('RECOVER ORIGINAL ACCOUNT'), findsOneWidget);
+      expect(find.text('Recover original account'), findsOneWidget);
       expect(find.text('Send recovery code'), findsOneWidget);
       expect(find.text('Send sign-in code'), findsNothing);
       expect(find.text(keepLabel), findsOneWidget);
@@ -178,7 +178,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('waiting for backup'), findsOneWidget);
     expect(
-      find.textContaining('Export your cloud workout history FIRST'),
+      find.textContaining('Export your cloud workout history first'),
       findsOneWidget,
     );
     expect(api.deletionCodeSentTo, isNull);

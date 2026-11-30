@@ -186,9 +186,9 @@ class _Detail extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                figure(BodySide.front, 'FRONT'),
+                figure(BodySide.front, 'Front'),
                 const SizedBox(width: 16),
-                figure(BodySide.back, 'BACK'),
+                figure(BodySide.back, 'Back'),
               ],
             ),
           ),

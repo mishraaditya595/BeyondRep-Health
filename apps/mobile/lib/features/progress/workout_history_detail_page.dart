@@ -257,12 +257,12 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                       children: [
                         SizedBox(
                           width: 44,
-                          child: Text('SET', style: _head(theme)),
+                          child: Text('Set', style: _head(theme)),
                         ),
                         Expanded(
-                          child: Text('PERFORMANCE', style: _head(theme)),
+                          child: Text('Performance', style: _head(theme)),
                         ),
-                        Text('TYPE', style: _head(theme)),
+                        Text('Type', style: _head(theme)),
                       ],
                     ),
                     const Divider(height: 14),

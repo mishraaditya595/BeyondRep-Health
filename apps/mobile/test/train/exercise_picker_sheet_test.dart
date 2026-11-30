@@ -80,7 +80,7 @@ void main() {
                   picked = await showExercisePicker(
                     context,
                     ref,
-                    title: 'ADD EXERCISE',
+                    title: 'Add exercise',
                   );
                   pickedCalls++;
                 },

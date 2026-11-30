@@ -8,7 +8,8 @@ import 'support/visible_strings.dart';
 /// check: no uppercase eyebrows.
 void main() {
   test('no eyebrows in lib', () {
-    final word = RegExp(r'\beyebrow\b');
+    // No \b: this also catches _eyebrow and todayEyebrow.
+    final word = RegExp('eyebrow', caseSensitive: false);
     final hits = <String>[];
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
@@ -39,6 +40,36 @@ void main() {
       hits.addAll(
         visibleStringHits(entity.path, entity.readAsStringSync(), pattern),
       );
+    }
+    expect(hits, isEmpty, reason: hits.join('\n'));
+  });
+
+  test('no all-caps words in visible text', () {
+    // Real abbreviations; everything else is sentence case. They are only
+    // 4+ letters when they must be: none of these is a styled heading.
+    const allowed = {'HRV', 'SDNN', 'RMSSD', 'GPS', 'JSON', 'HIIT'};
+    // Strings that are never shown: a typed wire value, a platform enum
+    // name and SVG path patterns.
+    const notVisible = {
+      'DELETE MY ACCOUNT',
+      'DANCE',
+      r'[MLCQZ]',
+      r'[MLCQZ]|-?\d+(\.\d+)?',
+    };
+    final caps = RegExp(r'\b[A-Z]{4,}\b');
+    final hits = <String>[];
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      for (final hit in visibleStringHits(
+        entity.path,
+        entity.readAsStringSync(),
+        caps,
+      )) {
+        final text = hit.substring(hit.indexOf(': ') + 2);
+        if (notVisible.contains(text)) continue;
+        final words = caps.allMatches(text);
+        if (words.any((m) => !allowed.contains(m[0]))) hits.add(hit);
+      }
     }
     expect(hits, isEmpty, reason: hits.join('\n'));
   });

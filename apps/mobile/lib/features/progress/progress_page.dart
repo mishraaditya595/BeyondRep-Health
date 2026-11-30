@@ -455,19 +455,19 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
               final wide = box.maxWidth >= 560;
               final cards = [
                 _SummaryCard(
-                  'COMPLETED',
+                  'Completed',
                   '${summary.completedWorkouts}',
                   'workouts',
                   Icons.check_circle_outline,
                 ),
                 _SummaryCard(
-                  'WORKING SETS',
+                  'Working sets',
                   '${summary.completedWorkingSets}',
                   'recorded',
                   Icons.fitness_center,
                 ),
                 _SummaryCard(
-                  'LOADED VOLUME',
+                  'Loaded volume',
                   summary.loadedWorkingSets == 0
                       ? '—'
                       : _volume(summary.loadedVolumeGramReps, displayUnit),
