@@ -112,7 +112,7 @@ class _RestBarState extends State<RestBar> with WidgetsBindingObserver {
     final complete = active && seconds == 0;
     final theme = Theme.of(context);
     void change(int delta) =>
-        widget.onSetRemaining(seconds + delta < 0 ? 0 : seconds + delta);
+        widget.onSetRemaining((seconds + delta).clamp(0, maxRestSeconds));
     return Material(
       key: const Key('rest-bar'),
       elevation: 8,
@@ -127,7 +127,11 @@ class _RestBarState extends State<RestBar> with WidgetsBindingObserver {
         child: Row(
           children: [
             Semantics(
-              label: 'Rest $clock',
+              label: complete
+                  ? 'Rest done'
+                  : paused
+                  ? 'Rest paused $clock'
+                  : 'Rest $clock',
               excludeSemantics: true,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -161,11 +165,21 @@ class _RestBarState extends State<RestBar> with WidgetsBindingObserver {
                 children: [
                   TextButton(
                     onPressed: widget.enabled ? () => change(-15) : null,
-                    child: const Text('−15 s'),
+                    child: Semantics(
+                      label: '15 seconds less',
+                      excludeSemantics: true,
+                      child: const Text('−15 s'),
+                    ),
                   ),
                   TextButton(
-                    onPressed: widget.enabled ? () => change(15) : null,
-                    child: const Text('+15 s'),
+                    onPressed: widget.enabled && seconds < maxRestSeconds
+                        ? () => change(15)
+                        : null,
+                    child: Semantics(
+                      label: '15 seconds more',
+                      excludeSemantics: true,
+                      child: const Text('+15 s'),
+                    ),
                   ),
                   TextButton(
                     onPressed: widget.enabled ? widget.onSkip : null,

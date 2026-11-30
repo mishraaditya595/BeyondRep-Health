@@ -59,6 +59,40 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('the semantics label carries the state', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(host(running(0)));
+    expect(find.bySemanticsLabel('Rest done'), findsOneWidget);
+    await tester.pumpWidget(
+      host(
+        WorkoutRecoveryCheckpoint(
+          sessionUuid: 'session-a',
+          checkpointRevision: 2,
+          restState: 'paused',
+          restRemainingMsWhenPaused: 84000,
+        ),
+        enabled: false,
+      ),
+    );
+    expect(find.bySemanticsLabel('Rest paused 1:24'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('the adjust buttons read as seconds, and stay tappable', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final asked = <int>[];
+    await tester.pumpWidget(host(running(60), onSetRemaining: asked.add));
+    expect(find.bySemanticsLabel('15 seconds less'), findsOneWidget);
+    expect(find.bySemanticsLabel('15 seconds more'), findsOneWidget);
+    expect(find.text('−15 s'), findsOneWidget);
+    expect(find.text('+15 s'), findsOneWidget);
+    await tester.tap(find.text('+15 s'));
+    expect(asked, [75]);
+    handle.dispose();
+  });
+
   testWidgets('+15 at 0:05 asks for 20 seconds', (tester) async {
     final asked = <int>[];
     await tester.pumpWidget(host(running(5), onSetRemaining: asked.add));
@@ -78,6 +112,28 @@ void main() {
     await tester.pumpWidget(host(running(60), onSetRemaining: asked.add));
     await tester.tap(find.text('−15 s'));
     expect(asked, [45]);
+  });
+
+  testWidgets('+15 never asks for more than the longest rest', (tester) async {
+    final asked = <int>[];
+    await tester.pumpWidget(host(running(1790), onSetRemaining: asked.add));
+    await tester.tap(find.text('+15 s'));
+    expect(asked, [maxRestSeconds]);
+  });
+
+  testWidgets('+15 is disabled at the longest rest', (tester) async {
+    final asked = <int>[];
+    await tester.pumpWidget(
+      host(running(maxRestSeconds), onSetRemaining: asked.add),
+    );
+    await tester.tap(find.text('+15 s'), warnIfMissed: false);
+    expect(asked, isEmpty);
+    expect(
+      tester
+          .widget<TextButton>(find.widgetWithText(TextButton, '+15 s'))
+          .onPressed,
+      isNull,
+    );
   });
 
   testWidgets('Skip calls onSkip', (tester) async {
