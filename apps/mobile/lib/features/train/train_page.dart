@@ -281,15 +281,15 @@ class TrainPage extends ConsumerWidget {
         Wrap(
           alignment: WrapAlignment.center,
           children: [
-            TextButton(
-              onPressed: () => startQuickWorkout(context, ref),
-              child: const Text('Quick workout'),
-            ),
             if (differentWorkouts)
               TextButton(
                 onPressed: () => _doDifferent(context, ref, card.program),
                 child: const Text('Do a different workout'),
               ),
+            TextButton(
+              onPressed: () => startQuickWorkout(context, ref),
+              child: const Text('Quick workout'),
+            ),
             TextButton(
               onPressed: () => startActivity(context, ref),
               child: const Text('Start activity'),

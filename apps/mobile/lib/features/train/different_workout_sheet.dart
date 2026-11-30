@@ -25,17 +25,30 @@ List<WorkoutPlanRecord> differentWorkoutChoices(ProgramWeek week) {
   ];
   final order = _firstDay(week);
   choices.sort((a, b) {
-    final byDay = (order[a.uuid] ?? 7).compareTo(order[b.uuid] ?? 7);
-    return byDay != 0 ? byDay : a.name.compareTo(b.name);
+    final byDay = (order[a.uuid]?.dayIndex ?? 7).compareTo(
+      order[b.uuid]?.dayIndex ?? 7,
+    );
+    return byDay != 0
+        ? byDay
+        : a.name.toLowerCase().compareTo(b.name.toLowerCase());
   });
   return choices;
 }
 
-/// Program day index of the first day each workout is scheduled on.
-Map<String, int> _firstDay(ProgramWeek week) => {
-  for (final day in week.program.days.reversed)
-    if (day.planUuid != null) day.planUuid!: day.dayIndex,
-};
+/// The first day (in program order) each scheduled workout is on.
+Map<String, ({int dayIndex, int weekday})> _firstDay(ProgramWeek week) {
+  final first = <String, ({int dayIndex, int weekday})>{};
+  for (final e in calendarWeek(week.program)) {
+    final uuid = e.day.planUuid;
+    if (uuid != null) {
+      first.putIfAbsent(
+        uuid,
+        () => (dayIndex: e.day.dayIndex, weekday: e.weekday),
+      );
+    }
+  }
+  return first;
+}
 
 /// Asks which other workout of the program to do today; returns its UUID.
 Future<String?> showDifferentWorkoutSheet(
@@ -43,10 +56,7 @@ Future<String?> showDifferentWorkoutSheet(
   required ProgramWeek week,
 }) {
   final choices = differentWorkoutChoices(week);
-  final weekdays = {
-    for (final e in calendarWeek(week.program).reversed)
-      if (e.day.planUuid != null) e.day.planUuid!: weekdayNames[e.weekday - 1],
-  };
+  final first = _firstDay(week);
   return showNsSheet<String>(
     context,
     builder: (sheetContext) {
@@ -77,7 +87,12 @@ Future<String?> showDifferentWorkoutSheet(
               child: NsListCard(
                 icon: Icons.fitness_center,
                 title: plan.name,
-                subtitle: _subtitle(plan, weekdays[plan.uuid]),
+                subtitle: _subtitle(
+                  plan,
+                  first[plan.uuid] == null
+                      ? null
+                      : weekdayNames[first[plan.uuid]!.weekday - 1],
+                ),
                 onTap: () => Navigator.pop(sheetContext, plan.uuid),
               ),
             ),

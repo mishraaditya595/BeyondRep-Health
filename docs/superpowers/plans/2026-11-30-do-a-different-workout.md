@@ -12,7 +12,7 @@
 
 - Kit components only (`showNsSheet`, `NsListCard`, buttons); `test/design_kit_guard_test.dart` and `test/plan_wording_guard_test.dart` must pass.
 - Copy (exact): button "Do a different workout"; sheet title "Do a different workout"; sheet subtitle "It counts as today's workout. Your schedule stays the same."; each row title is the workout name, subtitle "<n> exercise(s)" plus " · <weekday>" for the first weekday it is scheduled on, when it is scheduled.
-- The sheet lists the active program's live workouts (`programWeekProvider`'s `plans`) except today's, ordered by first scheduled day then name. The button is hidden on rest days, when today's workout is already done, when there is no other workout, and while a start is in progress.
+- The sheet lists the active program's live workouts (`programWeekProvider`'s `plans`) except today's, ordered by first scheduled day then name. The button is hidden on rest days, when today's workout is already done, when there is no other workout, and, on Your program only, while a start or the sheet is in progress (Train has no busy flag; the engine already blocks a second session).
 - Picking a row starts through `startProgramDay(context, ref, program, swapPlanUuid: uuid, onFailed: ...)`, so the readiness note, live-watch check, unfinished-workout check and `ProgramDayChanged` handling stay the same.
 - Gate at the end, from `apps/mobile/`: `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`.
 

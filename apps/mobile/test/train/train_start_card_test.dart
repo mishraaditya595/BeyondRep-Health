@@ -507,6 +507,20 @@ void main() {
       expect(find.widgetWithText(TextButton, button), findsOneWidget);
     });
 
+    testWidgets('comes before Quick workout and Start activity', (
+      tester,
+    ) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)));
+      int order(String text) {
+        final o = tester.getTopLeft(find.text(text));
+        return (o.dy * 10000 + o.dx).round();
+      }
+
+      expect(order(button), lessThan(order('Quick workout')));
+      expect(order('Quick workout'), lessThan(order('Start activity')));
+    });
+
     testWidgets('is hidden on a rest day', (tester) async {
       seedProgram();
       await open(tester, health: _today(_ready(82)), now: _thursday);

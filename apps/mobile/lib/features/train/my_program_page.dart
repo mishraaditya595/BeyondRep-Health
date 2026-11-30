@@ -76,7 +76,15 @@ class _MyProgramPageState extends ConsumerState<MyProgramPage> {
     TrainingProgramRecord program,
     ProgramWeek week,
   ) async {
-    final uuid = await showDifferentWorkoutSheet(context, week: week);
+    if (_busy) return;
+    _busy = true;
+    setState(() {});
+    final String? uuid;
+    try {
+      uuid = await showDifferentWorkoutSheet(context, week: week);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
     if (uuid == null || !mounted) return;
     await _start(program, swapPlanUuid: uuid);
   }

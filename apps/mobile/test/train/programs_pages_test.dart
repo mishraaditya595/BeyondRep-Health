@@ -658,6 +658,79 @@ void main() {
         expect(session.programDayLocalDate, '2026-11-25');
       });
 
+      testWidgets('finishing the swapped workout marks today done', (
+        tester,
+      ) async {
+        final uuid = seed('prog.three');
+        List<String?> schedule() =>
+            ObjectBoxProgramRepository(store)
+                .listPrograms()
+                .single
+                .days
+                .map((d) => d.planUuid)
+                .toList();
+        final before = schedule();
+        await open(tester, '/train/program/$uuid', now: wednesday);
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Friday').last);
+        await tester.pumpAndSettle();
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(Navigator).first),
+        );
+        container.invalidate(activeWorkoutProvider);
+        await tester.pump();
+        final session = container.read(activeWorkoutProvider).value!.session;
+        container.read(workoutActionsProvider).finish(session);
+        container.invalidate(activeWorkoutProvider);
+        container.invalidate(programWeekProvider);
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        await tester.pumpAndSettle();
+        expect(find.text('Done for today'), findsOneWidget);
+        expect(find.text(button), findsNothing);
+        expect(schedule(), before);
+      });
+
+      testWidgets('a double tap opens one sheet', (tester) async {
+        final uuid = seed('prog.three');
+        await open(tester, '/train/program/$uuid', now: wednesday);
+        final onPressed = tester
+            .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, button))
+            .onPressed!;
+        onPressed();
+        onPressed();
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            "It counts as today's workout. Your schedule stays the same.",
+          ),
+          findsOneWidget,
+        );
+        tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            "It counts as today's workout. Your schedule stays the same.",
+            skipOffstage: false,
+          ),
+          findsNothing,
+        );
+      });
+
+      testWidgets('is hidden with only one workout', (tester) async {
+        final uuid = seed('prog.three');
+        final plans = store.box<WorkoutPlanEntity>();
+        for (final p in plans.getAll().where(
+          (p) => p.name != 'Synthetic push',
+        )) {
+          p.archivedAtMs = 1;
+          plans.put(p);
+        }
+        await open(tester, '/train/program/$uuid', now: wednesday);
+        expect(find.text("Start today's workout"), findsOneWidget);
+        expect(find.text(button), findsNothing);
+      });
+
       testWidgets('the day changing before the pick starts nothing', (
         tester,
       ) async {

@@ -82,6 +82,38 @@ void main() {
       ]);
     });
 
+    test('ignores the order of the program days and the case of names', () {
+      final week = _week();
+      final shuffled = ProgramWeek(
+        program: TrainingProgramRecord(
+          uuid: 'p',
+          name: 'Synthetic',
+          description: '',
+          sourceId: 'custom',
+          sourceRelease: 0,
+          firstDayWeekday: 3,
+          isActive: true,
+          updatedAtMs: 1,
+          days: week.program.days.reversed.toList(),
+        ),
+        localToday: week.localToday,
+        rows: week.rows,
+        plans: {
+          ...week.plans,
+          'abs': _plan('abs', 'abs', 3),
+          'arms': _plan('arms', 'Arms', 2),
+        },
+        latestMissed: null,
+        nextTraining: null,
+      );
+      expect(differentWorkoutChoices(shuffled).map((p) => p.name), [
+        'Pull',
+        'Legs',
+        'abs',
+        'Arms',
+      ]);
+    });
+
     test('is empty on a rest day', () {
       expect(
         differentWorkoutChoices(
