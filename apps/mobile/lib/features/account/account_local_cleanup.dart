@@ -1,14 +1,22 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/storage/account_store.dart';
+import '../progress/route_map_tiles.dart';
 import 'account_auth_controller.dart';
 
 /// Removes only a verified, previously bound account's directory after the
 /// server has returned the exact success receipt. Never called for timeouts.
 class NativeAccountDataCleaner implements LocalAccountDataCleaner {
-  const NativeAccountDataCleaner({required this.projectHost});
+  const NativeAccountDataCleaner({
+    required this.projectHost,
+    this.deleteStore = deleteBoundAccountStore,
+    this.clearMapTiles = clearRouteMapTileCache,
+  });
 
   final String projectHost;
+  final Future<void> Function(String owner, {required String projectHost})
+  deleteStore;
+  final Future<void> Function() clearMapTiles;
 
   @override
   Future<void> erase(String owner, {bool waitForUnmount = false}) async {
@@ -18,6 +26,9 @@ class NativeAccountDataCleaner implements LocalAccountDataCleaner {
       WidgetsBinding.instance.scheduleFrame();
       await WidgetsBinding.instance.endOfFrame;
     }
-    await deleteBoundAccountStore(owner, projectHost: projectHost);
+    await deleteStore(owner, projectHost: projectHost);
+    try {
+      await clearMapTiles();
+    } catch (_) {}
   }
 }
