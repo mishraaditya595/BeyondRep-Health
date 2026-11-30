@@ -191,6 +191,7 @@ class BeyondRepTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          foregroundColor: ink,
           minimumSize: const Size(0, 46),
           side: BorderSide(color: border),
           shape: RoundedRectangleBorder(

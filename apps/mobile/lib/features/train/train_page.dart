@@ -143,7 +143,8 @@ class TrainPage extends ConsumerWidget {
               children: [
                 Text(
                   longDayLabel(now),
-                  style: TextStyle(color: colors.muted, fontSize: 12),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colors.muted),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -221,8 +222,6 @@ class TrainPage extends ConsumerWidget {
                 : 'Rest day',
             style: titleStyle,
           ),
-          const SizedBox(height: 6),
-          Text(card.program.name, style: TextStyle(color: colors.muted)),
         ],
       );
     }
@@ -245,8 +244,8 @@ class TrainPage extends ConsumerWidget {
     );
   }
 
-  /// Today's workout of the active program, started the same way as on My
-  /// program; Quick workout stays one tap away.
+  /// Today's workout of the active program with its one Start, started the
+  /// same way as on Your program.
   Widget _programStart(
     BuildContext context,
     WidgetRef ref,
@@ -357,7 +356,7 @@ class _KeepEnergyFreshState extends ConsumerState<_KeepEnergyFresh> {
   }
 }
 
-/// Quick workout (the one filled button) and Start activity, side by side,
+/// Quick workout and Start activity, two equal neutral buttons side by side,
 /// stacked at large text so neither label is squeezed.
 class _TopActions extends StatelessWidget {
   const _TopActions({required this.onQuick, required this.onActivity});
@@ -367,15 +366,13 @@ class _TopActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final quick = FilledButton.icon(
+    final quick = OutlinedButton.icon(
       onPressed: onQuick,
-      style: TrainPage._startButtonStyle,
       icon: const Icon(Icons.play_arrow),
       label: const Text('Quick workout'),
     );
     final activity = OutlinedButton.icon(
       onPressed: onActivity,
-      style: TrainPage._startButtonStyle,
       icon: const Icon(Icons.directions_run),
       label: const Text('Start activity'),
     );
@@ -439,8 +436,7 @@ class _WeekStrip extends StatelessWidget {
                   children: [
                     Text(
                       weekdayName(days[i]).substring(0, 1),
-                      style: TextStyle(
-                        fontSize: 10,
+                      style: theme.textTheme.bodySmall?.copyWith(
                         color: days[i] == today
                             ? (dark ? BeyondRepPalette.heroDark : Colors.white)
                             : muted,

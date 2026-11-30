@@ -146,7 +146,7 @@ void main() {
       expect(
         find.descendant(
           of: row,
-          matching: find.widgetWithText(FilledButton, 'Quick workout'),
+          matching: find.widgetWithText(OutlinedButton, 'Quick workout'),
         ),
         findsOneWidget,
       );
@@ -187,12 +187,66 @@ void main() {
       expect(find.byType(ProgramsPage), findsOneWidget);
     });
 
+    testWidgets('a program workout due today leaves one lime button', (
+      tester,
+    ) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)));
+      expect(find.byType(FilledButton), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Start Synthetic push'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('with no program the only lime button is Pick a program', (
+      tester,
+    ) async {
+      await open(tester, health: _today(_ready(82)));
+      expect(find.byType(FilledButton), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Pick a program'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a rest day has no lime button', (tester) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)), now: _thursday);
+      expect(find.text('Rest day'), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+    });
+
+    testWidgets('the rest day card does not repeat the program name', (
+      tester,
+    ) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)), now: _thursday);
+      expect(find.text('Synthetic three-day'), findsOneWidget);
+    });
+
     testWidgets('Train keeps the energy overview fresh for the start note', (
       tester,
     ) async {
       final controller = FakeHealthOverviewController(_today(_ready(64)));
       await open(tester, controller: controller);
       expect(controller.refreshIfStaleCalls, 1);
+    });
+
+    testWidgets('Train refreshes the energy overview again on resume', (
+      tester,
+    ) async {
+      final controller = FakeHealthOverviewController(_today(_ready(64)));
+      await open(tester, controller: controller);
+      expect(controller.refreshIfStaleCalls, 1);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(controller.refreshIfStaleCalls, 2);
     });
 
     testWidgets('the top row stacks at 2x text on 390 dp without overflow', (
@@ -237,7 +291,7 @@ void main() {
       seedProgram();
       await open(tester, health: _today(_ready(82)), now: _thursday);
       expect(find.text('Rest day'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Quick workout'), findsOne);
+      expect(find.widgetWithText(OutlinedButton, 'Quick workout'), findsOne);
       expect(find.textContaining('Start Synthetic'), findsNothing);
     });
 
