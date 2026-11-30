@@ -2,29 +2,23 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/clock.dart';
 import '../../health/widgets/readiness_note.dart';
 import '../../train/active_workout_state.dart';
 import '../../watch/widgets/live_watch_auto_open.dart';
 import '../application/program_providers.dart';
-import '../domain/program_models.dart';
-import '../domain/program_schedule.dart';
 
 const _startFailedMessage =
     'Could not start this workout. Check the program and any unfinished '
     'workout.';
 
-/// Starts [program]'s workout for today, or for a missed day when
-/// [missedDate] and [missedPlanUuid] are given, and opens the logger. Reports
-/// problems through [onFailed]; the caller keeps any busy state. With
-/// [swapPlanUuid] it starts that other workout of the program as today's.
-Future<void> startProgramDay(
+/// Starts [planUuid] of the active program [programUuid] and opens the
+/// logger. Reports problems through [onFailed]; the caller keeps any busy
+/// state.
+Future<void> startProgramWorkoutFlow(
   BuildContext context,
-  WidgetRef ref,
-  TrainingProgramRecord program, {
-  DateTime? missedDate,
-  String? missedPlanUuid,
-  String? swapPlanUuid,
+  WidgetRef ref, {
+  required String programUuid,
+  required String planUuid,
   required void Function(String message) onFailed,
 }) async {
   void startFailed() {
@@ -44,26 +38,14 @@ Future<void> startProgramDay(
   try {
     ref
         .read(workoutActionsProvider)
-        .startProgramDay(
-          program,
-          expectedPlanUuid: missedDate == null
-              ? dayFor(program, ref.read(localNowProvider)).planUuid
-              : missedPlanUuid,
-          missedDate: missedDate,
-          swapPlanUuid: swapPlanUuid,
-        );
+        .startProgramWorkout(programUuid: programUuid, planUuid: planUuid);
     ref.invalidate(activeWorkoutProvider);
     invalidatePrograms(ref);
-  } on ProgramDayChanged {
-    // The day rolled over or the schedule changed since the screen was
-    // built: show the current day instead of starting the wrong one.
-    ref.invalidate(localNowProvider);
+  } on ProgramWorkoutChanged {
+    // The routine changed since the screen was built: show the current one
+    // instead of starting a workout that is no longer in it.
     invalidatePrograms(ref);
-    onFailed(
-      missedDate == null
-          ? "Today's workout changed. Check it and try again."
-          : 'This day changed. Check it and try again.',
-    );
+    onFailed('This workout changed. Check the program and try again.');
     return;
   } on Object {
     startFailed();

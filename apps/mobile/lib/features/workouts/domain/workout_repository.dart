@@ -11,9 +11,9 @@ abstract interface class WorkoutRepository {
   WorkoutSessionRecord? getSession(String uuid);
   void addExercise(WorkoutExerciseRecord exercise);
 
-  /// Finished (completed, not deleted) sessions started for a day of
-  /// [programUuid], without exercises or sets. Enough to decide which program
-  /// days are done.
+  /// Finished (completed, not deleted) sessions started from [programUuid],
+  /// most recently completed first, without exercises or sets. Enough to
+  /// decide which workout is Next.
   List<WorkoutSessionRecord> listProgramSessions(String programUuid);
 
   /// The caller's observed revision is mandatory for changing a set.

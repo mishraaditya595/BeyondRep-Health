@@ -1,20 +1,17 @@
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/clock.dart';
 import '../../catalog/application/catalog_providers.dart';
 import '../../catalog/application/exercise_choices_provider.dart';
 import '../../catalog/domain/catalog_models.dart';
 import '../../catalog/domain/catalog_programs.dart';
 import '../../train/train_library_state.dart';
-import '../../workouts/data/objectbox_workout_library_repository.dart';
 import '../data/objectbox_program_outbox.dart';
 import '../data/objectbox_program_repository.dart';
 import '../data/program_notice_repository.dart';
 import '../domain/program_notice.dart';
 import '../domain/program_models.dart';
-import '../domain/program_schedule.dart';
-import '../domain/program_status.dart';
+import '../domain/program_routine.dart';
 import '../../workouts/data/objectbox_workout_repository.dart';
 import '../../workouts/domain/workout_library_models.dart';
 
@@ -116,16 +113,16 @@ final programDeletedElsewhereProvider = Provider.autoDispose
 class ActiveProgramCard {
   const ActiveProgramCard(
     this.program,
-    this.todayWorkout, {
+    this.nextWorkout, {
     this.unavailable = false,
   });
   final TrainingProgramRecord program;
 
-  /// Name of today's workout, or null on a rest day or when it is
+  /// Name of the Next workout, or null for an empty routine or when it is
   /// [unavailable].
-  final String? todayWorkout;
+  final String? nextWorkout;
 
-  /// Today's day points at a plan that is missing or archived.
+  /// Next points at a plan that is missing or archived.
   final bool unavailable;
 }
 
@@ -137,111 +134,77 @@ final activeProgramCardProvider = Provider.autoDispose<ActiveProgramCard?>((
       .where((p) => p.isActive)
       .firstOrNull;
   if (active == null) return null;
-  final planUuid = dayFor(active, ref.watch(localNowProvider)).planUuid;
-  String? name;
-  if (planUuid != null) {
-    try {
-      name = ref
-          .watch(workoutLibraryRepositoryProvider)
-          .getPlan(planUuid)
-          ?.name;
-    } on Object {
-      name = null;
-    }
-  }
+  final routine = ref.watch(programRoutineProvider);
+  final next = routine?.nextPlan;
   return ActiveProgramCard(
     active,
-    name,
-    unavailable: planUuid != null && name == null,
+    next?.name,
+    unavailable:
+        routine != null && routine.nextPlanUuid != null && next == null,
   );
 });
 
-/// The active program's current week, computed fresh from the clock, the
-/// program's plans and its finished sessions. Never stored.
-class ProgramWeek {
-  const ProgramWeek({
+/// The active program as an ordered routine with its Next workout (ADR-0019),
+/// computed fresh from the program, its plans and this phone's finished
+/// sessions. Never stored.
+class ProgramRoutineView {
+  const ProgramRoutineView({
     required this.program,
-    required this.localToday,
-    required this.rows,
     required this.plans,
-    required this.latestMissed,
-    required this.nextTraining,
+    required this.nextPlanUuid,
   });
   final TrainingProgramRecord program;
-  final DateTime localToday;
-  final List<ProgramWeekRow> rows;
 
-  /// The program's available plans by UUID.
-  final Map<String, WorkoutPlanRecord> plans;
-  final ({DateTime date, ProgramDayRecord day})? latestMissed;
-  final ({DateTime date, ProgramDayRecord day})? nextTraining;
+  /// The program's available workouts in routine order.
+  final List<WorkoutPlanRecord> plans;
 
-  ProgramWeekRow? get todayRow => rows
-      .where(
-        (r) =>
-            r.date ==
-            DateTime(localToday.year, localToday.month, localToday.day),
-      )
-      .firstOrNull;
+  /// The workout after the last one finished from this program, wrapping
+  /// around; null for an empty routine.
+  final String? nextPlanUuid;
+
+  WorkoutPlanRecord? get nextPlan =>
+      plans.where((p) => p.uuid == nextPlanUuid).firstOrNull;
 }
 
 /// Null without an active program or when the store is unavailable.
 /// Not tied to the workout provider (which only notifies when its value
 /// changes): the active workout page invalidates this after every committed
-/// action, program edits go through [invalidatePrograms], and
-/// [localNowProvider] refreshes it on resume and at midnight.
-final programWeekProvider = Provider.autoDispose<ProgramWeek?>((ref) {
+/// action and program edits go through [invalidatePrograms].
+final programRoutineProvider = Provider.autoDispose<ProgramRoutineView?>((ref) {
   final active = ref
       .watch(localProgramsProvider)
       .where((p) => p.isActive)
       .firstOrNull;
   if (active == null) return null;
-  final localToday = ref.watch(localNowProvider);
   try {
     final plans = ref
         .watch(programRepositoryProvider)
         .programPlans(active.uuid);
-    final available = {for (final p in plans) p.uuid};
     final sessions = ref
         .watch(workoutRepositoryProvider)
         .listProgramSessions(active.uuid);
-    return ProgramWeek(
+    return ProgramRoutineView(
       program: active,
-      localToday: localToday,
-      rows: programWeekStatus(
-        program: active,
-        localToday: localToday,
-        sessions: sessions,
-        availablePlanUuids: available,
-      ),
-      plans: {for (final p in plans) p.uuid: p},
-      latestMissed: latestMissed(
-        program: active,
-        localToday: localToday,
-        sessions: sessions,
-        availablePlanUuids: available,
-      ),
-      nextTraining: nextTraining(
-        program: active,
-        localToday: localToday,
-        availablePlanUuids: available,
-      ),
+      plans: plans,
+      nextPlanUuid: nextRoutinePlan([
+        for (final p in plans) p.uuid,
+      ], sessions.firstOrNull?.planUuid),
     );
   } on Object catch (error) {
     // The type only: never values from the store.
-    debugPrint('programWeekProvider failed: ${error.runtimeType}');
+    debugPrint('programRoutineProvider failed: ${error.runtimeType}');
     return null;
   }
 });
 
 /// True when the program store cannot be read, or an active program exists
-/// but its week could not be worked out. Today shows an error then, never
+/// but its routine could not be worked out. Today shows an error then, never
 /// "No program yet".
 final programsLoadFailedProvider = Provider.autoDispose<bool>((ref) {
   try {
     final programs = ref.watch(programRepositoryProvider).listPrograms();
     if (!programs.any((p) => p.isActive)) return false;
-    return ref.watch(programWeekProvider) == null;
+    return ref.watch(programRoutineProvider) == null;
   } on Object {
     return true;
   }
@@ -254,7 +217,7 @@ void invalidateProgramsFrom(Ref ref) {
   ref.invalidate(localProgramsProvider);
   ref.invalidate(localProgramProvider);
   ref.invalidate(activeProgramCardProvider);
-  ref.invalidate(programWeekProvider);
+  ref.invalidate(programRoutineProvider);
   ref.invalidate(programsLoadFailedProvider);
   ref.invalidate(trainLibraryProvider);
   ref.invalidate(programNoticesProvider);
@@ -267,7 +230,7 @@ void invalidatePrograms(WidgetRef ref) {
   ref.invalidate(localProgramsProvider);
   ref.invalidate(localProgramProvider);
   ref.invalidate(activeProgramCardProvider);
-  ref.invalidate(programWeekProvider);
+  ref.invalidate(programRoutineProvider);
   ref.invalidate(programsLoadFailedProvider);
   ref.invalidate(trainLibraryProvider);
 }

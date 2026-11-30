@@ -660,8 +660,7 @@ class ObjectBoxProgramRepository implements ProgramRepository {
           if (p.archivedAtMs == null) p.uuid: p,
       };
       final ordered = [
-        for (final d in _daysOf(programUuid))
-          ?live.remove(d.planUuid),
+        for (final d in _daysOf(programUuid)) ?live.remove(d.planUuid),
         ...(live.values.toList()..sort((a, b) => a.id.compareTo(b.id))),
       ];
       return [for (final plan in ordered) ?_library.getPlan(plan.uuid)];

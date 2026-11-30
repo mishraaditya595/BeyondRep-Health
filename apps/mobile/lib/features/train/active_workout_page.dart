@@ -71,7 +71,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
       committed = true;
       ref.invalidate(activeWorkoutProvider);
       // Finishing or discarding changes which program days are done.
-      ref.invalidate(programWeekProvider);
+      ref.invalidate(programRoutineProvider);
       if (leaveOnSuccess) {
         ref.invalidate(completedWorkoutHistoryProvider);
         // Re-query this account's ObjectBox blocked receipts after the

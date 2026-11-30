@@ -610,7 +610,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       if (_rejected.length > 20) _rejected.removeAt(0);
     }
     ref.invalidate(activeWorkoutProvider);
-    ref.invalidate(programWeekProvider);
+    ref.invalidate(programRoutineProvider);
     final value = _strengthOnly(ref.read(activeWorkoutProvider).value);
     if (value == null) {
       // The workout ended: the page's own finish and discard refresh these.

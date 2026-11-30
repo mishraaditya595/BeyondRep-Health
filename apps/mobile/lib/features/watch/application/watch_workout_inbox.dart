@@ -163,7 +163,7 @@ final watchWorkoutInboxProvider = Provider<WatchWorkoutInbox>((ref) {
     clock: ref.read(wallClockProvider),
     onStored: () {
       ref.invalidate(completedWorkoutHistoryProvider);
-      ref.invalidate(programWeekProvider);
+      ref.invalidate(programRoutineProvider);
       ref.invalidate(blockedWorkoutCountProvider);
       ref.invalidate(workoutSyncFlagsProvider);
       ref.invalidate(ownPlatformWorkoutIdsProvider);
