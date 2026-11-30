@@ -22,6 +22,7 @@ import '../programs/domain/program_schedule.dart';
 import '../programs/domain/program_status.dart';
 import '../programs/presentation/start_program_day.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
+import 'different_workout_sheet.dart';
 import 'plan_fit_widgets.dart';
 import 'program_weekday_sheet.dart';
 import 'train_library_state.dart';
@@ -69,6 +70,23 @@ class _MyProgramPageState extends ConsumerState<MyProgramPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _startDifferent(
+    TrainingProgramRecord program,
+    ProgramWeek week,
+  ) async {
+    if (_busy) return;
+    _busy = true;
+    setState(() {});
+    final String? uuid;
+    try {
+      uuid = await showDifferentWorkoutSheet(context, week: week);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (uuid == null || !mounted) return;
+    await _start(program, swapPlanUuid: uuid);
   }
 
   void _write(void Function(ProgramRepository) action) {
@@ -482,6 +500,20 @@ class _MyProgramPageState extends ConsumerState<MyProgramPage> {
             icon: const Icon(Icons.play_arrow),
             label: const Text("Start today's workout"),
           ),
+        if (programWeek != null &&
+            programWeek.program.uuid == program.uuid &&
+            differentWorkoutChoices(programWeek).isNotEmpty) ...[
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: _busy
+                ? null
+                : () => _startDifferent(program, programWeek),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 46),
+            ),
+            child: const Text('Do a different workout'),
+          ),
+        ],
         ..._betterFit(program, todayRow, todayPlan, todayAvailable),
         const SizedBox(height: 20),
         const SectionHeading('This week'),

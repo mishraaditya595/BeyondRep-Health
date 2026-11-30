@@ -11,11 +11,13 @@ import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
 import '../health/widgets/readiness_strip.dart';
 import '../programs/application/program_providers.dart';
+import '../programs/domain/program_models.dart';
 import '../programs/domain/program_status.dart';
 import '../programs/presentation/start_program_day.dart';
 import '../progress/domain/progress_overview.dart';
 import '../watch/widgets/live_watch_workout_card.dart';
 import 'active_workout_state.dart';
+import 'different_workout_sheet.dart';
 import 'quick_workout.dart';
 import 'start_activity.dart';
 
@@ -240,6 +242,9 @@ class TrainPage extends ConsumerWidget {
     BeyondRepColors colors,
   ) {
     final workout = card.todayWorkout!;
+    final week = ref.watch(programWeekProvider);
+    final differentWorkouts =
+        week != null && differentWorkoutChoices(week).isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -276,6 +281,11 @@ class TrainPage extends ConsumerWidget {
         Wrap(
           alignment: WrapAlignment.center,
           children: [
+            if (differentWorkouts)
+              TextButton(
+                onPressed: () => _doDifferent(context, ref, card.program),
+                child: const Text('Do a different workout'),
+              ),
             TextButton(
               onPressed: () => startQuickWorkout(context, ref),
               child: const Text('Quick workout'),
@@ -287,6 +297,24 @@ class TrainPage extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+
+  Future<void> _doDifferent(
+    BuildContext context,
+    WidgetRef ref,
+    TrainingProgramRecord program,
+  ) async {
+    final week = ref.read(programWeekProvider);
+    if (week == null) return;
+    final uuid = await showDifferentWorkoutSheet(context, week: week);
+    if (uuid == null || !context.mounted) return;
+    await startProgramDay(
+      context,
+      ref,
+      program,
+      swapPlanUuid: uuid,
+      onFailed: (message) => showNsMessage(context, message),
     );
   }
 

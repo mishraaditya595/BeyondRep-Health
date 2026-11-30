@@ -590,6 +590,7 @@ Owner actions on a physical iPhone, Android phone and, where available, both wat
 - [ ] With a muscle group logged yesterday, "Better fit today" shows on Your program; the swap starts the lighter workout in today's slot and today's day is marked done.
 - [ ] Train and Today show no plan lists or "start a plan" wording; with no active program Today offers Pick a program and Quick workout (the name prompt appears), and a program store that cannot be read shows "Could not load your program" with Retry.
 - [ ] Apple Watch and Wear OS Train pages list the active program's workouts, today's first, with the new "No workouts yet" and "This workout is not on your watch yet" texts (watch string edits are unbuilt and unverified).
+- [ ] On a training day with another workout in the program, "Do a different workout" shows on Train and under Start on Your program; picking a workout starts it, finishing it marks today done, and the schedule is unchanged. It is hidden on a rest day, once today is done and with a single workout.
 - [ ] Light/dark, 200% text and a tablet width for the builder, the day sheet and Your program.
 
 ## Programs replace plans, stage 2 (backup and restore, device checks, none run)
