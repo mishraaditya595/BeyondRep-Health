@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'beyondrep_theme.dart';
 
 class SectionHeading extends StatelessWidget {
-  const SectionHeading(this.title, {this.action, super.key});
+  const SectionHeading(this.title, {this.action, this.onAction, super.key});
 
   final String title;
   final String? action;
+
+  /// Makes the [action] label a 48 dp tap target.
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -27,12 +30,21 @@ class SectionHeading extends StatelessWidget {
             ),
           ),
           if (action != null)
-            Text(
-              action!,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.mutedColor,
-              ),
-            ),
+            onAction == null
+                ? Text(
+                    action!,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.mutedColor,
+                    ),
+                  )
+                : TextButton(
+                    onPressed: onAction,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      foregroundColor: theme.mutedColor,
+                    ),
+                    child: Text(action!),
+                  ),
         ],
       ),
     );

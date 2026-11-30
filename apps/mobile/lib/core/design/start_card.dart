@@ -88,16 +88,15 @@ class NsStartCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            InkWell(
-              onTap: onTap,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: onTap,
                     child: Semantics(
                       label: label,
                       excludeSemantics: true,
-                      container: true,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Column(
@@ -129,13 +128,13 @@ class NsStartCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (moreActions.isNotEmpty)
-                    NsMoreButton(
-                      tooltip: 'More for $title',
-                      onPressed: () => _openMore(context),
-                    ),
-                ],
-              ),
+                ),
+                if (moreActions.isNotEmpty)
+                  NsMoreButton(
+                    tooltip: 'More for $title',
+                    onPressed: () => _openMore(context),
+                  ),
+              ],
             ),
             const SizedBox(height: 12),
             start,

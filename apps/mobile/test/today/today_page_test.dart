@@ -241,7 +241,7 @@ void main() {
     expect(banner, findsOneWidget);
     expect(
       tester.getTopLeft(banner).dy,
-      lessThan(tester.getTopLeft(find.text('No program yet')).dy),
+      lessThan(tester.getTopLeft(find.text('Start with a program')).dy),
     );
   });
 
@@ -330,14 +330,8 @@ void main() {
   testWidgets('without a program the hero offers to pick one', (tester) async {
     await show(tester);
     expect(find.text('GET STARTED'), findsNothing);
-    expect(find.text('No program yet'), findsOneWidget);
-    expect(
-      find.text(
-        'Pick a program to get a workout each day, or start a quick '
-        'workout and add exercises as you go.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Start with a program'), findsOneWidget);
+    expect(find.text('Build your own'), findsOneWidget);
     await tester.tap(find.text('Pick a program'));
     await tester.pumpAndSettle();
     expect(pushed, ['/train/programs']);
@@ -359,13 +353,13 @@ void main() {
     expect(pushed, ['/train/workout']);
   });
 
-  testWidgets('a program list that cannot load is not "No program yet"', (
+  testWidgets('a program list that cannot load is not "Start with a program"', (
     tester,
   ) async {
     await show(tester, programsFail: true);
     expect(find.text('Could not load your program'), findsOneWidget);
     expect(find.text('Your local workouts were not changed.'), findsOneWidget);
-    expect(find.text('No program yet'), findsNothing);
+    expect(find.text('Start with a program'), findsNothing);
     expect(find.text('Pick a program'), findsNothing);
     expect(find.text('Retry'), findsOneWidget);
   });
@@ -380,7 +374,7 @@ void main() {
         _done('1', DateTime.utc(2026, 11, 20, 9), plan: 'b'),
       ]),
     );
-    expect(find.text('No program yet'), findsOneWidget);
+    expect(find.text('Start with a program'), findsOneWidget);
     expect(find.text('Push day'), findsNothing);
     expect(find.text('Legs'), findsNothing);
     expect(find.text('NEXT UP'), findsNothing);

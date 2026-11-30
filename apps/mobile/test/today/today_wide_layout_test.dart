@@ -4,16 +4,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'today_program_test_support.dart';
 
 void main() {
-  testWidgets('wide Today puts Recent health beside the hero', (tester) async {
+  testWidgets('wide Today puts Health beside the Next card', (tester) async {
     await pumpTodayProgram(
       tester,
       routine: programRoutineFixture(),
       size: const Size(1194, 834),
     );
-    final health = tester.getTopLeft(find.text('Recent health'));
+    final health = tester.getTopLeft(find.text('Health'));
     final week = tester.getTopLeft(find.text('This week'));
     expect(health.dy, lessThan(week.dy));
     expect(health.dx, greaterThan(1194 / 2));
+  });
+
+  testWidgets('wide Today keeps the Next card in the main column', (
+    tester,
+  ) async {
+    await pumpTodayProgram(
+      tester,
+      routine: programRoutineFixture(),
+      size: const Size(1194, 834),
+    );
+    final next = tester.getTopLeft(find.text('Next: Pull day'));
+    expect(next.dx, lessThan(1194 / 2));
+    expect(tester.getTopLeft(find.text('Health')).dx, greaterThan(next.dx));
+  });
+
+  testWidgets('Health heading Open pushes /health', (tester) async {
+    await pumpTodayProgram(tester, routine: programRoutineFixture());
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Route'), findsOneWidget);
   });
 
   testWidgets('portrait iPad Today keeps one column', (tester) async {
@@ -22,11 +42,11 @@ void main() {
       routine: programRoutineFixture(),
       size: const Size(820, 1180),
     );
-    final health = tester.getTopLeft(find.text('Recent health'));
+    final health = tester.getTopLeft(find.text('Health'));
     final week = tester.getTopLeft(find.text('This week'));
     expect(health.dy, lessThan(week.dy));
     expect(health.dx, week.dx);
-    // Narrow order: the hero is above Recent health.
+    // Narrow order: the Next card is above Health.
     expect(tester.getTopLeft(find.text('Today').first).dy, lessThan(health.dy));
   });
 

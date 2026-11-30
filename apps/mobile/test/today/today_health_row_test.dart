@@ -5,6 +5,7 @@ import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/info_button.dart';
 import 'package:beyondrep/core/design/charts/score_ring.dart';
 import 'package:beyondrep/core/design/stats.dart';
+import 'package:beyondrep/core/design/status_line.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/data/health_reader.dart';
@@ -51,7 +52,7 @@ Future<void> pumpRow(
         ),
       ),
       for (final path in [
-        '/health/readiness',
+        '/health',
         '/health/sleep',
         '/health/activity',
         '/health/heart',
@@ -405,7 +406,7 @@ void main() {
     expect(c.buildCalls, before + 1);
   });
 
-  testWidgets('ready energy shows the hero with advice and no eyebrow', (
+  testWidgets('ready energy shows one line and keeps the four tiles', (
     tester,
   ) async {
     await pumpRow(
@@ -416,15 +417,17 @@ void main() {
       ),
     );
     expect(find.text('ENERGY NOW · FAIR'), findsNothing);
-    expect(find.text('55'), findsOneWidget);
-    expect(find.text('Train as planned, watch effort'), findsOneWidget);
-    expect(find.bySemanticsLabel('About Energy'), findsOneWidget);
-    // The grid keeps all four tiles beside the hero.
+    expect(
+      find.text('Energy 55 · Train as planned, watch effort'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('About Energy'), findsNothing);
+    // The grid keeps all four tiles under the line.
     expect(find.text('Resting HR'), findsOneWidget);
     expect(find.text('Workouts'), findsOneWidget);
   });
 
-  group('energy hero', () {
+  group('energy line', () {
     Energy energyOf(int value, int start) => Energy(
       value: value,
       band: readinessBandOf(value),
@@ -465,37 +468,32 @@ void main() {
       width: width,
     );
 
-    testWidgets('shows energy now, the change since morning and a label', (
+    testWidgets('one line reads Energy, the score and the label', (
       tester,
     ) async {
       await pumpWith(tester, withEnergy(62, 78));
-      expect(find.text('62'), findsOneWidget);
-      expect(find.text('ENERGY NOW · FAIR'), findsNothing);
-      expect(find.text('Train as planned, watch effort'), findsOneWidget);
       expect(
-        find.text('Started today at 78 · down 16 since morning'),
+        find.text('Energy 62 · Train as planned, watch effort'),
         findsOneWidget,
       );
-      expect(
-        find.bySemanticsLabel(
-          'Energy now 62 of 100, Train as planned, watch effort. '
-          'Started today at 78 · down 16 since morning. See why',
-        ),
-        findsOneWidget,
-      );
+      expect(find.byType(NsStatusLine), findsOneWidget);
+      expect(find.textContaining('Started today at'), findsNothing);
+      expect(find.byType(NsScoreRing), findsNothing);
     });
 
-    testWidgets('Today energy hero has no learning line', (tester) async {
+    testWidgets('Today shows no full energy hero and no learning line', (
+      tester,
+    ) async {
       await pumpWith(
         tester,
         withEnergy(62, 78, learning: const EnergyLearning(workoutsNeeded: 12)),
       );
       expect(find.textContaining('Gets more accurate'), findsNothing);
-      expect(find.byType(ReadinessHero), findsOneWidget);
+      expect(find.byType(ReadinessHero), findsNothing);
       expect(find.bySemanticsLabel(RegExp('Gets more accurate')), findsNothing);
     });
 
-    testWidgets('a building start shows the N more days row', (tester) async {
+    testWidgets('a building start shows no energy line', (tester) async {
       await pumpWith(
         tester,
         overview(
@@ -514,10 +512,8 @@ void main() {
           ),
         ),
       );
-      expect(
-        find.text('Energy starts after 2 more days with data.'),
-        findsOneWidget,
-      );
+      expect(find.byType(NsStatusLine), findsNothing);
+      expect(find.textContaining('Energy starts'), findsNothing);
       expect(find.byType(NsScoreRing), findsNothing);
     });
 
@@ -562,7 +558,10 @@ void main() {
           ),
         ),
       );
-      expect(find.text('ENERGY NOW · FAIR'), findsNothing);
+      expect(
+        find.text('Energy 62 · Train as planned, watch effort'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('text scale 2.0 at 320 dp with the learning line', (
@@ -587,7 +586,7 @@ void main() {
     });
   });
 
-  testWidgets('hero tap navigates to /health/readiness', (tester) async {
+  testWidgets('the energy line opens /health', (tester) async {
     final pushed = <String>[];
     await pumpRow(
       tester,
@@ -597,34 +596,12 @@ void main() {
         overview(readiness: _ready(82)),
       ),
     );
-    await tester.tap(find.text('Good to train'));
+    await tester.tap(find.text('Energy 82 · Good to train'));
     await tester.pumpAndSettle();
-    expect(pushed, ['/health/readiness']);
+    expect(pushed, ['/health']);
   });
 
-  testWidgets('tapping the hero chevron opens /health/readiness', (
-    tester,
-  ) async {
-    final pushed = <String>[];
-    await pumpRow(
-      tester,
-      FakeHealthSummaryController(connectedAt(now)),
-      pushed: pushed,
-      overviewController: FakeHealthOverviewController(
-        overview(readiness: _ready(82)),
-      ),
-    );
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ReadinessHero),
-        matching: find.byIcon(Icons.chevron_right),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(pushed, ['/health/readiness']);
-  });
-
-  testWidgets('the hero at 2x text has no overflow and no overlap', (
+  testWidgets('the energy line at 2x text has no overflow and is 48 dp', (
     tester,
   ) async {
     await pumpRow(
@@ -636,24 +613,11 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    final text = [tester.getRect(find.text('Train as planned, watch effort'))];
-    final controls = [
-      tester.getRect(find.bySemanticsLabel('About Energy')),
-      tester.getRect(
-        find.descendant(
-          of: find.byType(ReadinessHero),
-          matching: find.byIcon(Icons.chevron_right),
-        ),
-      ),
-    ];
-    for (final rect in controls) {
-      for (final t in text) {
-        expect(rect.overlaps(t), isFalse);
-      }
-    }
+    final line = tester.getRect(find.byType(InkWell).first);
+    expect(line.height, greaterThanOrEqualTo(48));
   });
 
-  testWidgets('Low hero uses the red ring colour', (tester) async {
+  testWidgets('a low score reads Take it easier', (tester) async {
     await pumpRow(
       tester,
       FakeHealthSummaryController(connectedAt(now)),
@@ -661,14 +625,10 @@ void main() {
         overview(readiness: _ready(41)),
       ),
     );
-    expect(find.text('ENERGY NOW · LOW'), findsNothing);
-    final ring = tester.widget<NsScoreRing>(find.byType(NsScoreRing));
-    expect(ring.color, BeyondRepPalette.redDark);
+    expect(find.text('Energy 41 · Take it easier'), findsOneWidget);
   });
 
-  testWidgets('building baseline shows the N more days row and no number', (
-    tester,
-  ) async {
+  testWidgets('building baseline shows no line and no number', (tester) async {
     await pumpRow(
       tester,
       FakeHealthSummaryController(connectedAt(now)),
@@ -690,12 +650,8 @@ void main() {
         ),
       ),
     );
-    expect(
-      find.text('Energy starts after 4 more days with data.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Energy'), findsNothing);
     expect(find.byType(NsScoreRing), findsNothing);
-    expect(find.textContaining('ENERGY NOW'), findsNothing);
   });
 
   testWidgets('not enough data and gaps show no hero and no row', (

@@ -6,6 +6,7 @@ import '../../../core/clock.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/page_header.dart';
 import '../../../core/design/stats.dart';
+import '../../../core/design/status_line.dart';
 import '../../progress/workout_history_state.dart';
 import '../application/health_overview.dart';
 import '../application/health_summary_controller.dart';
@@ -13,11 +14,10 @@ import '../data/health_reader.dart';
 import '../health_format.dart';
 import 'health_actions_mixin.dart';
 import 'health_connect_card.dart';
-import 'energy_text.dart';
-import 'readiness_hero.dart';
+import 'readiness_card.dart' show readinessBandWords;
 import 'today_health_tiles.dart';
 
-/// Today tab "Recent health": a Connect card, or today's readiness and a grid
+/// Today tab Health section: a Connect card, or one energy line and a grid
 /// of sleep, steps, resting HR and finished workouts from the Health overview
 /// and local history (no health reads of its own).
 class TodayHealthRow extends ConsumerStatefulWidget {
@@ -96,23 +96,14 @@ class _TodayHealthRowState extends ConsumerState<TodayHealthRow>
         MediaQuery.sizeOf(context).width < 360;
     Widget tile(TodayTile t) => _tile(t, overview.platform, busy);
     final energy = today?.energy;
-    final building = energyBuilding(overview, now);
-    final hero = energy != null
-        ? ReadinessHero(
-            energy: energy,
-            platform: overview.platform,
-            onOpen: () => context.push('/health/readiness'),
-          )
-        : building != null
-        ? InsightCard(
-            icon: Icons.bolt_outlined,
-            text: TextSpan(text: energyBuildingText(building.days)),
-          )
-        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (hero != null) ...[hero, const SizedBox(height: 10)],
+        if (energy != null)
+          NsStatusLine(
+            'Energy ${energy.value} · ${readinessBandWords(energy.band)}',
+            onTap: () => context.push('/health'),
+          ),
         if (narrow)
           for (final (i, t) in tiles.indexed) ...[
             if (i > 0) const SizedBox(height: 10),

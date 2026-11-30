@@ -92,6 +92,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         ? TodayProgramHero(
             routine: routine,
             onStart: (planUuid) => _startNext(routine.program.uuid, planUuid),
+            onOpenTrain: () => context.go('/train'),
             onOpenProgram: () async {
               await context.push<void>(
                 '/train/programs/${routine.program.uuid}/edit',
@@ -109,6 +110,11 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             onOpen: (route) => context.push<void>(route),
             onQuick: () => startQuickWorkout(context, ref),
           );
+    final healthHeading = SectionHeading(
+      'Health',
+      action: 'Open',
+      onAction: () => context.push('/health'),
+    );
     final weekCard = _WeekCard(
       today: today,
       perDay: history.hasValue ? sessionsPerDay(history.value!, today) : null,
@@ -169,7 +175,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               const SectionHeading('This week'),
               weekCard,
             ],
-            side: const [SectionHeading('Recent health'), TodayHealthRow()],
+            side: [healthHeading, const TodayHealthRow()],
           ),
           const WatchStatusFooter(),
         ],
@@ -185,7 +191,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         const LiveWatchWorkoutCard(),
         hero,
         const SizedBox(height: 27),
-        const SectionHeading('Recent health'),
+        healthHeading,
         const TodayHealthRow(),
         const SizedBox(height: 27),
         const SectionHeading('This week'),
@@ -275,12 +281,11 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NsHeroFrame(
-      title: 'No program yet',
-      subtitle:
-          'Pick a program to get a workout each day, or start a quick '
-          'workout and add exercises as you go.',
+      title: 'Start with a program',
+      subtitle: 'A program gives you a workout each time you train.',
       actions: [
         NsHeroAction('Pick a program', () => onOpen('/train/programs')),
+        NsHeroAction('Build your own', () => onOpen('/train/programs/new')),
         NsHeroAction('Quick workout', onQuick),
       ],
     );

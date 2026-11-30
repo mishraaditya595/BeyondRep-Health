@@ -130,6 +130,7 @@ Future<FakeProgramActions> pumpTodayProgram(
       ),
       for (final path in [
         '/train',
+        '/health',
         '/train/workout',
         '/train/programs/:uuid/edit',
       ])
