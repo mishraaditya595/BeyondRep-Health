@@ -100,7 +100,6 @@ class _TodayHealthRowState extends ConsumerState<TodayHealthRow>
     final hero = energy != null
         ? ReadinessHero(
             energy: energy,
-            learning: today!.learning,
             platform: overview.platform,
             onOpen: () => context.push('/health/readiness'),
           )

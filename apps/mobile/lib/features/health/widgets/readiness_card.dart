@@ -573,7 +573,7 @@ class _OutlinedCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [...children],
+        children: children,
       ),
     );
     final label = semanticsLabel;

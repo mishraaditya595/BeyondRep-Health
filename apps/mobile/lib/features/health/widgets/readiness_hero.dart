@@ -11,20 +11,17 @@ import 'metric_info_sheet.dart';
 import 'readiness_card.dart';
 
 /// Energy now on the dark green hero: ring in the band colour, band advice as
-/// the headline, the change since morning, the learning note, an explain
-/// button and a chevron. The whole hero opens the energy detail through
-/// [onOpen].
+/// the headline, the change since morning, an explain button and a chevron.
+/// The whole hero opens the energy detail through [onOpen].
 class ReadinessHero extends StatelessWidget {
   const ReadinessHero({
     required this.energy,
-    required this.learning,
     required this.platform,
     required this.onOpen,
     super.key,
   });
 
   final Energy energy;
-  final EnergyLearning learning;
   final HealthPlatformKind platform;
   final VoidCallback onOpen;
 

@@ -15,7 +15,6 @@ typedef TodayTile = ({
   String caption,
   MetricGap? gap,
   String? route,
-  MetricKey? infoKey,
   MetricUsual? usual,
   bool sleepTint,
 });
@@ -25,7 +24,6 @@ TodayTile _gapTile(
   IconData icon,
   MetricGap gap,
   String noData, {
-  MetricKey? infoKey,
   bool sleepTint = false,
 }) => (
   label: label,
@@ -41,7 +39,6 @@ TodayTile _gapTile(
   },
   gap: gap,
   route: null,
-  infoKey: infoKey,
   usual: null,
   sleepTint: sleepTint,
 );
@@ -53,14 +50,8 @@ const _noRestingHr = 'None in the last 30 days';
 DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
 
 TodayTile sleepTile(HealthOverview o) {
-  TodayTile gapOf(MetricGap g) => _gapTile(
-    'Sleep',
-    Icons.bedtime_outlined,
-    g,
-    _noSleep,
-    infoKey: MetricKey.timeAsleep,
-    sleepTint: true,
-  );
+  TodayTile gapOf(MetricGap g) =>
+      _gapTile('Sleep', Icons.bedtime_outlined, g, _noSleep, sleepTint: true);
   return switch (o.sleep) {
     SectionGap(gap: final g) => gapOf(g),
     SectionData(:final value) =>
@@ -73,7 +64,6 @@ TodayTile sleepTile(HealthOverview o) {
               caption: 'Ended ${formatClockTime(value.lastNight.end)}',
               gap: null,
               route: '/health/sleep',
-              infoKey: MetricKey.timeAsleep,
               usual: null,
               sleepTint: true,
             )
@@ -82,13 +72,8 @@ TodayTile sleepTile(HealthOverview o) {
 }
 
 TodayTile stepsTile(HealthOverview o) {
-  TodayTile gap(MetricGap g) => _gapTile(
-    'Steps',
-    Icons.directions_walk,
-    g,
-    _noSteps,
-    infoKey: MetricKey.steps,
-  );
+  TodayTile gap(MetricGap g) =>
+      _gapTile('Steps', Icons.directions_walk, g, _noSteps);
   return switch (o.activity) {
     SectionGap(gap: final g) => gap(g),
     SectionData(:final value) when value.stepsToday != null => (
@@ -99,7 +84,6 @@ TodayTile stepsTile(HealthOverview o) {
       caption: 'As of ${formatClockTime(o.readAt)}',
       gap: null,
       route: '/health/activity',
-      infoKey: MetricKey.steps,
       usual: dailyAverageFrom(value.stepsDaily, o.readAt),
       sleepTint: false,
     ),
@@ -109,13 +93,8 @@ TodayTile stepsTile(HealthOverview o) {
 }
 
 TodayTile restingHrTile(HealthOverview o) {
-  TodayTile gap(MetricGap g) => _gapTile(
-    'Resting HR',
-    Icons.favorite_outline,
-    g,
-    _noRestingHr,
-    infoKey: MetricKey.restingHeartRate,
-  );
+  TodayTile gap(MetricGap g) =>
+      _gapTile('Resting HR', Icons.favorite_outline, g, _noRestingHr);
   return switch (o.heart) {
     SectionGap(gap: final g) => gap(g),
     SectionData(value: HeartOverview(restingHr: final hr?) && final heart) =>
@@ -152,7 +131,6 @@ TodayTile _restingHrData(
     caption: caption,
     gap: null,
     route: '/health/heart',
-    infoKey: MetricKey.restingHeartRate,
     usual: usual,
     sleepTint: false,
   );
@@ -175,7 +153,6 @@ TodayTile workoutsTile(
     caption: caption,
     gap: null,
     route: '/progress',
-    infoKey: null,
     usual: null,
     sleepTint: false,
   );
