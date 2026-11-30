@@ -65,6 +65,8 @@ def lock_entry(snapshot, sha256):
     return {
         "release": snapshot["release"],
         "sha256": sha256,
+        "schemaVersion": snapshot["schemaVersion"],
+        "minAppCatalogSchema": snapshot["minAppCatalogSchema"],
         "exercises": {e["id"]: e["mode"] for e in snapshot["exercises"]},
         "retired": sorted(
             e["id"] for e in snapshot["exercises"] if e["status"] == "retired"
@@ -166,6 +168,8 @@ def main(argv=None, root=None):
     pub = sub.add_parser("publish")
     pub.add_argument("--timestamp", required=True)
     pub.add_argument("--published-at", required=True)
+    pub.add_argument("--schema-version", type=int)
+    pub.add_argument("--min-app-schema", type=int)
     roll = sub.add_parser("rollback")
     roll.add_argument("--to", type=int, required=True)
     roll.add_argument("--timestamp", required=True)
@@ -201,7 +205,17 @@ def main(argv=None, root=None):
             print("error: --published-at must be YYYY-MM-DDTHH:MM:SSZ", file=sys.stderr)
             return 1
         published_at = args.published_at
-    snapshot = assemble(root / "catalog", _next_release(lock), published_at)
+    previous = lock["releases"][-1] if lock["releases"] else {}
+    schema_version = getattr(args, "schema_version", None) or previous.get(
+        "schemaVersion", 1
+    )
+    min_app_schema = getattr(args, "min_app_schema", None) or previous.get(
+        "minAppCatalogSchema", 1
+    )
+    snapshot = assemble(
+        root / "catalog", _next_release(lock), published_at,
+        schema_version, min_app_schema,
+    )
     errors = validate_snapshot(snapshot, lock)
     if errors:
         for error in errors:

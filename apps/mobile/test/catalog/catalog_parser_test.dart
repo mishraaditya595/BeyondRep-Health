@@ -729,6 +729,7 @@ void main() {
         '20261126030000_catalog_release_2.sql',
         '20261126040000_catalog_release_3.sql',
         '20261126050000_catalog_release_4.sql',
+        '20261130110000_catalog_release_5.sql',
       ]) {
         final sql = File('../../supabase/migrations/$file').readAsStringSync();
         final start = sql.indexOf(r'$catalog$') + r'$catalog$'.length;
@@ -739,6 +740,30 @@ void main() {
           reason: file,
         );
       }
+    });
+
+    test('release 5 has 17 ordered programs and release 4 converts to it', () {
+      CatalogSnapshot load(String file) {
+        final sql = File('../../supabase/migrations/$file').readAsStringSync();
+        final start = sql.indexOf(r'$catalog$') + r'$catalog$'.length;
+        final end = sql.indexOf(r'$catalog$', start);
+        return parseCatalogSnapshot(jsonDecode(sql.substring(start, end)));
+      }
+
+      final five = load('20261130110000_catalog_release_5.sql');
+      final four = load('20261126050000_catalog_release_4.sql');
+      expect(five.schemaVersion, 2);
+      expect(five.minAppCatalogSchema, 2);
+      expect(five.programs, hasLength(17));
+      for (final program in five.programs) {
+        expect(program.workouts, isNotEmpty, reason: program.id);
+        expect(program.workouts.toSet(), hasLength(program.workouts.length));
+      }
+      // The release-4 weeks read as the same ordered, repeat-free routines.
+      expect(
+        {for (final p in four.programs) p.id: p.workouts},
+        {for (final p in five.programs) p.id: p.workouts},
+      );
     });
   });
 }

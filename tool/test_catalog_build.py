@@ -188,6 +188,32 @@ class MigrationTest(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(len(load_lock(root / "catalog/releases.lock.json")["releases"]), 2)
 
+    def test_publish_cli_takes_schema_versions_and_keeps_them_for_the_next_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = temp_repo(tmp)
+            code, out = run_cli(
+                root, "publish", "--timestamp", "20261126000100",
+                "--published-at", "2026-11-26T00:00:00Z",
+                "--schema-version", "2", "--min-app-schema", "2",
+            )
+            self.assertEqual(code, 0, out)
+            sql = root / "supabase/migrations/20261126000100_catalog_release_1.sql"
+            text = sql.read_text(encoding="utf-8")
+            self.assertIn("  1,\n  2,\n  2,\n", text)
+            entry = load_lock(root / "catalog/releases.lock.json")["releases"][0]
+            self.assertEqual(entry["schemaVersion"], 2)
+            self.assertEqual(entry["minAppCatalogSchema"], 2)
+            # No flags: the next release keeps the previous entry's versions.
+            code, out = run_cli(
+                root, "publish", "--timestamp", "20261126000200",
+                "--published-at", "2026-11-27T00:00:00Z",
+            )
+            self.assertEqual(code, 0, out)
+            again = (root / "supabase/migrations/20261126000200_catalog_release_2.sql")
+            self.assertIn("  2,\n  2,\n  2,\n", again.read_text(encoding="utf-8"))
+            self.assertIn('"schemaVersion":2', again.read_text(encoding="utf-8"))
+            self.assertIn('"minAppCatalogSchema":2', again.read_text(encoding="utf-8"))
+
     def test_rollback_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = temp_repo(tmp)

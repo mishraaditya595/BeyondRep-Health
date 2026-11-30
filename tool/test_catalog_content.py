@@ -87,6 +87,12 @@ OUTCOME_CLAIM = re.compile(
     r"guarantee\w*)\b",
     re.I,
 )
+WEEKDAY = re.compile(
+    r"\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|"
+    r"thu|fri|sat|sun)\b",
+    re.I,
+)
+REST_DAY = re.compile(r"\brest days?\b|\bdays? \d\b", re.I)
 STANDALONE_SHA256 = "51d5e033e9266da4e9824bebd6957ee06c1065bbe2f6bd2373ca8d28f8a5a106"
 LEGACY_SHA256 = "c0dd24bb15ce2319dc3478f50b6be8fc25a626075c8e5348eb6f7d34da8d3509"
 
@@ -240,7 +246,7 @@ LEVEL_RANK = {"beginner": 0, "intermediate": 1, "advanced": 2}
 
 
 def used_templates(program, templates_by_id):
-    return [templates_by_id[day] for day in program["week"] if day is not None]
+    return [templates_by_id[day] for day in program["workouts"]]
 
 
 def program_shape_errors(programs, templates_by_id):
@@ -260,18 +266,14 @@ def program_shape_errors(programs, templates_by_id):
         sentences = [x for x in re.split(r"(?<=[.!?])\s+", text) if x]
         if not text or len(sentences) > 5:
             errors.append(f"{pid}: description must be 1 to 5 sentences")
-        counts = {}
-        for day in prog["week"]:
-            if day is not None:
-                counts[day] = counts.get(day, 0) + 1
-        if len(set(counts.values())) > 1:
-            for word in ("twice", "once"):
-                if word not in text.lower():
-                    errors.append(
-                        f"{pid}: sessions repeat unevenly, so the description must say '{word}'"
-                    )
-        if re.search(r"next week|week \d|this week", text, re.I):
-            errors.append(f"{pid}: the schedule is a fixed repeating week")
+        if len(set(prog["workouts"])) != len(prog["workouts"]):
+            errors.append(f"{pid}: a workout appears more than once")
+        if not 1 <= len(prog["workouts"]) <= 30:
+            errors.append(f"{pid}: needs 1 to 30 workouts")
+        if WEEKDAY.search(text) or REST_DAY.search(text):
+            errors.append(f"{pid}: the description names a weekday or a rest day")
+        if re.search(r"next week|week \d|this week|seven day week|fixed week", text, re.I):
+            errors.append(f"{pid}: the description describes a fixed week")
         for value in (prog["name"], text):
             if OUTCOME_CLAIM.search(value):
                 errors.append(f"{pid}: outcome claim in {value!r}")
@@ -292,26 +294,12 @@ def program_equipment_errors(programs, templates_by_id):
 
 
 def orphan_template_errors(programs, templates):
-    used = {day for prog in programs for day in prog["week"] if day is not None}
+    used = {day for prog in programs for day in prog["workouts"]}
     return [
         f"{tpl['id']}: program-only template is used by no program"
         for tpl in templates
         if tpl.get("standalone", True) is False and tpl["id"] not in used
     ]
-
-
-def rest_spacing_errors(programs):
-    errors = []
-    for prog in programs:
-        if prog["daysPerWeek"] > 4:
-            continue
-        week = [day is not None for day in prog["week"]]
-        # The week repeats, so Sunday-to-Monday counts as consecutive too.
-        for start in range(7):
-            if all(week[(start + i) % 7] for i in range(3)):
-                errors.append(f"{prog['id']}: 3 training days in a row")
-                break
-    return errors
 
 
 class ProgramContentTest(unittest.TestCase):
@@ -328,9 +316,7 @@ class ProgramContentTest(unittest.TestCase):
 
     def test_program_templates_loggable(self):
         for prog in self.programs:
-            for day in prog["week"]:
-                if day is None:
-                    continue
+            for day in prog["workouts"]:
                 with self.subTest(msg=f"{prog['id']} {day}"):
                     self.assertIn(day, self.by_id)
                     for row in self.by_id[day]["exercises"]:
@@ -347,11 +333,8 @@ class ProgramContentTest(unittest.TestCase):
     def test_no_orphan_program_templates(self):
         self.assertEqual(orphan_template_errors(self.programs, self.templates), [])
 
-    def test_program_rest_spacing(self):
-        self.assertEqual(rest_spacing_errors(self.programs), [])
-
     def test_program_only_templates_are_flagged(self):
-        used = {d for p in self.programs for d in p["week"] if d}
+        used = {d for p in self.programs for d in p["workouts"]}
         standalone_ids = {
             t["id"]
             for t in json.loads(
@@ -444,26 +427,14 @@ class ProgramContentTest(unittest.TestCase):
             "id": "prog.x", "name": "X", "description": "One. Two.",
             "level": "advanced", "daysPerWeek": 3, "estimatedMinutes": 40,
             "equipment": ["barbell"],
-            "week": ["tpl.x", None, "tpl.x", None, "tpl.x", None, None],
+            "workouts": ["tpl.x"],
         }
         by_id = {"tpl.x": tpl}
         self.assertEqual(program_shape_errors([good], by_id), [])
-        uneven = {
-            **good,
-            "daysPerWeek": 3,
-            "week": ["tpl.x", None, "tpl.y", None, "tpl.x", None, None],
-        }
-        by_two = {"tpl.x": tpl, "tpl.y": tpl}
-        self.assertNotEqual(program_shape_errors([uneven], by_two), [])
-        self.assertEqual(
-            program_shape_errors(
-                [{**uneven, "description": "A twice and B once each week."}], by_two
-            ),
-            [],
-        )
+        repeated = {**good, "workouts": ["tpl.x", "tpl.x"]}
+        self.assertNotEqual(program_shape_errors([repeated], by_id), [])
         self.assertEqual(program_equipment_errors([good], by_id), [])
         self.assertEqual(orphan_template_errors([good], [tpl]), [])
-        self.assertEqual(rest_spacing_errors([good]), [])
         for change in (
             {"daysPerWeek": 1},
             {"level": "beginner"},
@@ -471,6 +442,9 @@ class ProgramContentTest(unittest.TestCase):
             {"description": "One. Two. Three. Four. Five. Six."},
             {"description": "Burns fat fast."},
             {"description": "Start the next week with B."},
+            {"description": "Train on Monday."},
+            {"description": "Day 4 is a rest day."},
+            {"workouts": []},
         ):
             with self.subTest(change=change):
                 self.assertNotEqual(
@@ -480,10 +454,6 @@ class ProgramContentTest(unittest.TestCase):
             program_equipment_errors([{**good, "equipment": ["barbell", "band"]}], by_id), []
         )
         self.assertNotEqual(orphan_template_errors([], [tpl]), [])
-        three = {**good, "week": ["tpl.x", "tpl.x", "tpl.x", None, None, None, None]}
-        self.assertNotEqual(rest_spacing_errors([three]), [])
-        wrap = {**good, "week": ["tpl.x", "tpl.x", None, None, None, None, "tpl.x"]}
-        self.assertNotEqual(rest_spacing_errors([wrap]), [])
 
 
 class PublishedReleaseTest(unittest.TestCase):
@@ -523,7 +493,12 @@ class PublishedReleaseTest(unittest.TestCase):
                 self.assertEqual(size, int(call_size))
                 self.assertEqual(snapshot["release"], number)
                 self.assertEqual(snapshot["publishedAt"], call_at)
-                self.assertEqual(lock_entry(snapshot, sha), entries[number])
+                expected = lock_entry(snapshot, sha)
+                # Releases 1 to 4 predate the recorded schema versions.
+                for key in ("schemaVersion", "minAppCatalogSchema"):
+                    if key not in entries[number]:
+                        expected.pop(key)
+                self.assertEqual(expected, entries[number])
 
 
 if __name__ == "__main__":

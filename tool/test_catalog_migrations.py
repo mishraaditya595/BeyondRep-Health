@@ -94,7 +94,13 @@ def _check_one(path, release, entry, lock):
     ]:
         if value != want:
             errors.append(f"{name}: {label} is {value!r}, expected {want!r}")
-    if entry is not None and entry != lock_entry(snapshot, sha):
+    expected = lock_entry(snapshot, sha)
+    if entry is not None:
+        # Releases 1 to 4 predate the recorded schema versions.
+        for key in ("schemaVersion", "minAppCatalogSchema"):
+            if key not in entry:
+                expected.pop(key)
+    if entry is not None and entry != expected:
         errors.append(f"{name}: differs from its entry in releases.lock.json")
     before = {"releases": [r for r in lock["releases"] if r["release"] < release]}
     for problem in validate_snapshot(snapshot, before):
