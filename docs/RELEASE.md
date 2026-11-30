@@ -692,6 +692,35 @@ Owner actions after merge. Nothing here has run; the migration is not deployed.
 - [ ] Known limit, development builds only: an old phone that deletes a program another phone changed after the migration gets stuck on a conflict it cannot resolve, and its later program uploads wait until it is updated.
 - [ ] A program backed up before the migration and edited after it keeps its revision history (no conflict copy appears).
 
+## UX simplify stage 4a (routines in the app, device checks, none run)
+
+Owner actions on a physical iPhone, an Android phone and an Apple Watch. Nothing here has run; the stage 3 migration is not deployed.
+
+- [ ] Run the manual `supabase-database` Codemagic job before uploading this build ("run `supabase-database` before uploading this build"); a build that uploads programs against an undeployed database will fail its program backup.
+- [ ] Upgrading from the previous TestFlight build keeps every program, in the order of its first training days, with no repeated workout and the active program still active.
+- [ ] A program change made on the old build and not yet uploaded (waiting in the outbox) still uploads after the upgrade and does not create a conflict copy.
+- [ ] A phone whose program restore was paused by its own v2 change ("update BeyondRep") restores again after the upgrade without tapping Retry.
+- [ ] Next moves to the following workout after Finish on the phone, after Finish from the Apple Watch and the Wear OS watch, and does not move after Discard.
+- [ ] Next wraps from the last workout to the first, and shows the first workout again if the finished workout was removed from the routine.
+- [ ] An empty program shows "Add a workout to <program>" on Train and Today and no Start.
+- [ ] Two phones on one account restore the same order for the same program.
+- [ ] The Apple Watch Train page and the Wear OS Train page say Next and list the routine in order; a program with no workouts shows no Next.
+- [ ] "Better fit today" appears on the Train program card only when another workout fits better than Next, and its Start begins that workout.
+- [ ] Today, Train and Programs read well at 200% text and in dark mode, on phone and iPad.
+
+## UX simplify stage 4b (program builder and catalogue release 5, device checks, none run)
+
+Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run; release 5 is not published.
+
+- [ ] Publish release 5 through the manual `supabase-database` job; Programs then shows 17 programs on a build from this stage, and a build from before stage 4 keeps release 4 and shows "update the app" instead of the new list.
+- [ ] Build a program from scratch: name it, add three workouts, add exercises to each, Save; it appears in Programs, is active when it is the first, and backs up.
+- [ ] Reorder workouts by long-press drag, and with VoiceOver and TalkBack by Move up and Move down; the order survives Save, killing the app and a restore on a second phone.
+- [ ] Inline Sets and reps steppers on an exercise row work at 200% text and with a screen reader (increase and decrease actions).
+- [ ] Leaving the builder with unsaved changes asks "Discard changes?", and deleting the program asks first and archives it.
+- [ ] Editing the same program on two phones: the second phone to Save sees "This program changed on another phone. Reopen it to edit." and loses nothing.
+- [ ] Add a built-in program from its detail page: no weekday question, active only if the phone had none, and a snackbar says so.
+- [ ] iPad and landscape: the builder, Programs and Train use the wide layout without clipping.
+
 ## Exercise swap (#122, device checks, none run)
 
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.
