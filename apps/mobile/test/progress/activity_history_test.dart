@@ -89,7 +89,7 @@ void main() {
 
   test('Today Workouts tile names an activity with its minutes', () {
     final s = h.finishedActivity(meters: 5000, minutes: 30);
-    final tile = workoutsTile([s], const [], DateTime.now());
+    final tile = workoutsTile([s], const [], h.now.toLocal());
     expect(tile.value, '1');
     expect(tile.caption, 'Indoor run · 30 min');
   });
