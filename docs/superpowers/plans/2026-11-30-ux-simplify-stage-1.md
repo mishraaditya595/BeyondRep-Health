@@ -131,7 +131,7 @@
 
 - [ ] **Step 1: Write the failing tests.**
   - `testWidgets('Train has Quick workout and Start activity at the top', ...)`:
-    - `find.byKey(Key('train-top-actions'))` contains one `FilledButton` with `Quick workout` and one `OutlinedButton` with `Start activity`.
+    - `find.byKey(Key('train-top-actions'))` contains two equal neutral `OutlinedButton`s, `Quick workout` and `Start activity`. The start card's `Start <workout>` or `Pick a program` is the only `FilledButton` on the page; rest day, done and unavailable cards have none.
     - Both appear above the `Start training` heading (compare `tester.getTopLeft(...).dy`).
   - `testWidgets('program start card has one Start and no energy strip', ...)`:
     - With an active program day: `find.byType(ReadinessStrip)` finds nothing.
@@ -144,7 +144,7 @@
   - Text scale 2.0 at 390×844: pump Train with an active program and expect no overflow exception (`tester.takeException()` is null).
 - [ ] **Step 2: Run** those tests. Expected: FAIL.
 - [ ] **Step 3: Implement.**
-  - Add the top row (Quick workout filled, Start activity outlined, equal width) under `PageHeader`. At text scale ≥ 1.3, or when it doesn't fit, it stacks vertically.
+  - Add the top row (Quick workout and Start activity, both neutral `OutlinedButton`s of equal width; the theme's outlined buttons use the ink colour) under `PageHeader`. At text scale ≥ 1.3, or when it doesn't fit, it stacks vertically.
   - Remove `ReadinessStrip` from both cards. The `readiness_strip.dart` file stays if other code uses it; otherwise delete it and its test.
   - In `_programStart`, keep the title, the `<Program name>` subtitle, the filled Start, and a single neutral `TextButton('Do a different workout')` when choices exist.
   - Replace `_quickStart` with the no-program card from the test.
