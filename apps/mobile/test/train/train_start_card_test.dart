@@ -137,6 +137,7 @@ void main() {
     HealthOverview? health,
     FakeHealthOverviewController? controller,
     DateTime? now,
+    DateTime Function()? clock,
     double textScale = 1,
     double width = 390,
     Brightness brightness = Brightness.light,
@@ -148,6 +149,7 @@ void main() {
       directory: directory,
       initial: '/train',
       now: now ?? _wednesday,
+      clock: clock,
       textScale: textScale,
       brightness: brightness,
       health: controller ?? FakeHealthOverviewController(health),
@@ -483,6 +485,153 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Today: Synthetic push'), findsOneWidget);
+    });
+  });
+
+  group('do a different workout', () {
+    const button = 'Do a different workout';
+
+    void archiveExcept(String keep) {
+      final plans = store.box<WorkoutPlanEntity>();
+      for (final p in plans.getAll().where((p) => p.name != keep)) {
+        p.archivedAtMs = 1;
+        plans.put(p);
+      }
+    }
+
+    testWidgets('is offered on a training day with another workout', (
+      tester,
+    ) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)));
+      expect(find.widgetWithText(TextButton, button), findsOneWidget);
+    });
+
+    testWidgets('is hidden on a rest day', (tester) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)), now: _thursday);
+      expect(find.text(button), findsNothing);
+    });
+
+    testWidgets('is hidden when today is done', (tester) async {
+      seedProgram();
+      final programUuid = store
+          .box<TrainingProgramEntity>()
+          .getAll()
+          .first
+          .uuid;
+      store.box<WorkoutSessionEntity>().put(
+        WorkoutSessionEntity(
+          uuid: 'done-today',
+          name: 'Synthetic push',
+          status: WorkoutStatus.completed.name,
+          startedAtMs: _wednesday.millisecondsSinceEpoch,
+          completedAtMs: _wednesday.millisecondsSinceEpoch,
+          originalOffsetMinutes: 0,
+          updatedAtMs: _wednesday.millisecondsSinceEpoch,
+          programUuid: programUuid,
+          programDayLocalDate: '2026-11-25',
+        ),
+      );
+      await open(tester, health: _today(_ready(82)));
+      expect(find.text(button), findsNothing);
+    });
+
+    testWidgets('is hidden with only one workout', (tester) async {
+      seedProgram();
+      archiveExcept('Synthetic push');
+      await open(tester, health: _today(_ready(82)));
+      expect(find.text('Start Synthetic push'), findsOneWidget);
+      expect(find.text(button), findsNothing);
+    });
+
+    testWidgets('picking one starts it as today and keeps the schedule', (
+      tester,
+    ) async {
+      seedProgram();
+      List<String?> schedule() =>
+          ObjectBoxProgramRepository(store)
+              .listPrograms()
+              .single
+              .days
+              .map((d) => d.planUuid)
+              .toList();
+      final before = schedule();
+      final visited = await open(tester, health: _today(_ready(82)));
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Friday'));
+      await tester.pumpAndSettle();
+      expect(visited, ['logger']);
+      final session = store.box<WorkoutSessionEntity>().getAll().single;
+      expect(session.name, 'Synthetic pull');
+      expect(session.programDayLocalDate, '2026-11-25');
+      expect(schedule(), before);
+    });
+
+    testWidgets('an unfinished workout blocks it with the usual message', (
+      tester,
+    ) async {
+      seedProgram();
+      await open(
+        tester,
+        health: _today(_ready(82)),
+        overrides: [
+          activeWorkoutProvider.overrideWith(
+            (ref) => AsyncData<ActiveWorkoutView?>(_unfinished()),
+          ),
+        ],
+      );
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Friday'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Could not start this workout'),
+        findsOneWidget,
+      );
+      expect(store.box<WorkoutSessionEntity>().count(), 0);
+    });
+
+    testWidgets('the day changing before the pick starts nothing', (
+      tester,
+    ) async {
+      seedProgram();
+      var clock = _wednesday;
+      final visited = await open(
+        tester,
+        health: _today(_ready(82)),
+        clock: () => clock,
+      );
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      clock = _thursday;
+      await tester.tap(find.textContaining('Friday'));
+      await tester.pumpAndSettle();
+      expect(visited, isEmpty);
+      expect(store.box<WorkoutSessionEntity>().count(), 0);
+      expect(
+        find.text("Today's workout changed. Check it and try again."),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('fits 2x text and the sheet opens', (tester) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(41)), textScale: 2);
+      await tester.ensureVisible(find.text(button));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Friday'), findsOneWidget);
+    });
+
+    testWidgets('fits the wide two-column layout', (tester) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)), width: 1000);
+      expect(tester.takeException(), isNull);
+      expect(find.text(button), findsOneWidget);
     });
   });
 

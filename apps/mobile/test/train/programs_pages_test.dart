@@ -6,6 +6,10 @@ import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
 import 'package:beyondrep/features/programs/domain/program_payload.dart';
 import 'package:beyondrep/features/programs/domain/program_status.dart';
+import 'package:beyondrep/features/train/active_workout_state.dart';
+import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
+import 'package:beyondrep/features/workouts/domain/workout_models.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_templates.dart';
@@ -585,6 +589,138 @@ void main() {
       );
       expect(find.text('Rest day today'), findsOneWidget);
       expect(find.text("Start today's workout"), findsNothing);
+    });
+
+    group('do a different workout', () {
+      const button = 'Do a different workout';
+
+      testWidgets('is offered under Start on a training day', (tester) async {
+        final uuid = seed('prog.three');
+        await open(tester, '/train/program/$uuid', now: wednesday);
+        expect(find.widgetWithText(OutlinedButton, button), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text("Start today's workout")).dy,
+          lessThan(tester.getTopLeft(find.text(button)).dy),
+        );
+      });
+
+      testWidgets('is hidden on a rest day', (tester) async {
+        final uuid = seed('prog.three');
+        await open(
+          tester,
+          '/train/program/$uuid',
+          now: DateTime(2026, 11, 26, 10),
+        );
+        expect(find.text(button), findsNothing);
+      });
+
+      testWidgets('is hidden when today is done', (tester) async {
+        final uuid = seed('prog.three');
+        store.box<WorkoutSessionEntity>().put(
+          WorkoutSessionEntity(
+            uuid: 'finished',
+            name: 'Done',
+            status: 'completed',
+            startedAtMs: 1,
+            completedAtMs: 2,
+            originalOffsetMinutes: 0,
+            updatedAtMs: 2,
+            programUuid: uuid,
+            programDayLocalDate: '2026-11-25',
+          ),
+        );
+        await open(tester, '/train/program/$uuid', now: wednesday);
+        expect(find.text('Done for today'), findsOneWidget);
+        expect(find.text(button), findsNothing);
+      });
+
+      testWidgets('is hidden for a program that is not active', (tester) async {
+        final uuid = seed('prog.three', active: false);
+        await open(tester, '/train/program/$uuid', now: wednesday);
+        expect(find.text(button), findsNothing);
+      });
+
+      testWidgets('picking one starts it as today', (tester) async {
+        final uuid = seed('prog.three');
+        final visited = await open(
+          tester,
+          '/train/program/$uuid',
+          now: wednesday,
+        );
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Friday').last);
+        await tester.pumpAndSettle();
+        expect(visited, ['logger']);
+        final session = store.box<WorkoutSessionEntity>().getAll().single;
+        expect(session.programUuid, uuid);
+        expect(session.name, 'Synthetic pull');
+        expect(session.programDayLocalDate, '2026-11-25');
+      });
+
+      testWidgets('the day changing before the pick starts nothing', (
+        tester,
+      ) async {
+        final uuid = seed('prog.three');
+        var clock = DateTime(2026, 11, 25, 23, 58);
+        final visited = await open(
+          tester,
+          '/train/program/$uuid',
+          now: DateTime(2026, 11, 25, 23, 58),
+          clock: () => clock,
+        );
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+        clock = DateTime(2026, 11, 26, 0, 2);
+        await tester.tap(find.textContaining('Friday').last);
+        await tester.pumpAndSettle();
+        expect(visited, isEmpty);
+        expect(store.box<WorkoutSessionEntity>().count(), 0);
+        expect(
+          find.text("Today's workout changed. Check it and try again."),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('an unfinished workout blocks it with the usual message', (
+        tester,
+      ) async {
+        final uuid = seed('prog.three');
+        await open(
+          tester,
+          '/train/program/$uuid',
+          now: wednesday,
+          overrides: [
+            activeWorkoutProvider.overrideWith(
+              (ref) => AsyncData<ActiveWorkoutView?>(
+                ActiveWorkoutView(
+                  WorkoutSessionRecord(
+                    uuid: 'open',
+                    name: 'Morning lift',
+                    status: WorkoutStatus.paused,
+                    startedAtUtc: DateTime.utc(2026, 11, 25, 7),
+                    originalOffsetMinutes: 0,
+                    revision: 2,
+                  ),
+                  const WorkoutRecoveryCheckpoint(
+                    sessionUuid: 'open',
+                    checkpointRevision: 1,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Friday').last);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Could not start this workout'),
+          findsOneWidget,
+        );
+        expect(store.box<WorkoutSessionEntity>().count(), 0);
+      });
     });
 
     group('status and missed days', () {
