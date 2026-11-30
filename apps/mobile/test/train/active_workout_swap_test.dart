@@ -267,6 +267,27 @@ void main() {
     expect(repository.getSession(uuid)!.status, WorkoutStatus.completed);
   });
 
+  testWidgets('removing the swapped-in exercise leaves the plain finish '
+      'confirm', (tester) async {
+    final uuid = startDay([_press, _fly]);
+    await show(tester);
+    await swapTo(tester, _press, _alt);
+    await tester.tap(find.byTooltip('Options for Name of $_alt'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove exercise'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove exercise').last);
+    await tester.pumpAndSettle();
+    expect(definitions(uuid), [_fly]);
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('You swapped'), findsNothing);
+    expect(
+      find.text('Only recorded sets count toward workout history.'),
+      findsOneWidget,
+    );
+  });
+
   Future<void> openFinishSheet(WidgetTester tester) async {
     await swapTo(tester, _press, _fly);
     await tester.tap(find.text('Finish'));
