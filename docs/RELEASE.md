@@ -722,6 +722,19 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] Add a built-in program from its detail page: no weekday question, active only if the phone had none, and a snackbar says so.
 - [ ] iPad and landscape: the builder, Programs and Train use the wide layout without clipping.
 
+## UX simplify stage 5 (Train as a routine list, three tabs, device checks, none run)
+
+Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run.
+
+- [ ] Train at 200% text on a small phone: workout names and exercise lists wrap or end in an ellipsis, and every Start is fully visible and easy to tap.
+- [ ] VoiceOver and TalkBack read a card as "Next, <workout>" (or the name alone), reach its Start and its ⋯ menu, and the menu offers Edit and Remove from program.
+- [ ] Remove from program asks first, and after removing the last workout Train shows "Add a workout to <program>".
+- [ ] Finish a workout from a card: Next moves to the following workout without leaving Train.
+- [ ] With a workout open, Resume is above the program and a card's Start refuses a second workout with a message.
+- [ ] iPad and landscape: the cards sit in a grid and the header and top buttons span the width.
+- [ ] Open Health from Today (the Health heading's Open and the energy line), open a detail page, and go back to Today; the bar shows three items with Today selected on every Health page.
+- [ ] Light and dark mode: only the Next card's Start is lime on Train and on Today.
+
 ## Exercise swap (#122, device checks, none run)
 
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.

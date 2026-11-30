@@ -145,11 +145,10 @@ void main() {
     await tester.pumpWidget(signedInApp());
     await tester.pumpAndSettle();
     final bar = tester.widget<FloatingNavBar>(find.byType(FloatingNavBar));
-    expect([for (final d in bar.destinations) d.label], [
-      'Today',
-      'Train',
-      'Progress',
-    ]);
+    expect(
+      [for (final d in bar.destinations) d.label],
+      ['Today', 'Train', 'Progress'],
+    );
     expect(bar.selectedIndex, 0);
   });
 
