@@ -223,7 +223,7 @@ void main() {
   testWidgets('no Apple Watch section without a paired watch', (tester) async {
     await pumpPage(tester, null);
     expect(find.text('Cloud session ready'), findsOneWidget);
-    expect(find.text('APPLE WATCH'), findsNothing);
+    expect(find.text('Apple Watch'), findsNothing);
     expect(find.text('BeyondRep on watch'), findsNothing);
   });
 
@@ -244,7 +244,7 @@ void main() {
     );
     expect(find.text('Waiting for the watch'), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('APPLE WATCH')).dy,
+      tester.getTopLeft(find.text('Apple Watch')).dy,
       lessThan(tester.getTopLeft(find.text('Cloud session ready')).dy),
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
@@ -281,6 +281,7 @@ void main() {
       expect(find.text('Cloud session ready'), findsOneWidget);
       expect(find.text('1 queued for backup'), findsOneWidget);
       expect(find.text('1 need review'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('1 local-only workout'), 160);
       expect(find.text('1 local-only workout'), findsOneWidget);
       // ListView lazily builds items below the initial viewport.
       await tester.scrollUntilVisible(

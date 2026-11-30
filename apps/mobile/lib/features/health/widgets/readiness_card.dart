@@ -16,9 +16,6 @@ import 'health_card_frame.dart';
 import 'metric_info_sheet.dart';
 import 'metric_unavailable.dart';
 
-const _eyebrow = 'ENERGY';
-const _scoreEyebrow = 'ENERGY NOW';
-
 /// Ring, score and bar colour for [band]: primary when good, amber when
 /// fair, red when low.
 Color readinessBandColor(ThemeData theme, ReadinessBand band) {
@@ -190,15 +187,12 @@ class ReadinessCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final overview = this.overview;
     if (overview == null) {
-      return const NsHeroFrame(
-        eyebrow: _eyebrow,
-        loadingLabel: 'Loading energy',
-      );
+      return const NsHeroFrame(loadingLabel: 'Loading energy');
     }
     final platform = overview.platform;
     if (hasStaleEnergy(overview, now)) {
       return refreshing
-          ? const NsHeroFrame(eyebrow: _eyebrow, loadingLabel: 'Loading energy')
+          ? const NsHeroFrame(loadingLabel: 'Loading energy')
           : _OutlinedCard(
               onTap: onTap,
               children: [
@@ -310,7 +304,6 @@ class ReadinessCard extends StatelessWidget {
             child: GestureDetector(
               onTap: onTap,
               child: NsHeroFrame(
-                eyebrow: _scoreEyebrow,
                 title: words,
                 subtitle: [
                   change,
@@ -576,23 +569,11 @@ class _OutlinedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final content = Padding(
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _eyebrow,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.mutedColor,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.6,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...children,
-        ],
+        children: children,
       ),
     );
     final label = semanticsLabel;

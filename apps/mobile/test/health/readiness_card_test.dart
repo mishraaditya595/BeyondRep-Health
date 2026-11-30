@@ -176,7 +176,7 @@ void main() {
     tester,
   ) async {
     await pump(tester, overview(readiness: ready()));
-    expect(find.text('ENERGY NOW'), findsOneWidget);
+    expect(find.text('ENERGY NOW'), findsNothing);
     expect(find.text('77'), findsOneWidget);
     expect(find.text('Good to train'), findsOneWidget);
     expect(
@@ -228,17 +228,14 @@ void main() {
       ),
     );
     expect(find.text('62'), findsOneWidget);
-    expect(find.text('ENERGY NOW'), findsOneWidget);
+    expect(find.text('ENERGY NOW'), findsNothing);
     expect(find.text('Train as planned, watch effort'), findsOneWidget);
     expect(
       find.textContaining('Started today at 78 · down 16 since morning'),
       findsOneWidget,
     );
     expect(
-      find.text(
-        'Still learning your patterns: 12 more workouts for a calibrated '
-        'score.',
-      ),
+      find.text('Gets more accurate after 12 more workouts.'),
       findsOneWidget,
     );
     expect(find.text('78'), findsNothing);
@@ -292,7 +289,7 @@ void main() {
       now: DateTime(2026, 11, 25, 0, 40),
     );
     expect(find.text('77'), findsOneWidget);
-    expect(find.text('ENERGY NOW'), findsOneWidget);
+    expect(find.text('ENERGY NOW'), findsNothing);
     expect(find.text("Couldn't read · Try again"), findsNothing);
   });
 
@@ -426,7 +423,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('ENERGY'), findsOneWidget);
+    expect(find.text('ENERGY'), findsNothing);
     expect(find.text('Not enough data for a score'), findsNothing);
     expect(find.textContaining('Energy needs last night'), findsNothing);
     expect(find.byType(NsScoreRing), findsNothing);

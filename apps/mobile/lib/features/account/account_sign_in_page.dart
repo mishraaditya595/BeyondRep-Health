@@ -58,7 +58,7 @@ class _AccountSignInPageState extends State<AccountSignInPage> {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'BEYONDREP',
+                            'BeyondRep',
                             style: Theme.of(context).textTheme.headlineLarge
                                 ?.copyWith(
                                   fontWeight: FontWeight.w900,
@@ -69,12 +69,12 @@ class _AccountSignInPageState extends State<AccountSignInPage> {
                           const SizedBox(height: 12),
                           Text(
                             auth.codeSent
-                                ? 'VERIFY YOUR EMAIL'
+                                ? 'Verify your email'
                                 : auth.confirmedLocalCleanupPending
-                                ? 'FINISH DATA REMOVAL'
+                                ? 'Finish data removal'
                                 : auth.deletionRecoveryPending
-                                ? 'RECOVER ORIGINAL ACCOUNT'
-                                : 'SHOW UP. GET STRONG.',
+                                ? 'Recover original account'
+                                : 'Show up. Get strong.',
                             style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(fontWeight: FontWeight.w800),
                             textAlign: TextAlign.center,

@@ -35,7 +35,7 @@ class WatchAccountSection extends ConsumerWidget {
         Semantics(
           header: true,
           child: Text(
-            watchName(defaultTargetPlatform).toUpperCase(),
+            watchName(defaultTargetPlatform),
             style: theme.textTheme.labelSmall,
           ),
         ),

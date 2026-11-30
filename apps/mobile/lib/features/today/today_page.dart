@@ -131,9 +131,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final unfinished = active.value;
     final Widget hero = unfinished != null
         ? NsHeroFrame(
-            eyebrow: unfinished.session.activity != null
-                ? 'ACTIVITY IN PROGRESS'
-                : 'UNFINISHED WORKOUT',
             title: unfinished.session.name,
             subtitle: unfinished.session.activity != null
                 ? 'Saved on this device. Time keeps counting.'
@@ -145,7 +142,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         // Starting would fail while an unfinished workout can't be recovered.
         : active.hasError
         ? NsHeroFrame(
-            eyebrow: 'UNFINISHED WORKOUT',
             title: 'Workout recovery needs attention',
             subtitle: 'No local data has been deleted.',
             actions: [NsHeroAction('Open Train', () => context.go('/train'))],
@@ -161,7 +157,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           )
         : ref.watch(programsLoadFailedProvider)
         ? NsHeroFrame(
-            eyebrow: 'YOUR PROGRAM',
             title: 'Could not load your program',
             subtitle: 'Your local workouts were not changed.',
             actions: [NsHeroAction('Retry', () => invalidatePrograms(ref))],
@@ -182,14 +177,25 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       perDay: history.hasValue ? sessionsPerDay(history.value!, today) : null,
       failed: !history.hasValue && history.hasError,
     );
-    final header = PageHeader(
-      title: 'Today',
-      eyebrow: todayEyebrow(now),
-      actions: [
-        SquareButton(
-          tooltip: 'Account and backup',
-          onPressed: () => context.push('/today/account'),
-          child: const Icon(Icons.manage_accounts_outlined, size: 20),
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PageHeader(
+          title: 'Today',
+          actions: [
+            SquareButton(
+              tooltip: 'Account and backup',
+              onPressed: () => context.push('/today/account'),
+              child: const Icon(Icons.manage_accounts_outlined, size: 20),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          longDayLabel(now),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).extension<BeyondRepColors>()!.muted,
+          ),
         ),
       ],
     );
@@ -334,7 +340,6 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NsHeroFrame(
-      eyebrow: 'GET STARTED',
       title: 'No program yet',
       subtitle:
           'Pick a program to get a workout each day, or start a quick '

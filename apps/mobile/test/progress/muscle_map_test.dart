@@ -240,8 +240,8 @@ void main() {
         child: MaterialApp(home: Scaffold(body: MuscleRecoveryCard())),
       ),
     );
-    expect(find.text('FRONT'), findsOneWidget);
-    expect(find.text('BACK'), findsOneWidget);
+    expect(find.text('Front'), findsOneWidget);
+    expect(find.text('Back'), findsOneWidget);
   });
 
   testWidgets('lists the recently trained muscle groups', (tester) async {

@@ -53,6 +53,8 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     if (tester.view.physicalSize.width < 840) {
+      await tester.ensureVisible(find.text(text));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(text));
     } else {
       // The wide list's floating button can cover the middle of a bottom row:

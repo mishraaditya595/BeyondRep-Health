@@ -561,8 +561,7 @@ void main() {
 
       expect(
         find.text(
-          'Still learning your patterns: 12 more workouts and 9 more days '
-          'of data for a calibrated score.',
+          'Gets more accurate after 12 more workouts and 9 more days of data.',
         ),
         findsOneWidget,
       );

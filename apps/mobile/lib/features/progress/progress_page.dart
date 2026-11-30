@@ -398,7 +398,6 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
       children: [
         PageHeader(
           title: 'Progress',
-          eyebrow: 'REVIEW CHANGE OVER TIME',
           actions: [
             SquareButton(
               tooltip: 'Refresh completed workouts',
@@ -456,19 +455,19 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
               final wide = box.maxWidth >= 560;
               final cards = [
                 _SummaryCard(
-                  'COMPLETED',
+                  'Completed',
                   '${summary.completedWorkouts}',
                   'workouts',
                   Icons.check_circle_outline,
                 ),
                 _SummaryCard(
-                  'WORKING SETS',
+                  'Working sets',
                   '${summary.completedWorkingSets}',
                   'recorded',
                   Icons.fitness_center,
                 ),
                 _SummaryCard(
-                  'LOADED VOLUME',
+                  'Loaded volume',
                   summary.loadedWorkingSets == 0
                       ? '—'
                       : _volume(summary.loadedVolumeGramReps, displayUnit),
@@ -904,7 +903,7 @@ class _RecentLoadBars extends StatelessWidget {
           '${points.map((p) => '${formatWorkoutDay(p.originalLocalDay)}: '
               '${_mass(p.grams, unit)} for ${p.reps} reps').join('; ')}',
       child: SizedBox(
-        height: 192,
+        height: 224,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final visible = points.length > 4 ? 4 : points.length;

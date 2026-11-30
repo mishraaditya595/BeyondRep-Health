@@ -80,7 +80,12 @@ class BeyondRepTheme {
       brightness: brightness,
       scaffoldBackgroundColor: canvas,
       colorScheme: scheme,
-      textTheme: const TextTheme().apply(bodyColor: ink, displayColor: ink),
+      textTheme: const TextTheme(
+        bodyMedium: TextStyle(fontSize: 15),
+        bodySmall: TextStyle(fontSize: 13),
+        labelSmall: TextStyle(fontSize: 12),
+        labelMedium: TextStyle(fontSize: 13),
+      ).apply(bodyColor: ink, displayColor: ink),
       cardTheme: CardThemeData(
         color: surface,
         elevation: 0,
@@ -186,6 +191,7 @@ class BeyondRepTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          foregroundColor: ink,
           minimumSize: const Size(0, 46),
           side: BorderSide(color: border),
           shape: RoundedRectangleBorder(
@@ -196,6 +202,7 @@ class BeyondRepTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          foregroundColor: ink,
           minimumSize: const Size(44, 44),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

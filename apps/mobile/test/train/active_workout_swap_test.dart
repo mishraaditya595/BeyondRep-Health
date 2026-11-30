@@ -179,12 +179,12 @@ void main() {
       'timed card and saves a set', (tester) async {
     final uuid = startDay([_hold], timedIds: {_hold});
     await show(tester);
-    expect(find.text('TIMER'), findsOneWidget);
+    expect(find.text('Timer'), findsOneWidget);
     await swapTo(tester, _hold, _plank);
     expect(definitions(uuid), [_plank]);
-    expect(find.text('TIMER'), findsOneWidget);
-    expect(find.text('REPS'), findsNothing);
-    expect(find.text('SEC'), findsOneWidget);
+    expect(find.text('Timer'), findsOneWidget);
+    expect(find.text('Reps'), findsNothing);
+    expect(find.text('Sec'), findsOneWidget);
   });
 
   testWidgets('swap after a logged set adds the new exercise after it', (

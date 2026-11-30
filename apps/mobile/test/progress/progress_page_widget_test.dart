@@ -521,7 +521,7 @@ void main() {
     expect(find.textContaining('Best logged load · 137.79 lb'), findsOneWidget);
     expect(find.textContaining('lb'), findsWidgets);
     await tester.scrollUntilVisible(
-      find.text('LOADED VOLUME'),
+      find.text('Loaded volume'),
       -200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -752,7 +752,7 @@ void main() {
       router.go('/today');
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('1 completed workout saved locally'),
+        find.textContaining('1 completed workout saved on this phone'),
         findsOneWidget,
       );
       expect(

@@ -231,7 +231,7 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
     final selected = await showExercisePicker(
       context,
       ref,
-      title: 'ADD EXERCISE',
+      title: 'Add exercise',
     );
     if (selected == null || !mounted) return;
     setState(() {
@@ -609,7 +609,7 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
               ),
               children: [
                 Text(
-                  'BUILD THE WORKOUT',
+                  'Build the workout',
                   style: Theme.of(context).textTheme.headlineSmall
                       ?.copyWith(fontWeight: FontWeight.w900),
                 ),
@@ -641,7 +641,7 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        'EXERCISES',
+                        'Exercises',
                         style: Theme.of(context).textTheme.titleLarge
                             ?.copyWith(fontWeight: FontWeight.w900),
                       ),

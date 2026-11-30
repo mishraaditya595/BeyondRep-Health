@@ -53,7 +53,7 @@ void main() {
     await openTrain(tester, program: false);
     expect(find.text('Your program'), findsNothing);
     final card = find.ancestor(
-      of: find.text('Build the work.'),
+      of: find.text('No program yet'),
       matching: find.byType(Card),
     );
     expect(

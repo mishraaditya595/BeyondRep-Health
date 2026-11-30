@@ -148,13 +148,12 @@ class _RestTimerCardState extends State<RestTimerCard>
               Expanded(
                 child: Text(
                   complete
-                      ? 'REST COMPLETE'
+                      ? 'Rest complete'
                       : paused
-                      ? 'REST PAUSED'
-                      : 'RESTING',
+                      ? 'Rest paused'
+                      : 'Resting',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
-                    letterSpacing: 1.1,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -181,7 +180,7 @@ class _RestTimerCardState extends State<RestTimerCard>
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'REST TIMER',
+                    'Rest timer',
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w800),
                   ),
@@ -189,10 +188,10 @@ class _RestTimerCardState extends State<RestTimerCard>
                 if (active || paused)
                   Text(
                     complete
-                        ? 'REST COMPLETE'
+                        ? 'Rest complete'
                         : paused
-                        ? 'PAUSED'
-                        : 'COUNTING',
+                        ? 'Paused'
+                        : 'Counting',
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
               ],

@@ -21,7 +21,7 @@ String energyWatchReason(Energy e, EnergyLearning l) {
 String _count(int n, String one, String many) =>
     '$n more ${n == 1 ? one : many}';
 
-/// `Still learning your patterns: 12 more workouts for a calibrated score.`;
+/// `Gets more accurate after 12 more workouts.`;
 /// null when there is nothing left to learn.
 String? energyLearningText(EnergyLearning l) {
   if (!l.show) return null;
@@ -32,7 +32,7 @@ String? energyLearningText(EnergyLearning l) {
       ? null
       : '${_count(l.daysNeeded!, 'day', 'days')} of data';
   final what = [?workouts, ?days].join(' and ');
-  return 'Still learning your patterns: $what for a calibrated score.';
+  return 'Gets more accurate after $what.';
 }
 
 /// `Workout at 7:10 AM`, `Active day so far`, `Awake 10 hours`,

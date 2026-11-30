@@ -46,7 +46,7 @@ void main() {
     );
     expect(find.byType(InsightCard), findsOneWidget);
     expect(
-      find.textContaining('2 completed workouts saved locally'),
+      find.textContaining('2 completed workouts saved on this phone'),
       findsOneWidget,
     );
     expect(find.textContaining('No upload will be attempted'), findsOneWidget);

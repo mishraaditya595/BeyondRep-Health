@@ -425,6 +425,93 @@ void main() {
     expect(store.box<WorkoutSessionStateEntity>().count(), 0);
   });
 
+  Future<void> startQuickWithSet(WidgetTester tester) async {
+    await showApp(tester);
+    await tester.tap(find.text('Quick workout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start workout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add exercise'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Barbell bench press').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add set'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> saveSet(WidgetTester tester) async {
+    await tester.ensureVisible(find.byTooltip('Save set 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save set 1'));
+    await tester.pumpAndSettle();
+  }
+
+  Finder setFields() => find.descendant(
+    of: find.byType(SetEditorTile),
+    matching: find.byType(TextField),
+  );
+
+  testWidgets('the logger shows no status line while running, Paused when '
+      'paused and no stale footer', (tester) async {
+    await startQuickWithSet(tester);
+    expect(find.textContaining('RECORDING'), findsNothing);
+    expect(find.textContaining('Recording'), findsNothing);
+    expect(find.text('Paused'), findsNothing);
+    expect(find.textContaining('Cloud backup is not enabled'), findsNothing);
+    expect(find.textContaining('Saved sets survive'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Pause'),
+      -240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Pause'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Paused'),
+      -240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Paused'), findsOneWidget);
+  });
+
+  testWidgets('blank reps say what is missing', (tester) async {
+    await startQuickWithSet(tester);
+    await saveSet(tester);
+    expect(find.text('Enter the reps.'), findsOneWidget);
+  });
+
+  testWidgets('reps that are not a whole number say so', (tester) async {
+    await startQuickWithSet(tester);
+    await tester.enterText(setFields().at(1), 'abc');
+    await saveSet(tester);
+    expect(find.text('Reps must be a whole number.'), findsOneWidget);
+  });
+
+  testWidgets('a weight that is not a number says so', (tester) async {
+    await startQuickWithSet(tester);
+    await tester.enterText(setFields().at(0), 'x');
+    await tester.enterText(setFields().at(1), '8');
+    await saveSet(tester);
+    expect(find.text('Weight must be a number.'), findsOneWidget);
+  });
+
+  testWidgets('an effort that is not a number says so', (tester) async {
+    await startQuickWithSet(tester);
+    await tester.enterText(setFields().at(1), '8');
+    await tester.ensureVisible(find.byTooltip('Set 1 options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Set 1 options'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Effort (RPE, optional)'),
+      'x',
+    );
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await saveSet(tester);
+    expect(find.text('Effort (RPE) must be a number.'), findsOneWidget);
+  });
+
   testWidgets('saving row A retains unsaved reps and load in row B', (
     tester,
   ) async {

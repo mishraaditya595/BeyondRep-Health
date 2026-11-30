@@ -279,10 +279,9 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'ELAPSED ${_clock(workout.elapsed(now))}',
+          'Elapsed ${_clock(workout.elapsed(now))}',
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.mutedColor,
-            letterSpacing: 1.1,
             fontWeight: FontWeight.w700,
           ),
         ),

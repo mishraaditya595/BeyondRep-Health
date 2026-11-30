@@ -314,9 +314,9 @@ class MuscleRecoveryCard extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  figure(BodySide.front, 'FRONT'),
+                  figure(BodySide.front, 'Front'),
                   const SizedBox(width: 20),
-                  figure(BodySide.back, 'BACK'),
+                  figure(BodySide.back, 'Back'),
                 ],
               ),
             ),

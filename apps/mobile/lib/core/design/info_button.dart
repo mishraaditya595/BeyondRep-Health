@@ -38,7 +38,7 @@ class NsInfoButton extends StatelessWidget {
                 'i',
                 style: TextStyle(
                   color: muted,
-                  fontSize: 11,
+                  fontSize: 13,
                   height: 1,
                   fontWeight: FontWeight.w800,
                 ),

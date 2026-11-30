@@ -280,10 +280,10 @@ void main() {
         _state(WatchSynced(_todayAt), summary: 'Readiness, health, 3 workouts'),
         section: true,
       );
-      expect(find.text('APPLE WATCH'), findsOneWidget);
+      expect(find.text('Apple Watch'), findsOneWidget);
       expect(
-        tester.getSemantics(find.text('APPLE WATCH')),
-        matchesSemantics(label: 'APPLE WATCH', isHeader: true),
+        tester.getSemantics(find.text('Apple Watch')),
+        matchesSemantics(label: 'Apple Watch', isHeader: true),
       );
       expect(find.text('Connected'), findsOneWidget);
       expect(find.text('Installed'), findsOneWidget);
@@ -352,7 +352,7 @@ void main() {
       );
       expect(find.byType(InsightCard), findsNothing);
       expect(find.byType(NsStatusLine), findsNothing);
-      expect(find.text('WATCH'), findsNothing);
+      expect(find.text('Watch'), findsNothing);
       expect(find.text('BeyondRep on watch'), findsNothing);
     });
 
@@ -383,10 +383,10 @@ void main() {
       expect(find.text('Tap Install next to BeyondRep.'), findsOneWidget);
     });
 
-    androidWidgets('account section header says WATCH', (tester) async {
+    androidWidgets('account section header says Watch', (tester) async {
       await _pump(tester, _state(WatchSynced(_todayAt)), section: true);
-      expect(find.text('WATCH'), findsOneWidget);
-      expect(find.text('APPLE WATCH'), findsNothing);
+      expect(find.text('Watch'), findsOneWidget);
+      expect(find.text('Apple Watch'), findsNothing);
     });
   });
 }

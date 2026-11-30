@@ -1,15 +1,13 @@
 import 'dart:io';
 
-import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_programs.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_templates.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
-import 'package:beyondrep/features/health/domain/energy.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
-import 'package:beyondrep/features/health/widgets/readiness_strip.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
+import 'package:beyondrep/features/train/programs_page.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
@@ -43,34 +41,6 @@ Section<ReadinessOverview> _ready(int value) => SectionData(
     hasHrv: true,
     hasRestingHr: false,
     hasSleep: true,
-    hrvVsNormal: null,
-    restingHrVsNormal: null,
-    hrvBaseline: null,
-    restingHrBaseline: null,
-    hrvIsSdnn: true,
-  ),
-);
-
-const _building = SectionData(
-  ReadinessOverview(
-    result: ReadinessNotReady(daysUntilBaseline: 5),
-    hasHrv: true,
-    hasRestingHr: false,
-    hasSleep: true,
-    hrvVsNormal: null,
-    restingHrVsNormal: null,
-    hrvBaseline: null,
-    restingHrBaseline: null,
-    hrvIsSdnn: true,
-  ),
-);
-
-const _notEnough = SectionData(
-  ReadinessOverview(
-    result: ReadinessNotReady(noSleep: true),
-    hasHrv: false,
-    hasRestingHr: false,
-    hasSleep: false,
     hrvVsNormal: null,
     restingHrVsNormal: null,
     hrvBaseline: null,
@@ -165,181 +135,129 @@ void main() {
     return visited;
   }
 
-  group('readiness strip', () {
-    testWidgets('good readiness shows the strip above Quick workout', (
+  group('top actions', () {
+    testWidgets('Quick workout and Start activity sit above Start training', (
       tester,
     ) async {
+      seedProgram();
       await open(tester, health: _today(_ready(82)));
-      final strip = find.text('Good energy. Good to train.');
-      expect(strip, findsOneWidget);
+      final row = find.byKey(const Key('train-top-actions'));
+      expect(row, findsOneWidget);
       expect(
-        tester.getTopLeft(strip).dy,
-        lessThan(tester.getTopLeft(find.text('Quick workout')).dy),
-      );
-      expect(find.text('Build the work.'), findsOneWidget);
-      expect(find.text('82'), findsOneWidget);
-    });
-
-    testWidgets('fair strip text', (tester) async {
-      await open(tester, health: _today(_ready(64)));
-      expect(
-        find.text('Fair energy. Train as planned, watch effort.'),
-        findsOneWidget,
-      );
-      expect(find.text('Your workouts are not changed'), findsNothing);
-    });
-
-    testWidgets('low strip says workouts are not changed and uses red', (
-      tester,
-    ) async {
-      await open(tester, health: _today(_ready(41)));
-      expect(find.text('Low energy. Take it easier.'), findsOneWidget);
-      expect(find.text('Your workouts are not changed'), findsOneWidget);
-      final score = tester.widget<Text>(find.text('41'));
-      expect(score.style?.color, BeyondRepPalette.redLight);
-    });
-
-    testWidgets('the strip is one button that opens the energy detail', (
-      tester,
-    ) async {
-      final semantics = tester.ensureSemantics();
-      await open(tester, health: _today(_ready(64)));
-      expect(
-        find.bySemanticsLabel(
-          'Energy 64, Train as planned, watch effort. See why',
+        find.descendant(
+          of: row,
+          matching: find.widgetWithText(OutlinedButton, 'Quick workout'),
         ),
-        findsOneWidget,
-      );
-      semantics.dispose();
-    });
-
-    testWidgets('low strip shows the learning line and keeps the order', (
-      tester,
-    ) async {
-      final semantics = tester.ensureSemantics();
-      final start = _ready(45);
-      await open(
-        tester,
-        health: overview(
-          readiness: start,
-          readAt: DateTime(2026, 11, 25, 7),
-          energy: energySection(
-            start,
-            learning: const EnergyLearning(workoutsNeeded: 3),
-            wake: DateTime(2026, 11, 25, 6, 31),
-          ),
-        ),
-      );
-      const learning =
-          'Still learning your patterns: 3 more workouts for a calibrated score.';
-      expect(find.text('Low energy. Take it easier.'), findsOneWidget);
-      expect(find.text(learning), findsOneWidget);
-      expect(find.text('Your workouts are not changed'), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.text(learning)).dy,
-        lessThan(
-          tester.getTopLeft(find.text('Your workouts are not changed')).dy,
-        ),
-      );
-      expect(
-        find.bySemanticsLabel('Energy 45, Take it easier. $learning See why'),
-        findsOneWidget,
-      );
-      semantics.dispose();
-    });
-
-    testWidgets('text scale 2.0 at 320 dp low with learning has no overflow', (
-      tester,
-    ) async {
-      final start = _ready(45);
-      await open(
-        tester,
-        width: 320,
-        textScale: 2,
-        health: overview(
-          readiness: start,
-          readAt: DateTime(2026, 11, 25, 7),
-          energy: energySection(
-            start,
-            learning: const EnergyLearning(workoutsNeeded: 3),
-            wake: DateTime(2026, 11, 25, 6, 31),
-          ),
-        ),
-      );
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a ready start without a waking day shows no strip', (
-      tester,
-    ) async {
-      final start = _ready(82);
-      await open(
-        tester,
-        health: overview(
-          readiness: start,
-          readAt: DateTime(2026, 11, 25, 7),
-          energy: SectionData(
-            EnergyOverview(
-              day: DateTime(2026, 11, 25),
-              wake: null,
-              start: (start as SectionData<ReadinessOverview>).value,
-              energy: null,
-              learning: const EnergyLearning(),
-            ),
-          ),
-        ),
-      );
-      expect(find.textContaining('energy.'), findsNothing);
-      expect(find.text('82'), findsNothing);
-    });
-
-    testWidgets('building baseline shows the N more days line', (tester) async {
-      await open(tester, health: _today(_building));
-      expect(
-        find.text('Energy starts after 5 more days with data.'),
         findsOneWidget,
       );
       expect(
         find.descendant(
-          of: find.byType(ReadinessStrip),
-          matching: find.byIcon(Icons.chevron_right),
+          of: row,
+          matching: find.widgetWithText(OutlinedButton, 'Start activity'),
         ),
-        findsNothing,
+        findsOneWidget,
       );
+      final heading = tester.getTopLeft(find.text('Start training')).dy;
+      expect(tester.getBottomLeft(row).dy, lessThan(heading));
     });
 
-    for (final (name, health) in <(String, HealthOverview?)>[
-      ('not enough data', _today(_notEnough)),
-      ('a gap', _today(const SectionGap(MetricGap.noData))),
-      ('not connected', null),
-      ('read yesterday', overview(readiness: _ready(82))),
-    ]) {
-      testWidgets('$name shows no strip and the card is unchanged', (
-        tester,
-      ) async {
-        await open(tester, health: health);
-        expect(find.textContaining('energy.'), findsNothing);
-        expect(find.textContaining('Energy starts'), findsNothing);
-        expect(find.text('Build the work.'), findsOneWidget);
-        expect(find.text('Quick workout'), findsOneWidget);
-      });
-    }
-
-    testWidgets('loading shows no strip', (tester) async {
-      await open(
-        tester,
-        controller: FakeHealthOverviewController(null, pending: true),
-      );
+    testWidgets('the program start card has one Start and no energy strip', (
+      tester,
+    ) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)));
       expect(find.textContaining('energy.'), findsNothing);
+      expect(find.text('Good energy. Good to train.'), findsNothing);
       expect(find.text('Quick workout'), findsOneWidget);
+      expect(find.text('Start activity'), findsOneWidget);
+      expect(find.text('Do a different workout'), findsOneWidget);
     });
 
-    testWidgets('shown, it asks the overview to re-read if stale', (
+    testWidgets('no program card offers Pick a program', (tester) async {
+      await open(tester, health: _today(_ready(82)));
+      expect(find.text('No program yet'), findsOneWidget);
+      expect(
+        find.text('Follow a program to get a workout each time you train.'),
+        findsOneWidget,
+      );
+      expect(find.text('Strength'), findsNothing);
+      expect(find.text('Build the work.'), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Pick a program'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProgramsPage), findsOneWidget);
+    });
+
+    testWidgets('a program workout due today leaves one lime button', (
+      tester,
+    ) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)));
+      expect(find.byType(FilledButton), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Start Synthetic push'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('with no program the only lime button is Pick a program', (
+      tester,
+    ) async {
+      await open(tester, health: _today(_ready(82)));
+      expect(find.byType(FilledButton), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Pick a program'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a rest day has no lime button', (tester) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)), now: _thursday);
+      expect(find.text('Rest day'), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+    });
+
+    testWidgets('the rest day card does not repeat the program name', (
+      tester,
+    ) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)), now: _thursday);
+      expect(find.text('Synthetic three-day'), findsOneWidget);
+    });
+
+    testWidgets('Train keeps the energy overview fresh for the start note', (
       tester,
     ) async {
       final controller = FakeHealthOverviewController(_today(_ready(64)));
       await open(tester, controller: controller);
       expect(controller.refreshIfStaleCalls, 1);
+    });
+
+    testWidgets('Train refreshes the energy overview again on resume', (
+      tester,
+    ) async {
+      final controller = FakeHealthOverviewController(_today(_ready(64)));
+      await open(tester, controller: controller);
+      expect(controller.refreshIfStaleCalls, 1);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(controller.refreshIfStaleCalls, 2);
+    });
+
+    testWidgets('the top row stacks at 2x text on 390 dp without overflow', (
+      tester,
+    ) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(41)), textScale: 2);
+      expect(tester.takeException(), isNull);
+      final quick = tester.getTopLeft(find.text('Quick workout'));
+      final activity = tester.getTopLeft(find.text('Start activity'));
+      expect(activity.dy, greaterThan(quick.dy));
     });
   });
 
@@ -349,9 +267,9 @@ void main() {
     ) async {
       seedProgram();
       final visited = await open(tester, health: _today(_ready(82)));
-      expect(find.text('Program'), findsOneWidget);
-      expect(find.text('Today in Synthetic three-day'), findsOneWidget);
-      expect(find.text('Build the work.'), findsNothing);
+      expect(find.text('Program'), findsNothing);
+      expect(find.text('Synthetic three-day'), findsWidgets);
+      expect(find.text('No program yet'), findsNothing);
       expect(find.text('Quick workout'), findsOneWidget);
       await tester.tap(find.text('Start Synthetic push'));
       await tester.pumpAndSettle();
@@ -359,19 +277,6 @@ void main() {
       final session = store.box<WorkoutSessionEntity>().getAll().single;
       expect(session.name, 'Synthetic push');
       expect(session.programDayLocalDate, '2026-11-25');
-    });
-
-    testWidgets('the strip sits above Start and Quick workout is secondary', (
-      tester,
-    ) async {
-      seedProgram();
-      await open(tester, health: _today(_ready(82)));
-      final strip = tester.getTopLeft(find.text('Good energy. Good to train.'));
-      expect(
-        strip.dy,
-        lessThan(tester.getTopLeft(find.text('Start Synthetic push')).dy),
-      );
-      expect(find.widgetWithText(TextButton, 'Quick workout'), findsOneWidget);
     });
 
     testWidgets('Quick workout still starts an empty workout', (tester) async {
@@ -385,8 +290,8 @@ void main() {
     testWidgets('a rest day falls back to Quick workout', (tester) async {
       seedProgram();
       await open(tester, health: _today(_ready(82)), now: _thursday);
-      expect(find.text('Build the work.'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Quick workout'), findsOne);
+      expect(find.text('Rest day'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Quick workout'), findsOne);
       expect(find.textContaining('Start Synthetic'), findsNothing);
     });
 
@@ -400,14 +305,13 @@ void main() {
       plan.archivedAtMs = 1;
       store.box<WorkoutPlanEntity>().put(plan);
       await open(tester, health: _today(_ready(82)));
-      expect(find.text('Build the work.'), findsOneWidget);
+      expect(find.text('Workout unavailable'), findsOneWidget);
       expect(find.textContaining('Start Synthetic'), findsNothing);
     });
 
     testWidgets('no program shows the unchanged card', (tester) async {
       await open(tester, health: _today(_ready(82)));
-      expect(find.text('Strength'), findsOneWidget);
-      expect(find.text('Build the work.'), findsOneWidget);
+      expect(find.text('No program yet'), findsOneWidget);
       expect(find.text('Your program'), findsNothing);
     });
 
@@ -472,7 +376,7 @@ void main() {
       );
       await open(tester, health: _today(_ready(82)));
       expect(find.text('Start Synthetic push'), findsNothing);
-      expect(find.text('Build the work.'), findsOneWidget);
+      expect(find.text('Done for today'), findsOneWidget);
       expect(find.text('Quick workout'), findsOneWidget);
     });
 
@@ -507,18 +411,15 @@ void main() {
       expect(find.widgetWithText(TextButton, button), findsOneWidget);
     });
 
-    testWidgets('comes before Quick workout and Start activity', (
-      tester,
-    ) async {
+    testWidgets('is one neutral text link under Start', (tester) async {
       seedProgram();
       await open(tester, health: _today(_ready(82)));
-      int order(String text) {
-        final o = tester.getTopLeft(find.text(text));
-        return (o.dy * 10000 + o.dx).round();
-      }
-
-      expect(order(button), lessThan(order('Quick workout')));
-      expect(order('Quick workout'), lessThan(order('Start activity')));
+      expect(
+        tester.getTopLeft(find.text('Start Synthetic push')).dy,
+        lessThan(tester.getTopLeft(find.text(button)).dy),
+      );
+      expect(find.widgetWithText(TextButton, 'Quick workout'), findsNothing);
+      expect(find.widgetWithText(TextButton, 'Start activity'), findsNothing);
     });
 
     testWidgets('is hidden on a rest day', (tester) async {
@@ -691,9 +592,7 @@ void main() {
       expectNoPlans();
       expect(find.text('Old routine'), findsNothing);
       expect(
-        find.text(
-          'Start recording reps and weights offline, or follow a program.',
-        ),
+        find.text('Follow a program to get a workout each time you train.'),
         findsOneWidget,
       );
       expect(find.text('Quick workout'), findsOneWidget);
@@ -754,10 +653,7 @@ void main() {
     addTearDown(() => FlutterError.onError = previous);
     await open(tester, health: _today(_ready(41)), textScale: 2, width: 320);
     expect(errors.map((e) => e.toString()), isEmpty);
-    for (final text in [
-      'Low energy. Take it easier.',
-      'Start Synthetic push',
-    ]) {
+    for (final text in ['Start Synthetic push']) {
       final rect = tester.getRect(find.text(text));
       expect(rect.left, greaterThanOrEqualTo(0), reason: text);
       expect(rect.right, lessThanOrEqualTo(320), reason: text);
