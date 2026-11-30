@@ -32,13 +32,11 @@ class ReadinessHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = readinessBandWords(energy.band);
     final change = energyChangeText(energy);
-    final learningText = energyLearningText(learning);
     // The hero is dark green in both themes, so its slots use dark colours.
     final heroTheme = BeyondRepTheme.build(Brightness.dark);
     final label = [
       'Energy now ${energy.value} of 100, $words.',
       '$change.',
-      ?learningText,
       'See why',
     ].join(' ');
     // At large text the explain button and chevron get their own strip under
@@ -68,22 +66,7 @@ class ReadinessHero extends StatelessWidget {
                     caption: 'Energy',
                   ),
                 ),
-                child: learningText == null && !large
-                    ? null
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (learningText != null)
-                            Text(
-                              learningText,
-                              style: const TextStyle(
-                                color: NsHeroFrame.subtleColor,
-                                fontSize: 12,
-                              ),
-                            ),
-                          if (large) const SizedBox(height: 48),
-                        ],
-                      ),
+                child: large ? const SizedBox(height: 48) : null,
               ),
             ),
           ),

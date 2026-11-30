@@ -56,7 +56,7 @@ void main() {
     h.router.go('/train');
     await tester.pumpAndSettle();
     expect(
-      find.text('Unfinished activity saved on this device'),
+      find.text('Unfinished activity · pick up where you left off'),
       findsOneWidget,
     );
     expect(find.textContaining('Unfinished workout'), findsNothing);
@@ -71,7 +71,7 @@ void main() {
     await tester.tap(find.text('Pause'));
     await tester.pumpAndSettle();
     expect(find.text('Resume'), findsOneWidget);
-    expect(find.textContaining('PAUSED'), findsOneWidget);
+    expect(find.text('Paused'), findsOneWidget);
     h.now = h.now.add(const Duration(minutes: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(_clock(tester, 'activity-moving-clock'), '00:02:00');
@@ -225,6 +225,8 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         await tester.scrollUntilVisible(find.text('Finish'), 200);
+        await tester.ensureVisible(find.text('Finish'));
+        await tester.pumpAndSettle();
         expect(find.text('Pause'), findsOneWidget);
         await tester.tap(find.text('Finish'));
         await tester.pumpAndSettle();
@@ -301,7 +303,7 @@ void main() {
           tester,
           outdoorLive(distanceMeters: 2410, currentSpeedMps: 1000 / 312),
         );
-        expect(find.text('RECORDING ROUTE ON THIS PHONE'), findsOneWidget);
+        expect(find.text('Recording your route'), findsOneWidget);
         expect(find.text('Distance'), findsOneWidget);
         expect(find.text('2.41 km'), findsOneWidget);
         expect(find.text('Pace'), findsOneWidget);
@@ -330,7 +332,7 @@ void main() {
 
         await tester.tap(find.text('Pause'));
         await tester.pumpAndSettle();
-        expect(find.text('PAUSED · SAVED ON DEVICE'), findsOneWidget);
+        expect(find.text('Paused'), findsOneWidget);
         expect(find.text('Auto-paused'), findsNothing);
       },
     );
@@ -544,11 +546,8 @@ void main() {
     h.startActivity(startedAgo: const Duration(minutes: 10));
     h.router.go('/train/workout');
     await h.show(tester);
-    expect(
-      find.text('RECORDING LOCALLY · NO CONNECTION NEEDED'),
-      findsOneWidget,
-    );
-    expect(find.text('RECORDING ROUTE ON THIS PHONE'), findsNothing);
+    expect(find.textContaining('RECORDING'), findsNothing);
+    expect(find.text('Recording your route'), findsNothing);
     expect(find.text('Distance'), findsNothing);
     expect(find.textContaining('GPS'), findsNothing);
     expect(_clock(tester, 'activity-moving-clock'), '00:10:00');

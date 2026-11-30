@@ -484,18 +484,14 @@ void main() {
       );
     });
 
-    testWidgets('shows the learning text in the hero', (tester) async {
+    testWidgets('Today energy hero has no learning line', (tester) async {
       await pumpWith(
         tester,
         withEnergy(62, 78, learning: const EnergyLearning(workoutsNeeded: 12)),
       );
-      const text =
-          'Still learning your patterns: 12 more workouts for a calibrated score.';
-      expect(find.text(text), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(RegExp(RegExp.escape(text))),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Gets more accurate'), findsNothing);
+      expect(find.byType(ReadinessHero), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Gets more accurate')), findsNothing);
     });
 
     testWidgets('a building start shows the N more days row', (tester) async {

@@ -72,7 +72,7 @@ class BackupStatusNotice extends StatelessWidget {
                     text: TextSpan(
                       text:
                           'Session expired — backup paused. '
-                          'Workouts stay saved locally. '
+                          'Your workouts stay on this phone. '
                           'Sign in again before they can sync.',
                     ),
                   ),
@@ -112,7 +112,7 @@ class BackupStatusNotice extends StatelessWidget {
                     text: TextSpan(
                       text:
                           '$blockedCount completed '
-                          'workout${blockedCount == 1 ? '' : 's'} saved locally '
+                          'workout${blockedCount == 1 ? '' : 's'} saved on this phone '
                           'but not backup-compatible. No upload will be '
                           'attempted for these workouts until reviewed.',
                     ),

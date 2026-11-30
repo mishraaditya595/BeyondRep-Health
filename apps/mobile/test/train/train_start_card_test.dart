@@ -230,8 +230,7 @@ void main() {
           ),
         ),
       );
-      const learning =
-          'Still learning your patterns: 3 more workouts for a calibrated score.';
+      const learning = 'Gets more accurate after 3 more workouts.';
       expect(find.text('Low energy. Take it easier.'), findsOneWidget);
       expect(find.text(learning), findsOneWidget);
       expect(find.text('Your workouts are not changed'), findsOneWidget);

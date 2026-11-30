@@ -209,19 +209,13 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
             letterSpacing: -1,
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          paused
-              ? 'PAUSED · SAVED ON DEVICE'
-              : outdoor
-              ? 'RECORDING ROUTE ON THIS PHONE'
-              : 'RECORDING LOCALLY · NO CONNECTION NEEDED',
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: muted,
-            letterSpacing: 1.1,
-            fontWeight: FontWeight.w700,
+        if (paused || outdoor) ...[
+          const SizedBox(height: 6),
+          Text(
+            paused ? 'Paused' : 'Recording your route',
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
-        ),
+        ],
         const SizedBox(height: 22),
         // One screen-reader stop per clock: the value read with its label.
         MergeSemantics(

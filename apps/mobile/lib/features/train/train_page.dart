@@ -88,7 +88,7 @@ class TrainPage extends ConsumerWidget {
                       subtitle: Text(
                         '${view.session.status.name == 'paused' ? 'Paused' : 'Unfinished'}'
                         ' ${view.session.activity != null ? 'activity' : 'workout'}'
-                        ' saved on this device',
+                        ' · pick up where you left off',
                       ),
                       trailing: const Icon(Icons.arrow_forward),
                       onTap: () => context.push('/train/workout'),
@@ -180,15 +180,6 @@ class TrainPage extends ConsumerWidget {
               title: 'Exercise library',
               subtitle: 'Browse movements and add your own',
               onTap: () => _open(context, ref, '/train/exercises'),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'SAVED ON THIS DEVICE FIRST',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colors.muted,
-                letterSpacing: 1.2,
-                fontWeight: FontWeight.w700,
-              ),
             ),
           ],
         ),

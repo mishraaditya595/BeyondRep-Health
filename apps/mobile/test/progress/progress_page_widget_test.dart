@@ -750,7 +750,7 @@ void main() {
       router.go('/today');
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('1 completed workout saved locally'),
+        find.textContaining('1 completed workout saved on this phone'),
         findsOneWidget,
       );
       expect(

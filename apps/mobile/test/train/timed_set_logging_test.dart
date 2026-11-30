@@ -367,6 +367,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('seconds-set-plank')),
         200,
+        scrollable: find.byType(Scrollable).first,
       );
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('seconds-set-plank')), findsOneWidget);
