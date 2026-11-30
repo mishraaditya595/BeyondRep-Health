@@ -220,12 +220,24 @@ void main() {
   });
 
   testWidgets('Add workout is disabled at 30 workouts', (tester) async {
-    seed(
-      workouts: [for (var i = 1; i <= 30; i++) workout(i, 'W$i', rows: false)],
-    );
+    seed(workouts: [for (var i = 1; i <= 30; i++) workout(i, 'W$i')]);
     await pump(tester, edit: _programId, size: const Size(390, 20000));
     expect(find.text('Up to 30 workouts'), findsOneWidget);
     expect(find.text('Add workout'), findsNothing);
+  });
+
+  testWidgets('Save is blocked while a workout has no exercises', (
+    tester,
+  ) async {
+    seed();
+    await pump(tester, edit: _programId);
+    await tapText(tester, 'Add workout');
+    await tapText(tester, 'Save');
+    expect(
+      find.text('Add an exercise to Workout 3, or remove it'),
+      findsOneWidget,
+    );
+    expect(repo().programPlans(_programId), hasLength(2));
   });
 
   testWidgets('the targets sheet steppers change 3 × 8–12 to 4 × 6–8', (
@@ -327,13 +339,13 @@ void main() {
         ),
       ],
     );
-    await tapText(tester, 'Add workout');
+    await tester.enterText(find.byType(TextField).first, 'Renamed');
     await tapText(tester, 'Save');
     expect(
       find.text('This program changed on another phone. Reopen it to edit.'),
       findsOneWidget,
     );
-    expect(find.text('3  Workout 3'), findsOneWidget);
+    expect(find.text('Renamed'), findsOneWidget);
   });
 
   testWidgets('Make active shows for an inactive program only', (tester) async {
@@ -421,10 +433,10 @@ void main() {
         ),
       ],
     );
-    await tapText(tester, 'Add workout');
+    await tester.enterText(find.byType(TextField).first, 'Renamed');
     await tapText(tester, 'Save');
     expect(find.text(programTooBigMessage), findsOneWidget);
-    expect(find.text('3  Workout 3'), findsOneWidget);
+    expect(find.text('Renamed'), findsOneWidget);
   });
 
   testWidgets('each workout offers Move up and Move down to a screen reader', (

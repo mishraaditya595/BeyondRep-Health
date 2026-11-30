@@ -164,6 +164,15 @@ class _ProgramBuilderPageState extends ConsumerState<ProgramBuilderPage> {
       showNsMessage(context, 'Give the program a name');
       return;
     }
+    for (final w in _draft.workouts) {
+      if (w.rows.isEmpty) {
+        showNsMessage(
+          context,
+          'Add an exercise to ${w.name.trim()}, or remove it',
+        );
+        return;
+      }
+    }
     setState(() => _saving = true);
     try {
       ref

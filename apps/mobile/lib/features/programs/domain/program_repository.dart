@@ -43,7 +43,7 @@ abstract interface class ProgramRepository {
   /// when none is. Throws [ProgramChanged], writing nothing, when
   /// [expectedUpdatedAtMs] differs from the stored value;
   /// [ProgramWorkoutLimit] for more than 30 drafts; [ArgumentError] for a
-  /// duplicate workout, an empty name or a workout another program owns.
+  /// duplicate workout, an empty name, a workout with no exercises or a workout another program owns.
   /// Exercise UUIDs must already exist locally.
   TrainingProgramRecord saveRoutine({
     required String programUuid,

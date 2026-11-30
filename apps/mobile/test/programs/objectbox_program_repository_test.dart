@@ -1003,6 +1003,20 @@ void main() {
       expect(programs.activeProgram()!.uuid, prog);
     });
 
+    test('a workout with no exercises is refused and nothing is written', () {
+      expect(
+        () => save(
+          workouts: [
+            draft(w1, 'Push'),
+            draft(w2, 'Pull', exercises: []),
+          ],
+        ),
+        throwsArgumentError,
+      );
+      expect(programs.getProgram(prog), isNull);
+      expect(pendingEntries(), 0);
+    });
+
     test('31 workouts throws, duplicates and an empty name are refused', () {
       expect(
         () => save(

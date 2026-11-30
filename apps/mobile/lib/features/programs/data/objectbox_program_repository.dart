@@ -524,6 +524,7 @@ class ObjectBoxProgramRepository implements ProgramRepository {
       if (w.planUuid.isEmpty ||
           n.isEmpty ||
           n.length > 100 ||
+          w.rows.isEmpty ||
           w.rows.length > 100) {
         throw ArgumentError('Invalid workout');
       }
