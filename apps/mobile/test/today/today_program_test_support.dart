@@ -11,6 +11,8 @@ import 'package:beyondrep/features/health/application/health_summary_controller.
 import 'package:beyondrep/features/health/data/health_reader.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
+import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_repository.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/today/today_page.dart';
@@ -68,6 +70,30 @@ ProgramRoutineView programRoutineFixture({
     nextPlanUuid: routine.isEmpty ? null : next,
   );
 }
+
+/// A library holding only the exercise the plan fixtures use ('squat'), as
+/// the store would, so Today counts exercises the way Train does.
+class SquatOnlyLibrary implements WorkoutLibraryRepository {
+  @override
+  List<ExerciseRecord> listExercises({bool includeArchived = false}) => const [
+    ExerciseRecord(
+      uuid: 'squat',
+      name: 'Squat',
+      muscleGroup: 'legs',
+      equipment: 'barbell',
+      movementCategory: 'squat',
+      inputMode: 'weight_reps',
+      isBuiltIn: true,
+      updatedAtMs: 0,
+    ),
+  ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final squatOnlyLibraryOverride = workoutLibraryRepositoryProvider
+    .overrideWithValue(SquatOnlyLibrary());
 
 class ProgramStartCall {
   ProgramStartCall(this.programUuid, this.planUuid);
@@ -156,6 +182,7 @@ Future<FakeProgramActions> pumpTodayProgram(
         activeWorkoutProvider.overrideWithValue(const AsyncData(null)),
         workoutActionsProvider.overrideWithValue(actions),
         programRoutineProvider.overrideWith((ref) => routine),
+        squatOnlyLibraryOverride,
         programsLoadFailedProvider.overrideWithValue(false),
         trainLibraryProvider.overrideWith(
           (ref) async => const WorkoutLibrarySnapshot(exercises: [], plans: []),

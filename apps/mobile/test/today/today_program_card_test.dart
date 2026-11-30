@@ -22,7 +22,7 @@ import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import '../support/fake_account_auth.dart';
 import '../support/fake_health_summary.dart';
 import 'today_program_test_support.dart'
-    show programRoutineFixture, programWednesday;
+    show programRoutineFixture, programWednesday, squatOnlyLibraryOverride;
 
 WorkoutPlanRecord _plan(String id, String name, int exercises) =>
     WorkoutPlanRecord(
@@ -137,6 +137,7 @@ void main() {
           activeWorkoutProvider.overrideWithValue(unfinished),
           workoutActionsProvider.overrideWithValue(actions),
           programsLoadFailedProvider.overrideWithValue(false),
+          squatOnlyLibraryOverride,
           programRoutineProvider.overrideWith((ref) {
             onRoutineBuilt?.call();
             return routine;
@@ -197,6 +198,41 @@ void main() {
       expect(pushed, ['/train/workout']);
     },
   );
+
+  testWidgets('Today counts exercises like Train, skipping unknown ones', (
+    tester,
+  ) async {
+    final base = _routine();
+    final pull = WorkoutPlanRecord(
+      uuid: 'pull',
+      name: 'Pull day',
+      description: '',
+      updatedAtMs: 1,
+      exercises: [
+        PlanExerciseRecord(
+          uuid: 'p0',
+          exerciseUuid: 'squat',
+          position: 0,
+          targetSets: 3,
+        ),
+        PlanExerciseRecord(
+          uuid: 'p1',
+          exerciseUuid: 'removed-exercise',
+          position: 1,
+          targetSets: 3,
+        ),
+      ],
+    );
+    await show(
+      tester,
+      routine: ProgramRoutineView(
+        program: base.program,
+        plans: [pull],
+        nextPlanUuid: 'pull',
+      ),
+    );
+    expect(find.text('Synthetic program · 1 exercise'), findsOneWidget);
+  });
 
   testWidgets('Start is the only filled button of the hero', (tester) async {
     await show(tester, routine: _routine());

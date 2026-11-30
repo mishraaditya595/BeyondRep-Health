@@ -13,6 +13,7 @@ import '../../core/design/section.dart';
 import '../account/account_auth_provider.dart';
 import '../health/widgets/today_health_row.dart';
 import '../programs/application/program_providers.dart';
+import '../train/routine_cards.dart';
 import '../train/quick_workout.dart';
 import '../programs/presentation/start_program_workout.dart';
 import '../progress/domain/progress_overview.dart';
@@ -67,6 +68,14 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   Widget build(BuildContext context) {
     final now = ref.watch(localNowProvider);
     final routine = ref.watch(programRoutineProvider);
+    final nextCount =
+        ref
+            .watch(routineCardsProvider)
+            ?.cards
+            .where((c) => c.isNext)
+            .firstOrNull
+            ?.exerciseCount ??
+        0;
     final today = DateTime.utc(now.year, now.month, now.day);
     final history = ref.watch(completedWorkoutHistoryProvider);
     final active = ref.watch(activeWorkoutProvider);
@@ -91,6 +100,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         : routine != null
         ? TodayProgramHero(
             routine: routine,
+            exerciseCount: nextCount,
             onStart: (planUuid) => _startNext(routine.program.uuid, planUuid),
             onOpenTrain: () => context.go('/train'),
             onOpenProgram: () async {
