@@ -239,6 +239,12 @@ class WorkoutExerciseEntity {
   /// part of the cloud payload, export or restore.
   int? restSeconds;
 
+  /// Local only: never part of the cloud payload, export or restore.
+  String? swappedFromDefinitionUuid;
+
+  /// Local only: never part of the cloud payload, export or restore.
+  String? planExerciseUuid;
+
   WorkoutExerciseEntity({
     this.id = 0,
     required this.uuid,
@@ -251,6 +257,8 @@ class WorkoutExerciseEntity {
     this.primaryMusclesSnapshot = const [],
     this.secondaryMusclesSnapshot = const [],
     this.restSeconds,
+    this.swappedFromDefinitionUuid,
+    this.planExerciseUuid,
   });
 }
 

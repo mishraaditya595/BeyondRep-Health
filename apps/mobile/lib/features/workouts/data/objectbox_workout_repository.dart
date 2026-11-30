@@ -138,6 +138,8 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
                 e.secondaryMusclesSnapshot,
               ),
               restSeconds: e.restSeconds,
+              swappedFromDefinitionUuid: e.swappedFromDefinitionUuid,
+              planExerciseUuid: e.planExerciseUuid,
             ),
           )
           .toList(growable: false);
@@ -304,6 +306,8 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           primaryMusclesSnapshot: List.of(exercise.primaryMusclesSnapshot),
           secondaryMusclesSnapshot: List.of(exercise.secondaryMusclesSnapshot),
           restSeconds: exercise.restSeconds,
+          swappedFromDefinitionUuid: exercise.swappedFromDefinitionUuid,
+          planExerciseUuid: exercise.planExerciseUuid,
         ),
       );
       _touch(session);
@@ -575,6 +579,142 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
         checkpoint.selectedSetUuid = null;
       }
       final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      checkpoint.checkpointRevision = session.revision;
+      checkpoint.savedAtMs = now > checkpoint.savedAtMs
+          ? now
+          : checkpoint.savedAtMs + 1;
+      _checkpoints.put(checkpoint);
+    });
+  }
+
+  @override
+  void swapExercise({
+    required String sessionUuid,
+    required String oldExerciseUuid,
+    required WorkoutExerciseRecord replacement,
+    required int expectedRevision,
+  }) {
+    if (expectedRevision < 1) throw ArgumentError.value(expectedRevision);
+    if (replacement.uuid.isEmpty ||
+        replacement.nameSnapshot.trim().isEmpty ||
+        replacement.sessionUuid != sessionUuid) {
+      throw ArgumentError('Invalid exercise');
+    }
+    _store.runInTransaction(TxMode.write, () {
+      final session = _one(_sessions, WorkoutSessionEntity_.uuid, sessionUuid);
+      if (session == null || session.deletedAtMs != null) {
+        throw StateError('Session does not exist or was deleted');
+      }
+      final existing = _one(
+        _exercises,
+        WorkoutExerciseEntity_.uuid,
+        replacement.uuid,
+      );
+      if (existing != null) {
+        if (existing.sessionUuid == sessionUuid &&
+            existing.definitionUuid == replacement.definitionUuid) {
+          // The caller mints a fresh replacement uuid per swap, so uuid plus
+          // definition identify a retry of a committed swap.
+          return;
+        }
+        throw StateError('Replacement UUID already in use');
+      }
+      final old = _one(
+        _exercises,
+        WorkoutExerciseEntity_.uuid,
+        oldExerciseUuid,
+      );
+      if (old == null || old.sessionUuid != sessionUuid) {
+        throw StateError('Exercise does not belong to session');
+      }
+      if (session.status != WorkoutStatus.inProgress.name &&
+          session.status != WorkoutStatus.paused.name) {
+        throw StateError('No editable session');
+      }
+      if (session.revision != expectedRevision) {
+        throw WorkoutRevisionConflict(expectedRevision, session.revision);
+      }
+      final checkpoint = _one(
+        _checkpoints,
+        WorkoutSessionStateEntity_.sessionUuid,
+        sessionUuid,
+      );
+      if (checkpoint == null) throw StateError('Missing checkpoint');
+
+      final oldSets = _matching(
+        _sets,
+        WorkoutSetEntity_.exerciseUuid,
+        oldExerciseUuid,
+      )..sort((a, b) => a.position.compareTo(b.position));
+      final keep = [
+        for (final e in oldSets)
+          if (e.status == WorkoutSetStatus.completed.name) e,
+      ];
+      final move = [
+        for (final e in oldSets)
+          if (e.status != WorkoutSetStatus.completed.name) e,
+      ];
+      final replaceOld = keep.isEmpty;
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+
+      final original = old.swappedFromDefinitionUuid ?? old.definitionUuid;
+      final newPosition = replaceOld ? old.position : old.position + 1;
+      if (replaceOld) {
+        _exercises.remove(old.id);
+      } else {
+        for (final e in _matching(
+          _exercises,
+          WorkoutExerciseEntity_.sessionUuid,
+          sessionUuid,
+        )) {
+          if (e.position > old.position) {
+            e.position += 1;
+            _exercises.put(e);
+          }
+        }
+      }
+      _exercises.put(
+        WorkoutExerciseEntity(
+          uuid: replacement.uuid,
+          sessionUuid: sessionUuid,
+          definitionUuid: replacement.definitionUuid,
+          nameSnapshot: replacement.nameSnapshot.trim(),
+          muscleSnapshot: replacement.muscleSnapshot,
+          equipmentSnapshot: replacement.equipmentSnapshot,
+          position: newPosition,
+          primaryMusclesSnapshot: List.of(replacement.primaryMusclesSnapshot),
+          secondaryMusclesSnapshot: List.of(
+            replacement.secondaryMusclesSnapshot,
+          ),
+          restSeconds: replacement.restSeconds ?? old.restSeconds,
+          swappedFromDefinitionUuid: original == replacement.definitionUuid
+              ? null
+              : original,
+          planExerciseUuid: old.planExerciseUuid,
+        ),
+      );
+      for (var i = 0; i < move.length; i++) {
+        move[i].exerciseUuid = replacement.uuid;
+        move[i].position = i;
+        move[i].updatedAtMs = now;
+        _sets.put(move[i]);
+      }
+      for (var i = 0; i < keep.length; i++) {
+        if (keep[i].position == i) continue;
+        keep[i].position = i;
+        keep[i].updatedAtMs = now;
+        _sets.put(keep[i]);
+      }
+      _touch(session);
+      if (checkpoint.selectedExerciseUuid == oldExerciseUuid) {
+        checkpoint.selectedExerciseUuid = replacement.uuid;
+      }
+      final selectedSet = checkpoint.selectedSetUuid;
+      if (selectedSet != null &&
+          oldSets.any((e) => e.uuid == selectedSet) &&
+          !move.any((e) => e.uuid == selectedSet)) {
+        checkpoint.selectedSetUuid = null;
+      }
       checkpoint.checkpointRevision = session.revision;
       checkpoint.savedAtMs = now > checkpoint.savedAtMs
           ? now

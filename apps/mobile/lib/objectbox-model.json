@@ -154,7 +154,7 @@
     },
     {
       "id": "3:3017320090453043651",
-      "lastPropertyId": "11:8925399544056309755",
+      "lastPropertyId": "13:3293895777049664950",
       "name": "WorkoutExerciseEntity",
       "properties": [
         {
@@ -216,6 +216,16 @@
           "id": "11:8925399544056309755",
           "name": "restSeconds",
           "type": 6
+        },
+        {
+          "id": "12:5690910061304633623",
+          "name": "swappedFromDefinitionUuid",
+          "type": 9
+        },
+        {
+          "id": "13:3293895777049664950",
+          "name": "planExerciseUuid",
+          "type": 9
         }
       ],
       "relations": []
@@ -1343,9 +1353,28 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "25:5607683113430015293",
+      "lastPropertyId": "2:5038367065084313197",
+      "name": "TrainingPreferenceEntity",
+      "properties": [
+        {
+          "id": "1:5414651717586301553",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:5038367065084313197",
+          "name": "equipment",
+          "type": 30
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "24:972819958003665069",
+  "lastEntityId": "25:5607683113430015293",
   "lastIndexId": "35:4132989727819607283",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",

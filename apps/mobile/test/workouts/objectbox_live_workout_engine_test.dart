@@ -996,6 +996,55 @@ void main() {
     });
   });
 
+  group('plan row uuids on session exercises', () {
+    test('program day start records plan row uuids', () {
+      makePlan();
+      final s = engine.startWorkout(
+        sessionUuid: 'session-rows',
+        planUuid: 'plan-a',
+        startedAtUtc: started,
+        originalOffsetMinutes: 330,
+      );
+      expect(s.exercises, hasLength(2));
+      final byPosition = {for (final e in s.exercises) e.position: e};
+      expect(byPosition[0]!.planExerciseUuid, 'plan-item-a');
+      expect(byPosition[1]!.planExerciseUuid, 'plan-item-b');
+      expect(
+        s.exercises.every((e) => e.swappedFromDefinitionUuid == null),
+        isTrue,
+      );
+    });
+
+    test('a template start leaves them null', () {
+      library.materializeCatalogExercise(
+        id: 'builtin.v1.bench-press',
+        name: 'Barbell bench press',
+        muscleGroup: 'Chest',
+        equipment: 'Barbell',
+        category: 'Push',
+        mode: 'reps_load',
+        release: 3,
+        primaryMuscles: const ['chest'],
+        secondaryMuscles: const ['triceps'],
+      );
+      final s = engine.startTemplateWorkout(
+        sessionUuid: 'tpl-rows',
+        name: 'Push day',
+        rows: const [
+          PlanExerciseRecord(
+            uuid: 'row-a',
+            exerciseUuid: 'builtin.v1.bench-press',
+            position: 0,
+            targetSets: 3,
+          ),
+        ],
+        startedAtUtc: started,
+        originalOffsetMinutes: 330,
+      );
+      expect(s.exercises.single.planExerciseUuid, isNull);
+    });
+  });
+
   group('startTemplateWorkout', () {
     List<PlanExerciseRecord> rows() => const [
       PlanExerciseRecord(

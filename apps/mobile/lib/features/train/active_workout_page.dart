@@ -26,9 +26,15 @@ import '../sync/workout_upload_coordinator.dart';
 import '../health/application/workout_health_export_controller.dart';
 import 'previous_sets.dart';
 import 'timed_sets.dart';
+import 'program_swaps.dart';
 import 'train_library_state.dart';
 import 'active_workout_state.dart';
 import 'rest_bar.dart';
+import 'finish_swaps_sheet.dart';
+import 'swap_exercise_sheet.dart';
+import '../catalog/application/catalog_providers.dart';
+import '../catalog/application/exercise_choices_provider.dart';
+import '../catalog/domain/exercise_swap.dart';
 import 'activity_session_body.dart';
 import 'exercise_picker_sheet.dart';
 
@@ -48,6 +54,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
     void Function(WorkoutActions actions) action, {
     bool leaveOnSuccess = false,
     String? completedWorkoutUuid,
+    VoidCallback? afterCommit,
   }) async {
     if (_busy) {
       return false;
@@ -71,6 +78,11 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
         // Wake foreground uploader after the local ObjectBox commit.
         ref.read(workoutUploadKickProvider)?.call();
         ref.read(healthExportKickProvider)();
+      }
+      try {
+        afterCommit?.call();
+      } catch (_) {
+        // The workout is saved; the follow-up must not report a failed save.
       }
       if (completedWorkoutUuid != null &&
           mounted &&
@@ -124,23 +136,95 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
   }
 
   Future<void> _confirmEnd(WorkoutSessionRecord workout, bool discard) async {
-    final yes = await showNsConfirm(
-      context,
-      title: discard ? 'Discard workout?' : 'Finish workout?',
-      message: discard
-          ? 'This session will not appear in your completed history.'
-          : 'Only recorded sets count toward workout history.',
-      cancelLabel: 'Keep training',
-      confirmLabel: discard ? 'Discard workout' : 'Finish workout',
-    );
-    if (!yes || !mounted) {
-      return;
+    var swaps = const <ProgramSwap>[];
+    if (!discard) {
+      try {
+        swaps = ref.read(workoutActionsProvider).programSwaps(workout);
+      } on Object {
+        // No swap offer; Finish still works with the plain confirm.
+      }
+    }
+    var keepInProgram = false;
+    if (swaps.isEmpty) {
+      final yes = await showNsConfirm(
+        context,
+        title: discard ? 'Discard workout?' : 'Finish workout?',
+        message: discard
+            ? 'This session will not appear in your completed history.'
+            : 'Only recorded sets count toward workout history.',
+        cancelLabel: 'Keep training',
+        confirmLabel: discard ? 'Discard workout' : 'Finish workout',
+      );
+      if (!yes || !mounted) {
+        return;
+      }
+    } else {
+      final choice = await showFinishWithSwapsSheet(
+        context,
+        workoutName: workout.name,
+        swaps: swaps,
+      );
+      if (choice == null || !mounted) {
+        return;
+      }
+      keepInProgram = choice;
     }
     await _perform(
       (a) => discard ? a.discard(workout) : a.finish(workout),
       leaveOnSuccess: true,
       completedWorkoutUuid: discard ? null : workout.uuid,
+      afterCommit: keepInProgram
+          ? () {
+              final changed = ref
+                  .read(workoutActionsProvider)
+                  .keepSwapsInProgram(workout, swaps);
+              if (changed > 0) {
+                invalidatePrograms(ref);
+              }
+              if (changed == 0 && mounted) {
+                showNsMessage(
+                  context,
+                  'Your workout is saved. The program was not changed.',
+                );
+              }
+            }
+          : null,
     );
+  }
+
+  /// Opens the swap sheet for [exercise] and applies the choice. Kept in one
+  /// place so the entry point can move into a menu later.
+  Future<void> _swap(
+    WorkoutSessionRecord session,
+    WorkoutExerciseRecord exercise,
+    SwapSubject subject,
+  ) async {
+    if (_busy) return;
+    final snapshot = safeCatalogState(() => ref.read(catalogStateProvider))
+        .snapshot;
+    if (snapshot == null) {
+      showNsMessage(
+        context,
+        'Exercise library is unavailable. Retry when it is ready.',
+      );
+      return;
+    }
+    final choice = await showSwapExerciseSheet(
+      context,
+      ref,
+      exerciseName: exercise.nameSnapshot,
+      subject: subject,
+      excludeIds: {
+        for (final e in session.exercises)
+          if (e.definitionUuid != null) e.definitionUuid!,
+      },
+    );
+    if (choice == null || !mounted) return;
+    final committed = await _perform(
+      (a) => a.swapExercise(session, exercise, choice, snapshot.release),
+    );
+    // The replacement may be a catalogue exercise the library did not have.
+    if (committed) ref.invalidate(trainLibraryProvider);
   }
 
   Future<bool> _removeSet(
@@ -388,6 +472,10 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
                 _perform((a) => a.saveSet(session, updated, restSeconds: rest)),
             onRemove: (set) => _removeSet(session, set),
             onAddSet: () => _perform((a) => a.addPlannedSet(session, exercise)),
+            onSwap: session.activity == null
+                ? (subject) => _swap(session, exercise, subject)
+                : null,
+            swapEnabled: !_busy,
           ),
           const SizedBox(height: 12),
         ],
@@ -428,6 +516,8 @@ class _ExerciseCard extends ConsumerStatefulWidget {
     required this.onSave,
     required this.onRemove,
     required this.onAddSet,
+    this.onSwap,
+    this.swapEnabled = true,
     super.key,
   });
 
@@ -437,6 +527,10 @@ class _ExerciseCard extends ConsumerStatefulWidget {
   final void Function(WorkoutSetRecord set, int? restSeconds) onSave;
   final Future<bool> Function(WorkoutSetRecord set) onRemove;
   final VoidCallback onAddSet;
+
+  /// Null when the session cannot swap (an activity).
+  final void Function(SwapSubject subject)? onSwap;
+  final bool swapEnabled;
 
   @override
   ConsumerState<_ExerciseCard> createState() => _ExerciseCardState();
@@ -488,6 +582,14 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
         e.uuid: e,
     };
     final timed = isTimedExercise(widget.exercise, widget.sets, definitions);
+    final swapSubject = widget.onSwap == null
+        ? null
+        : swapSubjectFor(
+            definitionUuid: widget.exercise.definitionUuid,
+            local: definitions.values.toList(),
+            catalog: safeCatalogState(() => ref.watch(catalogStateProvider))
+                .snapshot,
+          );
     final clock = ref.watch(timedSetClockProvider);
     final done = widget.sets
         .where((e) => e.status == WorkoutSetStatus.completed)
@@ -523,6 +625,13 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                       letterSpacing: -0.8,
                     ),
                   ),
+                ),
+                SwapExerciseButton(
+                  exerciseName: widget.exercise.nameSnapshot,
+                  subject: swapSubject,
+                  onPressed: widget.swapEnabled
+                      ? () => widget.onSwap!(swapSubject!)
+                      : null,
                 ),
                 NsTag('$done/${widget.sets.length}'),
               ],

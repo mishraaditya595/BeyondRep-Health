@@ -54,6 +54,23 @@ abstract interface class WorkoutRepository {
     required int expectedRevision,
   });
 
+  /// Replaces [oldExerciseUuid] with [replacement] in one transaction (see
+  /// the exercise swap design). The repository sets the replacement's
+  /// swappedFromDefinitionUuid (old.swappedFrom ?? old.definitionUuid, or null
+  /// when that equals replacement.definitionUuid) and planExerciseUuid
+  /// (copied from old); values the caller passes in those fields are ignored.
+  /// With no completed set the old exercise is deleted and the replacement
+  /// takes its place and sets; otherwise the replacement is inserted after it
+  /// and takes the sets that are not completed. An exact retry (the
+  /// replacement already exists with the same definition) returns without a
+  /// write; a stale revision throws [WorkoutRevisionConflict].
+  void swapExercise({
+    required String sessionUuid,
+    required String oldExerciseUuid,
+    required WorkoutExerciseRecord replacement,
+    required int expectedRevision,
+  });
+
   /// Legacy primitive: use LiveWorkoutEngine.finishWorkout in production.
   /// The caller's observed session revision is always required.
   @Deprecated('Use LiveWorkoutEngine.finishWorkout')
