@@ -3,8 +3,11 @@
 -- A v1 upsert (current builds) is still validated as v1, converted and stored
 -- as v2; reads return v2 only. Stored v1 rows are converted once below.
 
--- Block concurrent program writes while the functions are replaced and the
--- stored rows are converted, so no v1 row can appear between the two steps.
+-- One explicit transaction (the Supabase CLI does not wrap a migration in
+-- one, and LOCK TABLE needs it). Block concurrent program writes while the
+-- functions are replaced and the stored rows are converted, so no v1 row
+-- can appear between the two steps.
+begin;
 lock table public.program_records in share row exclusive mode;
 
 -- Shared workouts rules (identical to v1's), so the two validators cannot drift.
@@ -531,3 +534,5 @@ begin
  end loop;
 end
 $check$;
+
+commit;
