@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/ids/uuid_factory.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
+import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/finish_swaps_sheet.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
@@ -91,8 +93,12 @@ void main() {
         .uuid;
   }
 
-  Future<void> show(WidgetTester tester, {double textScale = 1}) async {
-    tester.view.physicalSize = const Size(800, 3000);
+  Future<void> show(
+    WidgetTester tester, {
+    double textScale = 1,
+    Size size = const Size(800, 3000),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -160,6 +166,26 @@ void main() {
     await show(tester);
     await swapTo(tester, _press, _fly);
     expect(definitions(uuid), [_press, _fly]);
+  });
+
+  testWidgets('the swap sheet leaves out the other exercises of the workout', (
+    tester,
+  ) async {
+    startDay([_press, _fly]);
+    await show(tester);
+    await tester.tap(find.byTooltip('Swap Name of $_press'));
+    await tester.pumpAndSettle();
+    expect(find.text('Name of $_alt'), findsOneWidget);
+    // Only the card behind the sheet carries the name; the sheet lists none.
+    expect(find.text('Name of $_fly'), findsOneWidget);
+    expect(find.text('Name of $_press'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byType(NsListCard),
+        matching: find.text('Name of $_fly'),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('no swap button on an activity', (tester) async {
@@ -260,11 +286,26 @@ void main() {
   });
 
   testWidgets('finish sheet fits at text scale 2.0', (tester) async {
-    startDay([_press]);
-    await show(tester, textScale: 2);
-    await openFinishSheet(tester);
+    final uuid = startDay([_press]);
+    final session = repository.getSession(uuid)!;
+    RepositoryWorkoutActions(
+      engine,
+      repository,
+      library,
+      SecureUuidFactory(),
+      programs: programs,
+    ).swapExercise(session, session.exercises.single, swapChoice(_fly), 4);
+    await show(tester, textScale: 2, size: const Size(390, 844));
+    await tester.scrollUntilVisible(
+      find.text('Finish'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Finish workout'), findsWidgets);
     expect(find.byType(FinishSwapsSheet), findsOneWidget);
+    expect(find.text('Keep training'), findsOneWidget);
+    expect(find.text('Finish workout'), findsOneWidget);
   });
 }

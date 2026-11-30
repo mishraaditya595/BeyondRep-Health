@@ -79,7 +79,11 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
         ref.read(workoutUploadKickProvider)?.call();
         ref.read(healthExportKickProvider)();
       }
-      afterCommit?.call();
+      try {
+        afterCommit?.call();
+      } catch (_) {
+        // The workout is saved; the follow-up must not report a failed save.
+      }
       if (completedWorkoutUuid != null &&
           mounted &&
           ref.read(workoutOutboxProvider).isBlocked(completedWorkoutUuid)) {
@@ -464,6 +468,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
             onSwap: session.activity == null
                 ? (subject) => _swap(session, exercise, subject)
                 : null,
+            swapEnabled: !_busy,
           ),
           const SizedBox(height: 12),
         ],
@@ -511,6 +516,7 @@ class _ExerciseCard extends ConsumerStatefulWidget {
     required this.onRemove,
     required this.onAddSet,
     this.onSwap,
+    this.swapEnabled = true,
     super.key,
   });
 
@@ -523,6 +529,7 @@ class _ExerciseCard extends ConsumerStatefulWidget {
 
   /// Null when the session cannot swap (an activity).
   final void Function(SwapSubject subject)? onSwap;
+  final bool swapEnabled;
 
   @override
   ConsumerState<_ExerciseCard> createState() => _ExerciseCardState();
@@ -621,7 +628,9 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                 SwapExerciseButton(
                   exerciseName: widget.exercise.nameSnapshot,
                   subject: swapSubject,
-                  onPressed: () => widget.onSwap!(swapSubject!),
+                  onPressed: widget.swapEnabled
+                      ? () => widget.onSwap!(swapSubject!)
+                      : null,
                 ),
                 NsTag('$done/${widget.sets.length}'),
               ],

@@ -56,7 +56,7 @@ class SwapExerciseButton extends StatelessWidget {
 
   final String exerciseName;
   final SwapSubject? subject;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => subject == null
