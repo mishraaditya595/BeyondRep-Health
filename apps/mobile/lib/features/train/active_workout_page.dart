@@ -1444,12 +1444,30 @@ class _ElapsedText extends ConsumerStatefulWidget {
 class _ElapsedTextState extends ConsumerState<_ElapsedText> {
   Timer? _ticker;
 
+  bool get _paused => widget.session.status == WorkoutStatus.paused;
+
+  // The clock only needs a tick while it is counting.
+  void _syncTicker() {
+    if (_paused) {
+      _ticker?.cancel();
+      _ticker = null;
+      return;
+    }
+    _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
   @override
   void initState() {
     super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ElapsedText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncTicker();
   }
 
   @override

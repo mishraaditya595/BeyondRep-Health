@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/inputs.dart';
 import 'package:beyondrep/core/ids/uuid_factory.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
+import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/watch/application/watch_status_provider.dart';
 import 'package:beyondrep/features/watch/domain/watch_status.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.dart';
@@ -16,6 +18,7 @@ import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -112,6 +115,7 @@ void main() {
     Size size = const Size(800, 3000),
     bool? watchInstalled,
     CatalogState? catalog,
+    List<Override> overrides = const [],
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -122,6 +126,7 @@ void main() {
           objectBoxStoreProvider.overrideWithValue(store),
           fakeHealthOverview(FakeHealthOverviewController(null)),
           ...catalogTestOverrides(state: catalog ?? _catalog()),
+          ...overrides,
           if (watchInstalled != null)
             watchLinkStateProvider.overrideWith(() => _Link(watchInstalled)),
         ],
@@ -267,6 +272,19 @@ void main() {
           .onPressed,
       isNull,
     );
+    final fields = find.descendant(
+      of: find.byType(SetEditorTile),
+      matching: find.byType(TextField),
+    );
+    expect(fields, findsWidgets);
+    for (final field in tester.widgetList<TextField>(fields)) {
+      expect(field.enabled, isFalse);
+    }
+    for (final check in tester.widgetList<NsCheckButton>(
+      find.byType(NsCheckButton),
+    )) {
+      expect(check.onPressed, isNull);
+    }
     expect(
       tester
           .widget<FilledButton>(find.byKey(const Key('logger-finish')))
@@ -275,6 +293,35 @@ void main() {
     );
     await openWorkoutMenu(tester);
     expect(find.text('Resume'), findsOneWidget);
+  });
+
+  testWidgets('the elapsed clock stops ticking while paused and restarts on '
+      'resume', (tester) async {
+    startDay([_press]);
+    var reads = 0;
+    await show(
+      tester,
+      overrides: [
+        workoutClockProvider.overrideWithValue(() {
+          reads++;
+          return DateTime.now();
+        }),
+      ],
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(reads, greaterThan(0));
+    await openWorkoutMenu(tester);
+    await tester.tap(find.text('Pause'));
+    await tester.pumpAndSettle();
+    reads = 0;
+    await tester.pump(const Duration(seconds: 5));
+    expect(reads, 0);
+    await openWorkoutMenu(tester);
+    await tester.tap(find.text('Resume'));
+    await tester.pumpAndSettle();
+    reads = 0;
+    await tester.pump(const Duration(seconds: 2));
+    expect(reads, greaterThan(0));
   });
 
   testWidgets('exercise options has Rest time and Remove exercise', (
