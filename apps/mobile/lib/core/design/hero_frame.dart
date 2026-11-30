@@ -169,10 +169,8 @@ class NsHeroFrame extends StatelessWidget {
                               style: TextButton.styleFrom(
                                 foregroundColor: const Color(0xFFCFE4D3),
                                 minimumSize: const Size(44, 44),
-                                textStyle: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                                textStyle: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(fontWeight: FontWeight.w800),
                               ),
                               child: Text(action.label),
                             ),
