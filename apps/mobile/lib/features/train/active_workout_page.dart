@@ -77,8 +77,8 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
           ref.read(workoutOutboxProvider).isBlocked(completedWorkoutUuid)) {
         showNsMessage(
           context,
-          'Workout saved locally. This workout could not be prepared '
-          'for cloud backup and will not be uploaded.',
+          'Workout saved. It could not be prepared for backup and won\'t be '
+          'uploaded.',
         );
       }
       if (leaveOnSuccess && mounted) {
@@ -167,7 +167,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
       final selected = await showExercisePicker(
         context,
         ref,
-        title: 'ADD EXERCISE',
+        title: 'Add exercise',
       );
       if (selected == null || !mounted) {
         return;
@@ -301,17 +301,15 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
           style: Theme.of(context).textTheme.headlineSmall
               ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1),
         ),
-        const SizedBox(height: 6),
-        Text(
-          paused
-              ? 'PAUSED · SAVED ON DEVICE'
-              : 'RECORDING LOCALLY · NO CONNECTION NEEDED',
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: Theme.of(context).extension<BeyondRepColors>()!.muted,
-            letterSpacing: 1.1,
-            fontWeight: FontWeight.w700,
+        if (paused) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Paused',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).extension<BeyondRepColors>()!.muted,
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: 6),
         Text('$completed completed of ${session.sets.length} sets'),
         const SizedBox(height: 18),
@@ -404,12 +402,6 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
             padding: EdgeInsets.all(18),
             child: Text('Add an exercise to log your first set.'),
           ),
-        const SizedBox(height: 16),
-        const Text(
-          'Saved sets survive app restarts. '
-          'Cloud backup is not enabled in this phase.',
-          textAlign: TextAlign.center,
-        ),
       ],
     );
     return Stack(
@@ -503,8 +495,8 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
         .length;
     final units = widget.sets.map((e) => e.inputUnit).toSet();
     final loadHeader = units.length > 1
-        ? 'LOAD'
-        : (units.firstOrNull == LoadUnit.lb ? 'LB' : 'KG');
+        ? 'Load'
+        : (units.firstOrNull == LoadUnit.lb ? 'lb' : 'kg');
     var working = 0;
     final numbers = <String, int>{};
     for (final set in widget.sets) {
@@ -560,13 +552,13 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                   children: [
                     SizedBox(
                       width: SetEditorTile.badgeWidth,
-                      child: Center(child: Text('SET', style: head(context))),
+                      child: Center(child: Text('Set', style: head(context))),
                     ),
                     const SizedBox(width: SetEditorTile.gap),
                     Expanded(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text('PREVIOUS', style: head(context)),
+                        child: Text('Previous', style: head(context)),
                       ),
                     ),
                     const SizedBox(width: SetEditorTile.gap),
@@ -574,7 +566,7 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                       width: SetEditorTile.loadWidth,
                       child: Center(
                         child: Text(
-                          timed ? 'TIMER' : loadHeader,
+                          timed ? 'Timer' : loadHeader,
                           style: head(context),
                         ),
                       ),
@@ -584,7 +576,7 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                       width: SetEditorTile.repsWidth,
                       child: Center(
                         child: Text(
-                          timed ? 'SEC' : 'REPS',
+                          timed ? 'Sec' : 'Reps',
                           style: head(context),
                         ),
                       ),
@@ -811,11 +803,17 @@ class _SetEditorTileState extends State<SetEditorTile> {
     final effort = rpe.text.trim().isEmpty
         ? null
         : double.tryParse(rpe.text.trim());
-    if (count == null ||
-        count < 0 ||
-        (weight.text.trim().isNotEmpty && load == null) ||
-        (rpe.text.trim().isNotEmpty && effort == null)) {
-      setState(() => error = 'Enter valid reps, weight and RPE.');
+    final problem = reps.text.trim().isEmpty
+        ? 'Enter the reps.'
+        : count == null || count < 0
+        ? 'Reps must be a whole number.'
+        : weight.text.trim().isNotEmpty && load == null
+        ? 'Weight must be a number.'
+        : rpe.text.trim().isNotEmpty && effort == null
+        ? 'Effort (RPE) must be a number.'
+        : null;
+    if (problem != null) {
+      setState(() => error = problem);
       return;
     }
     try {
@@ -850,8 +848,15 @@ class _SetEditorTileState extends State<SetEditorTile> {
     final effort = rpe.text.trim().isEmpty
         ? null
         : double.tryParse(rpe.text.trim());
-    if (count == null || (rpe.text.trim().isNotEmpty && effort == null)) {
-      setState(() => error = 'Enter valid seconds and RPE.');
+    final problem = seconds.text.trim().isEmpty
+        ? 'Enter the seconds.'
+        : count == null || count < 0
+        ? 'Seconds must be a whole number.'
+        : rpe.text.trim().isNotEmpty && effort == null
+        ? 'Effort (RPE) must be a number.'
+        : null;
+    if (problem != null) {
+      setState(() => error = problem);
       return;
     }
     try {

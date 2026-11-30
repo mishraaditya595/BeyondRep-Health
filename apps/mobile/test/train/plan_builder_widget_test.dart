@@ -613,7 +613,7 @@ void main() {
     expect(find.text('Discard unsaved changes?'), findsOneWidget);
     await tester.tap(find.text('Keep editing'));
     await tester.pumpAndSettle();
-    expect(find.text('BUILD THE WORKOUT'), findsOneWidget);
+    expect(find.text('Build the workout'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Discard changes'));
@@ -814,7 +814,7 @@ void main() {
     expect(find.text('Discard unsaved changes?'), findsOneWidget);
     await tester.tap(find.text('Keep editing'));
     await tester.pumpAndSettle();
-    expect(find.text('BUILD THE WORKOUT'), findsOneWidget);
+    expect(find.text('Build the workout'), findsOneWidget);
     expect(fake.planRecords, isEmpty);
   });
 

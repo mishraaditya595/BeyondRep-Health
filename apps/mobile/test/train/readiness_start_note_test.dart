@@ -210,7 +210,7 @@ void main() {
     expect(find.text('Energy is low right now'), findsOneWidget);
     expect(
       find.textContaining('Your workouts are not changed'),
-      findsNWidgets(2),
+      findsOneWidget,
     );
     expect(_actions.started, isEmpty);
     await tester.tap(find.text('Start workout'));

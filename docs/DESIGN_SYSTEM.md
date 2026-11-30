@@ -79,3 +79,12 @@ Primary actions are `FilledButton`, secondary `OutlinedButton`, tertiary `TextBu
 320–599: single-column, nav bottom, 2-column metric cards only if text fits. 600–839: side rail and constrained content. 840+: side rail, up to ~1120dp dashboard and optional secondary panel. Don't stretch content just because tablet width is available. Test 320, 390, 700, 1024, 1366 logical widths in light/dark, landscape, split screen and 200% text scale.
 
 The HTML is a simulated **393×852 phone**, not a reference for tablet composition. Flutter must **adapt** the aesthetic, not copy absolute CSS positioning or unsupported tiny controls.
+
+## Calm rules (2026-11-30)
+These rules supersede `prototypes/performance-v2/` where they differ (the prototype itself is not modified). They come from [the UX simplify design](superpowers/specs/2026-11-30-ux-simplify-design.md), section 6.
+
+- **Type minimums:** body text at least 15 and secondary text at least 13 at 1x scale; tags and small labels 12. The theme sets these (`bodyMedium` 15, `bodySmall` 13, `labelSmall` 12, `labelMedium` 13); use the tokens, not literal sizes. Below 13 by design: tags (`NsTag`, 12) and the bottom navigation labels (`labelSmall`, 12), which share a 5-way row that is about 56 dp wide per tab on a 320 dp phone.
+- **One accent job:** lime (primary) marks the single primary action on a screen, the selected tab and state pills. Text links, outlined buttons and secondary buttons are neutral (`onSurface`). On Train the start card's `Start <workout>` or `Pick a program` is the only `FilledButton`; Quick workout and Start activity are equal outlined buttons, and a rest day, done or unavailable card has no filled button (`test/train/train_start_card_test.dart`).
+- **No uppercase eyebrows** on page headers, hero frames or cards. Sentence-case titles only; `test/calm_ui_guard_test.dart` fails on the word (any case, also inside identifiers) in `lib/`, and on all-caps words of four or more letters in visible strings (abbreviations HRV, SDNN, RMSSD, GPS, JSON and HIIT are allowed). Do not style labels with `toUpperCase()`.
+- **Info (i) icons** only on the Health page and its detail pages, not on Today tiles or start cards.
+- **Plain words:** no "locally", "in this phase", "calibrated" or "connection needed" in user-visible text (the account and sync pages are exempt), also enforced by the guard test.

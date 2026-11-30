@@ -26,11 +26,6 @@ const _months = [
 /// Weekday name for a [DateTime.weekday] value.
 String weekdayName(DateTime day) => weekdayNames[day.weekday - 1];
 
-/// "TUESDAY · 24 NOV 2026".
-String todayEyebrow(DateTime local) =>
-    '${weekdayName(local).toUpperCase()} · ${local.day} '
-    '${_months[local.month - 1].substring(0, 3).toUpperCase()} ${local.year}';
-
 /// "24 Nov".
 String shortDateLabel(DateTime local) =>
     '${local.day} ${_months[local.month - 1].substring(0, 3)}';

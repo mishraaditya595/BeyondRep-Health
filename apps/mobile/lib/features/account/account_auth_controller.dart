@@ -642,7 +642,7 @@ class AccountAuthController extends ChangeNotifier {
           ? 'Cloud deletion confirmed, but local cleanup could not be '
                 'secured. Data stays locked; contact support.'
           : 'Account deletion could not be confirmed. This device is '
-                'locked. Recover ONLY the original account if it still exists; '
+                'locked. Recover only the original account if it still exists; '
                 'otherwise contact support. Recovery never creates an account.';
     } finally {
       _busy = false;

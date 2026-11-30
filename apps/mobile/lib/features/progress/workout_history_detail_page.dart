@@ -158,7 +158,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          '${formatWorkoutDay(day)} · FINISHED LOCALLY',
+          formatWorkoutDay(day),
           style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
         ),
         const SizedBox(height: 2),
@@ -257,12 +257,12 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                       children: [
                         SizedBox(
                           width: 44,
-                          child: Text('SET', style: _head(theme)),
+                          child: Text('Set', style: _head(theme)),
                         ),
                         Expanded(
-                          child: Text('PERFORMANCE', style: _head(theme)),
+                          child: Text('Performance', style: _head(theme)),
                         ),
-                        Text('TYPE', style: _head(theme)),
+                        Text('Type', style: _head(theme)),
                       ],
                     ),
                     const Divider(height: 14),
@@ -507,8 +507,8 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       showNsMessage(
         context,
         outcome == CompletedWorkoutDeleteResult.cloudDeleteQueued
-            ? 'Workout removed locally. Cloud deletion queued.'
-            : 'Workout removed locally. No cloud deletion was queued.',
+            ? 'Workout deleted. It will be removed from your backup too.'
+            : 'Workout deleted.',
       );
       Navigator.of(context).maybePop();
     }

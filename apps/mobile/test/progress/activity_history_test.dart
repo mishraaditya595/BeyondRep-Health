@@ -23,7 +23,8 @@ void main() {
     expect(find.text('Pace'), findsOneWidget);
     expect(find.text('0 exercises'), findsNothing);
     expect(find.text('Exercises'), findsNothing);
-    expect(find.text('Working sets'), findsNothing);
+    // The page summary card only: the activity row has no working sets.
+    expect(find.text('Working sets'), findsOneWidget);
   });
 
   testWidgets('history shows speed for a cycle and pace per 100 m for a swim', (

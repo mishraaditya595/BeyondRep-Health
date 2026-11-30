@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/info_button.dart';
 import 'package:beyondrep/core/design/charts/score_ring.dart';
 import 'package:beyondrep/core/design/stats.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
@@ -404,7 +405,7 @@ void main() {
     expect(c.buildCalls, before + 1);
   });
 
-  testWidgets('ready energy shows hero with ENERGY NOW · FAIR and advice', (
+  testWidgets('ready energy shows the hero with advice and no eyebrow', (
     tester,
   ) async {
     await pumpRow(
@@ -414,7 +415,7 @@ void main() {
         overview(readiness: _ready(55)),
       ),
     );
-    expect(find.text('ENERGY NOW · FAIR'), findsOneWidget);
+    expect(find.text('ENERGY NOW · FAIR'), findsNothing);
     expect(find.text('55'), findsOneWidget);
     expect(find.text('Train as planned, watch effort'), findsOneWidget);
     expect(find.bySemanticsLabel('About Energy'), findsOneWidget);
@@ -469,7 +470,7 @@ void main() {
     ) async {
       await pumpWith(tester, withEnergy(62, 78));
       expect(find.text('62'), findsOneWidget);
-      expect(find.text('ENERGY NOW · FAIR'), findsOneWidget);
+      expect(find.text('ENERGY NOW · FAIR'), findsNothing);
       expect(find.text('Train as planned, watch effort'), findsOneWidget);
       expect(
         find.text('Started today at 78 · down 16 since morning'),
@@ -484,18 +485,14 @@ void main() {
       );
     });
 
-    testWidgets('shows the learning text in the hero', (tester) async {
+    testWidgets('Today energy hero has no learning line', (tester) async {
       await pumpWith(
         tester,
         withEnergy(62, 78, learning: const EnergyLearning(workoutsNeeded: 12)),
       );
-      const text =
-          'Still learning your patterns: 12 more workouts for a calibrated score.';
-      expect(find.text(text), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(RegExp(RegExp.escape(text))),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Gets more accurate'), findsNothing);
+      expect(find.byType(ReadinessHero), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Gets more accurate')), findsNothing);
     });
 
     testWidgets('a building start shows the N more days row', (tester) async {
@@ -565,7 +562,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('ENERGY NOW · FAIR'), findsOneWidget);
+      expect(find.text('ENERGY NOW · FAIR'), findsNothing);
     });
 
     testWidgets('text scale 2.0 at 320 dp with the learning line', (
@@ -639,10 +636,7 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    final text = [
-      tester.getRect(find.text('ENERGY NOW · FAIR')),
-      tester.getRect(find.text('Train as planned, watch effort')),
-    ];
+    final text = [tester.getRect(find.text('Train as planned, watch effort'))];
     final controls = [
       tester.getRect(find.bySemanticsLabel('About Energy')),
       tester.getRect(
@@ -667,7 +661,7 @@ void main() {
         overview(readiness: _ready(41)),
       ),
     );
-    expect(find.text('ENERGY NOW · LOW'), findsOneWidget);
+    expect(find.text('ENERGY NOW · LOW'), findsNothing);
     final ring = tester.widget<NsScoreRing>(find.byType(NsScoreRing));
     expect(ring.color, BeyondRepPalette.redDark);
   });
@@ -836,20 +830,17 @@ void main() {
     expect(pushed, ['/health/activity']);
   });
 
-  testWidgets('About Steps opens the sheet without opening the tile', (
-    tester,
-  ) async {
-    final pushed = <String>[];
-    await pumpRow(
-      tester,
-      FakeHealthSummaryController(connectedAt(now)),
-      pushed: pushed,
+  testWidgets('Today health tiles have no info buttons', (tester) async {
+    await pumpRow(tester, FakeHealthSummaryController(connectedAt(now)));
+    expect(find.text('Steps'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TodayHealthRow),
+        matching: find.byType(NsInfoButton),
+      ),
+      findsNothing,
     );
-    await tester.tap(find.bySemanticsLabel('About Steps'));
-    await tester.pumpAndSettle();
-    expect(find.text('What it tells you'), findsOneWidget);
-    expect(find.textContaining('Your daily average 9,'), findsOneWidget);
-    expect(pushed, isEmpty);
+    expect(find.bySemanticsLabel('About Steps'), findsNothing);
   });
 
   testWidgets('text scale 2.0 uses one column and has no overflow', (

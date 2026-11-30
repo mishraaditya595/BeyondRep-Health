@@ -130,9 +130,8 @@ class StatTile extends StatelessWidget {
                             const SizedBox(width: 3),
                             Text(
                               trendLabel!,
-                              style: TextStyle(
+                              style: theme.textTheme.bodySmall?.copyWith(
                                 color: trendColor,
-                                fontSize: 12,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),

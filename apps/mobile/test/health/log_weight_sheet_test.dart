@@ -278,10 +278,12 @@ void main() {
   testWidgets('renders at text scale 2.0 in dark without overflow', (
     tester,
   ) async {
+    final reader = FakeHealthReader();
     await _pump(
       tester,
       textScale: 2,
       brightness: Brightness.dark,
+      reader: reader,
       writer: FakeHealthWeightWriter(isIos: false)
         ..writeAccess = false
         ..accessGrantedByRequest = false,
@@ -289,7 +291,14 @@ void main() {
     await _open(tester);
     await _save(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text('Open Settings'), findsOneWidget);
+    // At 2x text the button starts below the sheet's visible area.
+    await tester.ensureVisible(
+      find.widgetWithText(OutlinedButton, 'Open Settings', skipOffstage: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Open Settings'));
+    await tester.pumpAndSettle();
+    expect(reader.openSettingsCalls, 1);
   });
 
   testWidgets('sheet cannot be dismissed while saving; Save is disabled', (

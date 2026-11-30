@@ -4,41 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme_controller.dart';
 import 'beyondrep_theme.dart';
 
-/// Prototype `.app-topbar`: eyebrow, large title, theme switch and avatar.
+/// Prototype `.app-topbar`: large title, theme switch and avatar.
 class PageHeader extends ConsumerWidget {
-  const PageHeader({
-    required this.title,
-    this.eyebrow,
-    this.actions = const [],
-    super.key,
-  });
+  const PageHeader({required this.title, this.actions = const [], super.key});
 
   final String title;
-  final String? eyebrow;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final muted = theme.mutedColor;
     return Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (eyebrow != null) ...[
-                Text(
-                  eyebrow!,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: muted,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-              ],
               Text(
                 title,
                 style: theme.textTheme.headlineLarge?.copyWith(
@@ -219,7 +201,7 @@ class NsTag extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w800,
           color: warning
               ? (dark

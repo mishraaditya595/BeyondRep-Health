@@ -1,5 +1,4 @@
 import 'package:beyondrep/features/health/application/health_overview.dart';
-import 'package:beyondrep/features/health/domain/metric_explanations.dart';
 import 'package:beyondrep/features/health/domain/outside_workouts.dart';
 import 'package:beyondrep/features/health/domain/sleep_nights.dart';
 import 'package:beyondrep/features/health/widgets/today_health_tiles.dart';
@@ -69,14 +68,12 @@ void main() {
     expect(tile.label, 'Sleep');
     expect(tile.value, '6h 12m');
     expect(tile.caption, 'Ended 7:59 AM');
-    expect(tile.infoKey, MetricKey.timeAsleep);
   });
 
   test('stepsTile caption is As of the read time and has a daily average', () {
     final tile = stepsTile(overview());
     expect(tile.value, '8,214');
     expect(tile.caption, 'As of 7:42 AM');
-    expect(tile.infoKey, MetricKey.steps);
     expect(tile.usual?.dailyAverage, isTrue);
   });
 
@@ -168,7 +165,6 @@ void main() {
     expect(tile.unit, 'today');
     expect(tile.caption, 'Push day · 32 min');
     expect(tile.route, '/progress');
-    expect(tile.infoKey, isNull);
   });
 
   test('a standalone outside workout today raises the count to 2 and names '

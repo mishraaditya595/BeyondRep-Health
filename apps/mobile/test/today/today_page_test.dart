@@ -251,7 +251,7 @@ void main() {
     await show(tester);
     expect(
       tester.getRect(find.byType(NsHeroFrame)).top -
-          tester.getRect(find.byType(PageHeader)).bottom,
+          tester.getRect(find.text('Tuesday, 24 November')).bottom,
       24,
     );
   });
@@ -275,7 +275,7 @@ void main() {
         ),
       ],
     );
-    final header = tester.getRect(find.byType(PageHeader));
+    final header = tester.getRect(find.text('Tuesday, 24 November'));
     final banner = tester.getRect(
       find.descendant(
         of: find.byType(WatchStatusBanner),
@@ -317,16 +317,19 @@ void main() {
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('header shows the real date and no demo label', (tester) async {
+  testWidgets('header shows the date as a quiet line and no demo label', (
+    tester,
+  ) async {
     await show(tester);
-    expect(find.text('TUESDAY · 24 NOV 2026'), findsOneWidget);
+    expect(find.text('Tuesday, 24 November'), findsOneWidget);
+    expect(find.text('TUESDAY · 24 NOV 2026'), findsNothing);
     expect(find.textContaining('FICTIONAL'), findsNothing);
     expect(find.textContaining('23 OCT'), findsNothing);
   });
 
   testWidgets('without a program the hero offers to pick one', (tester) async {
     await show(tester);
-    expect(find.text('GET STARTED'), findsOneWidget);
+    expect(find.text('GET STARTED'), findsNothing);
     expect(find.text('No program yet'), findsOneWidget);
     expect(
       find.text(
@@ -408,7 +411,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('UNFINISHED WORKOUT'), findsOneWidget);
+    expect(find.text('UNFINISHED WORKOUT'), findsNothing);
     expect(find.text('Morning lift'), findsOneWidget);
     expect(find.text('Start workout'), findsNothing);
     await tester.tap(find.text('Resume'));

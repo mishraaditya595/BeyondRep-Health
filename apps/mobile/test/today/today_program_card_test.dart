@@ -248,9 +248,11 @@ void main() {
     tester,
   ) async {
     await show(tester, week: _week());
-    expect(find.text('TODAY · SYNTHETIC PROGRAM'), findsOneWidget);
     expect(find.text('Pull day'), findsWidgets);
-    expect(find.text('2 exercises · about 15 min'), findsOneWidget);
+    expect(
+      find.text('Synthetic program · 2 exercises · about 15 min'),
+      findsOneWidget,
+    );
     expect(find.text('Start workout'), findsNothing); // the old hero
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
@@ -272,7 +274,10 @@ void main() {
   ) async {
     await show(tester, week: _week(now: DateTime(2026, 11, 24, 10)));
     expect(find.text('Rest day'), findsOneWidget);
-    expect(find.text('Next: Wednesday · Pull day'), findsOneWidget);
+    expect(
+      find.text('Synthetic program · Next: Wednesday · Pull day'),
+      findsOneWidget,
+    );
     expect(find.text('Start'), findsNothing);
     expect(find.text('Open program'), findsOneWidget);
   });
@@ -285,7 +290,10 @@ void main() {
       week: _week(sessions: [_finished('2026-11-23'), _finished('2026-11-25')]),
     );
     expect(find.text('Done for today'), findsOneWidget);
-    expect(find.text('Next: Friday · Leg day'), findsOneWidget);
+    expect(
+      find.text('Synthetic program · Next: Friday · Leg day'),
+      findsOneWidget,
+    );
     expect(find.text('Start'), findsNothing);
     expect(find.textContaining('Missed'), findsNothing);
   });
@@ -404,7 +412,7 @@ void main() {
     tester,
   ) async {
     await show(tester, libraryPlans: [_plan('a', 'Own plan', 2)]);
-    expect(find.text('GET STARTED'), findsOneWidget);
+    expect(find.text('GET STARTED'), findsNothing);
     expect(find.text('No program yet'), findsOneWidget);
     expect(find.text('Own plan'), findsNothing);
     expect(find.textContaining('TODAY ·'), findsNothing);
@@ -432,7 +440,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('UNFINISHED WORKOUT'), findsOneWidget);
+    expect(find.text('UNFINISHED WORKOUT'), findsNothing);
     expect(find.text('Morning lift'), findsOneWidget);
     expect(find.textContaining('TODAY ·'), findsNothing);
     expect(find.textContaining('Missed'), findsNothing);

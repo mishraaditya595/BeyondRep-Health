@@ -39,35 +39,31 @@ void main() {
     test('workouts only, with singular', () {
       expect(
         energyLearningText(const EnergyLearning(workoutsNeeded: 12)),
-        'Still learning your patterns: 12 more workouts for a calibrated '
-        'score.',
+        'Gets more accurate after 12 more workouts.',
       );
       expect(
         energyLearningText(const EnergyLearning(workoutsNeeded: 1)),
-        'Still learning your patterns: 1 more workout for a calibrated score.',
+        'Gets more accurate after 1 more workout.',
       );
     });
 
     test('days only, with singular', () {
       expect(
-        energyLearningText(const EnergyLearning(daysNeeded: 9)),
-        'Still learning your patterns: 9 more days of data for a calibrated '
-        'score.',
+        energyLearningText(const EnergyLearning(daysNeeded: 3)),
+        'Gets more accurate after 3 more days of data.',
       );
       expect(
         energyLearningText(const EnergyLearning(daysNeeded: 1)),
-        'Still learning your patterns: 1 more day of data for a calibrated '
-        'score.',
+        'Gets more accurate after 1 more day of data.',
       );
     });
 
     test('both', () {
       expect(
         energyLearningText(
-          const EnergyLearning(workoutsNeeded: 12, daysNeeded: 9),
+          const EnergyLearning(workoutsNeeded: 12, daysNeeded: 3),
         ),
-        'Still learning your patterns: 12 more workouts and 9 more days of '
-        'data for a calibrated score.',
+        'Gets more accurate after 12 more workouts and 3 more days of data.',
       );
     });
 

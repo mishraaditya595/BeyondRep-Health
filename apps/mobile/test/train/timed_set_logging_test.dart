@@ -138,9 +138,9 @@ void main() {
   ) async {
     seed();
     await show(tester);
-    expect(find.text('TIMER'), findsOneWidget);
-    expect(find.text('SEC'), findsOneWidget);
-    expect(find.text('REPS'), findsNothing);
+    expect(find.text('Timer'), findsOneWidget);
+    expect(find.text('Sec'), findsOneWidget);
+    expect(find.text('Reps'), findsNothing);
     expect(find.byKey(const ValueKey('seconds-set-plank')), findsOneWidget);
     expect(find.byKey(const ValueKey('reps-set-plank')), findsNothing);
     expect(find.byKey(const ValueKey('weight-set-plank')), findsNothing);
@@ -166,8 +166,8 @@ void main() {
       originalOffsetMinutes: 0,
     );
     await show(tester);
-    expect(find.text('SEC'), findsOneWidget);
-    expect(find.text('REPS'), findsNothing);
+    expect(find.text('Sec'), findsOneWidget);
+    expect(find.text('Reps'), findsNothing);
     final set = store.box<WorkoutSetEntity>().getAll().single;
     expect(find.byKey(ValueKey('seconds-${set.uuid}')), findsOneWidget);
   });
@@ -231,6 +231,29 @@ void main() {
     expect(set.loadGrams, isNull);
     expect(set.status, 'completed');
   });
+
+  for (final (typed, message) in [
+    ('', 'Enter the seconds.'),
+    ('abc', 'Seconds must be a whole number.'),
+    ('4.5', 'Seconds must be a whole number.'),
+    ('-5', 'Seconds must be a whole number.'),
+  ]) {
+    testWidgets(
+      'recording "$typed" seconds shows "$message" and saves nothing',
+      (tester) async {
+        seed();
+        await show(tester);
+        await tester.enterText(
+          find.byKey(const ValueKey('seconds-set-plank')),
+          typed,
+        );
+        await tester.tap(find.byTooltip('Save set 1'));
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        expect(saved('set-plank').status, isNot('completed'));
+      },
+    );
+  }
 
   testWidgets('start, three seconds, stop fills 3', (tester) async {
     seed();
@@ -341,8 +364,8 @@ void main() {
   testWidgets('a squat card in the same session is unchanged', (tester) async {
     seed(squat: true);
     await show(tester);
-    expect(find.text('REPS'), findsOneWidget);
-    expect(find.text('SEC'), findsOneWidget);
+    expect(find.text('Reps'), findsOneWidget);
+    expect(find.text('Sec'), findsOneWidget);
     expect(find.byKey(const ValueKey('reps-set-squat')), findsOneWidget);
     expect(find.byKey(const ValueKey('weight-set-squat')), findsOneWidget);
     expect(find.byKey(const ValueKey('seconds-set-squat')), findsNothing);
@@ -367,6 +390,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('seconds-set-plank')),
         200,
+        scrollable: find.byType(Scrollable).first,
       );
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('seconds-set-plank')), findsOneWidget);

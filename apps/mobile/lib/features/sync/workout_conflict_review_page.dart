@@ -176,10 +176,7 @@ class _WorkoutConflictReviewPageState
                         return ListView(
                           padding: const EdgeInsets.all(16),
                           children: [
-                            const PageHeader(
-                              title: 'Workout review',
-                              eyebrow: 'MANUAL RECOVERY',
-                            ),
+                            const PageHeader(title: 'Workout review'),
                             const SizedBox(height: 12),
                             const Text(
                               'Your workouts stay on this device until you choose '

@@ -655,3 +655,17 @@ Owner actions on a physical iPhone and an Android phone. Nothing here has run.
 - [ ] Deleting the account removes the tile cache.
 
 Owner tasks: the website privacy page lists OpenStreetMap as a provider (updated 2026-11-30, live when this merges); enter the store answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 and 6.2 in App Store Connect and Play Console; check the tile volume against OpenStreetMap's tile usage policy before a public release, or move to a paid provider through the `MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION` and `MAP_TILE_ATTRIBUTION_URL` build defines.
+
+## UX simplify, stage 1 (calm and copy, device checks, none run)
+
+Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run.
+
+- [ ] Light and dark on phone and iPad (portrait and split view): Today, Train, Health, the logger, Programs and Account and sync read calmly, with no uppercase eyebrows and no all-caps headings.
+- [ ] At 200% text on a 320 dp and a 390 dp phone, nothing overflows or is cut off on Today, Train (top buttons stack), the logger, the rest timer and the bottom navigation (labels may shorten but stay readable).
+- [ ] VoiceOver and TalkBack: page titles are still announced as headers where eyebrows were removed, and no info button is read on Today tiles or the Train start card.
+- [ ] Train shows exactly one lime button: `Start <workout>` on a training day or `Pick a program` without a program; Quick workout and Start activity are equal neutral buttons; a rest day, a done day and an unavailable workout show no lime button.
+- [ ] A rest day card says "Rest day" without repeating the program name (it is on the Your program card below).
+- [ ] Today shows the date (for example "Tuesday, 24 November") as a quiet line under the title, and it changes after midnight.
+- [ ] The logger shows "Paused" and the route status in plain words, and the rest timer card reads "Rest timer", "Resting" and "Rest complete".
+- [ ] Timed sets: an empty field says "Enter the seconds."; text, a decimal or a negative number says "Seconds must be a whole number."
+- [ ] Bringing the app back from the background while on Train refreshes the energy note.

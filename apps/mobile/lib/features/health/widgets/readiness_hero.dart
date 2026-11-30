@@ -11,20 +11,17 @@ import 'metric_info_sheet.dart';
 import 'readiness_card.dart';
 
 /// Energy now on the dark green hero: ring in the band colour, band advice as
-/// the headline, the change since morning, the learning note, an explain
-/// button and a chevron. The whole hero opens the energy detail through
-/// [onOpen].
+/// the headline, the change since morning, an explain button and a chevron.
+/// The whole hero opens the energy detail through [onOpen].
 class ReadinessHero extends StatelessWidget {
   const ReadinessHero({
     required this.energy,
-    required this.learning,
     required this.platform,
     required this.onOpen,
     super.key,
   });
 
   final Energy energy;
-  final EnergyLearning learning;
   final HealthPlatformKind platform;
   final VoidCallback onOpen;
 
@@ -32,18 +29,15 @@ class ReadinessHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = readinessBandWords(energy.band);
     final change = energyChangeText(energy);
-    final learningText = energyLearningText(learning);
     // The hero is dark green in both themes, so its slots use dark colours.
     final heroTheme = BeyondRepTheme.build(Brightness.dark);
-    final band = energy.band.name.toUpperCase();
     final label = [
       'Energy now ${energy.value} of 100, $words.',
       '$change.',
-      ?learningText,
       'See why',
     ].join(' ');
     // At large text the explain button and chevron get their own strip under
-    // the text instead of sitting over the eyebrow and title.
+    // the text instead of sitting over the title.
     final large = MediaQuery.textScalerOf(context).scale(1) >= 1.3;
     // The label node stays outermost; ExcludeSemantics (not excludeSemantics)
     // hides the hero's content so the info button keeps its own node.
@@ -58,7 +52,6 @@ class ReadinessHero extends StatelessWidget {
             child: GestureDetector(
               onTap: onOpen,
               child: NsHeroFrame(
-                eyebrow: 'ENERGY NOW · $band',
                 title: words,
                 subtitle: change,
                 leading: Theme(
@@ -70,22 +63,7 @@ class ReadinessHero extends StatelessWidget {
                     caption: 'Energy',
                   ),
                 ),
-                child: learningText == null && !large
-                    ? null
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (learningText != null)
-                            Text(
-                              learningText,
-                              style: const TextStyle(
-                                color: NsHeroFrame.subtleColor,
-                                fontSize: 12,
-                              ),
-                            ),
-                          if (large) const SizedBox(height: 48),
-                        ],
-                      ),
+                child: large ? const SizedBox(height: 48) : null,
               ),
             ),
           ),
