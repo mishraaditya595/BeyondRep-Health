@@ -209,6 +209,7 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
   bool _started = false;
   bool _backfillChecked = false;
   bool _programBackfillChecked = false;
+  bool _newerSchemaBlockChecked = false;
   bool _rerunRequested = false;
   bool _foreground = true;
 
@@ -693,6 +694,17 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
     final pull = programRestoreTransport;
     final importer = programImporter;
     if (pull == null || importer == null || !_isAuthorized) return;
+    // Once per app session: a pause caused by an older build's own change
+    // coming back as a newer payload is lifted after an upgrade (ADR-0019 (c)).
+    if (!_newerSchemaBlockChecked) {
+      _newerSchemaBlockChecked = true;
+      try {
+        importer.clearNewerSchemaBlock();
+      } catch (_) {
+        lastProgramRestoreFailureKind = 'restore_store_failure';
+        return;
+      }
+    }
     const maxPages = 4;
     var resets = 0;
     for (var index = 0; index < maxPages && _isAuthorized; index++) {
