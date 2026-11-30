@@ -284,7 +284,7 @@ void main() {
           ),
         ],
       );
-      await tester.tap(find.widgetWithText(FilledButton, 'Start'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Start').first);
       await tester.pumpAndSettle();
       expect(
         find.textContaining('Could not start this workout'),
@@ -486,6 +486,22 @@ void main() {
       final resume = tester.getTopLeft(find.text('Resume: Morning lift')).dy;
       final program = tester.getTopLeft(find.text('Synthetic three-day')).dy;
       expect(resume, lessThan(program));
+    });
+
+    testWidgets('with a workout in progress no Start is lime', (tester) async {
+      seedProgram();
+      await open(
+        tester,
+        health: _today(_ready(82)),
+        overrides: [
+          activeWorkoutProvider.overrideWith(
+            (ref) => AsyncData<ActiveWorkoutView?>(_unfinished()),
+          ),
+        ],
+      );
+      expect(find.text('Resume: Morning lift'), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+      expect(find.text('Next'), findsOneWidget);
     });
 
     testWidgets('Next moves after a finished workout', (tester) async {

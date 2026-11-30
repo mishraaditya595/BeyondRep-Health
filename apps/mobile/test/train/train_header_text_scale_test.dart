@@ -1,5 +1,6 @@
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/train_library_state.dart';
 import 'package:beyondrep/features/train/train_page.dart';
@@ -66,4 +67,19 @@ void main() {
       });
     }
   }
+
+  testWidgets('the load failure is the kit InsightCard with Try again', (
+    tester,
+  ) async {
+    await _pump(tester, textScale: 1, brightness: Brightness.light);
+    expect(find.byType(InsightCard), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(InsightCard),
+        matching: find.text('Could not load your program.'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(TextButton, 'Try again'), findsOneWidget);
+  });
 }

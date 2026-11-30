@@ -34,6 +34,8 @@ class TrainPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(routineCardsProvider);
     final loadFailed = ref.watch(programsLoadFailedProvider);
+    // With a workout open, Resume is the primary action, not a lime Start.
+    final resumeShown = ref.watch(activeWorkoutProvider).value != null;
     final List<Widget> body;
     if (data != null) {
       body = [
@@ -57,27 +59,17 @@ class TrainPage extends ConsumerWidget {
           NsResponsiveGrid(
             children: [
               for (final card in data.cards)
-                _workoutCard(context, ref, data.program, card),
+                _workoutCard(context, ref, data.program, card, resumeShown),
             ],
           ),
       ];
     } else if (loadFailed) {
       body = [
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Could not load your program.'),
-                TextButton(
-                  onPressed: () => invalidatePrograms(ref),
-                  child: const Text('Try again'),
-                ),
-              ],
-            ),
-          ),
+        InsightCard(
+          icon: Icons.fitness_center,
+          text: const TextSpan(text: 'Could not load your program.'),
+          actionLabel: 'Try again',
+          onAction: () => invalidatePrograms(ref),
         ),
       ];
     } else {
@@ -122,13 +114,14 @@ class TrainPage extends ConsumerWidget {
     WidgetRef ref,
     TrainingProgramRecord program,
     RoutineCardData card,
+    bool resumeShown,
   ) {
     void edit() => _open(context, ref, '/train/programs/${program.uuid}/edit');
     return NsStartCard(
       title: card.name,
       preview: card.preview,
       tag: card.isNext ? 'Next' : null,
-      primary: card.isNext,
+      primary: card.isNext && !resumeShown,
       startLabel: 'Start',
       onStart: () => startProgramWorkoutFlow(
         context,
