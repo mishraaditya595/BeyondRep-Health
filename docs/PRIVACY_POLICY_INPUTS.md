@@ -43,6 +43,7 @@ Only **completed** workouts are uploaded (ADR-0005, `docs/CLOUD_SYNC.md`). The s
 - Workout: `workout_id`, `origin`, `status`, `name` (free text), `started_at_utc`, `completed_at_utc`, `original_offset_minutes` (the device's UTC offset at start, so it reveals a time zone), `schema_version`.
 - Exercise: `id`, `name` (free text), `position`, `muscle`, `equipment`.
 - Set: `id`, `position`, `kind`, `status`, `reps`, `load_grams`, `input_unit`, `rpe`, `completed_at_utc`.
+- Activity (ADR-0018, optional, with an empty `exercises` array): `kind`, `indoor`, `distance_meters`, `distance_source` (`gps` or `typed`), `moving_seconds`, `effort`. Never the route, calories or heart rate.
 
 Server tables (`public.workout_records`, `public.workout_sync_operations`, `northstar_private.workout_owner_cursors`) also hold revision numbers, change sequence numbers, a deletion tombstone (`deleted_at`) and derived totals (working sets, loaded volume) per workout. Row-level security limits every row to its owner.
 
@@ -59,7 +60,7 @@ Policy wording should mention that workout and exercise **names are free text**,
 | Data | Store | Protection |
 | --- | --- | --- |
 | All workouts (including unfinished), plans, exercise catalog, rest/checkpoint state, sync outbox (pending payloads), restore cursors | ObjectBox, one directory per account | iOS: excluded from iCloud/iTunes backup, `completeUntilFirstUserAuthentication` file protection (`ios/Runner/AppDelegate.swift`). Android: `allowBackup="false"`, cloud backup and device transfer excluded (`res/xml/data_extraction_rules.xml`). Not app-level encrypted beyond OS file encryption. |
-| Outdoor activity routes (GPS points of an outdoor walk, run, cycle or hike, ADR-0018 stage 2, implemented in source, not released) | ObjectBox, same account directory and protections | Used on the device to measure distance, never sent to the server, never in the export, deleted with the activity and the account. Location when in use only. |
+| Outdoor activity routes (GPS points of an outdoor walk, run, cycle or hike, ADR-0018 stage 2, implemented in source, not released) | ObjectBox, same account directory and protections | Used on the device to measure distance, never sent to the server, never in the export, deleted with the activity and the account. Location when in use only. The route view (stage 3) draws it on map tiles loaded from OpenStreetMap; the route points are not sent, only tile requests. |
 | Session token, bound account ID, deletion-recovery markers | `flutter_secure_storage` (Keychain / Keystore) | See 2.1. Note: iOS Keychain items can survive an app uninstall/reinstall (finding from the P2-08 review). |
 | Appearance (light/dark) | `shared_preferences` | Not personal data. |
 
@@ -90,7 +91,7 @@ Because health data is processed only on the device and never leaves it, it is g
 
 - No analytics, crash reporting, advertising or attribution SDK. Firebase Crashlytics/Analytics is a decided future provider but **not integrated** (`docs/FIREBASE_PRIVACY.md`); adding it needs a policy update and consent.
 - No tracking across apps or websites (no ATT prompt needed); no sale or sharing of personal data.
-- Location is used on the device for outdoor activities (stage 2, not yet released) and is not collected: no route or position leaves the phone. No camera, microphone, contacts or photos access. The Android app declares `INTERNET`, the Health Connect read and write permissions it uses, and for outdoor activities fine and coarse location, a foreground service of type location and notifications (no background location).
+- Location is used on the device for outdoor activities (stage 2, not yet released) and is not collected: no route or position leaves the phone. The route view (stage 3, not yet released) loads map tiles from OpenStreetMap, whose operator receives the IP address and the map area shown, never the route points. No camera, microphone, contacts or photos access. The Android app declares `INTERNET`, the Health Connect read and write permissions it uses, and for outdoor activities fine and coarse location, a foreground service of type location and notifications (no background location).
 - No payments or subscriptions.
 - No server-side application logging in the `delete-account` function (no `console.*` calls).
 
@@ -100,6 +101,7 @@ Because health data is processed only on the device and never leaves it, it is g
 | --- | --- | --- | --- |
 | Supabase | Auth, Postgres database, Edge Function hosting | Email, account ID, tokens, IP/user agent, completed workouts, receipts | Shipped. Hosted region: AWS ap-south-1 (Mumbai, India). Free plan. |
 | Brevo (Sendinblue) | Transactional SMTP for sign-in code emails | Email address, code email content, delivery/open logs held by Brevo | Shipped |
+| OpenStreetMap Foundation (tile.openstreetmap.org) | Map tiles for the route view of an outdoor activity (ADR-0018 stage 3) | IP address, User-Agent `flutter_map (in.beyondrep.app)`, tile coordinates of the map area shown, in its server logs (OSMF privacy policy: https://osmfoundation.org/wiki/Privacy_Policy). Never route points or the account. | Implemented in source, not released. Listed on the published policy from 2026-11-30. Not a processor acting on our instructions; an independent service whose tiles the app loads. |
 | Apple / Google | App distribution; HealthKit / Health Connect on device | Store-side data under their own policies; health data stays on the device | Shipped / Phase 3 |
 | Cloudflare Turnstile | CAPTCHA on sign-in (issue #53) | IP address, browser/device signals for bot detection | **Planned.** Add to the policy in the same release that ships the app change. |
 | Firebase (Google) | Crash reporting / analytics | Allow-listed, non-health events only | **Planned**, gated on privacy review |
@@ -147,10 +149,13 @@ Draft carried over from the P2-08 security review, checked against the code:
 | Apple data type | Collected | Linked to user | Tracking | Purpose |
 | --- | --- | --- | --- | --- |
 | Contact Info > Email Address | Yes | Yes | No | App Functionality |
-| Health & Fitness > Fitness (completed workouts) | Yes | Yes | No | App Functionality |
+| Health & Fitness > Fitness (completed workouts, programs and activity summaries: kind, distance, moving time, effort) | Yes | Yes | No | App Functionality |
 | Identifiers > User ID (account UUID) | Yes | Yes | No | App Functionality |
 | Health & Fitness > Health (Phase 3 HealthKit reads) | **No**: processed on device only, never sent off the device | n/a | n/a | n/a |
-| Diagnostics, Usage Data, Location, Identifiers > Device ID | No | | | |
+| Diagnostics, Usage Data, Identifiers > Device ID | No | | | |
+| Location > Precise / Coarse Location | **No** (see note) | | | |
+
+**Location note (ADR-0018 stages 2 and 3, recommended answer 2026-11-30):** GPS positions are processed on the device only and never leave it, so BeyondRep does not collect location under Apple's definition. The map view sends tile requests to OpenStreetMap; these reveal the map area shown to the tile server, are not linked to the account, are not used for tracking, and BeyondRep has no access to them, so they are answered as not collected. Conservative alternative if the owner prefers it: declare Location > Coarse Location, not linked to the user, not used for tracking, purpose App Functionality. Recheck if a paid tile provider (with its own SDK or analytics) replaces OSM.
 
 Also on iOS:
 
@@ -166,6 +171,7 @@ Also on iOS:
 | Personal info > User IDs | Yes | No | Required | Account management, App functionality |
 | Health and fitness > Fitness info | Yes | No | Required to use sync (sync is part of the account) | App functionality |
 | Health and fitness > Health info (Phase 3) | **No**: on-device processing only | No | | |
+| Location > Approximate / Precise location | **No**: GPS positions are processed on the device only; map tile requests to OpenStreetMap carry no position from the app beyond the map area shown and BeyondRep receives nothing from them (same reasoning and conservative alternative as 6.1: Approximate location, not shared, optional, App functionality) | No | | |
 
 Other answers: data encrypted in transit (HTTPS/TLS to Supabase); users can request deletion (in-app and web URL); no data shared with third parties (processors acting on our behalf are not "sharing" under Google's definition); not independently security-reviewed (MASA) unless that is done.
 
@@ -220,4 +226,4 @@ The policy and the app must show that:
 
 ## 11. Change triggers
 
-Update the policy, the App Privacy answers and the Data safety form before shipping any of: Phase 3 health reads (this branch), Cloudflare Turnstile (#53), Firebase Crashlytics/Analytics, Phase 4 health write-back, Phase 5 saving workouts to Apple Health / Health Connect (ADR-0014), watch workout recording, a new processor, or a change to what is synced.
+Update the policy, the App Privacy answers and the Data safety form before shipping any of: Phase 3 health reads (this branch), Cloudflare Turnstile (#53), Firebase Crashlytics/Analytics, Phase 4 health write-back, Phase 5 saving workouts to Apple Health / Health Connect (ADR-0014), watch workout recording, a new processor, a new map tile provider, or a change to what is synced.

@@ -20,5 +20,5 @@ export const SITE = {
   // Set back to true to show the Draft banner if a legal page has open
   // "to be confirmed" items again (docs/PRIVACY_POLICY_INPUTS.md section 10).
   legalDraft: false,
-  legalLastUpdated: '2026-11-26',
+  legalLastUpdated: '2026-11-30',
 };

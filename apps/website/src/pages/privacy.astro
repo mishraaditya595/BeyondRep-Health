@@ -10,7 +10,7 @@ import { SITE } from '../site';
   <h2>The short version</h2>
   <ul>
     <li>Your workouts are stored on your phone. Only workouts you finish are backed up to your account.</li>
-    <li>We collect your email address so you can sign in. We do not ask for your name, phone number, location or contacts.</li>
+    <li>We collect your email address so you can sign in. We do not ask for your name, phone number or contacts. Your location is used only on your phone, while you record an outdoor activity, and your route never leaves it.</li>
     <li>If you connect Apple Health or Health Connect, BeyondRep reads your sleep, heart, activity, workouts and body measurements to show you a daily summary, trends, your training history and an energy score. They never leave your phone and are never saved.</li>
     <li>There are no ads, no analytics, no tracking across apps or websites, and we do not sell or share your data.</li>
     <li>You can export your workouts or delete your account at any time from inside the app.</li>
@@ -44,6 +44,11 @@ import { SITE } from '../site';
     record that a workout was deleted so your other phones remove it too.
   </p>
   <p>
+    An activity you finish (a walk, run, ride, hike, swim or sport) is backed up the same way. Instead of exercises and
+    sets it contains the kind of activity, whether it was indoors, the distance and whether it came from GPS or was typed,
+    the moving time and the effort you chose. Its route is not backed up.
+  </p>
+  <p>
     BeyondRep also backs up your training programs so you can restore them on another phone. A backed-up program contains
     its name and description, which weekday it starts on, the workouts on each of its seven days (name, description,
     exercises with sets, reps or time, rest and notes), and a short record that a program was deleted so your other phones
@@ -61,14 +66,28 @@ import { SITE } from '../site';
   <ul>
     <li>Workouts in progress, paused or discarded, and rest-timer state</li>
     <li>Old saved workouts that are not in a program, and which program is active or which program days you did</li>
+    <li>The route (GPS positions) of an outdoor activity</li>
     <li>Any Apple Health or Health Connect data</li>
   </ul>
   <p>These stay on your phone. Your phone’s local BeyondRep data is excluded from iCloud, iTunes and Android backups.</p>
 
+  <h2>Location and maps</h2>
+  <p>
+    BeyondRep asks for your location only when you start an outdoor walk, run, ride or hike, and uses it only while that
+    activity is being recorded, including while your screen is locked. It never asks for “Always” location. You can say
+    no and record the activity indoors instead.
+  </p>
+  <ul>
+    <li>Your route is saved only on your phone, to measure the distance and to show it on the activity afterwards. It is deleted when you delete the activity or your account.</li>
+    <li>Your route is never backed up to your account, included in exports, saved to Apple Health or Health Connect, logged or sent to anyone. Only the distance is backed up, with the activity.</li>
+    <li>To draw the route on a map, BeyondRep loads map images (tiles) from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Like any website, the OpenStreetMap servers receive your IP address, the app’s name and which map area is shown. They never receive your route or your account.</li>
+    <li>Map tiles are kept in your phone’s cache (up to about 50 MB) so they don’t have to be downloaded again, and are deleted when you delete your account.</li>
+  </ul>
+
   <h2>Apple Health and Health Connect</h2>
   <p>
     Connecting is optional and only happens when you tap Connect. BeyondRep then asks your phone for permission to read
-    the data below. You can allow or deny each type. It writes only the workouts you choose to save and the weights you log, and never changes anything else in Apple Health or Health Connect.
+    the data below. You can allow or deny each type. It writes only the workouts you choose to save (for an activity, with its type and distance) and the weights you log, and never changes anything else in Apple Health or Health Connect.
   </p>
   <table>
     <thead><tr><th>Data read</th><th>What BeyondRep shows with it</th></tr></thead>
@@ -113,6 +132,7 @@ import { SITE } from '../site';
       <tr><td><a href="https://www.brevo.com/legal/privacypolicy/">Brevo</a></td><td>Sends sign-in code emails</td><td>Email address, the code email, and delivery and open logs</td></tr>
       <tr><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Hosts this website and receives email sent to our addresses</td><td>Website visitors’ IP addresses and browser details in request logs; emails you send us, which it forwards</td></tr>
       <tr><td><a href="https://www.zoho.com/privacy.html">Zoho Mail</a></td><td>Stores emails you send us and our replies</td><td>Your email address and what you write to us</td></tr>
+      <tr><td><a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap Foundation</a></td><td>Provides the map images that show the route of an outdoor activity</td><td>Your IP address, the app’s name and the map area shown, in its server logs. Never your route or your account.</td></tr>
       <tr><td>Apple and Google</td><td>App distribution, and Apple Health or Health Connect on your phone</td><td>Handled under their own privacy policies. Health data stays on your phone.</td></tr>
     </tbody>
   </table>
@@ -130,6 +150,8 @@ import { SITE } from '../site';
       <tr><td>Brevo’s delivery logs and contact record for your address</td><td>A limited period under Brevo’s own retention rules</td></tr>
       <tr><td>Database backups</td><td>Our current hosting plan keeps no database backups, so deleted data is not kept in a backup</td></tr>
       <tr><td>Data on your phone</td><td>You delete your account or uninstall the app. On iOS, the sign-in token in the Keychain can survive an uninstall.</td></tr>
+      <tr><td>Routes of outdoor activities (on your phone only)</td><td>You delete the activity or your account</td></tr>
+      <tr><td>Map tiles in your phone’s cache</td><td>Replaced as the cache fills, removed by your phone when it clears app caches, and deleted with your account</td></tr>
       <tr><td>Apple Health and Health Connect values</td><td>Not kept</td></tr>
     </tbody>
   </table>
@@ -147,7 +169,7 @@ import { SITE } from '../site';
   <h2>Where data is processed</h2>
   <p>
     BeyondRep is offered in India, and this policy is written for India’s Digital Personal Data Protection Act, 2023.
-    Account and workout data is stored in India. Our sign-in email provider, Brevo, is based in the European Union.
+    Account and workout data is stored in India. Our sign-in email provider, Brevo, is based in the European Union. Map images come from the OpenStreetMap Foundation, based in the United Kingdom.
   </p>
 
   <h2>Your choices and rights</h2>

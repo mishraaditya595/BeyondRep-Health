@@ -1,0 +1,327 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:beyondrep/features/progress/activity_route_map.dart';
+import 'package:beyondrep/features/progress/route_map_tiles.dart';
+import 'package:beyondrep/features/workouts/domain/route_tracking.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+
+// 1x1 transparent PNG.
+final _pixel = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=',
+);
+
+class _FakeTiles extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      MemoryImage(_pixel);
+}
+
+class _FailingTiles extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      _ErrorImage();
+}
+
+class _ErrorImage extends ImageProvider<_ErrorImage> {
+  @override
+  Future<_ErrorImage> obtainKey(ImageConfiguration configuration) =>
+      Future.value(this);
+
+  @override
+  ImageStreamCompleter loadImage(_ErrorImage key, ImageDecoderCallback decode) {
+    return OneFrameImageStreamCompleter(
+      Future<ImageInfo>.error(StateError('tile failed')),
+    );
+  }
+}
+
+RouteMapTiles _tiles(TileProvider provider) => RouteMapTiles(
+  urlTemplate: 'https://tiles.example.test/{z}/{x}/{y}.png',
+  attribution: '© OpenStreetMap contributors',
+  attributionUrl: Uri.parse('https://www.openstreetmap.org/copyright'),
+  tileProvider: provider,
+);
+
+RouteFix _fix(double dLat, double dLon, int t) => RouteFix(
+  latitude: 51.5 + dLat,
+  longitude: dLon,
+  timeMs: t,
+  accuracyMeters: 5,
+);
+
+final _segments = [
+  [_fix(0, 0, 0), _fix(0.001, 0.001, 1000), _fix(0.002, 0.001, 2000)],
+  [_fix(0.003, 0.002, 9000), _fix(0.004, 0.003, 10000)],
+];
+
+Widget _app(
+  RouteMapTiles? tiles, {
+  RouteLinkOpener? openLink,
+  ThemeData? theme,
+  List<List<RouteFix>>? segments,
+  double width = 360,
+  double textScale = 1,
+}) {
+  return ProviderScope(
+    overrides: [routeMapTilesProvider.overrideWithValue(tiles)],
+    child: MaterialApp(
+      theme: theme,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: width,
+            child: ActivityRouteMap(
+              segments: segments ?? _segments,
+              openLink: openLink ?? (_) async => true,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('draws one polyline per segment and both markers', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    final lines = tester.widget<PolylineLayer>(find.byType(PolylineLayer));
+    expect(lines.polylines, hasLength(2));
+    expect(lines.polylines.every((p) => p.strokeWidth == 4), isTrue);
+    final markers = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    expect(markers.markers, hasLength(2));
+    expect(markers.markers.first.point, const LatLng(51.5, 0));
+    expect(markers.markers.last.point, LatLng(51.5 + 0.004, 0.003));
+  });
+
+  testWidgets('the tile layer identifies the app and caps zoom', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    final layer = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(
+      layer.tileProvider.headers['User-Agent'],
+      'flutter_map (in.beyondrep.app)',
+    );
+    expect(layer.maxZoom, 18);
+    expect(layer.urlTemplate, 'https://tiles.example.test/{z}/{x}/{y}.png');
+  });
+
+  testWidgets('shows the attribution and opens the copyright page', (
+    tester,
+  ) async {
+    final opened = <Uri>[];
+    await tester.pumpWidget(
+      _app(
+        _tiles(_FakeTiles()),
+        openLink: (uri) async {
+          opened.add(uri);
+          return true;
+        },
+      ),
+    );
+    await tester.tap(find.text('© OpenStreetMap contributors'));
+    await tester.pump();
+    expect(opened, [Uri.parse('https://www.openstreetmap.org/copyright')]);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('a link that cannot open shows a message', (tester) async {
+    await tester.pumpWidget(
+      _app(_tiles(_FakeTiles()), openLink: (_) async => false),
+    );
+    await tester.tap(find.text('© OpenStreetMap contributors'));
+    await tester.pump();
+    expect(find.text('Could not open the map credits page.'), findsOneWidget);
+  });
+
+  testWidgets('a throwing opener shows a message', (tester) async {
+    await tester.pumpWidget(
+      _app(_tiles(_FakeTiles()), openLink: (_) async => throw StateError('x')),
+    );
+    await tester.tap(find.text('© OpenStreetMap contributors'));
+    await tester.pump();
+    expect(find.text('Could not open the map credits page.'), findsOneWidget);
+  });
+
+  testWidgets('without tiles the route still renders, with no attribution', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(null));
+    expect(find.byType(TileLayer), findsNothing);
+    expect(find.text('© OpenStreetMap contributors'), findsNothing);
+    expect(
+      tester.widget<PolylineLayer>(find.byType(PolylineLayer)).polylines,
+      hasLength(2),
+    );
+    expect(find.byType(MarkerLayer), findsOneWidget);
+  });
+
+  testWidgets('a failing tile image throws nothing', (tester) async {
+    await tester.pumpWidget(_app(_tiles(_FailingTiles())));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(PolylineLayer), findsOneWidget);
+  });
+
+  testWidgets('dark mode uses the dark tile builder', (tester) async {
+    await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    expect(
+      tester.widget<TileLayer>(find.byType(TileLayer)).tileBuilder,
+      isNull,
+    );
+    await tester.pumpWidget(
+      _app(_tiles(_FakeTiles()), theme: ThemeData.dark(useMaterial3: true)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      tester.widget<TileLayer>(find.byType(TileLayer)).tileBuilder,
+      same(darkModeTileBuilder),
+    );
+  });
+
+  testWidgets('the map takes no gestures', (tester) async {
+    await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    final map = tester.widget<FlutterMap>(find.byType(FlutterMap));
+    expect(map.options.interactionOptions.flags, InteractiveFlag.none);
+  });
+
+  testWidgets('tabbing never focuses a node inside the map', (tester) async {
+    await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    final options = tester.widget<FlutterMap>(find.byType(FlutterMap)).options;
+    expect(
+      options.interactionOptions.keyboardOptions.enableArrowKeysPanning,
+      isFalse,
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focus = FocusManager.instance.primaryFocus?.context;
+      expect(focus?.findAncestorWidgetOfExactType<FlutterMap>(), isNull);
+      expect(
+        focus != null &&
+            find
+                .descendant(
+                  of: find.byType(FlutterMap),
+                  matching: find.byWidgetPredicate((w) => w is Focus),
+                )
+                .evaluate()
+                .any((e) => e == focus),
+        isFalse,
+      );
+    }
+  });
+
+  testWidgets('the attribution wraps inside a narrow map at 200% text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(_tiles(_FakeTiles()), width: 320, textScale: 2),
+    );
+    expect(tester.takeException(), isNull);
+    final map = tester.getRect(find.byType(ActivityRouteMap));
+    final text = tester.getRect(find.text('© OpenStreetMap contributors'));
+    expect(text.left, greaterThanOrEqualTo(map.left));
+    expect(text.right, lessThanOrEqualTo(map.right));
+    expect(text.bottom, lessThanOrEqualTo(map.bottom));
+  });
+
+  testWidgets('the tile layer keeps no pan buffer', (tester) async {
+    await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    final layer = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(layer.panBuffer, 0);
+    expect(layer.tileDisplay, const TileDisplay.fadeIn());
+  });
+
+  testWidgets('reduced motion shows tiles instantly', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    expect(
+      tester.widget<TileLayer>(find.byType(TileLayer)).tileDisplay,
+      const TileDisplay.instantaneous(),
+    );
+  });
+
+  testWidgets('the map is one labelled region', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    expect(
+      find.bySemanticsLabel('Route map with start and finish marked'),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a single-fix segment renders with both markers at that point', (
+    tester,
+  ) async {
+    final one = [
+      [_fix(0.001, 0.001, 0)],
+    ];
+    await tester.pumpWidget(_app(_tiles(_FakeTiles()), segments: one));
+    expect(tester.takeException(), isNull);
+    final markers = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    expect(markers.markers.map((m) => m.point).toSet(), {
+      LatLng(51.501, 0.001),
+    });
+    expect(markers.markers, hasLength(2));
+  });
+
+  group('the real default provider', () {
+    ImageProvider imageFor(TileProvider p) {
+      const coords = TileCoordinates(1, 1, 2);
+      final layer = TileLayer(
+        urlTemplate: 'https://t.example.test/{z}/{x}/{y}',
+      );
+      return p.supportsCancelLoading
+          ? p.getImageWithCancelLoadingSupport(
+              coords,
+              layer,
+              Completer<void>().future,
+            )
+          : p.getImage(coords, layer);
+    }
+
+    test('yields an image provider without throwing', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final p = container.read(routeMapTilesProvider)!.tileProvider;
+      expect(imageFor(p), isA<ImageProvider>());
+    });
+
+    test("still works after dispose was called once", () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final p = container.read(routeMapTilesProvider)!.tileProvider;
+      p.dispose();
+      expect(imageFor(p), isA<ImageProvider>());
+    });
+  });
+
+  test('the default source is OpenStreetMap', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final tiles = container.read(routeMapTilesProvider)!;
+    expect(tiles.urlTemplate, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+    expect(tiles.attribution, '© OpenStreetMap contributors');
+    expect(
+      tiles.attributionUrl,
+      Uri.parse('https://www.openstreetmap.org/copyright'),
+    );
+    expect(routeMapUserAgentPackage, 'in.beyondrep.app');
+  });
+}

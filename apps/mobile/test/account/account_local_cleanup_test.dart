@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/core/storage/account_store.dart';
+import 'package:beyondrep/features/account/account_local_cleanup.dart';
 
 const _owner = '00000000-0000-4000-8000-0000000000a1';
 const _other = '00000000-0000-4000-8000-0000000000b2';
@@ -59,4 +60,56 @@ void main() {
       expect(await base.exists(), true);
     },
   );
+
+  group('NativeAccountDataCleaner erase', () {
+    test('erase deletes the store, then the map tiles', () async {
+      final calls = <String>[];
+      final cleaner = NativeAccountDataCleaner(
+        projectHost: 'dev.example.invalid',
+        deleteStore: (owner, {required projectHost}) async {
+          calls.add('store:$owner:$projectHost');
+        },
+        clearMapTiles: () async {
+          calls.add('tiles');
+        },
+      );
+
+      await cleaner.erase(_owner);
+
+      expect(calls, ['store:$_owner:dev.example.invalid', 'tiles']);
+    });
+
+    test('a tile cache failure does not fail the erase', () async {
+      var storeDeleted = false;
+      final cleaner = NativeAccountDataCleaner(
+        projectHost: 'dev.example.invalid',
+        deleteStore: (owner, {required projectHost}) async {
+          storeDeleted = true;
+        },
+        clearMapTiles: () async {
+          throw StateError('tile cache unavailable');
+        },
+      );
+
+      await cleaner.erase(_owner);
+
+      expect(storeDeleted, true);
+    });
+
+    test('a store failure still throws and leaves the tiles', () async {
+      var tilesCleared = false;
+      final cleaner = NativeAccountDataCleaner(
+        projectHost: 'dev.example.invalid',
+        deleteStore: (owner, {required projectHost}) async {
+          throw StateError('store locked');
+        },
+        clearMapTiles: () async {
+          tilesCleared = true;
+        },
+      );
+
+      await expectLater(cleaner.erase(_owner), throwsStateError);
+      expect(tilesCleared, false);
+    });
+  });
 }

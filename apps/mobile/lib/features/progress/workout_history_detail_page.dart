@@ -6,6 +6,7 @@ import '../../core/design/dialogs.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design/layout.dart';
 import '../../core/design/stats.dart';
 import '../../core/design/section.dart';
 import '../../core/design/beyondrep_theme.dart';
@@ -14,6 +15,9 @@ import '../health/application/own_workout_health.dart';
 import '../health/application/workout_health_export_controller.dart';
 import '../health/data/health_workout_writer.dart';
 import '../health/domain/own_workout_health.dart';
+import 'activity_route_map.dart';
+import 'activity_route_state.dart';
+import 'activity_splits_card.dart';
 import 'domain/progress_overview.dart';
 import '../../core/units/load_units.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
@@ -190,6 +194,10 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               ),
             ],
           ),
+        if (session.activity != null &&
+            !session.activity!.indoor &&
+            session.activity!.kind.hasRoute)
+          ..._routeSection(context, ref, session.uuid, session.activity!),
         // iOS: any workout with a receipt holds an HKWorkout the watch saved:
         // its own, or the one it saved while following this phone workout.
         // Android: only a watch workout has heart rate and calories in Health
@@ -353,6 +361,46 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
             ),
           ],
         ),
+      ],
+    ];
+  }
+
+  /// The stored GPS route and its splits; an outdoor activity only.
+  List<Widget> _routeSection(
+    BuildContext context,
+    WidgetRef ref,
+    String uuid,
+    ActivitySummary activity,
+  ) {
+    final muted = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: Theme.of(context).mutedColor);
+    final route = ref.watch(
+      activityRouteProvider((sessionUuid: uuid, kind: activity.kind)),
+    );
+    if (route == null) {
+      if (activity.distanceSource != DistanceSource.gps) return const [];
+      return [
+        const SizedBox(height: 24),
+        Text(
+          'No route on this phone. A route stays on the phone that recorded it.',
+          style: muted,
+        ),
+      ];
+    }
+    return [
+      const SizedBox(height: 24),
+      const SectionHeading('Route'),
+      ActivityRouteMap(
+        segments: route.segments,
+        height: isWideWindow(context) ? 320 : 220,
+      ),
+      const SizedBox(height: 6),
+      Text('Your route is kept only on this phone.', style: muted),
+      if (activity.distanceSource == DistanceSource.gps &&
+          route.splits.length >= 2) ...[
+        const SizedBox(height: 24),
+        SectionHeading('Splits', action: paceLabel(activity.kind)),
+        ActivitySplitsCard(kind: activity.kind, splits: route.splits),
       ],
     ];
   }
