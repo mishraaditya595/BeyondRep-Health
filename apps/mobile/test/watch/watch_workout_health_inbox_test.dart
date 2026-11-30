@@ -459,7 +459,9 @@ void main() {
       receipt.platformRecordId,
       '${receipt.exportedVersion}',
       '${receipt.attempts}',
-    ].join(' ');
+    ];
+    // Whole values only: exportedVersion is a millisecond timestamp, so a
+    // substring check fails whenever the clock happens to contain 987.
     expect(fields, isNot(contains('173')));
     expect(fields, isNot(contains('987')));
     final model = jsonDecode(
