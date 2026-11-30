@@ -46,15 +46,29 @@ class _HealthPageState extends ConsumerState<HealthPage>
     final async = ref.watch(healthSummaryProvider);
     final state = async.value;
     final loading = async.isLoading;
-    return Scaffold(
-      appBar: AppBar(
-        // Opened with go (a link) there is nothing to pop: go to Today.
-        leading: NsBackButton(
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/today'),
+    final canPop = Navigator.canPop(context);
+    // Opened with go (a link) there is nothing to pop: back goes to Today.
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go('/today');
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: NsBackButton(
+            onPressed: () => canPop ? context.pop() : context.go('/today'),
+          ),
+          title: const Text('Health'),
+          actions: [
+            SquareButton(
+              tooltip: 'Health terms',
+              onPressed: () => context.push('/health/terms'),
+              child: const Icon(Icons.help_outline, size: 20),
+            ),
+          ],
         ),
+        body: _body(context, theme, muted, async, state, loading),
       ),
-      body: _body(context, theme, muted, async, state, loading),
     );
   }
 
@@ -86,17 +100,6 @@ class _HealthPageState extends ConsumerState<HealthPage>
           32 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          PageHeader(
-            title: 'Health',
-            actions: [
-              SquareButton(
-                tooltip: 'Health terms',
-                onPressed: () => context.push('/health/terms'),
-                child: const Icon(Icons.help_outline, size: 20),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
           if (state == null && async.hasError)
             InsightCard(
               icon: Icons.favorite_border,
