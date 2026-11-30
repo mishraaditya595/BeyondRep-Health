@@ -529,6 +529,60 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
     });
   }
 
+  @override
+  void removeExercise({
+    required String sessionUuid,
+    required String exerciseUuid,
+    required int expectedRevision,
+  }) {
+    if (expectedRevision < 1) throw ArgumentError.value(expectedRevision);
+    _store.runInTransaction(TxMode.write, () {
+      final session = _one(_sessions, WorkoutSessionEntity_.uuid, sessionUuid);
+      if (session == null || session.deletedAtMs != null) {
+        throw StateError('Session does not exist or was deleted');
+      }
+      final exercise = _one(
+        _exercises,
+        WorkoutExerciseEntity_.uuid,
+        exerciseUuid,
+      );
+      if (exercise == null || exercise.sessionUuid != sessionUuid) {
+        throw StateError('Exercise does not belong to session');
+      }
+      if (session.status != WorkoutStatus.inProgress.name &&
+          session.status != WorkoutStatus.paused.name) {
+        throw StateError('No editable session');
+      }
+      if (session.revision != expectedRevision) {
+        throw WorkoutRevisionConflict(expectedRevision, session.revision);
+      }
+      final sets = _matching(
+        _sets,
+        WorkoutSetEntity_.exerciseUuid,
+        exerciseUuid,
+      );
+      final removedSetUuids = {for (final set in sets) set.uuid};
+      _sets.removeMany([for (final set in sets) set.id]);
+      _exercises.remove(exercise.id);
+      _touch(session);
+      final checkpoint = _one(
+        _checkpoints,
+        WorkoutSessionStateEntity_.sessionUuid,
+        sessionUuid,
+      );
+      if (checkpoint == null) throw StateError('Missing checkpoint');
+      if (removedSetUuids.contains(checkpoint.selectedSetUuid)) {
+        checkpoint.selectedSetUuid = null;
+      }
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      checkpoint.checkpointRevision = session.revision;
+      checkpoint.savedAtMs = now > checkpoint.savedAtMs
+          ? now
+          : checkpoint.savedAtMs + 1;
+      _checkpoints.put(checkpoint);
+    });
+  }
+
   void _touch(WorkoutSessionEntity session) {
     session.revision += 1;
     session.updatedAtMs = DateTime.now().toUtc().millisecondsSinceEpoch;

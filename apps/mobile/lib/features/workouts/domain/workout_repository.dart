@@ -42,6 +42,18 @@ abstract interface class WorkoutRepository {
     required int expectedRevision,
   });
 
+  /// Deletes one exercise and all its sets from an editable session. The
+  /// session revision advances and the recovery checkpoint is updated in the
+  /// same transaction; other exercises keep their positions. A stale revision
+  /// throws [WorkoutRevisionConflict]; an unknown exercise throws
+  /// [StateError]. Touches ObjectBox only: in-progress sessions are never
+  /// backed up.
+  void removeExercise({
+    required String sessionUuid,
+    required String exerciseUuid,
+    required int expectedRevision,
+  });
+
   /// Legacy primitive: use LiveWorkoutEngine.finishWorkout in production.
   /// The caller's observed session revision is always required.
   @Deprecated('Use LiveWorkoutEngine.finishWorkout')

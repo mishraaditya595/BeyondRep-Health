@@ -459,6 +459,38 @@ void main() {
       h.dispose();
     });
 
+    testWidgets('removing an exercise drops it from session_state', (
+      tester,
+    ) async {
+      final h = _Harness(tester, store: store);
+      await h.start();
+      final seeded = await h.seed();
+      h.repo.addExercise(
+        WorkoutExerciseRecord(
+          uuid: _x2,
+          sessionUuid: seeded.uuid,
+          nameSnapshot: 'Synthetic row',
+          position: 1,
+        ),
+      );
+      h.container.invalidate(activeWorkoutProvider);
+      h.container.read(activeWorkoutProvider);
+      await tester.pump();
+      final both = h.lastState.exercises.cast<Map>();
+      expect(both.map((e) => e['exercise_id']), [_x1, _x2]);
+      final before = h.link.states.length;
+
+      h.actions.removeExercise(h.session, h.session.exercises.first);
+      h.container.invalidate(activeWorkoutProvider);
+      h.container.read(activeWorkoutProvider);
+      await tester.pump();
+
+      expect(h.link.states.length, greaterThan(before));
+      final left = h.lastState.exercises.cast<Map>();
+      expect(left.map((e) => e['exercise_id']), [_x2]);
+      h.dispose();
+    });
+
     testWidgets('broadcasts every 30 s while linked and not without a link', (
       tester,
     ) async {
