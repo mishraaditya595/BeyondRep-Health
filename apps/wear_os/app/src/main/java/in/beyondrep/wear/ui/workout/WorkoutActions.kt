@@ -7,7 +7,7 @@ import java.time.Instant
 
 /** What the person asked to start. */
 sealed interface StartTarget {
-    /** Today's program workout. */
+    /** The Next program workout. */
     data object Today : StartTarget
 
     data class Plan(val planId: String) : StartTarget

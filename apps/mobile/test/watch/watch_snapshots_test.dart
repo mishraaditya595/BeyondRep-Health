@@ -9,7 +9,6 @@ import 'package:beyondrep/features/health/domain/sleep_score.dart';
 import 'package:beyondrep/features/health/widgets/readiness_card.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
-import 'package:beyondrep/features/programs/domain/program_status.dart';
 import 'package:beyondrep/features/watch/application/watch_snapshots.dart';
 import 'package:beyondrep/features/watch/domain/watch_account_key.dart';
 import 'package:beyondrep/features/watch/domain/watch_message.dart';
@@ -91,48 +90,28 @@ WorkoutLibrarySnapshot _library(List<WorkoutPlanRecord> plans) =>
       plans: plans,
     );
 
-/// An active program whose workouts are [plans]; [days] names the plan on
-/// each of the seven days (null is rest) and [todayIndex] is today's day.
-ProgramWeek _programWeek(
+final _localNow = DateTime(2026, 11, 24, 8);
+
+/// An active program whose routine is [plans], in order. [next] is the Next
+/// workout: the first by default, and none when [hasNext] is false.
+ProgramRoutineView _routine(
   List<WorkoutPlanRecord> plans, {
-  List<String?> days = const [null, null, null, null, null, null, null],
-  int todayIndex = 0,
-}) {
-  final records = [
-    for (var i = 0; i < 7; i++)
-      ProgramDayRecord(uuid: 'day-$i', dayIndex: i, planUuid: days[i]),
-  ];
-  return ProgramWeek(
-    program: TrainingProgramRecord(
-      uuid: 'program-1',
-      name: 'Synthetic program',
-      description: '',
-      sourceId: 'src',
-      sourceRelease: 1,
-      firstDayWeekday: 1,
-      isActive: true,
-      updatedAtMs: 0,
-      days: records,
-    ),
-    localToday: DateTime(2026, 11, 24, 8),
-    rows: [
-      for (var i = 0; i < 7; i++)
-        (
-          date: DateTime(2026, 11, 24 + i - todayIndex),
-          dayIndex: i,
-          day: records[i],
-          status: days[i] == null
-              ? ProgramDayStatus.rest
-              : i == todayIndex
-              ? ProgramDayStatus.today
-              : ProgramDayStatus.upcoming,
-        ),
-    ],
-    plans: {for (final p in plans) p.uuid: p},
-    latestMissed: null,
-    nextTraining: null,
-  );
-}
+  String? next,
+  bool hasNext = true,
+}) => ProgramRoutineView(
+  program: TrainingProgramRecord(
+    uuid: 'program-1',
+    name: 'Synthetic program',
+    description: '',
+    sourceId: 'src',
+    sourceRelease: 1,
+    isActive: true,
+    updatedAtMs: 0,
+    routine: [for (final p in plans) p.uuid],
+  ),
+  plans: plans,
+  nextPlanUuid: !hasNext || plans.isEmpty ? null : next ?? plans.first.uuid,
+);
 
 WorkoutSessionRecord _session(
   String uuid, {
@@ -194,7 +173,8 @@ void main() {
       final plans = buildPlansSnapshot(
         accountKey: _key,
         library: _library([_plan('p', 'P')]),
-        week: null,
+        routine: null,
+        localNow: _localNow,
         recentSessions: const [],
         nowUtc: micros,
         messageId: _id,
@@ -629,36 +609,21 @@ void main() {
       for (final p in m.plans) (p! as Map)['name'],
     ];
 
-    test("puts today's workout first, then the program's by day, then the "
-        'unused ones by name', () {
+    test("puts the Next workout first, then the routine in order", () {
       final push = _plan('plan-push', 'Push');
       final pull = _plan('plan-pull', 'Pull');
       final legs = _plan('plan-legs', 'Legs');
-      final zeta = _plan('plan-zeta', 'Zeta unused');
-      final alpha = _plan('plan-alpha', 'Alpha unused');
-      final week = _programWeek(
-        [zeta, legs, pull, push, alpha],
-        // Today (day 2) is Pull; Push is used twice.
-        days: const [
-          'plan-push',
-          null,
-          'plan-pull',
-          'plan-legs',
-          'plan-push',
-          null,
-          null,
-        ],
-        todayIndex: 2,
-      );
+      final zeta = _plan('plan-zeta', 'Zeta');
       final m = buildPlansSnapshot(
         accountKey: _key,
         library: _library([_plan('own', 'Standalone')]),
-        week: week,
+        routine: _routine([push, pull, legs, zeta], next: 'plan-pull'),
+        localNow: _localNow,
         recentSessions: const [],
         nowUtc: _now,
         messageId: _id,
       );
-      expect(names(m), ['Pull', 'Push', 'Legs', 'Alpha unused', 'Zeta unused']);
+      expect(names(m), ['Pull', 'Push', 'Legs', 'Zeta']);
       expect(m.today, {
         'plan_id': 'plan-pull',
         'program_id': 'program-1',
@@ -668,16 +633,13 @@ void main() {
       _roundTrip(m);
     });
 
-    test('a rest day today still lists the program workouts, no today', () {
+    test('a program without a Next still lists its workouts, no today', () {
       final push = _plan('plan-push', 'Push');
       final m = buildPlansSnapshot(
         accountKey: _key,
         library: _library(const []),
-        week: _programWeek(
-          [push],
-          days: const ['plan-push', null, null, null, null, null, null],
-          todayIndex: 1,
-        ),
+        routine: _routine([push], hasNext: false),
+        localNow: _localNow,
         recentSessions: const [],
         nowUtc: _now,
         messageId: _id,
@@ -686,12 +648,27 @@ void main() {
       expect(names(m), ['Push']);
     });
 
+    test('an empty routine sends no workouts and no today', () {
+      final m = buildPlansSnapshot(
+        accountKey: _key,
+        library: _library([_plan('own', 'Standalone')]),
+        routine: _routine(const []),
+        localNow: _localNow,
+        recentSessions: const [],
+        nowUtc: _now,
+        messageId: _id,
+      );
+      expect(m.today, isNull);
+      expect(m.plans, isEmpty);
+    });
+
     test('without an active program nothing is listed and there is no '
         'today, even with saved workouts', () {
       final m = buildPlansSnapshot(
         accountKey: _key,
         library: _library([_plan('plan-a', 'Alpha')]),
-        week: null,
+        routine: null,
+        localNow: _localNow,
         recentSessions: const [],
         nowUtc: _now,
         messageId: _id,
@@ -705,7 +682,8 @@ void main() {
       final m = buildPlansSnapshot(
         accountKey: _key,
         library: _library(const []),
-        week: _programWeek([_plan('plan-a', '')]),
+        routine: _routine([_plan('plan-a', '')]),
+        localNow: _localNow,
         recentSessions: const [],
         nowUtc: _now,
         messageId: _id,
@@ -747,7 +725,8 @@ void main() {
           ],
           plans: const [],
         ),
-        week: _programWeek([mixed]),
+        routine: _routine([mixed]),
+        localNow: _localNow,
         recentSessions: const [],
         nowUtc: _now,
         messageId: _id,
@@ -792,7 +771,8 @@ void main() {
       final m = buildPlansSnapshot(
         accountKey: _key,
         library: _library(const []),
-        week: null,
+        routine: null,
+        localNow: _localNow,
         recentSessions: sessions,
         nowUtc: _now,
         messageId: _id,
@@ -819,7 +799,8 @@ void main() {
       final m = buildPlansSnapshot(
         accountKey: _key,
         library: _library(const []),
-        week: _programWeek([archived, _plan('plan-a', 'Alpha')]),
+        routine: _routine([archived, _plan('plan-a', 'Alpha')], next: 'plan-a'),
+        localNow: _localNow,
         recentSessions: const [],
         nowUtc: _now,
         messageId: _id,
@@ -840,14 +821,12 @@ void main() {
             ),
         ];
         final today = _plan('plan-today', 'Program day', exercises: 40);
-        final week = _programWeek(
-          [today, ...plans],
-          days: const ['plan-today', null, null, null, null, null, null],
-        );
+        final routine = _routine([today, ...plans]);
         final m = buildPlansSnapshot(
           accountKey: _key,
           library: _library(const []),
-          week: week,
+          routine: routine,
+          localNow: _localNow,
           recentSessions: const [],
           nowUtc: _now,
           messageId: _id,
@@ -862,7 +841,8 @@ void main() {
         final again = buildPlansSnapshot(
           accountKey: _key,
           library: _library(const []),
-          week: week,
+          routine: routine,
+          localNow: _localNow,
           recentSessions: const [],
           nowUtc: _now,
           messageId: _id,
@@ -877,22 +857,11 @@ void main() {
         final m = buildPlansSnapshot(
           accountKey: _key,
           library: _library(const []),
-          week: _programWeek(
-            [
-              _plan('plan-big', 'A huge workout', exercises: 40, sets: 30),
-              _plan('plan-small', 'B small workout'),
-            ],
-            days: const [
-              'plan-big',
-              'plan-small',
-              null,
-              null,
-              null,
-              null,
-              null,
-            ],
-            todayIndex: 3,
-          ),
+          routine: _routine([
+            _plan('plan-big', 'A huge workout', exercises: 40, sets: 30),
+            _plan('plan-small', 'B small workout'),
+          ], hasNext: false),
+          localNow: _localNow,
           recentSessions: const [],
           nowUtc: _now,
           messageId: _id,
@@ -905,11 +874,12 @@ void main() {
       final plans = [
         for (var i = 0; i < 20; i++) _plan('plan-$i', 'Plan $i', exercises: 10),
       ];
-      final week = _programWeek(plans);
+      final routine = _routine(plans);
       final full = buildPlansSnapshot(
         accountKey: _key,
         library: _library(const []),
-        week: week,
+        routine: routine,
+        localNow: _localNow,
         recentSessions: const [],
         nowUtc: _now,
         messageId: _id,
@@ -917,7 +887,8 @@ void main() {
       final small = buildPlansSnapshot(
         accountKey: _key,
         library: _library(const []),
-        week: week,
+        routine: routine,
+        localNow: _localNow,
         recentSessions: const [],
         nowUtc: _now,
         messageId: _id,
@@ -933,7 +904,8 @@ void main() {
       final m = buildPlansSnapshot(
         accountKey: _key,
         library: _library(const []),
-        week: _programWeek([_plan('p' * 200, long)]),
+        routine: _routine([_plan('p' * 200, long)]),
+        localNow: _localNow,
         recentSessions: const [],
         nowUtc: _now,
         messageId: _id,

@@ -90,7 +90,7 @@ class WatchSyncController {
     _lifecycle = AppLifecycleListener(onResume: _schedule);
     _ref.listen(healthOverviewProvider, (_, _) => _schedule());
     _ref.listen(trainLibraryProvider, (_, _) => _schedule());
-    _ref.listen(programWeekProvider, (_, _) => _schedule());
+    _ref.listen(programRoutineProvider, (_, _) => _schedule());
     _ref.listen(completedWorkoutHistoryProvider, (_, _) => _schedule());
     _ref.listen(localNowProvider, (_, _) => _schedule());
     _stateChanges = _link.watchStateChanges.listen((_) {
@@ -362,7 +362,8 @@ class WatchSyncController {
           : buildPlansSnapshot(
               accountKey: key,
               library: library,
-              week: _ref.read(programWeekProvider),
+              routine: _ref.read(programRoutineProvider),
+              localNow: _ref.read(localNowProvider),
               recentSessions: sessions,
               nowUtc: nowUtc,
               messageId: _ids.newId(),
