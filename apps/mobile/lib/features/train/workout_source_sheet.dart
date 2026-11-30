@@ -6,57 +6,29 @@ import '../../core/design/inputs.dart';
 import '../../core/design/page_header.dart';
 import '../catalog/application/templates_provider.dart';
 import '../catalog/domain/catalog_models.dart';
-import '../programs/domain/program_models.dart';
 import 'train_library_state.dart';
 
-/// What the user picked for one program day.
-sealed class DayChoice {
-  const DayChoice();
+/// What the user picked as a ready-made workout.
+sealed class ReadyMadeChoice {
+  const ReadyMadeChoice();
 }
 
-class RestChoice extends DayChoice {
-  const RestChoice();
-}
-
-class NewWorkoutChoice extends DayChoice {
-  const NewWorkoutChoice();
-}
-
-class TemplateChoice extends DayChoice {
+class TemplateChoice extends ReadyMadeChoice {
   const TemplateChoice(this.template);
   final CatalogTemplate template;
 }
 
-class SavedPlanChoice extends DayChoice {
+class SavedPlanChoice extends ReadyMadeChoice {
   const SavedPlanChoice(this.planUuid);
   final String planUuid;
 }
 
-/// A workout already in this program.
-class ExistingChoice extends DayChoice {
-  const ExistingChoice(this.key);
-  final String key;
-}
-
-/// Edit the workout that is on this day.
-class EditChoice extends DayChoice {
-  const EditChoice(this.key);
-  final String key;
-}
-
-const _limitText = 'A program can hold up to $maxProgramWorkouts workouts.';
-
-/// Asks what a program day should be. [existing] maps a key (a plan UUID, or
-/// a builder-local key) to a name; [current] is the key on this day, or null
-/// for rest.
-Future<DayChoice?> showDaySheet(
+/// Asks which ready-made workout to add: a catalogue template, or one of the
+/// workouts saved before programs (offered only when some exist).
+Future<ReadyMadeChoice?> showReadyMadeSheet(
   BuildContext context,
-  WidgetRef ref, {
-  required String title,
-  required Map<String, String> existing,
-  required String? current,
-  required bool canAddWorkout,
-}) async {
+  WidgetRef ref,
+) async {
   var savedPlans = const <({String uuid, String name})>[];
   try {
     final library = await ref.read(trainLibraryProvider.future);
@@ -65,53 +37,17 @@ Future<DayChoice?> showDaySheet(
     // Without the library the saved-workout option is simply not offered.
   }
   if (!context.mounted) return null;
-  return showNsSheet<DayChoice>(
+  return showNsSheet<ReadyMadeChoice>(
     context,
-    heightFactor: 0.8,
-    builder: (sheetContext) => _DaySheet(
-      title: title,
-      existing: existing,
-      current: current,
-      canAddWorkout: canAddWorkout,
-      savedPlans: savedPlans,
-    ),
+    heightFactor: 0.5,
+    builder: (sheetContext) => _ReadyMadeSheet(savedPlans: savedPlans),
   );
 }
 
-class _DaySheet extends ConsumerWidget {
-  const _DaySheet({
-    required this.title,
-    required this.existing,
-    required this.current,
-    required this.canAddWorkout,
-    required this.savedPlans,
-  });
+class _ReadyMadeSheet extends ConsumerWidget {
+  const _ReadyMadeSheet({required this.savedPlans});
 
-  final String title;
-  final Map<String, String> existing;
-  final String? current;
-  final bool canAddWorkout;
   final List<({String uuid, String name})> savedPlans;
-
-  Widget _option(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-    bool addsWorkout = false,
-  }) {
-    final blocked = addsWorkout && !canAddWorkout;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: NsListCard(
-        icon: icon,
-        title: title,
-        subtitle: blocked ? _limitText : subtitle,
-        onTap: blocked ? null : onTap,
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -125,105 +61,61 @@ class _DaySheet extends ConsumerWidget {
       ),
       children: [
         Text(
-          title,
+          'Use a ready-made workout',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 14),
-        if (current != null) ...[
-          FilledButton.icon(
-            onPressed: () => Navigator.pop(context, EditChoice(current!)),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(double.infinity, 46),
-            ),
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Edit workout'),
-          ),
-          const SizedBox(height: 14),
-        ],
-        _option(
-          context,
-          icon: Icons.hotel_outlined,
-          title: 'Rest day',
-          subtitle: 'No training this day',
-          onTap: () => Navigator.pop(context, const RestChoice()),
-        ),
-        _option(
-          context,
-          icon: Icons.add,
-          title: 'New workout',
-          subtitle: 'Choose the exercises yourself',
-          addsWorkout: true,
-          onTap: () => Navigator.pop(context, const NewWorkoutChoice()),
-        ),
-        _option(
-          context,
-          icon: Icons.library_books_outlined,
-          title: 'Copy a ready-made workout',
-          subtitle: 'From the Workouts library',
-          addsWorkout: true,
-          onTap: () async {
-            final picked = await _pick<CatalogTemplate>(
-              context,
-              title: 'Ready-made workouts',
-              entries: [
-                for (final t in ref.read(templatesProvider))
-                  (
-                    value: t,
-                    title: t.name,
-                    subtitle: '${t.estimatedMinutes} min · ${t.level}',
-                  ),
-              ],
-              emptyText: 'No ready-made workouts are available right now.',
-            );
-            if (picked != null && context.mounted) {
-              Navigator.pop(context, TemplateChoice(picked));
-            }
-          },
-        ),
-        if (savedPlans.isNotEmpty)
-          _option(
-            context,
-            icon: Icons.bookmark_border,
-            title: 'Copy one of my saved workouts',
-            subtitle: 'From before programs',
-            addsWorkout: true,
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: NsListCard(
+            icon: Icons.library_books_outlined,
+            title: 'Workout templates',
+            subtitle: 'From the Workouts library',
             onTap: () async {
-              final picked = await _pick<String>(
+              final picked = await _pick<CatalogTemplate>(
                 context,
-                title: 'My saved workouts',
+                title: 'Workout templates',
                 entries: [
-                  for (final p in savedPlans)
-                    (value: p.uuid, title: p.name, subtitle: 'Saved workout'),
+                  for (final t in ref.read(templatesProvider))
+                    (
+                      value: t,
+                      title: t.name,
+                      subtitle: '${t.estimatedMinutes} min · ${t.level}',
+                    ),
                 ],
-                emptyText: 'No saved workouts.',
+                emptyText: 'No ready-made workouts are available right now.',
               );
               if (picked != null && context.mounted) {
-                Navigator.pop(context, SavedPlanChoice(picked));
+                Navigator.pop(context, TemplateChoice(picked));
               }
             },
           ),
-        if (existing.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(
-            'In this program',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
+        ),
+        if (savedPlans.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: NsListCard(
+              icon: Icons.bookmark_border,
+              title: 'My saved workouts',
+              subtitle: 'From before programs',
+              onTap: () async {
+                final picked = await _pick<String>(
+                  context,
+                  title: 'My saved workouts',
+                  entries: [
+                    for (final p in savedPlans)
+                      (value: p.uuid, title: p.name, subtitle: 'Saved workout'),
+                  ],
+                  emptyText: 'No saved workouts.',
+                );
+                if (picked != null && context.mounted) {
+                  Navigator.pop(context, SavedPlanChoice(picked));
+                }
+              },
             ),
           ),
-          const SizedBox(height: 10),
-          for (final entry in existing.entries)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: NsListCard(
-                icon: Icons.fitness_center,
-                title: entry.value,
-                subtitle: entry.key == current ? 'On this day' : 'Use again',
-                onTap: () => Navigator.pop(context, ExistingChoice(entry.key)),
-              ),
-            ),
-        ],
       ],
     );
   }

@@ -29,12 +29,9 @@ void main() {
     directory.deleteSync(recursive: true);
   });
 
-  /// Opens the day sheet from a button and records what it returns.
-  Future<List<DayChoice?>> pumpSheet(
+  /// Opens the ready-made sheet from a button and records what it returns.
+  Future<List<ReadyMadeChoice?>> pumpSheet(
     WidgetTester tester, {
-    Map<String, String> existing = const {},
-    String? current,
-    bool canAddWorkout = true,
     bool withSavedPlan = false,
     CatalogState? catalog,
   }) async {
@@ -49,7 +46,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final results = <DayChoice?>[];
+    final results = <ReadyMadeChoice?>[];
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -64,16 +61,8 @@ void main() {
             builder: (context, ref, _) => Scaffold(
               body: Center(
                 child: TextButton(
-                  onPressed: () async => results.add(
-                    await showDaySheet(
-                      context,
-                      ref,
-                      title: 'Day 3',
-                      existing: existing,
-                      current: current,
-                      canAddWorkout: canAddWorkout,
-                    ),
-                  ),
+                  onPressed: () async =>
+                      results.add(await showReadyMadeSheet(context, ref)),
                   child: const Text('open'),
                 ),
               ),
@@ -87,74 +76,25 @@ void main() {
     return results;
   }
 
-  testWidgets('offers the add options, hiding saved workouts when none exist', (
+  testWidgets('offers templates, hiding saved workouts when none exist', (
     tester,
   ) async {
     await pumpSheet(tester);
-    expect(find.text('Day 3'), findsOneWidget);
-    expect(find.text('Rest day'), findsOneWidget);
-    expect(find.text('New workout'), findsOneWidget);
-    expect(find.text('Copy a ready-made workout'), findsOneWidget);
-    expect(find.text('Copy one of my saved workouts'), findsNothing);
-    expect(find.text('Edit workout'), findsNothing);
-    expect(find.text('In this program'), findsNothing);
+    expect(find.text('Use a ready-made workout'), findsOneWidget);
+    expect(find.text('Workout templates'), findsOneWidget);
+    expect(find.text('My saved workouts'), findsNothing);
   });
 
   testWidgets('shows saved workouts only when old saved plans exist', (
     tester,
   ) async {
     await pumpSheet(tester, withSavedPlan: true);
-    expect(find.text('Copy one of my saved workouts'), findsOneWidget);
-  });
-
-  testWidgets('canAddWorkout false disables the add options', (tester) async {
-    final results = await pumpSheet(
-      tester,
-      canAddWorkout: false,
-      withSavedPlan: true,
-      existing: {'a': 'Push'},
-    );
-    expect(
-      find.text('A program can hold up to 30 workouts.'),
-      findsNWidgets(3),
-    );
-    await tester.tap(find.text('New workout'));
-    await tester.pumpAndSettle();
-    expect(results, isEmpty);
-    expect(find.text('Day 3'), findsOneWidget);
-    await tester.tap(find.text('Push'));
-    await tester.pumpAndSettle();
-    expect(results.single, isA<ExistingChoice>());
-  });
-
-  testWidgets('Rest day and New workout return their choices', (tester) async {
-    final results = await pumpSheet(tester);
-    await tester.tap(find.text('Rest day'));
-    await tester.pumpAndSettle();
-    expect(results.single, isA<RestChoice>());
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('New workout'));
-    await tester.pumpAndSettle();
-    expect(results.last, isA<NewWorkoutChoice>());
-  });
-
-  testWidgets('Edit workout shows with a current workout and returns its key', (
-    tester,
-  ) async {
-    final results = await pumpSheet(
-      tester,
-      current: 'a',
-      existing: {'a': 'Push'},
-    );
-    await tester.tap(find.text('Edit workout'));
-    await tester.pumpAndSettle();
-    expect((results.single as EditChoice).key, 'a');
+    expect(find.text('My saved workouts'), findsOneWidget);
   });
 
   testWidgets('tapping a template returns TemplateChoice', (tester) async {
     final results = await pumpSheet(tester);
-    await tester.tap(find.text('Copy a ready-made workout'));
+    await tester.tap(find.text('Workout templates'));
     await tester.pumpAndSettle();
     expect(find.text('Synthetic hidden'), findsNothing);
     await tester.tap(find.text('Synthetic pull'));
@@ -192,7 +132,7 @@ void main() {
       tester,
       catalog: CatalogState(snapshot: snapshot, status: CatalogStatus.ready),
     );
-    await tester.tap(find.text('Copy a ready-made workout'));
+    await tester.tap(find.text('Workout templates'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'number 7');
     await tester.pumpAndSettle();
@@ -204,24 +144,10 @@ void main() {
 
   testWidgets('tapping a saved plan returns SavedPlanChoice', (tester) async {
     final results = await pumpSheet(tester, withSavedPlan: true);
-    await tester.tap(find.text('Copy one of my saved workouts'));
+    await tester.tap(find.text('My saved workouts'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Old routine'));
     await tester.pumpAndSettle();
     expect((results.single as SavedPlanChoice).planUuid, 'old-1');
-  });
-
-  testWidgets('tapping a program workout returns ExistingChoice', (
-    tester,
-  ) async {
-    final results = await pumpSheet(
-      tester,
-      existing: {'a': 'Push', 'b': 'Pull'},
-      current: 'a',
-    );
-    expect(find.text('In this program'), findsOneWidget);
-    await tester.tap(find.text('Pull'));
-    await tester.pumpAndSettle();
-    expect((results.single as ExistingChoice).key, 'b');
   });
 }
