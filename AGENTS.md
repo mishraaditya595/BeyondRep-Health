@@ -4,11 +4,11 @@ Applies to every AI coding, design, test and review agent, and to humans. Nested
 
 ## Project status
 
-Nothing is released. Merged, deployed, device-verified and released are different states: say "implemented in source" for merged work and never call something released, deployed or device-verified unless [docs/RELEASE.md](docs/RELEASE.md) records it. Check [docs/ROADMAP.md](docs/ROADMAP.md) (source of truth for what is built) before describing status. Codemagic app and watch templates other than the manual TestFlight, Play release and two Supabase jobs intentionally fail; never report them as working builds. The Supabase backend is development-only (setup: `docs/CONTRIBUTOR_SUPABASE_SETUP.md`).
+Nothing is released. Merged, deployed, device-verified and released are different states: say "implemented in source" for merged work and never call something released, deployed or device-verified unless [docs/RELEASE.md](docs/RELEASE.md) records it. Check [docs/ROADMAP.md](docs/ROADMAP.md) (source of truth for what is built) before describing status. In `codemagic.yaml` only `mobile-ios-testflight`, `mobile-android-release`, `supabase-database` and `supabase-functions` are real jobs, and none has a recorded hosted run; every other workflow is a template that intentionally fails. Never report any of them as a working build. The Supabase backend is development-only (setup: `docs/CONTRIBUTOR_SUPABASE_SETUP.md`).
 
 ## What to read first
 
-Read `README.md` and this file. Then read only what your change touches:
+Read `README.md` and this file. External contributors also read [CONTRIBUTING.md](CONTRIBUTING.md). Then read only what your change touches:
 
 | Touching | Read |
 | --- | --- |
@@ -38,6 +38,7 @@ flutter test test/app_test.dart                # one file
 flutter test --plain-name "<test name>"        # one test
 dart run build_runner build --delete-conflicting-outputs   # ObjectBox codegen; commit objectbox.g.dart + objectbox-model.json
 flutter run --dart-define-from-file=supabase.local.json    # needs your own Supabase project
+flutter build apk --debug --no-pub
 
 # repository, protocol, catalogue and Codemagic checks (from the repository root)
 python3 -m pip install -r tool/requirements-ci.txt
@@ -46,12 +47,18 @@ python3 -m unittest tool.test_protocol_contract    # one module
 
 # Wear OS core (no Android SDK needed); full app needs JDK 17 and Android SDK 35
 cd apps/wear_os && ./gradlew :core:test -Pbeyondrep.coreOnly=true
+cd apps/wear_os && ./gradlew :app:assembleDebug
+
+# watchOS proof target (macOS)
+cd apps/watch_os && xcodegen generate --spec project.yml
+xcodebuild -project BeyondRepWatch.xcodeproj -scheme BeyondRepWatch -configuration Debug \
+  -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
 # website (Node 22.23.4+)
 cd apps/website && npm ci && npm test && npm run build && npm run check-links
 ```
 
-Swift (`apps/watch_os`, `swift test` in `BeyondRepWatchCore`), Android `:app`, pgTAP and Semgrep run on GitHub CI only unless you have macOS, the Android SDK or PostgreSQL locally. Say which checks you did not run.
+Swift (`apps/watch_os`, `swift test` in `BeyondRepWatchCore`), Android `:app`, pgTAP and Semgrep run on GitHub CI only unless you have macOS, the Android SDK or PostgreSQL locally. Semgrep (`semgrep/ci`) needs the `SEMGREP_APP_TOKEN` secret; see `docs/SEMGREP.md`. Say which checks you did not run.
 
 `tool/test_*.py` pin README asset paths, repository layout, Codemagic config, permissions and protocol fixtures: moving files or editing `codemagic.yaml` can break them. Guard tests in `apps/mobile/test/` pin UI rules: `design_kit_guard_test.dart` (kit only), `calm_ui_guard_test.dart` (calm rules in `docs/DESIGN_SYSTEM.md`), and `plan_wording_guard_test.dart`, `routine_wording_guard_test.dart`, `energy_wording_guard_test.dart` (no user-visible "plan", weekday-program or "readiness" wording). Fix the code, not the guard.
 
@@ -72,10 +79,10 @@ These rules apply to every pull request from someone other than the maintainer, 
 1. Inspect the current code and tests first. Write a short plan naming the data owner, device behavior, permissions, recovery tests and changed files. Each step names the check that verifies it.
 2. **Test first.** Write a failing test before the code for every behavior change, and start every bug fix with a failing test.
 3. Work in a task branch; keep PRs small and independently reviewable; split large work into stages that each ship and verify on their own. Agents may branch, implement, run tests, open PRs and address review findings. **Never merge into `main`**, self-approve, override a check, or claim CI ran when it did not.
-4. Write the minimum code that solves the task: no speculative features, single-use abstractions or unrequested error handling, except where the durable write and conflict contract requires it. Every changed line traces to the task. Report unrelated dead code instead of removing it; no unrelated formatting.
+4. Write the minimum code that solves the task: no speculative features, single-use abstractions or unrequested error handling, except where the durable write and conflict contract requires it. Every changed line traces to the task; match the surrounding code's style. Report unrelated dead code instead of removing it; no unrelated formatting.
 5. Ask when data ownership, sync or permissions are ambiguous instead of guessing. State other assumptions.
-6. Before handing off, run format, analyze and the tests for what you changed (see Commands). Record every check not run and the risks.
-7. A change to policy, provider choice, backup scope or watch ownership needs a new numbered ADR in `docs/adr/`.
+6. Before handing off, run format, analyze and `flutter test` (and the checks of any other app or tool you touched). Native, persistence and watch integration also need runtime and real-device tests: record them as not run when you cannot run them, with the risks.
+7. When paths move, update `docs/REPOSITORY_LAYOUT.md`, the README and build docs. A change to policy, provider choice, backup scope or watch ownership needs a new numbered ADR in `docs/adr/`.
 
 ## Code conventions
 
@@ -84,6 +91,8 @@ These rules apply to every pull request from someone other than the maintainer, 
 - Support light and dark, phone and tablet (two columns from 840 dp, primitives in `lib/core/design/layout.dart`), split screen, text scaling, accessibility, safe areas, reduced motion and low-end Android.
 - Test loading, empty, stale, denied, failure and retry, offline, process death, duplicates and account separation where they apply.
 - `apps/watch_os/` (SwiftUI, XcodeGen) and `apps/wear_os/` (Kotlin/Compose, Gradle) are independent native apps. Phone and watches share only the language-neutral JSON contracts in `contracts/` (`workout_sync/v1` and `v2`, `watch_link/v1`, `program_backup/v1` and `v2`), never Dart models. Watch Swift sources live only in `apps/watch_os/Sources`.
+- Never modify `prototypes/performance-v2/` (the original HTML prototype). No monorepo-wide Dart workspace until a second production Dart package exists.
+- No watch UI may show a session as saved before its local journal commit succeeds.
 - Respect ObjectBox stable model UIDs; commit generated code and `objectbox-model.json`; test migrations against an old database.
 
 ## Data ownership hard rules
@@ -106,7 +115,7 @@ These rules apply to every pull request from someone other than the maintainer, 
 - Agents never deploy. Supabase migrations and Edge Functions reach the hosted project only through the manual Codemagic `supabase-database` and `supabase-functions` jobs, run by the owner (preview, then deploy, with the full 40-character reviewed commit SHA). Do not apply migrations through the Supabase MCP connector or CLI. See `docs/SUPABASE_CODEMAGIC_DEPLOY.md`.
 - A migration that the app depends on must be deployed **before** any app build that uploads the new data. Say so in the PR and in `docs/RELEASE.md`.
 - Catalogue content changes go through `scripts/catalog_build.py` and the rules in `docs/CATALOG.md` (IDs are permanent, an exercise's mode never changes, never edit a generated migration).
-- Do not add automatic triggers, signing references, credential groups, release artifacts or publishing to `codemagic.yaml` without owner approval and a privacy/security review. Keep the GitHub Actions gates until matching Codemagic validation passes. See `docs/CODEMAGIC.md`.
+- Do not add automatic triggers, signing references, credential groups, release artifacts or publishing to `codemagic.yaml` without owner approval and a privacy/security review. Keep the GitHub Actions gates until matching Codemagic validation passes, then avoid duplicate builds. See `docs/CODEMAGIC.md`.
 
 ## Secrets in a public repository
 
