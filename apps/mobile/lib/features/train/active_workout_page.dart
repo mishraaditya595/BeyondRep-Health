@@ -493,7 +493,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
         narrow ? 8 : 16,
         8,
         narrow ? 8 : 16,
-        (restActive ? 104 : 40) + MediaQuery.paddingOf(context).bottom,
+        40 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         if (_error != null)
@@ -549,15 +549,19 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
           ),
       ],
     );
-    return Stack(
+    // The list keeps its slot (first child) whether or not the rest bar is
+    // shown, so the set rows keep their state.
+    return Column(
       children: [
-        list,
+        Expanded(child: list),
         if (restActive)
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 12 + MediaQuery.paddingOf(context).bottom,
-            child: restTimer,
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: restTimer,
+            ),
           ),
       ],
     );

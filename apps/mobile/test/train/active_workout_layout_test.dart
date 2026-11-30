@@ -417,6 +417,51 @@ void main() {
     });
   }
 
+  for (final width in [320.0, 390.0]) {
+    testWidgets('with rest running at text scale 2.0 on ${width.toInt()} dp, '
+        'Add exercise can be scrolled to and tapped', (tester) async {
+      startDay([_press]);
+      await show(tester, textScale: 2, size: Size(width, 800));
+      await recordFirstSet(tester);
+      expect(find.byKey(const Key('rest-bar')), findsOneWidget);
+      final add = find.text('Add exercise');
+      await tester.scrollUntilVisible(
+        add,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getBottomLeft(add).dy,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byKey(const Key('rest-bar'))).dy,
+        ),
+      );
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      // The button plus the picker sheet's title.
+      expect(find.text('Add exercise'), findsNWidgets(2));
+    });
+  }
+
+  testWidgets('a draft in another set row survives the rest bar appearing '
+      'and going away', (tester) async {
+    startDay([_press]);
+    await show(tester);
+    final fields = find.descendant(
+      of: find.byType(SetEditorTile),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.at(2), '77');
+    await recordFirstSet(tester);
+    expect(find.byKey(const Key('rest-bar')), findsOneWidget);
+    expect(find.text('77'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('rest-bar')), findsNothing);
+    expect(find.text('77'), findsOneWidget);
+  });
+
   testWidgets('exactly one primary filled button on the logger', (
     tester,
   ) async {
