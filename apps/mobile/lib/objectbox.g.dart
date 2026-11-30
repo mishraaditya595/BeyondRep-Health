@@ -977,7 +977,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(14, 594895591915760983),
     name: 'TrainingProgramEntity',
-    lastPropertyId: const obx_int.IdUid(12, 2056385229223587884),
+    lastPropertyId: const obx_int.IdUid(13, 6563009891022035911),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -1050,6 +1050,12 @@ final _entities = <obx_int.ModelEntity>[
       obx_int.ModelProperty(
         id: const obx_int.IdUid(12, 2056385229223587884),
         name: 'archivedAtMs',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(13, 6563009891022035911),
+        name: 'routineVersion',
         type: 6,
         flags: 0,
       ),
@@ -1714,10 +1720,12 @@ obx_int.ModelDefinition getObjectBoxModel() {
               4,
               0,
             );
-            final uuidParam = const fb.StringReader(asciiOptimization: true)
-                .vTableGet(buffer, rootOffset, 6, '');
-            final nameParam = const fb.StringReader(asciiOptimization: true)
-                .vTableGet(buffer, rootOffset, 8, '');
+            final uuidParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGet(buffer, rootOffset, 6, '');
+            final nameParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGet(buffer, rootOffset, 8, '');
             final muscleGroupParam = const fb.StringReader(
               asciiOptimization: true,
             ).vTableGet(buffer, rootOffset, 10, '');
@@ -1824,12 +1832,15 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final uuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 6, '');
-        final planUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 8, '');
-        final exerciseUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 10, '');
+        final uuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final planUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
+        final exerciseUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
         final positionParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -1859,8 +1870,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rootOffset,
           20,
         );
-        final notesParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 22, '');
+        final notesParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 22, '');
         final object = PlanExerciseEntity(
           id: idParam,
           uuid: uuidParam,
@@ -1940,15 +1952,18 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final uuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 6, '');
-        final sessionUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 8, '');
+        final uuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final sessionUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
         final definitionUuidParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGetNullable(buffer, rootOffset, 10);
-        final nameSnapshotParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 12, '');
+        final nameSnapshotParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 12, '');
         final muscleSnapshotParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 14, '');
@@ -2035,12 +2050,15 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final uuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 6, '');
-        final nameParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 8, '');
-        final descriptionParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 10, '');
+        final uuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final nameParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
+        final descriptionParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
         final createdAtMsParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -2058,8 +2076,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rootOffset,
           16,
         );
-        final programUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGetNullable(buffer, rootOffset, 18);
+        final programUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 18);
         final object = WorkoutPlanEntity(
           id: idParam,
           uuid: uuidParam,
@@ -2138,16 +2157,21 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final uuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 6, '');
-        final nameParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 8, '');
-        final planUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGetNullable(buffer, rootOffset, 10);
-        final statusParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 12, '');
-        final originParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 14, '');
+        final uuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final nameParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
+        final planUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 10);
+        final statusParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 12, '');
+        final originParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 14, '');
         final revisionParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -2182,13 +2206,15 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rootOffset,
           26,
         );
-        final programUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGetNullable(buffer, rootOffset, 28);
+        final programUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 28);
         final programDayLocalDateParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGetNullable(buffer, rootOffset, 30);
-        final activityKindParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGetNullable(buffer, rootOffset, 32);
+        final activityKindParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 32);
         final activityIndoorParam = const fb.BoolReader().vTableGetNullable(
           buffer,
           rootOffset,
@@ -2366,20 +2392,24 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final uuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 6, '');
-        final exerciseUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 8, '');
+        final uuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final exerciseUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
         final positionParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           10,
           0,
         );
-        final kindParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 12, '');
-        final statusParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 14, '');
+        final kindParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 12, '');
+        final statusParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 14, '');
         final repsParam = const fb.Int64Reader().vTableGetNullable(
           buffer,
           rootOffset,
@@ -2395,8 +2425,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rootOffset,
           18,
         );
-        final inputUnitParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 20, '');
+        final inputUnitParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 20, '');
         final rpeParam = const fb.Float64Reader().vTableGetNullable(
           buffer,
           rootOffset,
@@ -2478,20 +2509,24 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final operationUuidParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 6, '');
-        final sessionUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 8, '');
+        final sessionUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
         final localRevisionParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           10,
           0,
         );
-        final actionParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 12, '');
-        final payloadJsonParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 14, '');
-        final stateParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 16, '');
+        final actionParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 12, '');
+        final payloadJsonParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 14, '');
+        final stateParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 16, '');
         final createdAtMsParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -2519,8 +2554,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rootOffset,
           26,
         );
-        final errorCodeParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGetNullable(buffer, rootOffset, 28);
+        final errorCodeParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 28);
         final object = WorkoutSyncOutboxEntity(
           id: idParam,
           operationUuid: operationUuidParam,
@@ -2846,18 +2882,21 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final uuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 6, '');
-        final programUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 8, '');
+        final uuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final programUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
         final dayIndexParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           10,
           0,
         );
-        final planUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGetNullable(buffer, rootOffset, 12);
+        final planUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 12);
         final object = ProgramDayEntity(
           id: idParam,
           uuid: uuidParam,
@@ -2885,7 +2924,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final activatedLocalDateOffset = object.activatedLocalDate == null
             ? null
             : fbb.writeString(object.activatedLocalDate!);
-        fbb.startTable(13);
+        fbb.startTable(14);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, uuidOffset);
         fbb.addOffset(2, nameOffset);
@@ -2898,6 +2937,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(9, object.createdAtMs);
         fbb.addInt64(10, object.updatedAtMs);
         fbb.addInt64(11, object.archivedAtMs);
+        fbb.addInt64(12, object.routineVersion);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -2910,14 +2950,18 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final uuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 6, '');
-        final nameParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 8, '');
-        final descriptionParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 10, '');
-        final sourceIdParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 12, '');
+        final uuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final nameParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
+        final descriptionParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
+        final sourceIdParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 12, '');
         final sourceReleaseParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -2956,6 +3000,12 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rootOffset,
           26,
         );
+        final routineVersionParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          28,
+          0,
+        );
         final object = TrainingProgramEntity(
           id: idParam,
           uuid: uuidParam,
@@ -2969,6 +3019,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           createdAtMs: createdAtMsParam,
           updatedAtMs: updatedAtMsParam,
           archivedAtMs: archivedAtMsParam,
+          routineVersion: routineVersionParam,
         );
 
         return object;
@@ -3074,10 +3125,12 @@ obx_int.ModelDefinition getObjectBoxModel() {
             final workoutUuidParam = const fb.StringReader(
               asciiOptimization: true,
             ).vTableGet(buffer, rootOffset, 6, '');
-            final platformParam = const fb.StringReader(asciiOptimization: true)
-                .vTableGet(buffer, rootOffset, 8, '');
-            final stateParam = const fb.StringReader(asciiOptimization: true)
-                .vTableGet(buffer, rootOffset, 10, '');
+            final platformParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGet(buffer, rootOffset, 8, '');
+            final stateParam = const fb.StringReader(
+              asciiOptimization: true,
+            ).vTableGet(buffer, rootOffset, 10, '');
             final exportedVersionParam = const fb.Int64Reader().vTableGet(
               buffer,
               rootOffset,
@@ -3397,14 +3450,18 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final programUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 6, '');
-        final kindParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 8, '');
-        final programNameParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 10, '');
-        final detailParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 14, '');
+        final programUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final kindParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
+        final programNameParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
+        final detailParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 14, '');
         final createdAtMsParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -3468,14 +3525,18 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final operationUuidParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 6, '');
-        final programUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 8, '');
-        final actionParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 10, '');
-        final payloadJsonParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 12, '');
-        final stateParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 14, '');
+        final programUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
+        final actionParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
+        final payloadJsonParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 12, '');
+        final stateParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 14, '');
         final createdAtMsParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -3503,8 +3564,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rootOffset,
           24,
         );
-        final errorCodeParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGetNullable(buffer, rootOffset, 26);
+        final errorCodeParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 26);
         final object = ProgramSyncOutboxEntity(
           id: idParam,
           operationUuid: operationUuidParam,
@@ -3618,8 +3680,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final sessionUuidParam = const fb.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 6, '');
+        final sessionUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
         final distanceMetersParam = const fb.Float64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -4524,6 +4587,11 @@ class TrainingProgramEntity_ {
   /// See [TrainingProgramEntity.archivedAtMs].
   static final archivedAtMs = obx.QueryIntegerProperty<TrainingProgramEntity>(
     _entities[13].properties[11],
+  );
+
+  /// See [TrainingProgramEntity.routineVersion].
+  static final routineVersion = obx.QueryIntegerProperty<TrainingProgramEntity>(
+    _entities[13].properties[12],
   );
 }
 

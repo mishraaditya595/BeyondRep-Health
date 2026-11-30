@@ -829,7 +829,7 @@
     },
     {
       "id": "14:594895591915760983",
-      "lastPropertyId": "12:2056385229223587884",
+      "lastPropertyId": "13:6563009891022035911",
       "name": "TrainingProgramEntity",
       "properties": [
         {
@@ -893,6 +893,11 @@
         {
           "id": "12:2056385229223587884",
           "name": "archivedAtMs",
+          "type": 6
+        },
+        {
+          "id": "13:6563009891022035911",
+          "name": "routineVersion",
           "type": 6
         }
       ],

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 
+import '../../features/programs/data/program_routine_migration.dart';
 import '../../objectbox.g.dart';
 
 final _uuid = RegExp(
@@ -39,7 +40,10 @@ Future<Store> openBoundAccountStore(
   final path =
       '${base.path}/${accountStoreRelativePath(accountId, projectHost: projectHost)}';
   await Directory(path).create(recursive: true);
-  return openStore(directory: path);
+  final store = await openStore(directory: path);
+  // Weekly programs become routines once, before anything reads them.
+  migrateProgramsToRoutines(store);
+  return store;
 }
 
 /// Erases only the confirmed-deleted owner's ObjectBox directory. The caller
