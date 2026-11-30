@@ -824,6 +824,103 @@ void main() {
       expect(after.selectedSetUuid, isNull);
     });
 
+    test('keeps a selected set on another exercise', () {
+      final s = seed([done, planned]);
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        expectedRevision: s.revision,
+        set: WorkoutSetRecord(
+          uuid: 'b0',
+          exerciseUuid: 'B',
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: planned,
+          inputUnit: LoadUnit.kg,
+        ),
+      );
+      final revision = repository.getSession('session-1')!.revision;
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: revision,
+      );
+      final after = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(after.selectedExerciseUuid, 'B');
+      expect(after.selectedSetUuid, 'b0');
+    });
+
+    test('swaps in a paused session', () {
+      final s = seed([planned]);
+      final box = store.box<WorkoutSessionEntity>();
+      final entity = box.getAll().single..status = WorkoutStatus.paused.name;
+      box.put(entity);
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: s.revision,
+      );
+      final after = repository.getSession('session-1')!;
+      expect(order(after), ['N', 'B', 'C']);
+      expect(after.revision, s.revision + 1);
+    });
+
+    test('skipped sets move with planned ones after a logged set', () {
+      final s = seed([done, WorkoutSetStatus.skipped, planned]);
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: s.revision,
+      );
+      final after = repository.getSession('session-1')!;
+      final nSets = after.sets.where((e) => e.exerciseUuid == 'N').toList()
+        ..sort((a, b) => a.position.compareTo(b.position));
+      expect(nSets.map((e) => (e.uuid, e.position, e.status)), [
+        ('a1', 0, WorkoutSetStatus.skipped),
+        ('a2', 1, planned),
+      ]);
+      expect(
+        after.sets.where((e) => e.exerciseUuid == 'A').map((e) => e.uuid),
+        ['a0'],
+      );
+    });
+
+    test('swapping the last exercise shifts nothing', () {
+      final s = seed([planned]);
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        expectedRevision: s.revision,
+        set: WorkoutSetRecord(
+          uuid: 'c0',
+          exerciseUuid: 'C',
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: done,
+          reps: 5,
+          loadGrams: 1000,
+          inputUnit: LoadUnit.kg,
+          completedAtUtc: DateTime.utc(2026, 10, 24, 10),
+        ),
+      );
+      final revision = repository.getSession('session-1')!.revision;
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'C',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: revision,
+      );
+      final after = repository.getSession('session-1')!;
+      expect(order(after), ['A', 'B', 'C', 'N']);
+      expect(after.exercises.map((e) => e.position).toList()..sort(), [
+        0,
+        1,
+        2,
+        3,
+      ]);
+    });
+
     test('swap survives store reopen', () {
       final s = seed([done, planned], rest: 75, planRow: 'row-1');
       repository.swapExercise(

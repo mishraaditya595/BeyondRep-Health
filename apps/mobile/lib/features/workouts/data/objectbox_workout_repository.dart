@@ -559,7 +559,9 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
       if (existing != null) {
         if (existing.sessionUuid == sessionUuid &&
             existing.definitionUuid == replacement.definitionUuid) {
-          return; // Exact retry after a committed swap.
+          // The caller mints a fresh replacement uuid per swap, so uuid plus
+          // definition identify a retry of a committed swap.
+          return;
         }
         throw StateError('Replacement UUID already in use');
       }
@@ -654,7 +656,9 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
         checkpoint.selectedExerciseUuid = replacement.uuid;
       }
       final selectedSet = checkpoint.selectedSetUuid;
-      if (selectedSet != null && !move.any((e) => e.uuid == selectedSet)) {
+      if (selectedSet != null &&
+          oldSets.any((e) => e.uuid == selectedSet) &&
+          !move.any((e) => e.uuid == selectedSet)) {
         checkpoint.selectedSetUuid = null;
       }
       checkpoint.checkpointRevision = session.revision;
