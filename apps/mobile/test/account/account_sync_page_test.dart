@@ -281,6 +281,7 @@ void main() {
       expect(find.text('Cloud session ready'), findsOneWidget);
       expect(find.text('1 queued for backup'), findsOneWidget);
       expect(find.text('1 need review'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('1 local-only workout'), 160);
       expect(find.text('1 local-only workout'), findsOneWidget);
       // ListView lazily builds items below the initial viewport.
       await tester.scrollUntilVisible(

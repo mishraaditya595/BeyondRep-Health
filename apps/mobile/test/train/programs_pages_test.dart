@@ -365,6 +365,8 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.textContaining('4 × 6–8 reps'), findsNothing);
+      await tester.ensureVisible(find.textContaining('Day 1 · Synthetic push'));
+      await tester.pumpAndSettle();
       await tester.tap(find.textContaining('Day 1 · Synthetic push'));
       await tester.pumpAndSettle();
       expect(find.textContaining('4 × 6–8 reps'), findsOneWidget);
@@ -1174,6 +1176,11 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(onlyProgram().firstDayWeekday, 1);
+      await tester.scrollUntilVisible(
+        find.text('Monday · Synthetic push'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Monday · Synthetic push'), findsOneWidget);
     });
 

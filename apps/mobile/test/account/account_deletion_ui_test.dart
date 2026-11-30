@@ -12,6 +12,7 @@ import '../support/fake_account_auth.dart';
 Future<void> scrollTo(WidgetTester tester, String label) async {
   await tester.scrollUntilVisible(find.text(label), 150);
   await tester.ensureVisible(find.text(label));
+  await tester.pumpAndSettle();
 }
 
 void main() {

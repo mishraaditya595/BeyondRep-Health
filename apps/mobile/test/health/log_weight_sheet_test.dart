@@ -289,7 +289,7 @@ void main() {
     await _open(tester);
     await _save(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text('Open Settings'), findsOneWidget);
+    expect(find.text('Open Settings', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('sheet cannot be dismissed while saving; Save is disabled', (

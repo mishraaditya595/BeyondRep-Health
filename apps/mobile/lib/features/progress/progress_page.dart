@@ -904,7 +904,7 @@ class _RecentLoadBars extends StatelessWidget {
           '${points.map((p) => '${formatWorkoutDay(p.originalLocalDay)}: '
               '${_mass(p.grams, unit)} for ${p.reps} reps').join('; ')}',
       child: SizedBox(
-        height: 192,
+        height: 224,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final visible = points.length > 4 ? 4 : points.length;
