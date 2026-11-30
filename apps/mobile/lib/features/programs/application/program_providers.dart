@@ -111,19 +111,11 @@ final programDeletedElsewhereProvider = Provider.autoDispose
 
 /// What the Train card for the active program shows.
 class ActiveProgramCard {
-  const ActiveProgramCard(
-    this.program,
-    this.nextWorkout, {
-    this.unavailable = false,
-  });
+  const ActiveProgramCard(this.program, this.nextWorkout);
   final TrainingProgramRecord program;
 
-  /// Name of the Next workout, or null for an empty routine or when it is
-  /// [unavailable].
+  /// Name of the Next workout, or null for an empty routine.
   final String? nextWorkout;
-
-  /// Next points at a plan that is missing or archived.
-  final bool unavailable;
 }
 
 final activeProgramCardProvider = Provider.autoDispose<ActiveProgramCard?>((
@@ -136,12 +128,7 @@ final activeProgramCardProvider = Provider.autoDispose<ActiveProgramCard?>((
   if (active == null) return null;
   final routine = ref.watch(programRoutineProvider);
   final next = routine?.nextPlan;
-  return ActiveProgramCard(
-    active,
-    next?.name,
-    unavailable:
-        routine != null && routine.nextPlanUuid != null && next == null,
-  );
+  return ActiveProgramCard(active, next?.name);
 });
 
 /// The active program as an ordered routine with its Next workout (ADR-0019),

@@ -853,6 +853,26 @@ void main() {
       );
     });
 
+    test('the kept-both copy leaves out a stray owned workout', () {
+      conflicted();
+      store.box<WorkoutPlanEntity>().put(
+        WorkoutPlanEntity(
+          uuid: 'stray-plan',
+          name: 'Stray',
+          createdAtMs: 1,
+          updatedAtMs: 1,
+          programUuid: _p1,
+        ),
+      );
+      importer.resolveEditConflict(
+        _p1,
+        _live(_p1, 4, 9, snapshot: _snapshot(_p1, name: 'Cloud name')),
+        cursorEpoch: _epoch,
+        newUuid: () => _p2,
+      );
+      expect([for (final p in plansOf(_p2)) p.name], ['Day A']);
+    });
+
     test('the kept-both copy keeps the order', () {
       make(_p1);
       final first = programs.programPlans(_p1).single;

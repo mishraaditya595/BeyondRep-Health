@@ -719,11 +719,21 @@ class ObjectBoxProgramRestoreImporter {
       );
       _programs.put(copy);
       final planMap = <String, String>{};
-      final plans = _find(
-        _plans,
-        WorkoutPlanEntity_.programUuid,
-        programUuid,
-      ).where((p) => p.archivedAtMs == null);
+      // Only the routine's slot plans: a stray owned plan is not copied.
+      final slots = _find(_days, ProgramDayEntity_.programUuid, programUuid)
+        ..sort((a, b) => a.dayIndex.compareTo(b.dayIndex));
+      final owned = {
+        for (final p in _find(
+          _plans,
+          WorkoutPlanEntity_.programUuid,
+          programUuid,
+        ))
+          if (p.archivedAtMs == null) p.uuid: p,
+      };
+      final plans = {
+        for (final day in slots)
+          if (owned[day.planUuid] != null) day.planUuid: owned[day.planUuid]!,
+      }.values;
       for (final plan in plans) {
         final id = _ids.newId();
         planMap[plan.uuid] = id;
@@ -758,8 +768,6 @@ class ObjectBoxProgramRestoreImporter {
           );
         }
       }
-      final slots = _find(_days, ProgramDayEntity_.programUuid, programUuid)
-        ..sort((a, b) => a.dayIndex.compareTo(b.dayIndex));
       var position = 0;
       for (final day in slots) {
         final mapped = planMap[day.planUuid];

@@ -33,8 +33,7 @@ class TrainPage extends ConsumerWidget {
     final now = ref.watch(localNowProvider);
     final colors = Theme.of(context).extension<BeyondRepColors>()!;
     final card = ref.watch(activeProgramCardProvider);
-    final programNext =
-        card != null && !card.unavailable && card.nextWorkout != null;
+    final programNext = card != null && card.nextWorkout != null;
     final startSection = <Widget>[
       const SectionHeading('Start training'),
       Card(
@@ -97,9 +96,7 @@ class TrainPage extends ConsumerWidget {
         NsListCard(
           icon: Icons.event_repeat_outlined,
           title: card.program.name,
-          subtitle: card.unavailable
-              ? 'Workout unavailable'
-              : card.nextWorkout == null
+          subtitle: card.nextWorkout == null
               ? 'No workouts yet'
               : 'Next: ${card.nextWorkout}',
           onTap: () =>
@@ -201,9 +198,6 @@ class TrainPage extends ConsumerWidget {
     final titleStyle = Theme.of(context).textTheme.titleLarge
         ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8);
     if (card != null) {
-      if (card.unavailable) {
-        return Text('Workout unavailable', style: titleStyle);
-      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -386,6 +386,20 @@ void main() {
       expect(programs.programPlans(_a), isEmpty);
     });
 
+    test('programPlans lists only the routine, never a stray owned plan', () {
+      final p = import(_a);
+      store.box<WorkoutPlanEntity>().put(
+        WorkoutPlanEntity(
+          uuid: 'stray-plan',
+          name: 'Stray',
+          createdAtMs: 1,
+          updatedAtMs: 1,
+          programUuid: _a,
+        ),
+      );
+      expect(programs.programPlans(_a).map((e) => e.uuid), p.routine);
+    });
+
     test('a program may become empty', () {
       final p = import(_a);
       for (final plan in p.routine) {

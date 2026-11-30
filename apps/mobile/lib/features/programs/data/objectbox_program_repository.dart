@@ -831,9 +831,10 @@ class ObjectBoxProgramRepository implements ProgramRepository {
         for (final p in _plansOf(programUuid))
           if (p.archivedAtMs == null) p.uuid: p,
       };
+      // Only the routine's slots: a stray owned plan is not part of the
+      // program (it never reaches Next, the builder or a kept-both copy).
       final ordered = [
         for (final d in _daysOf(programUuid)) ?live.remove(d.planUuid),
-        ...(live.values.toList()..sort((a, b) => a.id.compareTo(b.id))),
       ];
       return [for (final plan in ordered) ?_library.getPlan(plan.uuid)];
     });
