@@ -1161,6 +1161,32 @@ void main() {
       expect(pull.requests.length, asked);
     });
 
+    test('lifting a newer_schema pause refreshes what shows it', () async {
+      var refreshed = 0;
+      uploader.dispose();
+      uploader = WorkoutUploadCoordinator(
+        accountId: accountA,
+        auth: auth,
+        outbox: ObjectBoxWorkoutOutbox(store),
+        transport: _NoWorkouts(),
+        programOutbox: outbox,
+        programTransport: push,
+        programImporter: importer,
+        programRestoreTransport: pull,
+        onProgramsChanged: () => refreshed++,
+        clock: () => DateTime.utc(2026, 11, 29, 12),
+      );
+      importer.recordBlocked(
+        afterSeq: 0,
+        requestedEpoch: null,
+        code: 'newer_schema',
+      );
+      pull.handler = (afterSeq, epoch) async => _page(const []);
+      await uploader.drain();
+      expect(importer.readCursor().blockedCode, isNull);
+      expect(refreshed, greaterThan(0));
+    });
+
     test('keeps an invalid_change pause', () async {
       importer.recordBlocked(
         afterSeq: 0,

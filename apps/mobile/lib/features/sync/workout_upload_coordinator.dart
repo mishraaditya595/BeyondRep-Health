@@ -699,7 +699,7 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
     if (!_newerSchemaBlockChecked) {
       _newerSchemaBlockChecked = true;
       try {
-        importer.clearNewerSchemaBlock();
+        if (importer.clearNewerSchemaBlock()) onProgramsChanged?.call();
       } catch (_) {
         lastProgramRestoreFailureKind = 'restore_store_failure';
         return;
