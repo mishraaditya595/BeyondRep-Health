@@ -35,14 +35,22 @@ String accountStoreRelativePath(
 Future<Store> openBoundAccountStore(
   String accountId, {
   required String projectHost,
+  Directory? baseDirectory,
+  void Function(Store store) migrate = migrateProgramsToRoutines,
 }) async {
-  final base = await defaultStoreDirectory();
+  final base = baseDirectory ?? await defaultStoreDirectory();
   final path =
       '${base.path}/${accountStoreRelativePath(accountId, projectHost: projectHost)}';
   await Directory(path).create(recursive: true);
   final store = await openStore(directory: path);
-  // Weekly programs become routines once, before anything reads them.
-  migrateProgramsToRoutines(store);
+  try {
+    // Weekly programs become routines once, before anything reads them.
+    migrate(store);
+  } on Object {
+    // A leaked open store would make the gate's Retry fail to reopen.
+    store.close();
+    rethrow;
+  }
   return store;
 }
 
