@@ -156,7 +156,7 @@ class FakeLibrary implements WorkoutLibraryRepository {
 }
 
 class _FakePrograms implements ProgramRepository {
-  final added = <(String, ProgramWorkoutSource, int, String)>[];
+  final added = <(String, ProgramWorkoutSource, String)>[];
   bool full = false;
   bool tooBig = false;
 
@@ -164,12 +164,14 @@ class _FakePrograms implements ProgramRepository {
   String addWorkout(
     String programUuid,
     ProgramWorkoutSource source, {
-    required int dayIndex,
     required String requestUuid,
   }) {
+    if (source is DraftWorkoutSource && source.name.trim().isEmpty) {
+      throw ArgumentError('name');
+    }
     if (full) throw const ProgramWorkoutLimit();
     if (tooBig) throw const ProgramTooLargeToBackUp();
-    added.add((programUuid, source, dayIndex, requestUuid));
+    added.add((programUuid, source, requestUuid));
     return requestUuid;
   }
 
@@ -265,78 +267,30 @@ class _HomeStub extends StatelessWidget {
 void main() {
   test('the editor refuses a standalone new workout', () {
     expect(() => PlanEditorPage(), throwsAssertionError);
-    expect(() => PlanEditorPage(programUuid: 'p'), throwsAssertionError);
   });
 
   group('editor modes', () {
-    testWidgets('program mode saves through addWorkout and pops the UUID', (
-      tester,
-    ) async {
-      final fake = FakeLibrary();
-      final programs = _FakePrograms();
-      final results = await pumpEditor(
-        tester,
-        fake: fake,
-        programs: programs,
-        editor: const PlanEditorPage(programUuid: 'prog-1', programDay: 4),
-      );
-      expect(find.text('New workout'), findsOneWidget);
-      await fillAndSave(tester, name: 'Push day');
-      expect(results, [programs.added.single.$4]);
-      expect(programs.added.single.$3, 4);
-      expect(programs.added.single.$1, 'prog-1');
-      final source = programs.added.single.$2 as DraftWorkoutSource;
-      expect(source.name, 'Push day');
-      expect(source.rows.single.exerciseUuid, 'builtin.v1.bench-press');
-      expect(fake.planRecords, isEmpty);
-    });
-
-    testWidgets('draft mode pops a DraftWorkoutSource and writes nothing', (
-      tester,
-    ) async {
-      final fake = FakeLibrary();
-      final programs = _FakePrograms();
-      final results = await pumpEditor(
-        tester,
-        fake: fake,
-        programs: programs,
-        editor: const PlanEditorPage(returnDraft: true),
-      );
-      await fillAndSave(tester, name: ' Pull day ');
-      final draft = results.single as DraftWorkoutSource;
-      expect(draft.name, 'Pull day');
-      expect(draft.rows.single.exerciseUuid, 'builtin.v1.bench-press');
-      expect(fake.planRecords, isEmpty);
-      expect(programs.added, isEmpty);
-    });
-
-    testWidgets('draft mode prefills initialDraft', (tester) async {
-      await pumpEditor(
-        tester,
-        fake: FakeLibrary(),
-        editor: const PlanEditorPage(
-          returnDraft: true,
-          initialDraft: DraftWorkoutSource(
-            name: 'Legs',
-            description: 'Heavy.',
-            rows: [
-              PlanExerciseRecord(
-                uuid: 'r1',
-                exerciseUuid: 'builtin.v1.bench-press',
-                position: 0,
-                targetSets: 4,
-                targetRepsMin: 5,
-                targetRepsMax: 5,
-              ),
-            ],
-          ),
-        ),
-      );
-      expect(find.text('Legs'), findsOneWidget);
-      expect(find.text('Heavy.'), findsOneWidget);
-      expect(find.textContaining('4 sets'), findsOneWidget);
-      expect(find.text('Edit workout'), findsOneWidget);
-    });
+    testWidgets(
+      'program mode saves through addWorkout (no day) and pops the UUID',
+      (tester) async {
+        final fake = FakeLibrary();
+        final programs = _FakePrograms();
+        final results = await pumpEditor(
+          tester,
+          fake: fake,
+          programs: programs,
+          editor: const PlanEditorPage(programUuid: 'prog-1'),
+        );
+        expect(find.text('New workout'), findsOneWidget);
+        await fillAndSave(tester, name: 'Push day');
+        expect(results, [programs.added.single.$3]);
+        expect(programs.added.single.$1, 'prog-1');
+        final source = programs.added.single.$2 as DraftWorkoutSource;
+        expect(source.name, 'Push day');
+        expect(source.rows.single.exerciseUuid, 'builtin.v1.bench-press');
+        expect(fake.planRecords, isEmpty);
+      },
+    );
 
     testWidgets('program mode at 30 workouts shows the limit message', (
       tester,
@@ -346,7 +300,7 @@ void main() {
         tester,
         fake: FakeLibrary(),
         programs: programs,
-        editor: const PlanEditorPage(programUuid: 'prog-1', programDay: 0),
+        editor: const PlanEditorPage(programUuid: 'prog-1'),
       );
       await fillAndSave(tester, name: 'One too many');
       expect(
@@ -364,7 +318,7 @@ void main() {
         tester,
         fake: FakeLibrary(),
         programs: programs,
-        editor: const PlanEditorPage(programUuid: 'prog-1', programDay: 0),
+        editor: const PlanEditorPage(programUuid: 'prog-1'),
       );
       await fillAndSave(tester, name: 'Too heavy');
       expect(
@@ -376,13 +330,14 @@ void main() {
       expect(results, isEmpty);
     });
 
-    testWidgets('an empty name in draft mode shows the workout error', (
+    testWidgets('an empty name in program mode shows the workout error', (
       tester,
     ) async {
       final results = await pumpEditor(
         tester,
         fake: FakeLibrary(),
-        editor: const PlanEditorPage(returnDraft: true),
+        programs: _FakePrograms(),
+        editor: const PlanEditorPage(programUuid: 'prog-1'),
       );
       await fillAndSave(tester);
       expect(
@@ -398,7 +353,7 @@ void main() {
       await pumpEditor(
         tester,
         fake: FakeLibrary(),
-        editor: const PlanEditorPage(returnDraft: true),
+        editor: const PlanEditorPage(programUuid: 'prog-1'),
       );
       await tester.enterText(find.byType(TextField).first, 'x');
       await tester.pump();
@@ -604,7 +559,7 @@ void main() {
         GoRoute(path: '/train', builder: (_, _) => const _HomeStub()),
         GoRoute(
           path: '/train/draft',
-          builder: (_, _) => const PlanEditorPage(returnDraft: true),
+          builder: (_, _) => const PlanEditorPage(programUuid: 'prog-1'),
         ),
       ],
     );
@@ -798,7 +753,7 @@ void main() {
         GoRoute(path: '/train', builder: (_, _) => const _HomeStub()),
         GoRoute(
           path: '/train/draft',
-          builder: (_, _) => const PlanEditorPage(returnDraft: true),
+          builder: (_, _) => const PlanEditorPage(programUuid: 'prog-1'),
         ),
       ],
     );

@@ -53,7 +53,7 @@ Map<String, dynamic> exportRow(int index, {String owner = accountA}) {
 String programId(int index) =>
     '20000000-0000-4000-8000-${index.toRadixString(16).padLeft(12, '0')}';
 
-/// A live `program_records` row with a valid v1 payload.
+/// A live `program_records` row with a valid v2 payload.
 Map<String, dynamic> programExportRow(int index, {String owner = accountA}) {
   final id = programId(index);
   final workoutId =
@@ -64,8 +64,7 @@ Map<String, dynamic> programExportRow(int index, {String owner = accountA}) {
     description: '',
     sourceId: 'custom',
     sourceRelease: 0,
-    firstDayWeekday: 1,
-    week: [workoutId, null, null, null, null, null, null],
+    order: [workoutId],
     workouts: [
       ProgramWorkoutSnapshot(
         workoutId: workoutId,

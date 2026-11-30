@@ -15,6 +15,8 @@ import '../programs/presentation/start_program_workout.dart';
 import '../progress/domain/progress_overview.dart';
 import '../watch/widgets/live_watch_workout_card.dart';
 import 'active_workout_state.dart';
+import 'plan_fit_widgets.dart';
+import 'train_library_state.dart';
 import 'quick_workout.dart';
 import 'start_activity.dart';
 
@@ -103,6 +105,7 @@ class TrainPage extends ConsumerWidget {
           onTap: () =>
               _open(context, ref, '/train/programs/${card.program.uuid}/edit'),
         ),
+        ?_betterFit(context, ref, card),
       ],
     ];
     return Align(
@@ -234,6 +237,36 @@ class TrainPage extends ConsumerWidget {
           child: const Text('Pick a program'),
         ),
       ],
+    );
+  }
+
+  /// The program workout that fits today better than Next, with its Start.
+  /// Null without a suggestion or when it is the Next workout itself.
+  Widget? _betterFit(
+    BuildContext context,
+    WidgetRef ref,
+    ActiveProgramCard card,
+  ) {
+    final routine = ref.watch(programRoutineProvider);
+    final suggestion = ref.watch(planFitProvider)?.suggestion;
+    if (routine == null || suggestion == null) return null;
+    final planUuid = suggestion.plan.planUuid;
+    if (planUuid == routine.nextPlanUuid) return null;
+    final plan = routine.plans.where((p) => p.uuid == planUuid).firstOrNull;
+    if (plan == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: BetterFitCard(
+        name: plan.name,
+        suggestion: suggestion,
+        onStart: () => startProgramWorkoutFlow(
+          context,
+          ref,
+          programUuid: card.program.uuid,
+          planUuid: planUuid,
+          onFailed: (message) => showNsMessage(context, message),
+        ),
+      ),
     );
   }
 

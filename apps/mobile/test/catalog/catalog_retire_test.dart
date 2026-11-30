@@ -147,7 +147,6 @@ void main() {
           for (final id in ids) id: programTemplate(base, id)!.name,
         },
         release: 4,
-        firstDayWeekday: 1,
         makeActive: true,
         localToday: DateTime(2026, 11, 25),
       );

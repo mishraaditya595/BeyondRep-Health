@@ -57,7 +57,7 @@ String importSwapProgram(
       daysPerWeek: 1,
       estimatedMinutes: 45,
       equipment: const ['barbell'],
-      week: const ['tpl.a', null, null, null, null, null, null],
+      workouts: const ['tpl.a'],
     ),
     templateRows: {
       'tpl.a': [
@@ -66,7 +66,6 @@ String importSwapProgram(
     },
     templateNames: const {'tpl.a': 'Day A'},
     release: 4,
-    firstDayWeekday: 1,
     makeActive: false,
     localToday: DateTime(2026, 11, 25),
   );
