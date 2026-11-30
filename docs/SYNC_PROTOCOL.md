@@ -128,6 +128,8 @@ completed set needs `completed_at_utc` and either `reps` or `duration_seconds`.
 
 ## Cloud program payload (phone to Supabase, schema_version 1)
 
+**Accepted on write only (ADR-0019):** the server validates a v1 upsert as v1, converts it with `northstar_private.program_v1_to_v2` and stores v2; reads return v2 only. v1 is superseded by [schema_version 2](#cloud-program-payload-schema_version-2); the Dart codec still sends v1 until stage 4.
+
 The JSON the phone sends to `sync_program`, the server stores, `get_program_changes` returns and the account export includes (ADR-0017). Authority: `northstar_private.validate_program_v1`. Additional keys are rejected at every level; the whole payload is at most 512 KiB (`octet_length(payload::text) <= 524288`). The account export carries each stored program payload as a JSON object without decoding it, under the top-level keys `programs`, `program_count` and `program_cloud_change_seq`, so a payload this app cannot read never fails the workout export. Sent as `action: upsert`; `action: delete` carries no payload and writes a tombstone.
 
 | Level | Keys (all required, nullable ones are present as `null`) | Limits |
@@ -139,6 +141,18 @@ The JSON the phone sends to `sync_program`, the server stores, `get_program_chan
 | Exercise snapshot | `exercise_id` (UUID string or a `builtin.v1.*` or catalogue id, 1-128 chars), `name` (1-100), `muscle_group`, `equipment`, `movement_category` (each up to 64), `input_mode` (`reps_load` or `duration`), `primary_muscles`, `secondary_muscles` (arrays of up to 12 strings of up to 64), `is_built_in` (boolean) | |
 
 Not in the payload: the active flag, `activatedLocalDate`, sessions, done/missed marks, health data, local creation times. Responses use the same keys as `sync_workout` (`result` `applied|conflict`, `revision`, `change_seq`, `replay`, `processing`), plus `reason: deleted` on a write to a tombstone. Deploy order: migration `20261129090000_program_backup.sql` before any app build that uploads programs.
+
+## Cloud program payload (schema_version 2)
+
+The ordered-routine form the server stores and serves (ADR-0019). Sent by the stage 4 phone as `action: upsert`; a v1 upsert is converted to this form on write. Authority: `northstar_private.validate_program_v2` (workouts through the shared `validate_program_workouts`). The envelopes of `get_program_changes` and `get_program_for_resolution` stay at `schema_version` 1; the payload carries its own version. Additional keys are rejected at every level, and the payload is at most 512 KiB (`octet_length(payload::text) <= 524288`). Fixtures, invalid cases and v1 conversion cases: [`contracts/program_backup/v2/`](../contracts/program_backup/v2/README.md).
+
+| Level | Keys (all required) | Limits |
+| --- | --- | --- |
+| Program | `schema_version` (2), `program_id` (UUID), `name`, `description`, `source_id`, `source_release`, `order`, `workouts` | name 1-100, description up to 1000, `source_id` 1-100 chars, `source_release` 0-100000 |
+| Order | `order`: array of workout UUIDs | 0-30 lowercase hyphenated UUIDs, no duplicates; the set equals the set of `workouts[].workout_id` (empty only when `workouts` is empty) |
+| Workout, exercise row, exercise snapshot | unchanged from v1 | see the v1 table |
+
+Errors are SQLSTATE 22023: `unsupported program schema_version` (not 1 or 2), `invalid program order`, `order refers to an unknown workout`, `workout missing from order`. Conversion from v1: `order` is the non-null `days[].workout_id` by `day_index` with repeats dropped (first kept), then any workout no day uses in `workouts` order; `days` and `first_day_weekday` are dropped. The routine position is not in the payload. Deploy: migration `20261130100000_program_routine_v2.sql` through the manual `supabase-database` job; safe at any time because v1 writes are still accepted.
 
 ## Watch link v1
 

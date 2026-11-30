@@ -682,6 +682,15 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] An Apple Watch following a phone workout keeps working while an exercise is removed and rest is adjusted.
 - [ ] The activity top bar (Pause, Discard, Finish) works indoors and outdoors, and the route keeps recording until Finish is saved.
 
+## UX simplify stage 3 (server, none run)
+
+Owner actions after merge. Nothing here has run; the migration is not deployed.
+
+- [ ] Run the manual `supabase-database` Codemagic job (preview, then apply) and confirm 24/24 migrations are aligned.
+- [ ] An existing program still backs up from the current TestFlight build after the migration (Account & sync shows Programs up to date), and the stored row reads as v2.
+- [ ] Restore on a second phone with an old build shows the "update the app" note for programs and does not crash or lose local programs.
+- [ ] A program backed up before the migration and edited after it keeps its revision history (no conflict copy appears).
+
 ## Exercise swap (#122, device checks, none run)
 
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.
