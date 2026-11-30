@@ -52,6 +52,7 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Status pill (`warning: true` for attention states, prototype amber) | `NsTag` | `page_header.dart` |
 | Tinted note or hint (optional second, quieter action under the text, optional whole-card tap with ink) | `InsightCard` | `page_header.dart` |
 | Quiet one-line status with a dot, optional 48 dp tap | `NsStatusLine` | `status_line.dart` |
+| Workout card with title, optional tag, two-line preview, ⋯ menu and one full-width Start (lime only when `primary`) | `NsStartCard` | `start_card.dart` |
 | Section title with right label | `SectionHeading` | `section.dart` |
 | Headline number card with optional trend, icon and info button | `StatTile` + `NsTrend` | `stats.dart` |
 | Outlined "i" explain button (48 dp target) | `NsInfoButton` | `info_button.dart` |
