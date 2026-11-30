@@ -8,6 +8,10 @@ import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/page_header.dart';
 import '../../core/ids/uuid_factory.dart';
 import '../../core/ui/dispose_after_dialog.dart';
+import '../catalog/application/catalog_providers.dart';
+import '../catalog/application/exercise_choices_provider.dart';
+import '../catalog/domain/exercise_choices.dart';
+import '../catalog/domain/exercise_swap.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/objectbox_program_repository.dart';
 import '../programs/domain/program_models.dart';
@@ -16,6 +20,7 @@ import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/domain/durations.dart';
 import '../workouts/domain/workout_library_models.dart';
 import 'exercise_picker_sheet.dart';
+import 'swap_exercise_sheet.dart';
 import 'train_library_state.dart';
 
 /// Refuses draft rows the repository would refuse later: an unknown
@@ -244,6 +249,70 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
       pageError = null;
       _dirty = true;
     });
+  }
+
+  SwapSubject? _swapSubject(int index, List<ExerciseRecord> local) =>
+      swapSubjectFor(
+        definitionUuid: items[index].exerciseUuid,
+        local: local,
+        catalog: safeCatalogState(() => ref.read(catalogStateProvider))
+            .snapshot,
+      );
+
+  Future<void> _swap(int index, String name, SwapSubject subject) async {
+    final snapshot = safeCatalogState(() => ref.read(catalogStateProvider))
+        .snapshot;
+    if (snapshot == null) {
+      showNsMessage(
+        context,
+        'Exercise library is unavailable. Retry when it is ready.',
+      );
+      return;
+    }
+    final choice = await showSwapExerciseSheet(
+      context,
+      ref,
+      exerciseName: name,
+      subject: subject,
+      excludeIds: {for (final item in items) item.exerciseUuid},
+    );
+    if (choice == null || !mounted) return;
+    try {
+      final definition = ref
+          .read(workoutLibraryRepositoryProvider)
+          .materializeCatalogExercise(
+            id: choice.id,
+            name: choice.name,
+            muscleGroup: choice.muscleGroup,
+            equipment: equipmentLabel(choice.equipment),
+            category: categoryLabel(choice.category),
+            mode: choice.mode,
+            release: snapshot.release,
+            primaryMuscles: choice.primaryMuscles,
+            secondaryMuscles: choice.secondaryMuscles,
+          );
+      ref.invalidate(trainLibraryProvider);
+      setState(() {
+        final old = items[index];
+        items[index] = PlanExerciseRecord(
+          uuid: old.uuid,
+          exerciseUuid: definition.uuid,
+          position: old.position,
+          targetSets: old.targetSets,
+          targetRepsMin: old.targetRepsMin,
+          targetRepsMax: old.targetRepsMax,
+          targetDurationSeconds: old.targetDurationSeconds,
+          restSeconds: old.restSeconds,
+          notes: old.notes,
+        );
+        pageError = null;
+        _dirty = true;
+      });
+    } on Object {
+      if (mounted) {
+        showNsMessage(context, 'Could not swap this exercise. Try again.');
+      }
+    }
   }
 
   Future<void> _editTargets(int index) async {
@@ -635,6 +704,26 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
                                   onPressed: () => _editTargets(i),
                                   icon: const Icon(Icons.tune),
                                   label: const Text('Targets'),
+                                ),
+                                SwapExerciseButton(
+                                  exerciseName:
+                                      byId[items[i].exerciseUuid]?.name ??
+                                      'exercise',
+                                  subject: _swapSubject(
+                                    i,
+                                    byId.values.toList(),
+                                  ),
+                                  onPressed: _unavailable
+                                      ? null
+                                      : () => _swap(
+                                          i,
+                                          byId[items[i].exerciseUuid]?.name ??
+                                              'exercise',
+                                          _swapSubject(
+                                            i,
+                                            byId.values.toList(),
+                                          )!,
+                                        ),
                                 ),
                                 TextButton.icon(
                                   onPressed: () => _remove(i),

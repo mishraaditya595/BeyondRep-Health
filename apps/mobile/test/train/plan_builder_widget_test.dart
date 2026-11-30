@@ -1,9 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
+import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
+import 'package:beyondrep/objectbox.g.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
 import 'package:beyondrep/features/programs/domain/program_payload.dart';
@@ -23,6 +28,7 @@ class FakeLibrary implements WorkoutLibraryRepository {
   bool rejectArchivedOnSave = false;
   bool tooBigToBackUp = false;
   final extraExercises = <ExerciseRecord>[];
+  final materialized = <String>[];
   final exercise = const ExerciseRecord(
     uuid: 'builtin.v1.bench-press',
     name: 'Barbell bench press',
@@ -66,7 +72,21 @@ class FakeLibrary implements WorkoutLibraryRepository {
     required int release,
     required List<String> primaryMuscles,
     required List<String> secondaryMuscles,
-  }) => throw UnimplementedError();
+  }) {
+    materialized.add(id);
+    final record = ExerciseRecord(
+      uuid: id,
+      name: name,
+      muscleGroup: muscleGroup,
+      equipment: equipment,
+      movementCategory: category,
+      inputMode: mode,
+      isBuiltIn: true,
+      updatedAtMs: 1,
+    );
+    extraExercises.add(record);
+    return record;
+  }
 
   @override
   int syncCatalogDefinitions(List<CatalogDefinitionInput> items, int release) =>
@@ -1161,6 +1181,162 @@ void main() {
       expect(added.targetDurationSeconds, 30);
       expect(added.targetRepsMin, isNull);
       expect(added.targetRepsMax, isNull);
+    });
+  });
+
+  group('swap', () {
+    const fly = ExerciseRecord(
+      uuid: 'builtin.v1.synthetic-fly',
+      name: 'Synthetic fly',
+      muscleGroup: 'Chest',
+      equipment: 'Dumbbell',
+      movementCategory: 'Push',
+      inputMode: 'reps_load',
+      isBuiltIn: true,
+      updatedAtMs: 1,
+    );
+    late Directory directory;
+    late Store store;
+
+    setUp(() {
+      directory = Directory.systemTemp.createTempSync('beyondrep-edit-swap-');
+      store = Store(getObjectBoxModel(), directory: directory.path);
+    });
+
+    tearDown(() {
+      store.close();
+      directory.deleteSync(recursive: true);
+    });
+
+    Future<FakeLibrary> openEditor(WidgetTester tester) async {
+      final fake = FakeLibrary()..extraExercises.add(fly);
+      fake.planRecords['existing'] = const WorkoutPlanRecord(
+        uuid: 'existing',
+        name: 'Chest A',
+        description: '',
+        updatedAtMs: 7,
+        exercises: [
+          PlanExerciseRecord(
+            uuid: 'item-bench',
+            exerciseUuid: 'builtin.v1.bench-press',
+            position: 0,
+            targetSets: 4,
+            targetRepsMin: 5,
+            targetRepsMax: 6,
+            restSeconds: 120,
+            notes: 'Slow',
+          ),
+          PlanExerciseRecord(
+            uuid: 'item-fly',
+            exerciseUuid: 'builtin.v1.synthetic-fly',
+            position: 1,
+            targetSets: 3,
+            targetRepsMin: 10,
+            targetRepsMax: 12,
+          ),
+        ],
+      );
+      final catalogue = CatalogState(
+        status: CatalogStatus.ready,
+        snapshot: catalogSnapshotOf([
+          for (final id in [
+            'builtin.v1.bench-press',
+            'builtin.v1.synthetic-fly',
+            'builtin.v1.synthetic-alt',
+          ])
+            catalogExercise(
+              id,
+              'Name of $id',
+              category: 'push_horizontal',
+              group: 'Chest',
+              primary: const ['chest'],
+              equipment: const ['dumbbell'],
+            ),
+        ]),
+      );
+      final router = GoRouter(
+        initialLocation: '/train/plans/existing/edit',
+        routes: [
+          GoRoute(path: '/train', builder: (_, _) => const _HomeStub()),
+          GoRoute(
+            path: '/train/plans/:id/edit',
+            builder: (_, _) => const PlanEditorPage(planUuid: 'existing'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            objectBoxStoreProvider.overrideWithValue(store),
+            ...catalogTestOverrides(state: catalogue),
+            workoutLibraryRepositoryProvider.overrideWithValue(fake),
+            activeWorkoutProvider.overrideWith(
+              (ref) => const AsyncData<ActiveWorkoutView?>(null),
+            ),
+          ],
+          child: MaterialApp.router(
+            theme: BeyondRepTheme.build(Brightness.light),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return fake;
+    }
+
+    Future<void> swapFirstRow(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Swap Barbell bench press'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Name of builtin.v1.synthetic-alt'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('swap keeps targets and row position', (tester) async {
+      final fake = await openEditor(tester);
+      await swapFirstRow(tester);
+      expect(fake.materialized, ['builtin.v1.synthetic-alt']);
+      expect(find.text('Barbell bench press'), findsNothing);
+      expect(find.text('Name of builtin.v1.synthetic-alt'), findsOneWidget);
+      expect(find.textContaining('4 sets · 5–6 reps'), findsOneWidget);
+      expect(find.textContaining('120s rest'), findsOneWidget);
+      final alt = tester.getTopLeft(
+        find.text('Name of builtin.v1.synthetic-alt'),
+      );
+      final flyRow = tester.getTopLeft(find.text('Synthetic fly'));
+      expect(alt.dy, lessThan(flyRow.dy));
+    });
+
+    testWidgets('swapped row saves through savePlan', (tester) async {
+      final fake = await openEditor(tester);
+      await swapFirstRow(tester);
+      await tester.ensureVisible(find.text('Save workout'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView).last, const Offset(0, -160));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save workout'));
+      await tester.pumpAndSettle();
+      final saved = fake.planRecords['existing']!.exercises;
+      expect(saved.map((e) => e.uuid), ['item-bench', 'item-fly']);
+      expect(saved.first.exerciseUuid, 'builtin.v1.synthetic-alt');
+      expect(saved.first.targetSets, 4);
+      expect(saved.first.targetRepsMin, 5);
+      expect(saved.first.targetRepsMax, 6);
+      expect(saved.first.restSeconds, 120);
+      expect(saved.first.notes, 'Slow');
+      expect(saved.last.exerciseUuid, 'builtin.v1.synthetic-fly');
+    });
+
+    testWidgets('excludes exercises already in the workout', (tester) async {
+      await openEditor(tester);
+      await tester.tap(find.byTooltip('Swap Barbell bench press'));
+      await tester.pumpAndSettle();
+      expect(find.text('Name of builtin.v1.synthetic-alt'), findsOneWidget);
+      expect(find.text('Name of builtin.v1.synthetic-fly'), findsNothing);
+      expect(find.text('Name of builtin.v1.bench-press'), findsNothing);
     });
   });
 }
