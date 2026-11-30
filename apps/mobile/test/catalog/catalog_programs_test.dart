@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_parser.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_programs.dart';
+import 'package:beyondrep/features/programs/domain/program_routine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'catalog_fixtures.dart';
@@ -45,7 +46,7 @@ CatalogProgram _program(String id, List<String?> week, {String name = 'P'}) =>
       daysPerWeek: week.whereType<String>().length,
       estimatedMinutes: 40,
       equipment: const ['barbell'],
-      week: week,
+      workouts: routineFromWeek(week, const []),
     );
 
 CatalogSnapshot _snapshot(
@@ -74,7 +75,7 @@ void main() {
       expect(p.daysPerWeek, 3);
       expect(p.estimatedMinutes, 40);
       expect(p.equipment, ['barbell']);
-      expect(p.week, ['tpl.a', null, 'tpl.a', null, 'tpl.a', null, null]);
+      expect(p.workouts, ['tpl.a']);
     });
 
     test('published releases 1 to 4 parse, release 4 with its programs', () {

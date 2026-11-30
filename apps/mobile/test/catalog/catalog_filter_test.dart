@@ -35,7 +35,7 @@ CatalogProgram program({
   daysPerWeek: daysPerWeek,
   estimatedMinutes: 40,
   equipment: equipment,
-  week: const [null, null, null, null, null, null, null],
+  workouts: const [],
 );
 
 void main() {

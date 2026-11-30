@@ -1,7 +1,8 @@
 import 'canonical_json.dart';
+import '../../programs/domain/program_routine.dart';
 import 'catalog_models.dart';
 
-const supportedCatalogSchema = 1;
+const supportedCatalogSchema = 2;
 
 const _modes = {'reps_load', 'reps', 'duration', 'duration_load'};
 const _durationModes = {'duration', 'duration_load'};
@@ -204,19 +205,45 @@ CatalogTemplate _template(
 }
 
 CatalogProgram _program(Map<String, Object?> map, Set<String> templateIds) {
-  final week = _list(map, 'week');
-  if (week.length != 7) throw const CatalogFormatException('range');
-  for (final entry in week) {
-    if (entry == null) continue;
-    if (entry is! String) throw const CatalogFormatException('shape');
-    if (!templateIds.contains(entry)) {
-      throw const CatalogFormatException('reference');
-    }
-  }
-  final trainingDays = week.where((entry) => entry != null).length;
+  // Schema 2 lists `workouts` in order; release 4 (schema 1) listed a
+  // seven-day `week`, read here as the same ordered list.
+  final hasWeek = map.containsKey('week');
+  final hasWorkouts = map.containsKey('workouts');
+  if (hasWeek == hasWorkouts) throw const CatalogFormatException('shape');
   final daysPerWeek = _int(map, 'daysPerWeek');
-  if (trainingDays == 0 || daysPerWeek != trainingDays) {
-    throw const CatalogFormatException('range');
+  final List<String> workouts;
+  if (hasWorkouts) {
+    final list = _list(map, 'workouts');
+    if (list.isEmpty ||
+        list.length > 30 ||
+        daysPerWeek < 0 ||
+        daysPerWeek > 7) {
+      throw const CatalogFormatException('range');
+    }
+    final seen = <String>{};
+    for (final entry in list) {
+      if (entry is! String) throw const CatalogFormatException('shape');
+      if (!templateIds.contains(entry)) {
+        throw const CatalogFormatException('reference');
+      }
+      if (!seen.add(entry)) throw const CatalogFormatException('range');
+    }
+    workouts = list.cast<String>();
+  } else {
+    final week = _list(map, 'week');
+    if (week.length != 7) throw const CatalogFormatException('range');
+    for (final entry in week) {
+      if (entry == null) continue;
+      if (entry is! String) throw const CatalogFormatException('shape');
+      if (!templateIds.contains(entry)) {
+        throw const CatalogFormatException('reference');
+      }
+    }
+    final trainingDays = week.where((entry) => entry != null).length;
+    if (trainingDays == 0 || daysPerWeek != trainingDays) {
+      throw const CatalogFormatException('range');
+    }
+    workouts = routineFromWeek(week.cast<String?>(), const []);
   }
   final name = _text(map, 'name', max: 80);
   final level = _scalar(map, 'level', _levels);
@@ -230,7 +257,7 @@ CatalogProgram _program(Map<String, Object?> map, Set<String> templateIds) {
     estimatedMinutes: _int(map, 'estimatedMinutes'),
     equipment: _known(map, 'equipment', _equipment),
     retired: _retired(map) || level == null || name.trim().isEmpty,
-    week: List.unmodifiable(week.cast<String?>()),
+    workouts: List.unmodifiable(workouts),
   );
 }
 

@@ -34,7 +34,7 @@ CatalogProgram _retireProgram(CatalogProgram p) => CatalogProgram(
   estimatedMinutes: p.estimatedMinutes,
   equipment: p.equipment,
   retired: true,
-  week: p.week,
+  workouts: p.workouts,
 );
 
 CatalogSnapshot _with(
@@ -134,7 +134,7 @@ void main() {
     test('retiring the source changes nothing the user already has', () {
       final program = browsablePrograms(base)
           .firstWhere((p) => p.id == 'prog.three');
-      final ids = program.week.whereType<String>().toSet();
+      final ids = program.workouts.toSet();
       final repo = ObjectBoxProgramRepository(store);
       repo.importProgram(
         requestUuid: 'r1',
