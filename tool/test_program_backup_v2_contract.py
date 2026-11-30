@@ -59,10 +59,10 @@ def program_v2_errors(doc):
 
 def convert_v1_to_v2(doc):
     """The conversion rule; assumes a valid v1 document."""
-    used = [d["workout_id"] for d in sorted(doc["days"], key=lambda d: d["day_index"])
+    used = [d["workout_id"].lower() for d in sorted(doc["days"], key=lambda d: d["day_index"])
             if d["workout_id"] is not None]
     order = []
-    for wid in used + [w["workout_id"] for w in doc["workouts"]]:
+    for wid in used + [w["workout_id"].lower() for w in doc["workouts"]]:
         if wid not in order:
             order.append(wid)
     out = {k: v for k, v in doc.items() if k not in ("first_day_weekday", "days")}
