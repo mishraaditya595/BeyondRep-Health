@@ -1,0 +1,41 @@
+{
+  "schema_version": 2,
+  "program_id": "00000000-0000-4000-8000-000000000002",
+  "name": "One workout",
+  "description": "",
+  "source_id": "custom",
+  "source_release": 0,
+  "order": [
+    "00000000-0000-4000-8000-000000000111"
+  ],
+  "workouts": [
+    {
+      "workout_id": "00000000-0000-4000-8000-000000000111",
+      "name": "Only workout",
+      "description": "",
+      "exercises": [
+        {
+          "row_id": "00000000-0000-4000-8000-00000000020b",
+          "position": 0,
+          "target_sets": 1,
+          "target_reps_min": null,
+          "target_reps_max": null,
+          "target_duration_seconds": null,
+          "rest_seconds": null,
+          "notes": "",
+          "exercise": {
+            "exercise_id": "00000000-0000-4000-8000-00000000030b",
+            "name": "Squat",
+            "muscle_group": "Chest",
+            "equipment": "Barbell",
+            "movement_category": "Push",
+            "input_mode": "reps_load",
+            "primary_muscles": [],
+            "secondary_muscles": [],
+            "is_built_in": false
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "schema_version": 2,
+  "program_id": "00000000-0000-4000-8000-000000000028",
+  "name": "Routine",
+  "description": "",
+  "source_id": "custom",
+  "source_release": 0,
+  "order": [
+    "00000000-0000-4000-8000-100000000001",
+    "00000000-0000-4000-8000-100000000002",
+    "00000000-0000-4000-8000-100000000003"
+  ],
+  "workouts": [
+    {
+      "workout_id": "00000000-0000-4000-8000-100000000001",
+      "name": "Workout 1",
+      "description": "",
+      "exercises": [
+        {
+          "row_id": "00000000-0000-4000-8000-200000000001",
+          "position": 0,
+          "target_sets": 3,
+          "target_reps_min": 8,
+          "target_reps_max": 12,
+          "target_duration_seconds": null,
+          "rest_seconds": 60,
+          "notes": "",
+          "exercise": {
+            "exercise_id": "00000000-0000-4000-8000-300000000001",
+            "name": "Move 1",
+            "muscle_group": "Chest",
+            "equipment": "Barbell",
+            "movement_category": "Push",
+            "input_mode": "reps_load",
+            "primary_muscles": [
+              "chest"
+            ],
+            "secondary_muscles": [],
+            "is_built_in": false
+          }
+        }
+      ]
+    },
+    {
+      "workout_id": "00000000-0000-4000-8000-100000000002",
+      "name": "Workout 2",
+      "description": "",
+      "exercises": [
+        {
+          "row_id": "00000000-0000-4000-8000-200000000002",
+          "position": 0,
+          "target_sets": 3,
+          "target_reps_min": 8,
+          "target_reps_max": 12,
+          "target_duration_seconds": null,
+          "rest_seconds": 60,
+          "notes": "",
+          "exercise": {
+            "exercise_id": "00000000-0000-4000-8000-300000000002",
+            "name": "Move 2",
+            "muscle_group": "Chest",
+            "equipment": "Barbell",
+            "movement_category": "Push",
+            "input_mode": "reps_load",
+            "primary_muscles": [
+              "chest"
+            ],
+            "secondary_muscles": [],
+            "is_built_in": false
+          }
+        }
+      ]
+    },
+    {
+      "workout_id": "00000000-0000-4000-8000-100000000003",
+      "name": "Workout 3",
+      "description": "",
+      "exercises": [
+        {
+          "row_id": "00000000-0000-4000-8000-200000000003",
+          "position": 0,
+          "target_sets": 3,
+          "target_reps_min": 8,
+          "target_reps_max": 12,
+          "target_duration_seconds": null,
+          "rest_seconds": 60,
+          "notes": "",
+          "exercise": {
+            "exercise_id": "00000000-0000-4000-8000-300000000003",
+            "name": "Move 3",
+            "muscle_group": "Chest",
+            "equipment": "Barbell",
+            "movement_category": "Push",
+            "input_mode": "reps_load",
+            "primary_muscles": [
+              "chest"
+            ],
+            "secondary_muscles": [],
+            "is_built_in": false
+          }
+        }
+      ]
+    }
+  ],
+  "first_day_weekday": 1
+}
