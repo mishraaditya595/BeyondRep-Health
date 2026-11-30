@@ -1,10 +1,10 @@
 -- ADR-0017: synthetic, rolled-back pgTAP suite for program backup.
--- Run after all migrations through 20261129090000. Run: supabase test db
+-- Run after all migrations through 20261130100000 (v1 writes are accepted and stored as v2, ADR-0019). Run: supabase test db
 -- One connection: it cannot verify inter-session commit ordering.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(132);
+select plan(134);
 
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-0000000000a1','program-a@example.invalid'),
@@ -139,6 +139,12 @@ select is((select server_revision from public.program_records
  where program_id='00000000-0000-4000-8000-00000000a001'),2::bigint,'server revision 2');
 select is((select payload->>'name' from public.program_records
  where program_id='00000000-0000-4000-8000-00000000a001'),'Push Pull v2','latest payload stored');
+select is((select payload->'schema_version' from public.program_records
+ where program_id='00000000-0000-4000-8000-00000000a001'),'2'::jsonb,'a v1 upsert is stored as v2');
+select is((select payload->'order' from public.program_records
+ where program_id='00000000-0000-4000-8000-00000000a001'),
+ '["00000000-0000-4000-8000-00000000a101","00000000-0000-4000-8000-00000000a102"]'::jsonb,
+ 'the stored order is the v2 conversion of the v1 days (first day first, repeats dropped)');
 select is(public.sync_program('00000000-0000-4000-8000-000000000016','00000000-0000-4000-8000-00000000a077',
  0,'delete',null)->>'result','conflict','deleting an unknown program is not applied');
 select is((select count(*) from public.program_records

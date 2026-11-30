@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "program_id": "00000000-0000-4000-8000-00000000000a",
+  "name": "Empty routine",
+  "description": "",
+  "source_id": "custom",
+  "source_release": 0,
+  "order": [],
+  "workouts": []
+}

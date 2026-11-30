@@ -6,3 +6,5 @@ Synthetic fixtures for the cloud program payload (`schema_version` 1) the phone 
 - `fixtures/invalid/*.json` must each be rejected by both.
 
 All identifiers and names are fictional. Never add real data.
+
+Superseded on the server by v2 (ADR-0019); kept for the app until stage 4.

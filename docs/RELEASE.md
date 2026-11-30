@@ -682,6 +682,16 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] An Apple Watch following a phone workout keeps working while an exercise is removed and rest is adjusted.
 - [ ] The activity top bar (Pause, Discard, Finish) works indoors and outdoors, and the route keeps recording until Finish is saved.
 
+## UX simplify stage 3 (server, none run)
+
+Owner actions after merge. Nothing here has run; the migration is not deployed.
+
+- [ ] Run the manual `supabase-database` Codemagic job (preview, then apply) and confirm 24/24 migrations are aligned.
+- [ ] An existing program still uploads from the current TestFlight build after the migration (the upload is accepted and the stored row reads as v2). Expect Account & sync to show the program restore pause ("update BeyondRep") after that build's next program change, because it receives its own change back as v2; Retry does not clear it until the app is updated, and workouts are unaffected.
+- [ ] Restore on a second phone with an old build shows the "update the app" note for programs and does not crash or lose local programs.
+- [ ] Known limit, development builds only: an old phone that deletes a program another phone changed after the migration gets stuck on a conflict it cannot resolve, and its later program uploads wait until it is updated.
+- [ ] A program backed up before the migration and edited after it keeps its revision history (no conflict copy appears).
+
 ## Exercise swap (#122, device checks, none run)
 
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.
