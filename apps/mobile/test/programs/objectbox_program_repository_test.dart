@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/core/ids/uuid_factory.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
+import 'package:beyondrep/features/programs/data/program_sync_entities.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
@@ -14,7 +15,8 @@ import 'package:beyondrep/objectbox.g.dart';
 class _CountingIds implements UuidFactory {
   var next = 0;
   @override
-  String newId() => 'id-${next++}';
+  String newId() =>
+      '00000000-0000-4000-8000-${(next++).toRadixString(16).padLeft(12, '0')}';
 }
 
 CatalogDefinitionInput def(String id, {String mode = 'reps_load'}) => (
@@ -38,17 +40,21 @@ TemplateRowInput row(String id, {String mode = 'reps_load'}) => (
   note: 'Slow',
 );
 
-CatalogProgram catalogProgram(String id, List<String?> week) => CatalogProgram(
-  id: id,
-  name: 'Synthetic split',
-  description: 'Synthetic description.',
-  goals: const ['general'],
-  level: 'beginner',
-  daysPerWeek: week.whereType<String>().length,
-  estimatedMinutes: 45,
-  equipment: const ['barbell'],
-  week: week,
-);
+CatalogProgram catalogProgram(String id, List<String> workouts) =>
+    CatalogProgram(
+      id: id,
+      name: 'Synthetic split',
+      description: 'Synthetic description.',
+      goals: const ['general'],
+      level: 'beginner',
+      daysPerWeek: 3,
+      estimatedMinutes: 45,
+      equipment: const ['barbell'],
+      workouts: workouts,
+    );
+
+const _a = '00000000-0000-4000-8000-0000000000a1';
+const _b = '00000000-0000-4000-8000-0000000000b1';
 
 void main() {
   late Directory directory;
@@ -56,7 +62,7 @@ void main() {
   late ObjectBoxWorkoutLibraryRepository library;
   late ObjectBoxProgramRepository programs;
 
-  final week = <String?>['tpl.a', 'tpl.b', null, 'tpl.a', null, null, null];
+  final workouts = <String>['tpl.a', 'tpl.b'];
   final today = DateTime(2026, 11, 25);
 
   setUp(() {
@@ -73,13 +79,12 @@ void main() {
 
   TrainingProgramRecord import(
     String request, {
-    List<String?>? days,
+    List<String>? ids,
     bool makeActive = false,
-    int firstDayWeekday = 3,
     int release = 4,
   }) => programs.importProgram(
     requestUuid: request,
-    program: catalogProgram('prog.synthetic', days ?? week),
+    program: catalogProgram('prog.synthetic', ids ?? workouts),
     templateRows: {
       'tpl.a': [
         row('builtin.v1.synthetic-press'),
@@ -90,7 +95,6 @@ void main() {
     templateNames: const {'tpl.a': 'Day A', 'tpl.b': 'Day B'},
     templateDescriptions: const {'tpl.a': 'About day A.'},
     release: release,
-    firstDayWeekday: firstDayWeekday,
     makeActive: makeActive,
     localToday: today,
   );
@@ -98,30 +102,33 @@ void main() {
   int count<T>() => store.box<T>().count();
 
   group('importProgram', () {
-    test('one plan per distinct template, shared by two days', () {
+    test('one plan per template, in catalogue order', () {
       final p = import('prog-1');
       expect(p.uuid, 'prog-1');
-      expect(p.days, hasLength(7));
-      expect(p.days.map((d) => d.dayIndex), [0, 1, 2, 3, 4, 5, 6]);
-      expect(p.days[0].planUuid, isNotNull);
-      expect(p.days[0].planUuid, p.days[3].planUuid);
-      expect(p.days[1].planUuid, isNot(p.days[0].planUuid));
-      expect([
-        p.days[2].planUuid,
-        p.days[4].planUuid,
-        p.days[6].planUuid,
-      ], everyElement(isNull));
+      expect(p.routine, hasLength(2));
+      expect(p.routine.toSet(), hasLength(2));
+      expect(
+        [for (final w in programs.programPlans('prog-1')) w.name],
+        ['Day A', 'Day B'],
+      );
       expect(count<WorkoutPlanEntity>(), 2);
-      expect(count<ProgramDayEntity>(), 7);
+      expect(count<ProgramDayEntity>(), 2);
+      expect(store.box<ProgramDayEntity>().getAll().map((d) => d.dayIndex), [
+        0,
+        1,
+      ]);
       expect(p.sourceId, 'prog.synthetic');
       expect(p.sourceRelease, 4);
-      expect(p.firstDayWeekday, 3);
       expect(p.isActive, isFalse);
+      expect(
+        store.box<TrainingProgramEntity>().getAll().single.routineVersion,
+        1,
+      );
     });
 
     test('plan rows carry targets, rest and program ownership', () {
       final p = import('prog-1');
-      final plan = library.getPlan(p.days[0].planUuid!)!;
+      final plan = library.getPlan(p.routine[0])!;
       expect(plan.name, 'Day A');
       expect(plan.programUuid, 'prog-1');
       expect(plan.exercises, hasLength(2));
@@ -171,14 +178,8 @@ void main() {
       });
     }
 
-    test('a week naming a template without rows writes nothing', () {
-      expect(
-        () => import(
-          'prog-1',
-          days: ['tpl.zzz', null, null, null, null, null, null],
-        ),
-        throwsArgumentError,
-      );
+    test('a program naming a template without rows writes nothing', () {
+      expect(() => import('prog-1', ids: ['tpl.zzz']), throwsArgumentError);
       expect(count<WorkoutPlanEntity>(), 0);
       expect(count<ExerciseDefinitionEntity>(), 0);
     });
@@ -186,7 +187,6 @@ void main() {
     test('makeActive sets the activation date', () {
       final p = import('prog-1', makeActive: true);
       expect(p.isActive, isTrue);
-      expect(p.activatedLocalDate, '2026-11-25');
       expect(programs.activeProgram()?.uuid, 'prog-1');
     });
   });
@@ -201,9 +201,7 @@ void main() {
         hasLength(1),
       );
       programs.setActive('a', true, DateTime(2026, 11, 27));
-      final active = programs.activeProgram()!;
-      expect(active.uuid, 'a');
-      expect(active.activatedLocalDate, '2026-11-27');
+      expect(programs.activeProgram()!.uuid, 'a');
       programs.setActive('a', false, today);
       expect(programs.activeProgram(), isNull);
     });
@@ -215,59 +213,185 @@ void main() {
     });
   });
 
-  group('schedule edits', () {
-    test('setFirstWeekday validates and saves', () {
-      import('a');
-      programs.setFirstWeekday('a', 6);
-      expect(programs.getProgram('a')!.firstDayWeekday, 6);
-      expect(() => programs.setFirstWeekday('a', 8), throwsArgumentError);
-      expect(() => programs.setFirstWeekday('a', 0), throwsArgumentError);
+  group('routine edits', () {
+    PlanExerciseRecord item(String exercise) => PlanExerciseRecord(
+      uuid: 'edit-row-$exercise',
+      exerciseUuid: exercise,
+      position: 0,
+      targetSets: 3,
+      targetRepsMin: 6,
+      targetRepsMax: 8,
+      restSeconds: 90,
+    );
+
+    DraftWorkoutSource draft(String name) => DraftWorkoutSource(
+      name: name,
+      description: '',
+      rows: [item('builtin.v1.synthetic-press')],
+    );
+
+    setUp(() {
+      final e = def('builtin.v1.synthetic-press');
+      library.materializeCatalogExercise(
+        id: e.id,
+        name: e.name,
+        muscleGroup: e.muscleGroup,
+        equipment: e.equipment,
+        category: e.category,
+        mode: e.mode,
+        release: 4,
+        primaryMuscles: e.primaryMuscles,
+        secondaryMuscles: e.secondaryMuscles,
+      );
     });
 
-    test('setDayPlan moves a workout, sets rest, rejects a foreign plan', () {
-      final p = import('a');
-      final planB = p.days[1].planUuid!;
-      programs.setDayPlan('a', 2, planB);
-      programs.setDayPlan('a', 0, null);
-      final changed = programs.getProgram('a')!;
-      expect(changed.days[2].planUuid, planB);
-      expect(changed.days[0].planUuid, isNull);
+    int outboxCount() => store.box<ProgramSyncOutboxEntity>().count();
+
+    test('addWorkout appends and the 31st throws', () {
+      final p = import(_a);
+      final added = programs.addWorkout(
+        p.uuid,
+        draft('Legs'),
+        requestUuid: 'add-1',
+      );
+      expect(programs.getProgram(_a)!.routine.last, added);
+      expect(programs.getProgram(_a)!.routine, hasLength(3));
+      for (var i = 0; i < 27; i++) {
+        programs.addWorkout(p.uuid, draft('W$i'), requestUuid: 'n-$i');
+      }
+      expect(programs.getProgram(_a)!.routine, hasLength(30));
+      expect(
+        () => programs.addWorkout(p.uuid, draft('Over'), requestUuid: 'over'),
+        throwsA(isA<ProgramWorkoutLimit>()),
+      );
+      expect(programs.getProgram(_a)!.routine, hasLength(30));
+    });
+
+    test('a repeated requestUuid changes nothing', () {
+      final p = import(_a);
+      final first = programs.addWorkout(
+        p.uuid,
+        draft('Legs'),
+        requestUuid: 'add-1',
+      );
+      final entries = outboxCount();
+      final again = programs.addWorkout(
+        p.uuid,
+        draft('Legs'),
+        requestUuid: 'add-1',
+      );
+      expect(again, first);
+      expect(programs.getProgram(_a)!.routine, hasLength(3));
+      expect(outboxCount(), entries);
+    });
+
+    test('moveWorkout 2 to 0 reorders and queues one entry', () {
+      final p = import(_a);
+      final c = programs.addWorkout(
+        p.uuid,
+        draft('C'),
+        requestUuid: '00000000-0000-4000-8000-0000000000c1',
+      );
+      final before = programs.getProgram(_a)!.routine;
+      programs.moveWorkout(_a, 2, 0);
+      expect(programs.getProgram(_a)!.routine, [c, before[0], before[1]]);
+      expect(
+        store.box<ProgramDayEntity>().getAll().map((d) => d.dayIndex).toSet(),
+        {0, 1, 2},
+      );
+      expect(
+        store.box<ProgramSyncOutboxEntity>().getAll().where(
+          (e) => e.state == 'pending',
+        ),
+        hasLength(1),
+      );
+      expect(() => programs.moveWorkout(_a, 3, 0), throwsArgumentError);
+    });
+
+    test('removeWorkout archives the plan and queues one entry', () {
+      final p = import(_a);
+      final gone = p.routine[0];
+      programs.removeWorkout(_a, gone);
+      expect(programs.getProgram(_a)!.routine, [p.routine[1]]);
+      expect(
+        store
+            .box<WorkoutPlanEntity>()
+            .getAll()
+            .firstWhere((e) => e.uuid == gone)
+            .archivedAtMs,
+        isNotNull,
+      );
+      expect(programs.programPlans(_a).map((e) => e.uuid), [p.routine[1]]);
+      expect(() => programs.removeWorkout(_a, gone), throwsArgumentError);
+      expect(
+        store.box<ProgramSyncOutboxEntity>().getAll().where(
+          (e) => e.state == 'pending',
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('replaceWorkout swaps the slot and archives the old workout', () {
+      final p = import(_a);
+      // A program-owned plan the routine does not list yet.
+      library.savePlan(
+        uuid: 'spare',
+        name: 'Spare',
+        description: '',
+        exercises: const [],
+      );
+      final spare = store.box<WorkoutPlanEntity>().getAll().firstWhere(
+        (e) => e.uuid == 'spare',
+      )..programUuid = _a;
+      store.box<WorkoutPlanEntity>().put(spare);
+      final old = p.routine[0];
+      programs.replaceWorkout(_a, 0, 'spare');
+      expect(programs.getProgram(_a)!.routine, ['spare', p.routine[1]]);
+      expect(
+        store
+            .box<WorkoutPlanEntity>()
+            .getAll()
+            .firstWhere((e) => e.uuid == old)
+            .archivedAtMs,
+        isNotNull,
+      );
+    });
+
+    test('replaceWorkout refuses a plan already in the routine or foreign', () {
+      final p = import(_a);
+      expect(
+        () => programs.replaceWorkout(_a, 0, p.routine[1]),
+        throwsArgumentError,
+      );
       library.savePlan(
         uuid: 'own',
         name: 'Mine',
         description: '',
         exercises: const [],
       );
-      expect(() => programs.setDayPlan('a', 4, 'own'), throwsArgumentError);
-      expect(() => programs.setDayPlan('a', 7, planB), throwsArgumentError);
-      expect(programs.getProgram('a')!.days[4].planUuid, isNull);
+      expect(() => programs.replaceWorkout(_a, 0, 'own'), throwsArgumentError);
+      expect(() => programs.replaceWorkout(_a, 5, 'own'), throwsArgumentError);
+      expect(programs.getProgram(_a)!.routine, p.routine);
     });
 
-    test('programPlans lists only workouts a day uses', () {
-      final p = import('a');
-      final planB = p.days[1].planUuid!;
-      programs.setDayPlan('a', 1, null);
-      // A workout no day uses is archived, so it is no longer listed.
-      final plans = programs.programPlans('a');
-      expect(plans.map((e) => e.name), ['Day A']);
-      expect(plans.map((e) => e.uuid), isNot(contains(planB)));
-      expect(() => programs.setDayPlan('a', 1, planB), throwsArgumentError);
-      import('b');
-      expect(programs.programPlans('a'), hasLength(1));
-      programs.archiveProgram('a', 5);
-      expect(programs.programPlans('a'), isEmpty);
+    test('programPlans lists the routine in order, never an archived one', () {
+      final p = import(_a);
+      programs.moveWorkout(_a, 1, 0);
+      expect(programs.programPlans(_a).map((e) => e.name), ['Day B', 'Day A']);
+      programs.removeWorkout(_a, p.routine[0]);
+      expect(programs.programPlans(_a).map((e) => e.name), ['Day B']);
+      import(_b);
+      expect(programs.programPlans(_a), hasLength(1));
+      programs.archiveProgram(_a, 5);
+      expect(programs.programPlans(_a), isEmpty);
     });
 
-    test('a week with no training day is allowed', () {
-      final p = import(
-        'a',
-        days: ['tpl.a', null, null, null, null, null, null],
-      );
-      programs.setDayPlan('a', 0, null);
-      expect(
-        programs.getProgram(p.uuid)!.days.every((d) => d.planUuid == null),
-        isTrue,
-      );
+    test('a program may become empty', () {
+      final p = import(_a);
+      for (final plan in p.routine) {
+        programs.removeWorkout(_a, plan);
+      }
+      expect(programs.getProgram(_a)!.routine, isEmpty);
     });
   });
 
@@ -278,7 +402,7 @@ void main() {
         WorkoutSessionEntity(
           uuid: 's1',
           name: 'Day A',
-          planUuid: p.days[0].planUuid,
+          planUuid: p.routine[0],
           startedAtMs: 1,
           originalOffsetMinutes: 0,
           updatedAtMs: 1,
@@ -320,7 +444,7 @@ void main() {
         exercises: const [],
       );
       expect(library.listPlans().map((e) => e.uuid), ['own']);
-      final plan = library.getPlan(p.days[0].planUuid!)!;
+      final plan = library.getPlan(p.routine[0])!;
       final saved = library.savePlan(
         uuid: plan.uuid,
         name: 'Renamed',
@@ -335,13 +459,13 @@ void main() {
 
     test('program plans carry the template description', () {
       final p = import('a');
-      expect(library.getPlan(p.days[0].planUuid!)!.description, 'About day A.');
-      expect(library.getPlan(p.days[1].planUuid!)!.description, '');
+      expect(library.getPlan(p.routine[0])!.description, 'About day A.');
+      expect(library.getPlan(p.routine[1])!.description, '');
     });
 
     test('a catalogue sync to a newer release leaves imported plans', () {
       final p = import('a');
-      final before = library.getPlan(p.days[0].planUuid!)!;
+      final before = library.getPlan(p.routine[0])!;
       library.syncCatalogDefinitions([def('builtin.v1.synthetic-press')], 5);
       final after = library.getPlan(before.uuid)!;
       expect(after.updatedAtMs, before.updatedAtMs);
@@ -404,28 +528,23 @@ void main() {
       String name = 'My split',
       String description = 'Mine.',
       List<ProgramWorkoutSource>? workouts,
-      List<int?>? weekIndexes,
       bool makeActive = false,
     }) => programs.createProgram(
       requestUuid: request,
       name: name,
       description: description,
       workouts: workouts ?? [draft('Push'), draft('Pull')],
-      week: weekIndexes ?? const [0, null, 1, null, 0, null, null],
-      firstDayWeekday: 2,
       makeActive: makeActive,
       localToday: today,
     );
 
-    test('createProgram builds days and owned workouts', () {
+    test('createProgram builds the routine and owned workouts', () {
       final before = library.listPlans().length;
       final p = create('c-1');
       expect(p.sourceId, customProgramSourceId);
       expect(p.sourceRelease, 0);
-      expect(p.firstDayWeekday, 2);
-      expect(p.days, hasLength(7));
-      expect(p.days[0].planUuid, p.days[4].planUuid);
-      expect(p.days[2].planUuid, isNot(p.days[0].planUuid));
+      expect(p.routine, hasLength(2));
+      expect(p.routine[0], isNot(p.routine[1]));
       final owned = programs.programPlans(p.uuid);
       expect(owned, hasLength(2));
       expect(owned.map((o) => o.programUuid), everyElement('c-1'));
@@ -442,32 +561,23 @@ void main() {
       expect(count<WorkoutPlanEntity>(), 2);
     });
 
-    test(
-      'createProgram rejects all-rest, bad index, unused workout, bad name',
-      () {
-        final cases = <Object Function()>[
-          () => create(
-            'x',
-            weekIndexes: const [null, null, null, null, null, null, null],
-          ),
-          () => create(
-            'x',
-            weekIndexes: const [0, 5, null, null, null, null, null],
-          ),
-          () => create(
-            'x',
-            weekIndexes: const [0, null, null, null, null, null, null],
-          ),
-          () => create('x', name: '   '),
-          () => create('x', name: 'a' * 101),
-        ];
-        for (final run in cases) {
-          expect(run, throwsArgumentError);
-        }
-        expect(programs.listPrograms(), isEmpty);
-        expect(count<WorkoutPlanEntity>(), 0);
-      },
-    );
+    test('createProgram with no workouts is allowed', () {
+      final p = create('c-0', workouts: const []);
+      expect(p.routine, isEmpty);
+      expect(count<ProgramDayEntity>(), 0);
+      expect(count<ProgramSyncOutboxEntity>(), 1);
+    });
+
+    test('createProgram rejects a bad name and writes nothing', () {
+      for (final run in <Object Function()>[
+        () => create('x', name: '   '),
+        () => create('x', name: 'a' * 101),
+      ]) {
+        expect(run, throwsArgumentError);
+      }
+      expect(programs.listPrograms(), isEmpty);
+      expect(count<WorkoutPlanEntity>(), 0);
+    });
 
     test(
       'createProgram with makeActive deactivates the old active program',
@@ -475,7 +585,6 @@ void main() {
         import('old', makeActive: true);
         final p = create('c-1', makeActive: true);
         expect(programs.activeProgram()?.uuid, p.uuid);
-        expect(p.activatedLocalDate, '2026-11-25');
         expect(programs.getProgram('old')!.isActive, isFalse);
       },
     );
@@ -491,7 +600,6 @@ void main() {
             release: 4,
           ),
         ],
-        weekIndexes: const [0, null, null, null, null, null, null],
       );
       final plan = programs.programPlans(p.uuid).single;
       expect(plan.name, 'Template day');
@@ -513,11 +621,7 @@ void main() {
       () {
         final source = import('src');
         final sourcePlan = programs.programPlans(source.uuid).first;
-        final p = create(
-          'c-1',
-          workouts: [CopyWorkoutSource(sourcePlan.uuid)],
-          weekIndexes: const [0, null, null, null, null, null, null],
-        );
+        final p = create('c-1', workouts: [CopyWorkoutSource(sourcePlan.uuid)]);
         final copy = programs.programPlans(p.uuid).single;
         expect(copy.uuid, isNot(sourcePlan.uuid));
         expect(copy.name, sourcePlan.name);
@@ -540,98 +644,10 @@ void main() {
 
     test('CopyWorkoutSource of a missing plan throws and writes nothing', () {
       expect(
-        () => create(
-          'c-1',
-          workouts: [const CopyWorkoutSource('nope')],
-          weekIndexes: const [0, null, null, null, null, null, null],
-        ),
+        () => create('c-1', workouts: [const CopyWorkoutSource('nope')]),
         throwsArgumentError,
       );
       expect(programs.listPrograms(), isEmpty);
-    });
-
-    test('addWorkout creates the workout and sets the day in one step', () {
-      final p = create('c-1');
-      final planUuid = programs.addWorkout(
-        p.uuid,
-        draft('Legs'),
-        dayIndex: 5,
-        requestUuid: 'add-1',
-      );
-      expect(planUuid, 'add-1');
-      expect(programs.getProgram(p.uuid)!.days[5].planUuid, planUuid);
-      expect(programs.programPlans(p.uuid), hasLength(3));
-    });
-
-    test('repeating the same requestUuid changes nothing', () {
-      final p = create('c-1');
-      final first = programs.addWorkout(
-        p.uuid,
-        draft('Legs'),
-        dayIndex: 5,
-        requestUuid: 'add-1',
-      );
-      // The user moves on: the day now holds something else.
-      final other = programs.addWorkout(
-        p.uuid,
-        draft('Core'),
-        dayIndex: 5,
-        requestUuid: 'add-2',
-      );
-      final again = programs.addWorkout(
-        p.uuid,
-        draft('Legs'),
-        dayIndex: 5,
-        requestUuid: 'add-1',
-      );
-      expect(again, first);
-      expect(programs.getProgram(p.uuid)!.days[5].planUuid, other);
-      expect([
-        for (final w in programs.programPlans(p.uuid)) w.name,
-      ], isNot(contains('Legs')));
-    });
-
-    test('replacing the only use of a workout archives it', () {
-      final p = create('c-1');
-      final pushUuid = p.days[0].planUuid!;
-      final added = programs.addWorkout(
-        p.uuid,
-        draft('Legs'),
-        dayIndex: 2,
-        requestUuid: 'add-1',
-      );
-      // Push is used on days 0 and 4, so replacing day 0 keeps it live.
-      expect([
-        for (final w in programs.programPlans(p.uuid)) w.uuid,
-      ], contains(pushUuid));
-      programs.addWorkout(
-        p.uuid,
-        draft('Core'),
-        dayIndex: 0,
-        requestUuid: 'add-2',
-      );
-      expect(
-        [for (final w in programs.programPlans(p.uuid)) w.uuid],
-        contains(pushUuid),
-        reason: 'still used on day 4',
-      );
-      programs.setDayPlan(p.uuid, 4, null);
-      final live = [for (final w in programs.programPlans(p.uuid)) w.uuid];
-      expect(live, isNot(contains(pushUuid)));
-      expect(live, contains(added));
-      final row = store.box<WorkoutPlanEntity>().getAll().firstWhere(
-        (e) => e.uuid == pushUuid,
-      );
-      expect(row.archivedAtMs, isNotNull, reason: 'archived, not deleted');
-    });
-
-    test('setDayPlan to another workout archives an unused old one', () {
-      final p = create('c-1');
-      final pullUuid = p.days[2].planUuid!;
-      programs.setDayPlan(p.uuid, 2, p.days[0].planUuid);
-      expect([
-        for (final w in programs.programPlans(p.uuid)) w.uuid,
-      ], isNot(contains(pullUuid)));
     });
 
     group('copying a saved workout', () {
@@ -687,7 +703,6 @@ void main() {
         final copy = programs.addWorkout(
           p.uuid,
           const CopyWorkoutSource('legacy'),
-          dayIndex: 1,
           requestUuid: 'copy-1',
         );
         final row = programs
@@ -707,12 +722,11 @@ void main() {
           () => programs.addWorkout(
             p.uuid,
             const CopyWorkoutSource('bad'),
-            dayIndex: 1,
             requestUuid: 'copy-1',
           ),
           throwsArgumentError,
         );
-        expect(programs.getProgram(p.uuid)!.days[1].planUuid, isNull);
+        expect(programs.getProgram(p.uuid)!.routine, hasLength(2));
       });
 
       test('a row whose exercise is missing is refused', () {
@@ -722,7 +736,6 @@ void main() {
           () => programs.addWorkout(
             p.uuid,
             const CopyWorkoutSource('gone'),
-            dayIndex: 1,
             requestUuid: 'copy-1',
           ),
           throwsStateError,
@@ -736,7 +749,6 @@ void main() {
           () => programs.addWorkout(
             p.uuid,
             const CopyWorkoutSource('zero'),
-            dayIndex: 1,
             requestUuid: 'copy-1',
           ),
           throwsArgumentError,
@@ -744,35 +756,17 @@ void main() {
       });
     });
 
-    test('limit counts only live workouts', () {
-      final p = create(
-        'c-1',
-        workouts: [for (var i = 0; i < 7; i++) draft('W$i')],
-        weekIndexes: [for (var i = 0; i < 7; i++) i],
-      );
-      for (var i = 0; i < 40; i++) {
-        programs.addWorkout(
-          p.uuid,
-          draft('N$i'),
-          dayIndex: 0,
-          requestUuid: 'n-$i',
-        );
-      }
-      expect(programs.programPlans(p.uuid), hasLength(7));
-    });
-
-    test('a failed add leaves the day and the workouts as they were', () {
+    test('a failed add leaves the routine as it was', () {
       final p = create('c-1');
       expect(
         () => programs.addWorkout(
           p.uuid,
           DraftWorkoutSource(name: '', description: '', rows: const []),
-          dayIndex: 1,
           requestUuid: 'bad',
         ),
         throwsArgumentError,
       );
-      expect(programs.getProgram(p.uuid)!.days[1].planUuid, isNull);
+      expect(programs.getProgram(p.uuid)!.routine, hasLength(2));
       expect(programs.programPlans(p.uuid), hasLength(2));
     });
 
@@ -781,7 +775,6 @@ void main() {
         () => create(
           'c-1',
           workouts: [for (var i = 0; i < 31; i++) draft('W$i')],
-          weekIndexes: [for (var i = 0; i < 7; i++) i],
         ),
         throwsA(isA<ProgramWorkoutLimit>()),
       );
@@ -833,7 +826,6 @@ void main() {
               ),
               draft('D'),
             ],
-            weekIndexes: const [0, 1, null, null, null, null, null],
           ),
           throwsStateError,
         );

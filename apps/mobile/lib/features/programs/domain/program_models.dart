@@ -1,19 +1,7 @@
 import '../../workouts/domain/workout_library_models.dart';
 
-/// One of the seven days of a program. A null [planUuid] is a rest day.
-class ProgramDayRecord {
-  const ProgramDayRecord({
-    required this.uuid,
-    required this.dayIndex,
-    this.planUuid,
-  });
-
-  final String uuid;
-  final int dayIndex;
-  final String? planUuid;
-}
-
-/// A program the user added. Local only, never synced.
+/// A program the user added: an ordered routine of workouts (ADR-0019).
+/// Local state except the content, which backs up through the program outbox.
 class TrainingProgramRecord {
   const TrainingProgramRecord({
     required this.uuid,
@@ -21,11 +9,9 @@ class TrainingProgramRecord {
     required this.description,
     required this.sourceId,
     required this.sourceRelease,
-    required this.firstDayWeekday,
     required this.isActive,
     required this.updatedAtMs,
-    required this.days,
-    this.activatedLocalDate,
+    required this.routine,
     this.archivedAtMs,
   });
 
@@ -34,21 +20,15 @@ class TrainingProgramRecord {
   final String description;
   final String sourceId;
   final int sourceRelease;
-
-  /// ISO weekday of day 1, Monday = 1.
-  final int firstDayWeekday;
   final bool isActive;
-
-  /// `yyyy-MM-dd`, set each time the program becomes active.
-  final String? activatedLocalDate;
   final int updatedAtMs;
   final int? archivedAtMs;
 
-  /// Seven days ordered by `dayIndex`.
-  final List<ProgramDayRecord> days;
+  /// Plan UUIDs in the order the person does them, each once (0 to 30).
+  final List<String> routine;
 }
 
-/// Most live workouts one program may own, used by a day or not.
+/// Most workouts one program may hold.
 const maxProgramWorkouts = 30;
 
 /// The `sourceId` of a program the person built themselves.
