@@ -451,7 +451,8 @@ void main() {
   testWidgets('a history error shows no card', (tester) async {
     await _pump(tester, workouts: [_push, _legs], history: StateError('x'));
     expect(find.text('Better fit today'), findsNothing);
-    expect(find.text('Next: Push day'), findsWidgets);
+    expect(find.text('Push day'), findsWidgets);
+    expect(find.text('Next'), findsOneWidget);
   });
 
   testWidgets('a health overview error still shows plan fit', (tester) async {

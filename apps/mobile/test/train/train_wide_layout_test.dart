@@ -37,23 +37,21 @@ void main() {
     );
   }
 
-  testWidgets('wide Train puts Your program beside Start training', (
-    tester,
-  ) async {
+  testWidgets('wide Train puts workout cards side by side', (tester) async {
     await openTrain(tester, program: true);
-    final start = tester.getTopLeft(find.text('Start training'));
-    final program = tester.getTopLeft(find.text('Your program'));
-    expect(program.dy, start.dy);
-    expect(program.dx, greaterThan(start.dx));
+    final first = tester.getTopLeft(find.text('Synthetic push'));
+    final second = tester.getTopLeft(find.text('Synthetic pull'));
+    expect(second.dy, closeTo(first.dy, 2));
+    expect(second.dx, greaterThan(first.dx));
   });
 
-  testWidgets('wide Train without a program keeps Start training full width', (
+  testWidgets('wide Train without a program keeps its card full width', (
     tester,
   ) async {
     await openTrain(tester, program: false);
     expect(find.text('Your program'), findsNothing);
     final card = find.ancestor(
-      of: find.text('No program yet'),
+      of: find.text('Start with a program'),
       matching: find.byType(Card),
     );
     expect(

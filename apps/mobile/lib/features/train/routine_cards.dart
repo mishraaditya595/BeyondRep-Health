@@ -23,7 +23,7 @@ class RoutineCardData {
   final bool isNext;
 }
 
-/// "1 exercise" or "<n> exercises".
+/// "1 exercise" or "n exercises".
 String routineCountLabel(int n) => n == 1 ? '1 exercise' : '$n exercises';
 
 /// The active program and a card per workout in routine order, computed

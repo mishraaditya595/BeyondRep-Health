@@ -59,9 +59,9 @@ void main() {
       ) async {
         await _pump(tester, textScale: scale, brightness: brightness);
         expect(tester.takeException(), isNull);
-        expect(find.text('Your training week'), findsOneWidget);
-        expect(find.text('Create training plan'), findsNothing);
-        final title = tester.getRect(find.text('Your training week'));
+        expect(find.text('Could not load your program.'), findsOneWidget);
+        expect(find.text('Your training week'), findsNothing);
+        final title = tester.getRect(find.text('Could not load your program.'));
         expect(title.right, lessThanOrEqualTo(390 - 16));
       });
     }
