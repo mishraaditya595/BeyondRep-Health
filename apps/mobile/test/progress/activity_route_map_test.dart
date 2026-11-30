@@ -5,6 +5,7 @@ import 'package:beyondrep/features/progress/activity_route_map.dart';
 import 'package:beyondrep/features/progress/route_map_tiles.dart';
 import 'package:beyondrep/features/workouts/domain/route_tracking.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,15 +65,22 @@ Widget _app(
   RouteLinkOpener? openLink,
   ThemeData? theme,
   List<List<RouteFix>>? segments,
+  double width = 360,
+  double textScale = 1,
 }) {
   return ProviderScope(
     overrides: [routeMapTilesProvider.overrideWithValue(tiles)],
     child: MaterialApp(
       theme: theme,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: Scaffold(
         body: Center(
           child: SizedBox(
-            width: 360,
+            width: width,
             child: ActivityRouteMap(
               segments: segments ?? _segments,
               openLink: openLink ?? (_) async => true,
@@ -188,6 +196,64 @@ void main() {
     await tester.pumpWidget(_app(_tiles(_FakeTiles())));
     final map = tester.widget<FlutterMap>(find.byType(FlutterMap));
     expect(map.options.interactionOptions.flags, InteractiveFlag.none);
+  });
+
+  testWidgets('tabbing never focuses a node inside the map', (tester) async {
+    await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    final options = tester.widget<FlutterMap>(find.byType(FlutterMap)).options;
+    expect(
+      options.interactionOptions.keyboardOptions.enableArrowKeysPanning,
+      isFalse,
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focus = FocusManager.instance.primaryFocus?.context;
+      expect(focus?.findAncestorWidgetOfExactType<FlutterMap>(), isNull);
+      expect(
+        focus != null &&
+            find
+                .descendant(
+                  of: find.byType(FlutterMap),
+                  matching: find.byWidgetPredicate((w) => w is Focus),
+                )
+                .evaluate()
+                .any((e) => e == focus),
+        isFalse,
+      );
+    }
+  });
+
+  testWidgets('the attribution wraps inside a narrow map at 200% text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(_tiles(_FakeTiles()), width: 320, textScale: 2),
+    );
+    expect(tester.takeException(), isNull);
+    final map = tester.getRect(find.byType(ActivityRouteMap));
+    final text = tester.getRect(find.text('© OpenStreetMap contributors'));
+    expect(text.left, greaterThanOrEqualTo(map.left));
+    expect(text.right, lessThanOrEqualTo(map.right));
+    expect(text.bottom, lessThanOrEqualTo(map.bottom));
+  });
+
+  testWidgets('the tile layer keeps no pan buffer', (tester) async {
+    await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    final layer = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(layer.panBuffer, 0);
+    expect(layer.tileDisplay, const TileDisplay.fadeIn());
+  });
+
+  testWidgets('reduced motion shows tiles instantly', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    expect(
+      tester.widget<TileLayer>(find.byType(TileLayer)).tileDisplay,
+      const TileDisplay.instantaneous(),
+    );
   });
 
   testWidgets('the map is one labelled region', (tester) async {

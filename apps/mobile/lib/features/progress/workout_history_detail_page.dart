@@ -194,7 +194,9 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               ),
             ],
           ),
-        if (session.activity != null && !session.activity!.indoor)
+        if (session.activity != null &&
+            !session.activity!.indoor &&
+            session.activity!.kind.hasRoute)
           ..._routeSection(context, ref, session.uuid, session.activity!),
         // iOS: any workout with a receipt holds an HKWorkout the watch saved:
         // its own, or the one it saved while following this phone workout.
@@ -376,6 +378,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       activityRouteProvider((sessionUuid: uuid, kind: activity.kind)),
     );
     if (route == null) {
+      if (activity.distanceSource != DistanceSource.gps) return const [];
       return [
         const SizedBox(height: 24),
         Text(

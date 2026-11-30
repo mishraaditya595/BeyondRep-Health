@@ -84,6 +84,6 @@ Future<void> clearRouteMapTileCache() async {
   try {
     await BuiltInMapCachingProvider.getOrCreateInstance(
       maxCacheSize: _tileCacheBytes,
-    ).destroy(deleteCache: true);
+    ).destroy(deleteCache: true).timeout(const Duration(seconds: 5));
   } catch (_) {}
 }

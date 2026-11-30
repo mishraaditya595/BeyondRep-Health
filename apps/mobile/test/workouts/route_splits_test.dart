@@ -99,4 +99,22 @@ void main() {
     final stored = [for (final p in tracker.takeAccepted()) p.fix];
     expect(routeSplits([stored], run), isEmpty);
   });
+
+  test('a backwards timestamp never makes moving time negative', () {
+    final fixes = straightWalk(meters: 2500, speedMps: 2.5, startMs: 0);
+    final broken = [
+      for (var i = 0; i < fixes.length; i++)
+        i == 100
+            ? RouteFix(
+                latitude: fixes[i].latitude,
+                longitude: fixes[i].longitude,
+                timeMs: fixes[i].timeMs - 600000,
+                accuracyMeters: fixes[i].accuracyMeters,
+              )
+            : fixes[i],
+    ];
+    final splits = routeSplits([broken], run);
+    expect(splits, isNotEmpty);
+    expect(splits.every((s) => s.movingMs >= 0), isTrue);
+  });
 }

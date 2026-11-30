@@ -2,6 +2,8 @@
 /// the route recorder already keeps.
 library;
 
+import 'dart:math' as math;
+
 import 'route_tracking.dart';
 
 class RouteSplit {
@@ -30,6 +32,7 @@ List<RouteSplit> routeSplits(
   RouteTuning tuning, {
   double splitMeters = 1000,
 }) {
+  assert(splitMeters > 0);
   final splits = <RouteSplit>[];
   var meters = 0.0;
   var ms = 0.0;
@@ -44,7 +47,7 @@ List<RouteSplit> routeSplits(
         b.longitude,
       );
       if (d <= 0) continue;
-      final dt = (b.timeMs - a.timeMs).toDouble();
+      final dt = math.max(0, b.timeMs - a.timeMs).toDouble();
       final moving = dt < d / tuning.autoPauseBelowMps * 1000
           ? dt
           : d / tuning.autoPauseBelowMps * 1000;

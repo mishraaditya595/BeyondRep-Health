@@ -16,12 +16,14 @@ class ActivityRouteView {
   int get pointCount => segments.fold(0, (sum, s) => sum + s.length);
 }
 
-/// Null when the session has fewer than 2 stored points.
+/// Null when the session has fewer than 2 stored points or its kind has no
+/// route.
 final activityRouteProvider = Provider.autoDispose
     .family<ActivityRouteView?, ({String sessionUuid, ActivityKind kind})>((
       ref,
       args,
     ) {
+      if (!args.kind.hasRoute) return null;
       final segments = ref
           .watch(activityRouteStoreProvider)
           .readSegments(args.sessionUuid)

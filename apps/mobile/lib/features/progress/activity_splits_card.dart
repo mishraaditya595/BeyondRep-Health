@@ -40,11 +40,12 @@ class ActivitySplitsCard extends StatelessWidget {
   Widget _row(ThemeData theme, RouteSplit split, String pace) {
     final name = split.distanceMeters >= 1000
         ? 'Km ${split.number}'
-        : formatDistanceKm(split.distanceMeters.round());
+        : '${((split.distanceMeters / 10).floor() / 100).toStringAsFixed(2)} km';
     return Semantics(
       container: true,
       excludeSemantics: true,
-      label: '$name, ${pace.replaceFirst(' /', ' per ')}',
+      label:
+          '$name, ${pace == '—' ? 'no pace' : pace.replaceFirst(' /', ' per ')}',
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(

@@ -49,6 +49,12 @@ enum ActivityKind {
 
   bool get canBeOutdoor => this != swim;
 
+  /// Kinds that can record a GPS route outdoors.
+  bool get hasRoute => switch (this) {
+    walk || run || cycle || hike => true,
+    _ => false,
+  };
+
   bool get takesDistance => !isSport;
 
   double get defaultIntensity => switch (this) {

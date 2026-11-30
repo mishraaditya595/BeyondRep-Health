@@ -51,7 +51,7 @@ void main() {
   /// as measured.
   void outdoor({
     ActivityKind kind = ActivityKind.run,
-    int meters = 2500,
+    int? meters = 2500,
     bool gps = true,
   }) {
     final started = h.startOutdoor(
@@ -80,12 +80,14 @@ void main() {
     Size size = const Size(800, 3000),
     Brightness brightness = Brightness.light,
     double textScale = 1,
+    bool realProvider = false,
   }) async {
     h.router.go('/progress/workouts/$_uuid');
     final List<Override> overrides = [
       routeMapTilesProvider.overrideWith((ref) => null),
-      activityRouteProvider((sessionUuid: _uuid, kind: kind))
-          .overrideWith((ref) => view),
+      if (!realProvider)
+        activityRouteProvider((sessionUuid: _uuid, kind: kind))
+            .overrideWith((ref) => view),
     ];
     await h.show(
       tester,
@@ -161,6 +163,53 @@ void main() {
     );
     expect(find.byType(ActivityRouteMap), findsNothing);
     expect(find.text('Splits'), findsNothing);
+  });
+
+  testWidgets('a typed distance without a route says nothing about it', (
+    tester,
+  ) async {
+    outdoor(gps: false);
+    await open(tester, null);
+    expect(find.textContaining('No route'), findsNothing);
+    expect(find.byType(ActivityRouteMap), findsNothing);
+  });
+
+  testWidgets('a restored outdoor football shows no route section', (
+    tester,
+  ) async {
+    outdoor(kind: ActivityKind.football, meters: null, gps: false);
+    await open(tester, null, kind: ActivityKind.football, realProvider: true);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Route'), findsNothing);
+    expect(find.textContaining('No route'), findsNothing);
+    expect(find.byType(ActivityRouteMap), findsNothing);
+  });
+
+  testWidgets('a split without moving time is read as no pace', (tester) async {
+    outdoor();
+    final handle = tester.ensureSemantics();
+    await open(
+      tester,
+      _view(const [
+        RouteSplit(number: 1, distanceMeters: 1000, movingMs: 330000),
+        RouteSplit(number: 2, distanceMeters: 1000, movingMs: 0),
+      ]),
+    );
+    expect(find.bySemanticsLabel('Km 2, no pace'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('a 999.6 m tail never reads as 1.00 km', (tester) async {
+    outdoor();
+    await open(
+      tester,
+      _view(const [
+        RouteSplit(number: 1, distanceMeters: 1000, movingMs: 330000),
+        RouteSplit(number: 2, distanceMeters: 999.6, movingMs: 330000),
+      ]),
+    );
+    expect(find.text('0.99 km'), findsOneWidget);
+    expect(find.text('1.00 km'), findsNothing);
   });
 
   testWidgets('an indoor activity shows no route section', (tester) async {

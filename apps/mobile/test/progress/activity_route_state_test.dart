@@ -105,4 +105,9 @@ void main() {
     container.invalidate(activityRouteProvider(args));
     expect(container.read(activityRouteProvider(args)), isNull);
   });
+
+  test('a kind without a route is null instead of throwing', () {
+    final football = (sessionUuid: run, kind: ActivityKind.football);
+    expect(container.read(activityRouteProvider(football)), isNull);
+  });
 }
