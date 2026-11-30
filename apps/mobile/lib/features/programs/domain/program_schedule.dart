@@ -1,16 +1,11 @@
 import 'program_models.dart';
+import 'program_routine.dart';
+
+export 'program_routine.dart' show localDateKey;
 
 /// Program day (0 to 6) for [localDate]: `(isoWeekday - firstDayWeekday) mod 7`.
 int programDayIndex(DateTime localDate, int firstDayWeekday) =>
     (localDate.weekday - firstDayWeekday) % 7;
-
-/// `yyyy-MM-dd` for the local calendar date.
-String localDateKey(DateTime localDate) {
-  final y = localDate.year.toString().padLeft(4, '0');
-  final m = localDate.month.toString().padLeft(2, '0');
-  final d = localDate.day.toString().padLeft(2, '0');
-  return '$y-$m-$d';
-}
 
 ProgramDayRecord dayFor(TrainingProgramRecord program, DateTime localDate) {
   final index = programDayIndex(localDate, program.firstDayWeekday);
