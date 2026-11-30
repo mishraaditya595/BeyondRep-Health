@@ -623,3 +623,20 @@ Needs the migration `20261129120000_workout_activity.sql` deployed to the target
 - [ ] A distance below 0.01 km or above 1000 km is refused with a message.
 - [ ] Starting an activity does not offer an Apple Watch or Wear OS follow; no program day is marked done by one.
 - [ ] Light/dark, 200% text and a tablet width for the Start activity sheet, the running page and history detail.
+
+## Phone activities, stage 2 (outdoor GPS, ADR-0018, device checks, none run)
+
+Owner actions on a physical iPhone and an Android phone, outdoors. The native Android and iOS builds ran on CI only.
+
+- [ ] iPhone: a 30 minute outdoor run with the screen locked keeps counting distance and shows the blue location indicator.
+- [ ] Android: a 30 minute outdoor run with the screen locked keeps counting and shows the ongoing notification.
+- [ ] Force-quit mid-run and reopen: the distance is kept and does not jump.
+- [ ] A 400 m track run of 5 laps reads 2 km within 3%.
+- [ ] Standing at a crossing auto-pauses, and walking on resumes.
+- [ ] Permission denied, approximate location only and location services off each offer an indoor activity.
+- [ ] Health shows the outdoor run with its distance (needs Save workouts on).
+- [ ] No location prompt for an indoor activity, a swim or sports.
+- [ ] If the OS starts the app in the background while an outdoor activity is in progress (for example a watch wake on iPhone), recording shows GPS unavailable and resumes when the app is opened; Android does not crash on a refused background location service start.
+- [ ] The route is not in the cloud export file, on the second phone after restore, or in Apple Health / Health Connect; deleting the activity or the account removes it from the phone.
+
+Owner tasks before any Play release: the Play Console foreground service (location) declaration with a short video; the App Store and Play privacy answers stay "location not collected"; the website privacy draft mentions on-device routes.

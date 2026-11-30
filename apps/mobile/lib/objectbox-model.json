@@ -1246,10 +1246,107 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "23:7741070858106474159",
+      "lastPropertyId": "5:5460020101081967655",
+      "name": "ActivityRouteChunkEntity",
+      "properties": [
+        {
+          "id": "1:1375633892017730608",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:5433615099320615194",
+          "name": "sessionUuid",
+          "indexId": "34:4710345399259252220",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "3:3291718918769728941",
+          "name": "sequence",
+          "type": 6
+        },
+        {
+          "id": "4:4591467680206491819",
+          "name": "startsSegment",
+          "type": 1
+        },
+        {
+          "id": "5:5460020101081967655",
+          "name": "points",
+          "type": 26
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "24:972819958003665069",
+      "lastPropertyId": "10:6628048703172054087",
+      "name": "ActivityRouteEntity",
+      "properties": [
+        {
+          "id": "1:6277213313814338634",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:2693631415696717840",
+          "name": "sessionUuid",
+          "indexId": "35:4132989727819607283",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "3:6559347907525441415",
+          "name": "distanceMeters",
+          "type": 8
+        },
+        {
+          "id": "4:4501615746954157010",
+          "name": "autoPausedMs",
+          "type": 6
+        },
+        {
+          "id": "5:5040461079391052880",
+          "name": "chunkCount",
+          "type": 6
+        },
+        {
+          "id": "6:7766127628695527930",
+          "name": "lastLatitude",
+          "type": 8
+        },
+        {
+          "id": "7:4611925398893339999",
+          "name": "lastLongitude",
+          "type": 8
+        },
+        {
+          "id": "8:1417773194198444966",
+          "name": "lastFixAtMs",
+          "type": 6
+        },
+        {
+          "id": "9:5061736229564959437",
+          "name": "lastAccuracyMeters",
+          "type": 8
+        },
+        {
+          "id": "10:6628048703172054087",
+          "name": "updatedAtMs",
+          "type": 6
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "22:2239557085412331520",
-  "lastIndexId": "33:3516540091161688038",
+  "lastEntityId": "24:972819958003665069",
+  "lastIndexId": "35:4132989727819607283",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,

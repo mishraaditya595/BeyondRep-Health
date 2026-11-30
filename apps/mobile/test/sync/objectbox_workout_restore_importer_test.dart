@@ -1,10 +1,12 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/features/sync/objectbox_workout_restore_importer.dart';
 import 'package:beyondrep/features/sync/workout_restore_feed.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_outbox.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
+import 'package:beyondrep/features/workouts/data/activity_route_entities.dart';
 import 'package:beyondrep/objectbox.g.dart';
 
 import '../workouts/fixtures/objectbox_pre_outbox.g.dart' as legacy;
@@ -363,6 +365,72 @@ void main() {
       importer.applyPage(feed(), afterSeq: 0, requestedEpoch: null).imported,
       1,
     );
+  });
+
+  test('a restored tombstone deletes the local route', () {
+    final raw = dto(name: 'Outdoor run')
+      ..['exercises'] = <Object?>[]
+      ..['activity'] = {
+        'kind': 'run',
+        'indoor': false,
+        'distance_meters': 5000,
+        'distance_source': 'gps',
+        'moving_seconds': 1800,
+        'effort': 7,
+      };
+    importer.applyPage(
+      WorkoutRestorePage.decode(
+        {
+          'schema_version': 1,
+          'cursor_epoch': epochA,
+          'cursor_reset': false,
+          'next_cursor': 1,
+          'has_more': false,
+          'changes': [
+            {
+              'workout_id': workout,
+              'server_revision': 1,
+              'change_seq': 1,
+              'deleted': false,
+              'payload': raw,
+            },
+          ],
+        },
+        afterSeq: 0,
+        requestedEpoch: null,
+        limit: 100,
+      ),
+      afterSeq: 0,
+      requestedEpoch: null,
+    );
+    store.box<ActivityRouteEntity>().put(
+      ActivityRouteEntity(
+        sessionUuid: workout,
+        distanceMeters: 5000,
+        updatedAtMs: 1,
+      ),
+    );
+    store.box<ActivityRouteChunkEntity>().put(
+      ActivityRouteChunkEntity(
+        sessionUuid: workout,
+        sequence: 0,
+        startsSegment: true,
+        points: Int32List.fromList([1, 2, 3, 4]),
+      ),
+    );
+    importer.applyPage(
+      feed(
+        after: 1,
+        requestedEpoch: epochA,
+        seq: 2,
+        revision: 2,
+        tombstone: true,
+      ),
+      afterSeq: 1,
+      requestedEpoch: epochA,
+    );
+    expect(store.box<ActivityRouteEntity>().count(), 0);
+    expect(store.box<ActivityRouteChunkEntity>().count(), 0);
   });
 
   test('unknown tombstone is durable but creates no phantom workout', () {

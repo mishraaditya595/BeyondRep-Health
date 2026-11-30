@@ -8,6 +8,7 @@ import 'package:beyondrep/features/progress/progress_page.dart';
 import 'package:beyondrep/features/progress/workout_history_detail_page.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
+import 'package:beyondrep/features/train/outdoor_route_recorder.dart';
 import 'package:beyondrep/features/train/train_page.dart';
 import 'package:beyondrep/features/today/today_page.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
@@ -17,6 +18,7 @@ import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -80,6 +82,7 @@ class ActivityHarness {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     Size? size,
+    List<Override> overrides = const [],
   }) async {
     if (size != null) {
       tester.view.physicalSize = size;
@@ -90,6 +93,7 @@ class ActivityHarness {
       ProviderScope(
         overrides: [
           objectBoxStoreProvider.overrideWithValue(store),
+          ...overrides,
           workoutClockProvider.overrideWith(
             (ref) =>
                 () => now,
@@ -131,6 +135,21 @@ class ActivityHarness {
     originalOffsetMinutes: 330,
   );
 
+  /// Starts an outdoor activity straight on the engine.
+  WorkoutSessionRecord startOutdoor({
+    String uuid = '00000000-0000-4000-8000-0000000000a2',
+    ActivityKind kind = ActivityKind.run,
+    Duration startedAgo = Duration.zero,
+    String? name,
+  }) => engine.startActivity(
+    sessionUuid: uuid,
+    kind: kind,
+    indoor: false,
+    name: name,
+    startedAtUtc: now.subtract(startedAgo),
+    originalOffsetMinutes: 330,
+  );
+
   /// A finished activity [minutes] long that ended at [now].
   WorkoutSessionRecord finishedActivity({
     String uuid = '00000000-0000-4000-8000-0000000000b1',
@@ -166,3 +185,45 @@ class _ImmediateHistoryRepository implements WorkoutHistoryRepository {
   @override
   Future<WorkoutHistorySnapshot> readCompletedAsync() async => readCompleted();
 }
+
+/// Stands in for the GPS recorder: publishes the state a test sets and
+/// records hold and release calls.
+class FakeOutdoorRecorder extends OutdoorRouteRecorder {
+  FakeOutdoorRecorder(this._initial);
+  final OutdoorLiveState? _initial;
+  final holds = <DateTime>[];
+  var releases = 0;
+
+  Override get asOverride => outdoorRecorderProvider.overrideWith(() => this);
+
+  @override
+  OutdoorLiveState? build() => _initial;
+
+  void emit(OutdoorLiveState? value) => state = value;
+
+  /// Thrown by [hold] when set, after recording the call.
+  Object? holdError;
+
+  @override
+  Future<void> hold(DateTime finishTappedAtUtc) async {
+    holds.add(finishTappedAtUtc);
+    if (holdError != null) throw holdError!;
+  }
+
+  @override
+  void release() => releases++;
+}
+
+OutdoorLiveState outdoorLive({
+  GpsSignal signal = GpsSignal.good,
+  int? distanceMeters,
+  bool autoPaused = false,
+  int autoPausedMs = 0,
+  double? currentSpeedMps,
+}) => OutdoorLiveState(
+  signal: signal,
+  distanceMeters: distanceMeters,
+  autoPaused: autoPaused,
+  autoPausedMs: autoPausedMs,
+  currentSpeedMps: currentSpeedMps,
+);

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
@@ -9,6 +10,7 @@ import 'package:beyondrep/features/sync/objectbox_workout_restore_importer.dart'
 import 'package:beyondrep/features/sync/workout_restore_feed.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_outbox.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
+import 'package:beyondrep/features/workouts/data/activity_route_entities.dart';
 import 'package:beyondrep/objectbox.g.dart';
 
 import '../support/fake_account_auth.dart';
@@ -471,6 +473,34 @@ void main() {
       store.box<WorkoutSyncOutboxEntity>().getAll().single.payloadJson,
       'null',
     );
+  });
+
+  test('a reviewed cloud deletion deletes the local route', () {
+    seed();
+    store.box<ActivityRouteEntity>().put(
+      ActivityRouteEntity(
+        sessionUuid: workout,
+        distanceMeters: 100,
+        updatedAtMs: 1,
+      ),
+    );
+    store.box<ActivityRouteChunkEntity>().put(
+      ActivityRouteChunkEntity(
+        sessionUuid: workout,
+        sequence: 0,
+        startsSegment: true,
+        points: Int32List.fromList([1, 2, 3, 4]),
+      ),
+    );
+    conflict();
+    importer.resolveReviewedWorkout(
+      workoutUuid: workout,
+      expectedLocalRevision: 1,
+      review: review(deleted: true),
+      action: WorkoutResolutionAction.useCloud,
+    );
+    expect(store.box<ActivityRouteEntity>().count(), 0);
+    expect(store.box<ActivityRouteChunkEntity>().count(), 0);
   });
 
   test('cloud missing may be retried as new upsert, not invented deletion', () {

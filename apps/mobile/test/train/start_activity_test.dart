@@ -19,11 +19,14 @@ void main() {
     await h.show(tester);
     await tester.tap(find.text('Start activity'));
     await tester.pumpAndSettle();
-    expect(find.text('Hike'), findsNothing);
-    for (final label in ['Walk', 'Run', 'Cycle', 'Swim', 'Sport']) {
+    for (final label in ['Walk', 'Run', 'Cycle', 'Hike', 'Swim', 'Sport']) {
       expect(find.text(label), findsOneWidget);
     }
     await tester.tap(find.text('Run'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Indoor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
 
     final session = h.engine.recoverActiveWorkout()!;
@@ -89,6 +92,10 @@ void main() {
     await tester.tap(find.text('Start activity'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Walk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Indoor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Could not start'), findsOneWidget);
   });

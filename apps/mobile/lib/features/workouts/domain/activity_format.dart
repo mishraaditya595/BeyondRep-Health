@@ -10,15 +10,32 @@ String formatDistanceKm(int? meters) =>
 String? formatPace(ActivitySummary a) {
   final meters = a.distanceMeters;
   final seconds = a.movingSeconds;
-  if (meters == null || meters <= 0 || seconds == null || seconds <= 0) {
-    return null;
-  }
+  if (meters == null || seconds == null) return null;
+  return _pace(a.kind, meters.toDouble(), seconds.toDouble());
+}
+
+/// Live pace or speed from the current speed: "5:12 /km", "18.4 km/h". Null
+/// without a positive speed and for a kind without a pace.
+String? formatLivePace(ActivityKind kind, double? metersPerSecond) {
+  if (metersPerSecond == null || !metersPerSecond.isFinite) return null;
+  return _pace(kind, metersPerSecond, 1);
+}
+
+/// Average pace or speed over the moving time so far. Null when the distance
+/// or the moving time is missing or zero.
+String? formatAveragePace(ActivityKind kind, int? meters, Duration moving) {
+  if (meters == null) return null;
+  return _pace(kind, meters.toDouble(), moving.inMilliseconds / 1000);
+}
+
+String? _pace(ActivityKind kind, double meters, double seconds) {
+  if (meters <= 0 || seconds <= 0) return null;
   String minutesSeconds(double perUnit) {
     final total = perUnit.round();
     return '${total ~/ 60}:${(total % 60).toString().padLeft(2, '0')}';
   }
 
-  switch (a.kind) {
+  switch (kind) {
     case ActivityKind.walk || ActivityKind.run || ActivityKind.hike:
       return '${minutesSeconds(seconds / (meters / 1000))} /km';
     case ActivityKind.cycle:

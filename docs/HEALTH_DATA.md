@@ -70,6 +70,10 @@ Any uncertain interruption -> `reconciliation_required`; recoverable error -> `f
 
 A successful platform write must not trigger cloud sync of platform measurements; a cloud backup must not cause re-export on a restored device.
 
+## Location
+
+**Outdoor phone activities (ADR-0018 stage 2, implemented in source, not released or device-verified):** GPS fixes are used on the device to measure the distance of an outdoor walk, run, cycle or hike and are asked for only when the person starts one (location when in use; no background location permission). The route is stored only in the account's ObjectBox store, is deleted with the activity and the account, and never goes to Supabase, the outbox, the JSON export, Apple Health / Health Connect, logs or telemetry. Only the resulting distance, like a typed one, is backed up and exported to Health. Location is not a health-store read and never feeds readiness, energy or any cloud payload.
+
 ## Safety/privacy and platform review
 
 Never log health values, notes, tokens, source IDs, free-form exceptions containing records, raw API responses or photos in diagnostics. Health read, health write and BeyondRep backup are **three independent disclosures**; a user can use the logger without granting platform access. Only request needed permissions after contextual explanation, handle partial grants/revocation, assess store disclosures and OS version requirements at implementation time. HealthKit/Health Connect do not make the app a medical diagnostic service.
