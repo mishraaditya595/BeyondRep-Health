@@ -33,7 +33,7 @@ import '../features/watch/widgets/watch_workout_mirror_page.dart';
 import 'floating_nav_bar.dart';
 import 'theme_controller.dart';
 
-final _routes = <String>['/today', '/train', '/progress', '/health'];
+final _routes = <String>['/today', '/train', '/progress'];
 final _destinations = <NavigationDestination>[
   const NavigationDestination(
     icon: Icon(Icons.home_outlined),
@@ -49,11 +49,6 @@ final _destinations = <NavigationDestination>[
     icon: Icon(Icons.north_east),
     selectedIcon: Icon(Icons.north_east),
     label: 'Progress',
-  ),
-  const NavigationDestination(
-    icon: Icon(Icons.favorite_border),
-    selectedIcon: Icon(Icons.favorite),
-    label: 'Health',
   ),
 ];
 
@@ -154,10 +149,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               workoutId: state.pathParameters['id']!,
             ),
           ),
-          GoRoute(
-            path: '/health',
-            pageBuilder: (_, state) => _tabPage(state, const HealthPage()),
-          ),
+          GoRoute(path: '/health', builder: (_, _) => const HealthPage()),
           GoRoute(
             path: '/health/readiness',
             builder: (_, _) => const ReadinessDetailPage(),
@@ -223,10 +215,11 @@ class AdaptiveShell extends ConsumerWidget {
                 ? 1
                 : location.startsWith('/progress/')
                 ? 2
-                : location.startsWith('/health/')
-                ? 3
+                // Health opens from Today and keeps Today selected.
+                : location == '/health' || location.startsWith('/health/')
+                ? 0
                 : _routes.indexOf(location))
-            .clamp(0, 3);
+            .clamp(0, 2);
     // The live workout is a focus screen: no tab bar or rail.
     final focus =
         location == '/train/workout' || location == liveWatchWorkoutRoute;

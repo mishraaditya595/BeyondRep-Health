@@ -46,6 +46,26 @@ class _HealthPageState extends ConsumerState<HealthPage>
     final async = ref.watch(healthSummaryProvider);
     final state = async.value;
     final loading = async.isLoading;
+    return Scaffold(
+      appBar: AppBar(
+        // Opened with go (a link) there is nothing to pop: go to Today.
+        leading: NsBackButton(
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go('/today'),
+        ),
+      ),
+      body: _body(context, theme, muted, async, state, loading),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    ThemeData theme,
+    Color muted,
+    AsyncValue<HealthSummaryState> async,
+    HealthSummaryState? state,
+    bool loading,
+  ) {
     return RefreshIndicator(
       onRefresh: () async {
         try {

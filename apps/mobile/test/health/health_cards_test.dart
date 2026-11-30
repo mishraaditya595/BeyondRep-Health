@@ -676,7 +676,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, title), findsOneWidget);
       final nav = tester.widget<FloatingNavBar>(find.byType(FloatingNavBar));
-      expect(nav.selectedIndex, 3, reason: path);
+      expect(nav.selectedIndex, 0, reason: path);
     }
   });
 
