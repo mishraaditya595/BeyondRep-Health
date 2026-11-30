@@ -7,6 +7,7 @@ import 'package:beyondrep/features/train/program_swaps.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_repository.dart';
+import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
@@ -144,6 +145,41 @@ void main() {
       repository.getSession(session.uuid)!.exercises.single.definitionUuid,
       _press,
     );
+  });
+
+  void archiveDefinition(String uuid) {
+    final box = store.box<ExerciseDefinitionEntity>();
+    final row = box.getAll().firstWhere((e) => e.uuid == uuid);
+    row.archivedAtMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    box.put(row);
+  }
+
+  test('an exercise whose definition is archived can still be swapped', () {
+    final session = startDay();
+    archiveDefinition(_press);
+    actions.swapExercise(
+      session,
+      session.exercises.single,
+      swapChoice(_fly),
+      4,
+    );
+    expect(
+      repository.getSession(session.uuid)!.exercises.single.definitionUuid,
+      _fly,
+    );
+  });
+
+  test('programSwaps names an archived definition', () {
+    final session = startDay();
+    actions.swapExercise(
+      session,
+      session.exercises.single,
+      swapChoice(_fly),
+      4,
+    );
+    archiveDefinition(_press);
+    final swaps = actions.programSwaps(repository.getSession(session.uuid)!);
+    expect(swaps.single.fromName, 'Name of $_press');
   });
 
   test('programSwaps lists the swap and keepSwapsInProgram applies it', () {

@@ -100,7 +100,11 @@ class _SwapSheetState extends State<_SwapSheet> {
           : {...equipment, id};
       shown = _pageSize;
     });
-    widget.preferences.setEquipment(equipment);
+    try {
+      widget.preferences.setEquipment(equipment);
+    } on Object {
+      // The choice still filters this sheet; it is just not remembered.
+    }
   }
 
   Future<void> _pickAny() async {
@@ -110,6 +114,13 @@ class _SwapSheetState extends State<_SwapSheet> {
       title: 'Pick any exercise',
     );
     if (record == null || !mounted) return;
+    if (widget.excludeIds.contains(record.uuid)) {
+      showNsMessage(
+        context,
+        'Pick an exercise that is not already in this workout.',
+      );
+      return;
+    }
     CatalogExercise? match;
     for (final e in widget.catalogue) {
       if (e.id == record.uuid) {

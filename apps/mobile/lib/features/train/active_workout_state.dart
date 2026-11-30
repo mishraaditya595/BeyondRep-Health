@@ -401,7 +401,7 @@ class RepositoryWorkoutActions implements WorkoutActions {
     }
     final subject = swapSubjectFor(
       definitionUuid: current.definitionUuid,
-      local: library.listExercises(),
+      local: library.listExercises(includeArchived: true),
     );
     if (subject == null || subject.mode != choice.mode) {
       throw StateError('This exercise cannot be swapped');
@@ -439,7 +439,10 @@ class RepositoryWorkoutActions implements WorkoutActions {
   List<ProgramSwap> programSwaps(WorkoutSessionRecord session) {
     final planUuid = session.planUuid;
     if (planUuid == null) return const [];
-    final names = {for (final e in library.listExercises()) e.uuid: e.name};
+    final names = {
+      for (final e in library.listExercises(includeArchived: true))
+        e.uuid: e.name,
+    };
     return programSwapsFor(
       session,
       library.getPlan(planUuid),

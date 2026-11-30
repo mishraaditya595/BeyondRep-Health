@@ -11,6 +11,7 @@ import '../../core/ui/dispose_after_dialog.dart';
 import '../catalog/application/catalog_providers.dart';
 import '../catalog/application/exercise_choices_provider.dart';
 import '../catalog/domain/exercise_choices.dart';
+import '../catalog/domain/catalog_models.dart';
 import '../catalog/domain/exercise_swap.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/objectbox_program_repository.dart';
@@ -251,13 +252,15 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
     });
   }
 
-  SwapSubject? _swapSubject(int index, List<ExerciseRecord> local) =>
-      swapSubjectFor(
-        definitionUuid: items[index].exerciseUuid,
-        local: local,
-        catalog: safeCatalogState(() => ref.read(catalogStateProvider))
-            .snapshot,
-      );
+  SwapSubject? _swapSubject(
+    int index,
+    List<ExerciseRecord> local,
+    CatalogSnapshot? catalog,
+  ) => swapSubjectFor(
+    definitionUuid: items[index].exerciseUuid,
+    local: local,
+    catalog: catalog,
+  );
 
   Future<void> _swap(int index, String name, SwapSubject subject) async {
     final snapshot = safeCatalogState(() => ref.read(catalogStateProvider))
@@ -578,6 +581,9 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
               ? 'Loading exercise…'
               : 'Exercise details unavailable')
         : 'Exercise unavailable';
+    final catalogSnapshot = safeCatalogState(
+      () => ref.watch(catalogStateProvider),
+    ).snapshot;
     final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
     return PopScope(
       canPop: !_dirty || _allowLeave,
@@ -705,25 +711,27 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
                                   icon: const Icon(Icons.tune),
                                   label: const Text('Targets'),
                                 ),
-                                SwapExerciseButton(
-                                  exerciseName:
-                                      byId[items[i].exerciseUuid]?.name ??
-                                      'exercise',
-                                  subject: _swapSubject(
-                                    i,
-                                    byId.values.toList(),
-                                  ),
-                                  onPressed: _unavailable
-                                      ? null
-                                      : () => _swap(
-                                          i,
-                                          byId[items[i].exerciseUuid]?.name ??
-                                              'exercise',
-                                          _swapSubject(
-                                            i,
-                                            byId.values.toList(),
-                                          )!,
-                                        ),
+                                Builder(
+                                  builder: (_) {
+                                    final name =
+                                        byId[items[i].exerciseUuid]?.name ??
+                                        'exercise';
+                                    final subject = _swapSubject(
+                                      i,
+                                      byId.values.toList(),
+                                      catalogSnapshot,
+                                    );
+                                    return SwapExerciseButton(
+                                      exerciseName: name,
+                                      subject: subject,
+                                      onPressed:
+                                          _unavailable ||
+                                              saving ||
+                                              subject == null
+                                          ? null
+                                          : () => _swap(i, name, subject),
+                                    );
+                                  },
                                 ),
                                 TextButton.icon(
                                   onPressed: () => _remove(i),

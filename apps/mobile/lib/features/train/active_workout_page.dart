@@ -136,9 +136,14 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
   }
 
   Future<void> _confirmEnd(WorkoutSessionRecord workout, bool discard) async {
-    final swaps = discard
-        ? const <ProgramSwap>[]
-        : ref.read(workoutActionsProvider).programSwaps(workout);
+    var swaps = const <ProgramSwap>[];
+    if (!discard) {
+      try {
+        swaps = ref.read(workoutActionsProvider).programSwaps(workout);
+      } on Object {
+        // No swap offer; Finish still works with the plain confirm.
+      }
+    }
     var keepInProgram = false;
     if (swaps.isEmpty) {
       final yes = await showNsConfirm(
@@ -173,6 +178,9 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
               final changed = ref
                   .read(workoutActionsProvider)
                   .keepSwapsInProgram(workout, swaps);
+              if (changed > 0) {
+                invalidatePrograms(ref);
+              }
               if (changed == 0 && mounted) {
                 showNsMessage(
                   context,
@@ -212,9 +220,11 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
       },
     );
     if (choice == null || !mounted) return;
-    await _perform(
+    final committed = await _perform(
       (a) => a.swapExercise(session, exercise, choice, snapshot.release),
     );
+    // The replacement may be a catalogue exercise the library did not have.
+    if (committed) ref.invalidate(trainLibraryProvider);
   }
 
   Future<bool> _removeSet(

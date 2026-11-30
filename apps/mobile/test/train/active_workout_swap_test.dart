@@ -9,6 +9,8 @@ import 'package:beyondrep/features/programs/data/objectbox_program_repository.da
 import 'package:beyondrep/features/train/active_workout_page.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/finish_swaps_sheet.dart';
+import 'package:beyondrep/features/train/program_swaps.dart';
+import 'package:beyondrep/features/train/train_library_state.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_repository.dart';
@@ -29,6 +31,9 @@ const _press = 'builtin.v1.synthetic-press';
 const _fly = 'builtin.v1.synthetic-fly';
 const _alt = 'builtin.v1.synthetic-alt';
 
+const _hold = 'builtin.v1.synthetic-hold';
+const _plank = 'builtin.v1.synthetic-plank';
+
 CatalogState _catalog() => CatalogState(
   status: CatalogStatus.ready,
   snapshot: catalogSnapshotOf([
@@ -41,8 +46,32 @@ CatalogState _catalog() => CatalogState(
         primary: const ['chest'],
         equipment: const ['dumbbell'],
       ),
+    for (final id in [_hold, _plank])
+      catalogExercise(
+        id,
+        'Name of $id',
+        mode: 'duration',
+        category: 'push_horizontal',
+        group: 'Chest',
+        primary: const ['chest'],
+        equipment: const ['dumbbell'],
+      ),
   ]),
 );
+
+class _ThrowingSwaps extends RepositoryWorkoutActions {
+  _ThrowingSwaps(
+    super.engine,
+    super.repository,
+    super.library,
+    super.ids, {
+    required super.programs,
+  });
+
+  @override
+  List<ProgramSwap> programSwaps(WorkoutSessionRecord session) =>
+      throw StateError('lookup failed');
+}
 
 void main() {
   late Directory directory;
@@ -81,8 +110,8 @@ void main() {
     directory.deleteSync(recursive: true);
   });
 
-  String startDay(List<String> ids) {
-    final planUuid = importSwapProgram(programs, ids);
+  String startDay(List<String> ids, {Set<String> timedIds = const {}}) {
+    final planUuid = importSwapProgram(programs, ids, timedIds: timedIds);
     return engine
         .startWorkout(
           sessionUuid: SecureUuidFactory().newId(),
@@ -97,6 +126,7 @@ void main() {
     WidgetTester tester, {
     double textScale = 1,
     Size size = const Size(800, 3000),
+    WorkoutActions? actions,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -107,6 +137,8 @@ void main() {
           objectBoxStoreProvider.overrideWithValue(store),
           fakeHealthOverview(FakeHealthOverviewController(null)),
           ...catalogTestOverrides(state: _catalog()),
+          if (actions != null)
+            workoutActionsProvider.overrideWithValue(actions),
         ],
         child: MaterialApp.router(
           theme: BeyondRepTheme.build(Brightness.light),
@@ -141,6 +173,18 @@ void main() {
     expect(definitions(uuid), [_fly]);
     expect(find.text('Name of $_fly'), findsOneWidget);
     expect(find.text('Name of $_press'), findsNothing);
+  });
+
+  testWidgets('swap to a timed exercise not yet in the library shows the '
+      'timed card and saves a set', (tester) async {
+    final uuid = startDay([_hold], timedIds: {_hold});
+    await show(tester);
+    expect(find.text('TIMER'), findsOneWidget);
+    await swapTo(tester, _hold, _plank);
+    expect(definitions(uuid), [_plank]);
+    expect(find.text('TIMER'), findsOneWidget);
+    expect(find.text('REPS'), findsNothing);
+    expect(find.text('SEC'), findsOneWidget);
   });
 
   testWidgets('swap after a logged set adds the new exercise after it', (
@@ -261,6 +305,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.getSession(uuid)!.status, WorkoutStatus.completed);
     expect(rowExercise(uuid), _fly);
+  });
+
+  testWidgets('Update refreshes the library provider', (tester) async {
+    startDay([_press]);
+    await show(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    var refreshes = 0;
+    container.listen(trainLibraryProvider, (_, _) => refreshes++);
+    await container.read(trainLibraryProvider.future);
+    await openFinishSheet(tester);
+    await tester.tap(find.text('Update Day A'));
+    await tester.pumpAndSettle();
+    final before = refreshes;
+    await tester.tap(find.text('Finish workout'));
+    await tester.pumpAndSettle();
+    expect(refreshes, greaterThan(before));
+  });
+
+  testWidgets('a failing swap lookup falls back to the plain confirm', (
+    tester,
+  ) async {
+    final uuid = startDay([_press]);
+    await show(
+      tester,
+      actions: _ThrowingSwaps(
+        engine,
+        repository,
+        library,
+        SecureUuidFactory(),
+        programs: programs,
+      ),
+    );
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Only recorded sets count toward workout history.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Finish workout'));
+    await tester.pumpAndSettle();
+    expect(repository.getSession(uuid)!.status, WorkoutStatus.completed);
   });
 
   testWidgets('update failure keeps the workout and shows the snackbar', (

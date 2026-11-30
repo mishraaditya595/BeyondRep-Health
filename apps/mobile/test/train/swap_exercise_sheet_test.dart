@@ -46,6 +46,14 @@ CatalogSnapshot _snapshot({bool onlyCable = false}) => catalogSnapshotOf([
   ),
 ]);
 
+class _ThrowingPreferences implements TrainingPreferences {
+  @override
+  Set<String> equipment() => <String>{};
+
+  @override
+  void setEquipment(Set<String> ids) => throw StateError('disk full');
+}
+
 void main() {
   late Directory directory;
   late Store store;
@@ -70,6 +78,8 @@ void main() {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     Size size = const Size(800, 4000),
+    Set<String> excludeIds = const {},
+    TrainingPreferences? preferences,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -86,6 +96,8 @@ void main() {
         overrides: [
           objectBoxStoreProvider.overrideWithValue(store),
           catalogRepositoryProvider.overrideWithValue(repository),
+          if (preferences != null)
+            trainingPreferencesProvider.overrideWithValue(preferences),
         ],
         child: MaterialApp(
           theme: BeyondRepTheme.build(brightness),
@@ -103,7 +115,7 @@ void main() {
                     ref,
                     exerciseName: 'Back squat',
                     subject: _subject,
-                    excludeIds: const {},
+                    excludeIds: excludeIds,
                   );
                   calls++;
                 },
@@ -213,6 +225,39 @@ void main() {
     expect(result, isNull);
     expect(find.text('Pick an exercise logged the same way.'), findsOneWidget);
     expect(find.text('Pick any exercise'), findsOneWidget);
+  });
+
+  testWidgets('Pick any exercise rejects one already in the workout', (
+    tester,
+  ) async {
+    ObjectBoxTrainingPreferences(store).setEquipment({'kettlebell'});
+    await pump(tester, excludeIds: {'builtin.v1.ex-4'});
+    await open(tester);
+    await tester.tap(find.text('Pick any exercise'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ex 04'));
+    await tester.pumpAndSettle();
+
+    expect(calls, 0);
+    expect(result, isNull);
+    expect(
+      find.text('Pick an exercise that is not already in this workout.'),
+      findsOneWidget,
+    );
+    expect(find.text('Pick any exercise'), findsOneWidget);
+  });
+
+  testWidgets('a failing equipment save keeps the in-memory choice', (
+    tester,
+  ) async {
+    await pump(tester, preferences: _ThrowingPreferences());
+    await open(tester);
+    expect(find.text('Ex 02'), findsOneWidget);
+    await tester.tap(find.widgetWithText(NsChip, 'Cable'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Ex 02'), findsNothing);
+    expect(find.text('Ex 01'), findsOneWidget);
   });
 
   testWidgets('returns the tapped candidate', (tester) async {
