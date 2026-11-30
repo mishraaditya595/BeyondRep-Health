@@ -279,3 +279,6 @@ How the route is drawn: on a plain background with no map (nothing leaves
 the phone, no API key) or on map tiles (Apple Maps on iOS, Google Maps on
 Android; tile requests tell the map provider the area). Claude's pick: no
 map tiles first.
+
+**Decided 2026-11-30 (owner):** standard OpenStreetMap tiles, with the
+tile provider switchable at build time. See ADR-0018 "Stage 3".

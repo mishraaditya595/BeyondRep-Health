@@ -59,7 +59,7 @@ Policy wording should mention that workout and exercise **names are free text**,
 | Data | Store | Protection |
 | --- | --- | --- |
 | All workouts (including unfinished), plans, exercise catalog, rest/checkpoint state, sync outbox (pending payloads), restore cursors | ObjectBox, one directory per account | iOS: excluded from iCloud/iTunes backup, `completeUntilFirstUserAuthentication` file protection (`ios/Runner/AppDelegate.swift`). Android: `allowBackup="false"`, cloud backup and device transfer excluded (`res/xml/data_extraction_rules.xml`). Not app-level encrypted beyond OS file encryption. |
-| Outdoor activity routes (GPS points of an outdoor walk, run, cycle or hike, ADR-0018 stage 2, implemented in source, not released) | ObjectBox, same account directory and protections | Used on the device to measure distance, never sent to the server, never in the export, deleted with the activity and the account. Location when in use only. |
+| Outdoor activity routes (GPS points of an outdoor walk, run, cycle or hike, ADR-0018 stage 2, implemented in source, not released) | ObjectBox, same account directory and protections | Used on the device to measure distance, never sent to the server, never in the export, deleted with the activity and the account. Location when in use only. The route view (stage 3) draws it on map tiles loaded from OpenStreetMap; the route points are not sent, only tile requests. |
 | Session token, bound account ID, deletion-recovery markers | `flutter_secure_storage` (Keychain / Keystore) | See 2.1. Note: iOS Keychain items can survive an app uninstall/reinstall (finding from the P2-08 review). |
 | Appearance (light/dark) | `shared_preferences` | Not personal data. |
 
@@ -90,7 +90,7 @@ Because health data is processed only on the device and never leaves it, it is g
 
 - No analytics, crash reporting, advertising or attribution SDK. Firebase Crashlytics/Analytics is a decided future provider but **not integrated** (`docs/FIREBASE_PRIVACY.md`); adding it needs a policy update and consent.
 - No tracking across apps or websites (no ATT prompt needed); no sale or sharing of personal data.
-- Location is used on the device for outdoor activities (stage 2, not yet released) and is not collected: no route or position leaves the phone. No camera, microphone, contacts or photos access. The Android app declares `INTERNET`, the Health Connect read and write permissions it uses, and for outdoor activities fine and coarse location, a foreground service of type location and notifications (no background location).
+- Location is used on the device for outdoor activities (stage 2, not yet released) and is not collected: no route or position leaves the phone. The route view (stage 3, not yet released) loads map tiles from OpenStreetMap, whose operator receives the IP address and the map area shown, never the route points. No camera, microphone, contacts or photos access. The Android app declares `INTERNET`, the Health Connect read and write permissions it uses, and for outdoor activities fine and coarse location, a foreground service of type location and notifications (no background location).
 - No payments or subscriptions.
 - No server-side application logging in the `delete-account` function (no `console.*` calls).
 
