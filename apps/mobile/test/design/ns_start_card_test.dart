@@ -17,9 +17,8 @@ Future<void> _pump(
     MaterialApp(
       theme: BeyondRepTheme.build(Brightness.light),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
       home: Scaffold(body: SingleChildScrollView(child: card)),
