@@ -65,7 +65,7 @@ class HealthDetailScaffold extends ConsumerWidget {
       );
     }
     if (async.isLoading) return const DetailLoading();
-    return const HealthCaption('Connect health on the Health tab first.');
+    return const HealthCaption('Connect health on the Health page first.');
   }
 }
 

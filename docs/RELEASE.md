@@ -107,7 +107,7 @@ Workouts from other apps and the training-load readiness input are implemented i
 | A third-party app workout (for example a run): it shows in Activity, in Progress history tagged "From <app> · read only" with a read-only detail, and in the Today Workouts tile | not run | not run |
 | Android 14+ with the history permission, and without it (only 30 days before the grant): the Workouts panel and history show what Health Connect returns, no error | n/a | not run |
 | Android workouts show no kcal and no distance (only `READ_EXERCISE` is requested) | n/a | not run |
-| Permission added after an existing connect: the Health tab shows "Allow more data", and tapping it requests only the new workouts type | not run | not run |
+| Permission added after an existing connect: the Health page shows "Allow more data", and tapping it requests only the new workouts type | not run | not run |
 | Workouts not allowed (denied or not requested): Activity shows the gap row, Progress and Today look as before, readiness scores from BeyondRep-only load | not run | not run |
 | Readiness with 14+ days of workouts: the detail lists Training load and its (i); with fewer days it is not listed and the score matches stage 1 | not run | not run |
 | Account switch: sign in as another account, no workout or load from the first account appears | not run | not run |
@@ -115,7 +115,7 @@ Workouts from other apps and the training-load readiness input are implemented i
 
 ## Energy score stages 1 and 2 device QA (ADR-0013, owner actions, none done)
 
-Energy on the Health tab hero, the detail Today view, Today, the Train strip, the pre-workout note, "Better fit today" and the watch is implemented in source, **not released or device-verified**. Every row is not run.
+Energy on the Health page hero, the detail Today view, Today, the Train strip, the pre-workout note, "Better fit today" and the watch is implemented in source, **not released or device-verified**. Every row is not run.
 
 **Release gate:** energy stages 1 and 2 ship together; stage 3 tuning is implemented in source and its rows below are not run.
 
@@ -143,7 +143,7 @@ The iPhone app sends the signed-in account's plans and today's numbers to the Be
 | Check | Result |
 | --- | --- |
 | TestFlight build installs the BeyondRep watch app from the iPhone Watch app | not run |
-| Signed in, the watch shows the same readiness, sleep, resting HR, HRV and steps as the phone's Today and Health tabs, with the same "as of" time | not run |
+| Signed in, the watch shows the same readiness, sleep, resting HR, HRV and steps as the phone's Today and Health pages, with the same "as of" time | not run |
 | The watch workout list matches the active program's workouts, with today's named when there is one | not run |
 | Phone in airplane mode: the last glance stays, with its "as of" time | not run |
 | After local midnight the watch shows "Open BeyondRep on your iPhone to refresh", no readiness and dashes, not yesterday's values | not run |
@@ -180,7 +180,7 @@ The two-page watch app, its detail screens and the watch status on the iPhone ar
 | The Train button in the bottom corner of Home opens the Train page; the crown also scrolls between Home and Train; the "Turn the crown for your workouts" hint shows once and "Got it" dismisses it for good | not run |
 | Train shows today's program workout first, then the program's other workouts, with no Start button | not run |
 | Every tile, the hero and the top status line open a detail screen; sleep shows stages, resting HR and HRV a dashed usual line, steps bars with today highlighted, readiness one line per input; a day without data has no mark, never 0 | not run |
-| The detail values match the phone's Health tab and the readiness words match the phone | not run |
+| The detail values match the phone's Health page and the readiness words match the phone | not run |
 | Large text and VoiceOver on a 41 mm and a larger watch: tiles read "Resting heart rate 61 beats per minute, 2 below your usual", the grid falls back to one column, nothing clipped | not run |
 | Turn Bluetooth off on the iPhone: the watch top line says "Phone not nearby", the Sync screen shows the dated data; turn it on: "Synced" with the time | not run |
 | Open the watch app before signing in on the phone: the Sync screen says "Open BeyondRep on your iPhone" | not run |
@@ -527,7 +527,7 @@ The phone writes a Wear OS workout's per-minute heart rate and total calories to
 
 | Check | Result |
 |---|---|
-| Health tab with a Wear watch paired and the export switch on shows "Allow heart rate and calories"; the sheet button opens the Health Connect prompt for heart rate and calories | not run |
+| Health page with a Wear watch paired and the export switch on shows "Allow heart rate and calories"; the sheet button opens the Health Connect prompt for heart rate and calories | not run |
 | A watch workout with permission: Health Connect shows one strength session with calories and heart rate, no second copy | not run |
 | Samsung Health and Google Fit show the session and heart rate once (or note the duplicate) | not run |
 | Switch off: the workout reaches phone history, nothing is written, the watch stops resending (`not_written`) | not run |
@@ -549,7 +549,7 @@ Opt-in per-account write of completed phone workouts. Implemented in source, **n
 
 | Check | Result |
 |---|---|
-| iPhone first use: Health tab, switch, sheet "Turn on" shows the HealthKit workout prompt once; "Not now" shows no prompt | not run |
+| iPhone first use: Health page, switch, sheet "Turn on" shows the HealthKit workout prompt once; "Not now" shows no prompt | not run |
 | Android first use: the Health Connect permission sheet lists exercise write and read; "Not now" shows none | not run |
 | Backfill of a real history (more than 50 workouts): all appear in Apple Health / Health Connect after a few passes, one entry each, none twice | not run |
 | Finish a workout on the phone: one Strength training entry with the workout name's start and end, no heart rate or calories, appears within a pass | not run |
@@ -574,7 +574,7 @@ Log a new weight to Apple Health / Health Connect. Implemented in source, **not 
 | iPhone first Save: the HealthKit weight prompt appears once; nothing is asked at connect | not run |
 | Android first Save: the Health Connect permission sheet lists weight write; nothing is asked at connect | not run |
 | Deny the prompt: the sheet stays open with "Open Settings"; after allowing it in Settings, Save works | not run |
-| Save a weight: it shows in the Health app / Health Connect and as the latest weight on the Health tab | not run |
+| Save a weight: it shows in the Health app / Health Connect and as the latest weight on the Health page | not run |
 | Undo in the snackbar removes that entry from the Health app / Health Connect | not run |
 | Sheet cannot be closed while saving; the snackbar still appears after it closes | not run |
 | VoiceOver and TalkBack read the sheet, the field error and the snackbar Undo | not run |
