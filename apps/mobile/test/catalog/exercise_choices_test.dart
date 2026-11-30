@@ -179,6 +179,58 @@ void main() {
     expect(matchesExerciseQuery(choice, 'kettlebell'), isFalse);
   });
 
+  test('query ignores spaces, hyphens and case between words', () {
+    const bw = ['bodyweight'];
+    final choices = buildExerciseChoices(
+      local: [local('custom-1', 'T-bar row', builtIn: false)],
+      catalog: snapshotOf([
+        cat('builtin.v1.pull-up', 'Pull-up', group: 'Back', equipment: bw),
+        cat('builtin.v1.chin-up', 'Chin-up', group: 'Back', equipment: bw),
+        cat(
+          'builtin.v1.inverted-row',
+          'Inverted row',
+          aliases: const ['Australian pull-up'],
+          group: 'Back',
+          equipment: bw,
+        ),
+        cat('builtin.v1.squat', 'Back squat'),
+      ]),
+    );
+    List<String> hits(String query) => choices
+        .where((c) => matchesExerciseQuery(c, query))
+        .map((c) => c.id)
+        .toList();
+
+    const pullUps = ['builtin.v1.inverted-row', 'builtin.v1.pull-up'];
+    expect(hits('pull up'), pullUps);
+    expect(hits('Pull Up'), pullUps);
+    expect(hits('pullup'), pullUps);
+    expect(hits('pull-up'), pullUps);
+    expect(hits('  pull   up '), pullUps);
+    expect(hits('chinup'), ['builtin.v1.chin-up']);
+    expect(hits('australian pullup'), ['builtin.v1.inverted-row']);
+    expect(hits('tbar'), ['custom-1']);
+    expect(hits('t bar row'), ['custom-1']);
+  });
+
+  test('query words may come in any order', () {
+    final choice = buildExerciseChoices(
+      local: const [],
+      catalog: snapshotOf([cat('builtin.v1.row', 'Seated cable row')]),
+    ).single;
+    expect(matchesExerciseQuery(choice, 'cable row'), isTrue);
+    expect(matchesExerciseQuery(choice, 'row cable'), isTrue);
+    expect(matchesExerciseQuery(choice, 'row dumbbell'), isFalse);
+  });
+
+  test('query punctuation alone matches everything', () {
+    final choice = buildExerciseChoices(
+      local: const [],
+      catalog: snapshotOf([cat('builtin.v1.row', 'Barbell row')]),
+    ).single;
+    expect(matchesExerciseQuery(choice, ' - '), isTrue);
+  });
+
   test('choices carry the primary muscles of the catalogue entry', () {
     final choices = buildExerciseChoices(
       local: [local('custom-1', 'Sled push', builtIn: false)],
