@@ -251,7 +251,7 @@ void main() {
     await show(tester);
     expect(
       tester.getRect(find.byType(NsHeroFrame)).top -
-          tester.getRect(find.byType(PageHeader)).bottom,
+          tester.getRect(find.text('Tuesday, 24 November')).bottom,
       24,
     );
   });
@@ -275,7 +275,7 @@ void main() {
         ),
       ],
     );
-    final header = tester.getRect(find.byType(PageHeader));
+    final header = tester.getRect(find.text('Tuesday, 24 November'));
     final banner = tester.getRect(
       find.descendant(
         of: find.byType(WatchStatusBanner),
@@ -317,8 +317,11 @@ void main() {
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('header shows no date eyebrow and no demo label', (tester) async {
+  testWidgets('header shows the date as a quiet line and no demo label', (
+    tester,
+  ) async {
     await show(tester);
+    expect(find.text('Tuesday, 24 November'), findsOneWidget);
     expect(find.text('TUESDAY · 24 NOV 2026'), findsNothing);
     expect(find.textContaining('FICTIONAL'), findsNothing);
     expect(find.textContaining('23 OCT'), findsNothing);

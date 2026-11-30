@@ -177,13 +177,25 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       perDay: history.hasValue ? sessionsPerDay(history.value!, today) : null,
       failed: !history.hasValue && history.hasError,
     );
-    final header = PageHeader(
-      title: 'Today',
-      actions: [
-        SquareButton(
-          tooltip: 'Account and backup',
-          onPressed: () => context.push('/today/account'),
-          child: const Icon(Icons.manage_accounts_outlined, size: 20),
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PageHeader(
+          title: 'Today',
+          actions: [
+            SquareButton(
+              tooltip: 'Account and backup',
+              onPressed: () => context.push('/today/account'),
+              child: const Icon(Icons.manage_accounts_outlined, size: 20),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          longDayLabel(now),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).extension<BeyondRepColors>()!.muted,
+          ),
         ),
       ],
     );

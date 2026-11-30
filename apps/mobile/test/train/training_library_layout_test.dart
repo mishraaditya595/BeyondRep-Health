@@ -173,7 +173,10 @@ void main() {
             -200,
             scrollable: find.byType(Scrollable).first,
           );
-          // The Today screen is built for a phone; Start must stay reachable.
+          // The Today screen is built for a phone; Start must stay reachable
+          // (the date line under the title pushes it down by one line).
+          await tester.ensureVisible(find.text('Start'));
+          await tester.pumpAndSettle();
           expect(find.text('Start').hitTestable(), findsOneWidget);
         });
       });
