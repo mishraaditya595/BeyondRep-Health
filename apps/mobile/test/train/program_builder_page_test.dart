@@ -294,6 +294,24 @@ void main() {
     ]);
   });
 
+  testWidgets('the drag handle reorders without a long press', (tester) async {
+    final semantics = tester.ensureSemantics();
+    seed();
+    await pump(tester, edit: _programId);
+    final handle = find.bySemanticsLabel('Reorder Legs');
+    expect(handle, findsOneWidget);
+    final gesture = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 0; i < 12; i++) {
+      await gesture.moveBy(const Offset(0, -25));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('1  Legs'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('back with changes asks once, Keep editing stays', (
     tester,
   ) async {

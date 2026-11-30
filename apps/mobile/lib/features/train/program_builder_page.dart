@@ -657,6 +657,18 @@ class _ProgramBuilderPageState extends ConsumerState<ProgramBuilderPage> {
             children: [
               Row(
                 children: [
+                  ReorderableDragStartListener(
+                    index: i,
+                    child: Semantics(
+                      container: true,
+                      label: 'Reorder ${workout.name}',
+                      child: const SizedBox(
+                        width: 40,
+                        height: 48,
+                        child: Icon(Icons.drag_handle),
+                      ),
+                    ),
+                  ),
                   Expanded(
                     child: Text(
                       '${i + 1}  ${workout.name}',
