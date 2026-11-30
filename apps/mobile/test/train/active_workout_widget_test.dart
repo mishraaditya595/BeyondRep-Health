@@ -300,7 +300,7 @@ void main() {
       await tester.tap(find.text('Add set'));
       await tester.pumpAndSettle();
     }
-    expect(find.byKey(const ValueKey('floating-rest-timer')), findsNothing);
+    expect(find.byKey(const Key('rest-bar')), findsNothing);
 
     final fields = find.descendant(
       of: find.byType(SetEditorTile),
@@ -312,7 +312,7 @@ void main() {
     await tester.tap(find.byTooltip('Save set 1'));
     await tester.pumpAndSettle();
 
-    final timer = find.byKey(const ValueKey('floating-rest-timer'));
+    final timer = find.byKey(const Key('rest-bar'));
     expect(timer, findsOneWidget);
     final viewport = tester.view.physicalSize / tester.view.devicePixelRatio;
     await tester.drag(find.byType(ListView).first, const Offset(0, -900));
@@ -320,7 +320,7 @@ void main() {
     final rect = tester.getRect(timer);
     expect(rect.top, greaterThan(0));
     expect(rect.bottom, lessThanOrEqualTo(viewport.height));
-    expect(find.byTooltip('Clear rest'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
   });
 
   testWidgets('quick workout records real sets and finishes locally', (

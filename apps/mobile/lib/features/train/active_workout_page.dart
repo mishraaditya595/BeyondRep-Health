@@ -28,7 +28,7 @@ import 'previous_sets.dart';
 import 'timed_sets.dart';
 import 'train_library_state.dart';
 import 'active_workout_state.dart';
-import 'rest_timer_card.dart';
+import 'rest_bar.dart';
 import 'activity_session_body.dart';
 import 'exercise_picker_sheet.dart';
 
@@ -279,14 +279,16 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
     final restActive =
         checkpoint.restStatus == RestTimerStatus.running ||
         checkpoint.restStatus == RestTimerStatus.paused;
-    final restTimer = RestTimerCard(
+    final restTimer = RestBar(
       key: ValueKey('${session.uuid}-${checkpoint.savedAtMs}'),
       checkpoint: checkpoint,
-      runningWorkout: !paused,
-      floating: true,
-      onStart: (seconds) =>
-          _perform((a) => a.startRest(session, checkpoint, seconds)),
-      onClear: () => _perform((a) => a.clearRest(session, checkpoint)),
+      enabled: !_busy && !paused,
+      onSetRemaining: (seconds) => _perform(
+        (a) => seconds > 0
+            ? a.startRest(session, checkpoint, seconds)
+            : a.clearRest(session, checkpoint),
+      ),
+      onSkip: () => _perform((a) => a.clearRest(session, checkpoint)),
     );
     final list = ListView(
       padding: EdgeInsets.fromLTRB(
@@ -375,9 +377,6 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
           ),
         ],
         const SizedBox(height: 12),
-        // Same slot either way, so set rows keep their unsaved drafts when the
-        // timer starts floating.
-        restActive ? const SizedBox.shrink() : restTimer,
         const SizedBox(height: 16),
         for (final exercise in session.exercises) ...[
           _ExerciseCard(
