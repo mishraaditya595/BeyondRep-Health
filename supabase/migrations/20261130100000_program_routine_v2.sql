@@ -3,6 +3,10 @@
 -- A v1 upsert (current builds) is still validated as v1, converted and stored
 -- as v2; reads return v2 only. Stored v1 rows are converted once below.
 
+-- Block concurrent program writes while the functions are replaced and the
+-- stored rows are converted, so no v1 row can appear between the two steps.
+lock table public.program_records in share row exclusive mode;
+
 -- Shared workouts rules (identical to v1's), so the two validators cannot drift.
 create function northstar_private.validate_program_workouts(p_workouts jsonb)
 returns void language plpgsql set search_path = ''
@@ -403,6 +407,8 @@ begin
    elsif v_version = '1'::jsonb then
      perform northstar_private.validate_program_v1(p_payload);
      v_store := northstar_private.program_v1_to_v2(p_payload);
+     -- The conversion can add up to 30 order entries; check the stored form too.
+     perform northstar_private.validate_program_v2(v_store);
    else
      raise exception 'unsupported program schema_version' using errcode = '22023';
    end if;
@@ -510,3 +516,18 @@ grant execute on function northstar_private.sync_program_internal(uuid,uuid,bigi
 update public.program_records
    set payload = northstar_private.program_v1_to_v2(payload)
  where payload is not null and payload->'schema_version' = '1'::jsonb;
+
+-- Fail the whole migration if any live row is still v1 or does not validate.
+do $check$
+declare
+ v_row record;
+begin
+ for v_row in select program_id, payload from public.program_records
+               where payload is not null loop
+   if v_row.payload->'schema_version' is distinct from '2'::jsonb then
+     raise exception 'program % is not schema_version 2 after conversion', v_row.program_id;
+   end if;
+   perform northstar_private.validate_program_v2(v_row.payload);
+ end loop;
+end
+$check$;

@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(50);
+select plan(56);
 
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-0000000000c1','routine-c@example.invalid'),
@@ -68,6 +68,23 @@ create function pg_temp.big_v1(p_budget int) returns jsonb language sql as $$
       'exercise', pg_temp.wk(1)->'exercises'->0->'exercise') order by i)
      from generate_series(0, 99) i)) order by w)
   from generate_series(1, 5) w))
+$$;
+-- Padded v1 program whose 30 workouts no day uses: conversion appends all 30
+-- ids to order, so the stored v2 form can be larger than the v1 request.
+create function pg_temp.big_unused_v1(p_budget int) returns jsonb language sql as $$
+ select jsonb_set(pg_temp.v1('[]', array[0,0,0,0,0,0,0], 95), '{workouts}', (
+  select jsonb_agg(jsonb_build_object(
+   'workout_id', pg_temp.id(1, w), 'name', 'Bulk ' || w, 'description', '',
+   'exercises', (select jsonb_agg(jsonb_build_object(
+      'row_id', pg_temp.id(2, w * 1000 + i), 'position', i, 'target_sets', 3, 'target_reps_min', 8,
+      'target_reps_max', 12, 'target_duration_seconds', null, 'rest_seconds', 60,
+      'notes', repeat('x', least(1000, greatest(0, p_budget - ((w - 1) * 20 + i) * 1000))),
+      'exercise', pg_temp.wk(1)->'exercises'->0->'exercise') order by i)
+     from generate_series(0, 19) i)) order by w)
+  from generate_series(1, 30) w))
+$$;
+create function pg_temp.sized_unused(p_target int) returns jsonb language sql as $$
+ select pg_temp.big_unused_v1(p_target - octet_length(pg_temp.big_unused_v1(0)::text))
 $$;
 create function pg_temp.sized(p_target int) returns jsonb language sql as $$
  select pg_temp.big_v1(p_target - octet_length(pg_temp.big_v1(0)::text))
@@ -143,6 +160,24 @@ select is(northstar_private.program_v1_to_v2(pg_temp.v1(jsonb_build_array(pg_tem
   array[0,2,1,0,0,0,0], 55)),
  pg_temp.v2(jsonb_build_array(pg_temp.wk(1,'A'), pg_temp.wk(2,'B')), array[2,1], 55),'rest_first_day');
 
+select is(northstar_private.program_v1_to_v2(pg_temp.v1(
+  (select jsonb_agg(pg_temp.wk(i) order by i) from generate_series(1,10) i), array[0,0,0,0,0,0,0], 57)),
+ pg_temp.v2((select jsonb_agg(pg_temp.wk(i) order by i) from generate_series(1,10) i),
+  (select array_agg(i order by i) from generate_series(1,10) i), 57),'many_unused_grows');
+
+-- Uppercase workout ids in workouts and days convert to a lowercase order that
+-- passes the v2 validator (ids 10 and 11 end in hex letters a and b).
+create function pg_temp.upper_v1() returns jsonb language sql as $$
+ select replace(replace(pg_temp.v1(jsonb_build_array(pg_temp.wk(10), pg_temp.wk(11)),
+   array[11,0,10,0,0,0,0], 56)::text,
+   pg_temp.id(1, 10), upper(pg_temp.id(1, 10))), pg_temp.id(1, 11), upper(pg_temp.id(1, 11)))::jsonb
+$$;
+select is(northstar_private.program_v1_to_v2(pg_temp.upper_v1())->'order',
+ to_jsonb(array[pg_temp.id(1, 11), pg_temp.id(1, 10)]),
+ 'uppercase v1 workout ids convert to a lowercase order');
+select is(pg_temp.try_v2(northstar_private.program_v1_to_v2(pg_temp.upper_v1())),'ok',
+ 'the converted uppercase-id program passes the v2 validator');
+
 -- v1 writes are stored as v2.
 set local role authenticated;
 select set_config('request.jwt.claims',
@@ -174,6 +209,13 @@ select throws_ok($$select public.sync_program('00000000-0000-4000-8000-0000000c0
 select is(pg_temp.try_sync('00000000-0000-4000-8000-0000000c0004', pg_temp.id(0, 61)::uuid, 0, 'upsert',
  pg_temp.v2(jsonb_build_array(pg_temp.wk(1), pg_temp.wk(2)), array[1], 61)),'22023',
  'an invalid v2 order is rejected by sync_program');
+
+-- A v1 request within 512 KiB whose conversion exceeds it is rejected, nothing stored.
+select is(octet_length(pg_temp.sized_unused(524288)::text),524288,'unused-workouts helper builds exactly 512 KiB');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-0000000c0005', pg_temp.id(0, 95)::uuid, 0, 'upsert',
+ pg_temp.sized_unused(524288)),'22023','a v1 payload whose conversion exceeds 512 KiB is rejected');
+select is((select count(*) from public.program_records where program_id = pg_temp.id(0, 95)::uuid),
+ 0::bigint,'and nothing is stored for it');
 
 -- Feed and lookup return v2.
 select is((select (c->'payload'->>'schema_version')::int from jsonb_array_elements(

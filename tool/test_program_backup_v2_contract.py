@@ -95,7 +95,7 @@ class ProgramBackupV2Test(unittest.TestCase):
 
     def test_conversion_cases(self):
         files = sorted(CONVERSION.glob("*.json"))
-        self.assertGreaterEqual(len(files), 6)
+        self.assertGreaterEqual(len(files), 7)
         for path in files:
             with self.subTest(file=path.name):
                 case = _load(path)
@@ -104,11 +104,21 @@ class ProgramBackupV2Test(unittest.TestCase):
                 self.assertEqual(program_v2_errors(case["v2"]), [])
                 self.assertEqual(convert_v1_to_v2(case["v1"]), case["v2"])
 
-    def test_conversion_never_grows_a_payload(self):
+    def test_conversion_growth_is_bounded(self):
+        # Conversion drops `days` and `first_day_weekday` but appends one 38-character
+        # id per unused workout (at most 30), so a payload can grow by at most
+        # 30 * 38 bytes. Sizes use PostgreSQL's jsonb text form, as the server's cap does.
+        separators = (", ", ": ")
+        grew = []
         for path in sorted(CONVERSION.glob("*.json")):
             with self.subTest(file=path.name):
                 case = _load(path)
-                self.assertLessEqual(len(json.dumps(case["v2"])), len(json.dumps(case["v1"])))
+                before = len(json.dumps(case["v1"], separators=separators).encode("utf-8"))
+                after = len(json.dumps(case["v2"], separators=separators).encode("utf-8"))
+                self.assertLessEqual(after - before, 30 * 38)
+                if after > before:
+                    grew.append(path.name)
+        self.assertEqual(grew, ["many_unused_grows.json"])
 
     def test_fixtures_are_synthetic(self):
         for path in V2.rglob("*.json"):
