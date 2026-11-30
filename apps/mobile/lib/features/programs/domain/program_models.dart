@@ -82,3 +82,27 @@ class ProgramWorkoutLimit implements Exception {
   @override
   String toString() => 'A program can hold up to $maxProgramWorkouts workouts.';
 }
+
+/// One workout of a routine as the builder saves it: a program-owned plan
+/// with its rows. [planUuid] is the plan's UUID (new workouts get a fresh one).
+class RoutineWorkoutDraft {
+  const RoutineWorkoutDraft({
+    required this.planUuid,
+    required this.name,
+    required this.description,
+    required this.rows,
+  });
+
+  final String planUuid;
+  final String name;
+  final String description;
+  final List<PlanExerciseRecord> rows;
+}
+
+/// The program was changed (on another phone, say) since the builder read it.
+class ProgramChanged implements Exception {
+  const ProgramChanged();
+
+  @override
+  String toString() => 'The program changed since it was opened.';
+}

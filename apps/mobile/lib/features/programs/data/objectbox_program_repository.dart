@@ -73,6 +73,28 @@ class ObjectBoxProgramRepository implements ProgramRepository {
     }
   }
 
+  bool _planExists(String planUuid) {
+    final query = _plans
+        .query(WorkoutPlanEntity_.uuid.equals(planUuid))
+        .build();
+    try {
+      return query.count() > 0;
+    } finally {
+      query.close();
+    }
+  }
+
+  List<PlanExerciseEntity> _itemsOf(String planUuid) {
+    final query = _items
+        .query(PlanExerciseEntity_.planUuid.equals(planUuid))
+        .build();
+    try {
+      return query.find();
+    } finally {
+      query.close();
+    }
+  }
+
   List<WorkoutPlanEntity> _plansOf(String programUuid) {
     final query = _plans
         .query(WorkoutPlanEntity_.programUuid.equals(programUuid))
@@ -474,6 +496,155 @@ class ObjectBoxProgramRepository implements ProgramRepository {
       _outbox?.enqueueInTransaction(requestUuid);
       debugImportHook?.call('outbox');
       return _record(entity);
+    });
+  }
+
+  @override
+  TrainingProgramRecord saveRoutine({
+    required String programUuid,
+    required bool isNew,
+    required String name,
+    required String description,
+    required List<RoutineWorkoutDraft> workouts,
+    int? expectedUpdatedAtMs,
+    required DateTime localToday,
+  }) {
+    final label = name.trim();
+    if (programUuid.isEmpty || label.isEmpty || label.length > 100) {
+      throw ArgumentError('Invalid program');
+    }
+    if (workouts.length > maxProgramWorkouts) {
+      throw const ProgramWorkoutLimit();
+    }
+    if (workouts.map((w) => w.planUuid).toSet().length != workouts.length) {
+      throw ArgumentError('A workout appears twice');
+    }
+    for (final w in workouts) {
+      final n = w.name.trim();
+      if (w.planUuid.isEmpty ||
+          n.isEmpty ||
+          n.length > 100 ||
+          w.rows.length > 100) {
+        throw ArgumentError('Invalid workout');
+      }
+    }
+    return _store.runInTransaction(TxMode.write, () {
+      final existing = _byUuid(programUuid);
+      if (isNew && existing != null) return _record(existing);
+      final now = _now();
+      final TrainingProgramEntity program;
+      if (isNew) {
+        program = TrainingProgramEntity(
+          uuid: programUuid,
+          name: _uniqueName(label),
+          description: _clip(description),
+          sourceId: customProgramSourceId,
+          sourceRelease: 0,
+          firstDayWeekday: 1,
+          routineVersion: 1,
+          isActive: !_programs.getAll().any(
+            (p) => p.isActive && p.archivedAtMs == null,
+          ),
+          activatedLocalDate: localDateKey(localToday),
+          createdAtMs: now,
+          updatedAtMs: now,
+        );
+      } else {
+        program = _live(programUuid);
+        if (expectedUpdatedAtMs != null &&
+            expectedUpdatedAtMs != program.updatedAtMs) {
+          throw const ProgramChanged();
+        }
+        program
+          ..name = _uniqueName(label, exceptUuid: programUuid)
+          ..description = _clip(description);
+      }
+      final owned = {for (final p in _plansOf(programUuid)) p.uuid: p};
+      for (final draft in workouts) {
+        final plan = owned[draft.planUuid];
+        if (plan == null && _planExists(draft.planUuid)) {
+          throw ArgumentError('Workout belongs to another program');
+        }
+        final entity =
+            plan ??
+            WorkoutPlanEntity(
+              uuid: draft.planUuid,
+              name: draft.name.trim(),
+              createdAtMs: now,
+              updatedAtMs: now,
+              programUuid: programUuid,
+            );
+        entity
+          ..name = draft.name.trim()
+          ..description = _clip(draft.description)
+          ..programUuid = programUuid
+          ..archivedAtMs = null
+          ..updatedAtMs = now;
+        _plans.put(entity);
+        final keep = <String>{};
+        for (var i = 0; i < draft.rows.length; i++) {
+          final r = draft.rows[i].withPosition(i);
+          _checkRow(r);
+          keep.add(r.uuid);
+          final clash = _items
+              .query(PlanExerciseEntity_.uuid.equals(r.uuid))
+              .build();
+          final PlanExerciseEntity? found;
+          try {
+            found = clash.findFirst();
+          } finally {
+            clash.close();
+          }
+          if (found != null && found.planUuid != draft.planUuid) {
+            throw ArgumentError('Exercise row belongs to another workout');
+          }
+          final item =
+              found ??
+              PlanExerciseEntity(
+                uuid: r.uuid,
+                planUuid: draft.planUuid,
+                exerciseUuid: r.exerciseUuid,
+                position: i,
+              );
+          item
+            ..exerciseUuid = r.exerciseUuid
+            ..position = i
+            ..targetSets = r.targetSets
+            ..targetRepsMin = r.targetRepsMin
+            ..targetRepsMax = r.targetRepsMax
+            ..targetDurationSeconds = r.targetDurationSeconds
+            ..restSeconds = r.restSeconds
+            ..notes = r.notes.trim();
+          _items.put(item);
+        }
+        _items.removeMany([
+          for (final item in _itemsOf(draft.planUuid))
+            if (!keep.contains(item.uuid)) item.id,
+        ]);
+      }
+      final wanted = {for (final w in workouts) w.planUuid};
+      for (final plan in owned.values) {
+        if (!wanted.contains(plan.uuid) && plan.archivedAtMs == null) {
+          plan.archivedAtMs = now;
+          plan.updatedAtMs = now;
+          _plans.put(plan);
+        }
+      }
+      _days.removeMany([for (final d in _daysOf(programUuid)) d.id]);
+      for (var i = 0; i < workouts.length; i++) {
+        _days.put(
+          ProgramDayEntity(
+            uuid: _ids.newId(),
+            programUuid: programUuid,
+            dayIndex: i,
+            planUuid: workouts[i].planUuid,
+          ),
+        );
+      }
+      program.updatedAtMs = now;
+      _programs.put(program);
+      _outbox?.enqueueInTransaction(programUuid);
+      return _record(program);
     });
   }
 

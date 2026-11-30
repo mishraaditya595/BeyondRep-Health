@@ -35,6 +35,26 @@ abstract interface class ProgramRepository {
     required DateTime localToday,
   });
 
+  /// Saves a whole routine in one transaction (the builder's Save): creates
+  /// the program when [isNew] (a repeated [programUuid] returns the existing
+  /// one), upserts every draft as a program-owned workout with its rows,
+  /// archives owned workouts the drafts no longer list, writes the routine in
+  /// draft order and queues one backup entry. A new program becomes active
+  /// when none is. Throws [ProgramChanged], writing nothing, when
+  /// [expectedUpdatedAtMs] differs from the stored value;
+  /// [ProgramWorkoutLimit] for more than 30 drafts; [ArgumentError] for a
+  /// duplicate workout, an empty name or a workout another program owns.
+  /// Exercise UUIDs must already exist locally.
+  TrainingProgramRecord saveRoutine({
+    required String programUuid,
+    required bool isNew,
+    required String name,
+    required String description,
+    required List<RoutineWorkoutDraft> workouts,
+    int? expectedUpdatedAtMs,
+    required DateTime localToday,
+  });
+
   /// Renames and redescribes a live program. Same name rules as create.
   void updateDetails(
     String programUuid, {

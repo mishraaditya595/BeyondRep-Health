@@ -840,4 +840,227 @@ void main() {
       });
     }
   });
+
+  group('saveRoutine', () {
+    const prog = '00000000-0000-4000-8000-0000000000f1';
+    const w1 = '00000000-0000-4000-8000-0000000000f2';
+    const w2 = '00000000-0000-4000-8000-0000000000f3';
+    const w3 = '00000000-0000-4000-8000-0000000000f4';
+
+    setUp(() {
+      for (final id in [
+        'builtin.v1.synthetic-press',
+        'builtin.v1.synthetic-row',
+      ]) {
+        final e = def(id);
+        library.materializeCatalogExercise(
+          id: e.id,
+          name: e.name,
+          muscleGroup: e.muscleGroup,
+          equipment: e.equipment,
+          category: e.category,
+          mode: e.mode,
+          release: 4,
+          primaryMuscles: e.primaryMuscles,
+          secondaryMuscles: e.secondaryMuscles,
+        );
+      }
+    });
+
+    RoutineWorkoutDraft draft(
+      String plan,
+      String name, {
+      List<String> exercises = const ['builtin.v1.synthetic-press'],
+    }) => RoutineWorkoutDraft(
+      planUuid: plan,
+      name: name,
+      description: 'About $name.',
+      rows: [
+        for (var i = 0; i < exercises.length; i++)
+          PlanExerciseRecord(
+            uuid: '00000000-0000-4000-9000-${plan.substring(25, 36)}$i',
+            exerciseUuid: exercises[i],
+            position: i,
+            targetSets: 3,
+            targetRepsMin: 8,
+            targetRepsMax: 12,
+            restSeconds: 90,
+          ),
+      ],
+    );
+
+    TrainingProgramRecord save({
+      bool isNew = true,
+      String name = 'Built here',
+      List<RoutineWorkoutDraft>? workouts,
+      int? expected,
+    }) => programs.saveRoutine(
+      programUuid: prog,
+      isNew: isNew,
+      name: name,
+      description: 'Mine.',
+      workouts: workouts ?? [draft(w1, 'Push'), draft(w2, 'Pull')],
+      expectedUpdatedAtMs: expected,
+      localToday: today,
+    );
+
+    int pendingEntries() => store
+        .box<ProgramSyncOutboxEntity>()
+        .getAll()
+        .where((e) => e.state == 'pending')
+        .length;
+
+    test('creates program, workouts, order and one outbox entry', () {
+      final p = save();
+      expect(p.uuid, prog);
+      expect(p.sourceId, customProgramSourceId);
+      expect(p.routine, [w1, w2]);
+      expect(programs.programPlans(prog).map((w) => w.name), ['Push', 'Pull']);
+      expect(
+        programs.programPlans(prog).first.exercises.single.targetRepsMax,
+        12,
+      );
+      expect(programs.programPlans(prog).first.programUuid, prog);
+      expect(pendingEntries(), 1);
+      expect(
+        store.box<TrainingProgramEntity>().getAll().single.routineVersion,
+        1,
+      );
+      // A repeated create returns the same program and writes nothing.
+      final again = save();
+      expect(again.uuid, prog);
+      expect(count<WorkoutPlanEntity>(), 2);
+      expect(pendingEntries(), 1);
+    });
+
+    test('edit reorders, renames and archives a removed workout', () {
+      final first = save();
+      final edited = save(
+        isNew: false,
+        name: 'Renamed',
+        expected: first.updatedAtMs,
+        workouts: [draft(w3, 'Legs'), draft(w1, 'Push day')],
+      );
+      expect(edited.name, 'Renamed');
+      expect(edited.routine, [w3, w1]);
+      expect(programs.programPlans(prog).map((w) => w.name), [
+        'Legs',
+        'Push day',
+      ]);
+      final removed = store.box<WorkoutPlanEntity>().getAll().firstWhere(
+        (e) => e.uuid == w2,
+      );
+      expect(removed.archivedAtMs, isNotNull);
+      expect(pendingEntries(), 1, reason: 'one entry replaces the pending one');
+      expect(
+        store.box<ProgramDayEntity>().getAll().map((d) => d.dayIndex).toList()
+          ..sort(),
+        [0, 1],
+      );
+    });
+
+    test(
+      'stale expectedUpdatedAtMs throws ProgramChanged and writes nothing',
+      () {
+        final first = save();
+        programs.updateDetails(
+          prog,
+          name: 'Changed elsewhere',
+          description: '',
+        );
+        final before = store.box<ProgramSyncOutboxEntity>().getAll().length;
+        expect(
+          () => save(
+            isNew: false,
+            expected: first.updatedAtMs - 1,
+            workouts: [draft(w1, 'Edited')],
+          ),
+          throwsA(isA<ProgramChanged>()),
+        );
+        expect(programs.getProgram(prog)!.name, 'Changed elsewhere');
+        expect(programs.getProgram(prog)!.routine, [w1, w2]);
+        expect(programs.programPlans(prog).map((w) => w.name), [
+          'Push',
+          'Pull',
+        ]);
+        expect(store.box<ProgramSyncOutboxEntity>().getAll().length, before);
+      },
+    );
+
+    test('a new program becomes active only when none is active', () {
+      final p = save();
+      expect(p.isActive, isTrue);
+      expect(programs.activeProgram()!.uuid, prog);
+      final other = programs.saveRoutine(
+        programUuid: '00000000-0000-4000-8000-0000000000f9',
+        isNew: true,
+        name: 'Second',
+        description: '',
+        workouts: [draft('00000000-0000-4000-8000-0000000000fa', 'X')],
+        localToday: today,
+      );
+      expect(other.isActive, isFalse);
+      expect(programs.activeProgram()!.uuid, prog);
+    });
+
+    test('31 workouts throws, duplicates and an empty name are refused', () {
+      expect(
+        () => save(
+          workouts: [
+            for (var i = 0; i < 31; i++)
+              draft(
+                '00000000-0000-4000-8000-${(0x1000 + i).toRadixString(16).padLeft(12, '0')}',
+                'W$i',
+              ),
+          ],
+        ),
+        throwsA(isA<ProgramWorkoutLimit>()),
+      );
+      expect(
+        () => save(workouts: [draft(w1, 'A'), draft(w1, 'B')]),
+        throwsArgumentError,
+      );
+      expect(() => save(name: '  '), throwsArgumentError);
+      expect(count<TrainingProgramEntity>(), 0);
+      expect(count<WorkoutPlanEntity>(), 0);
+    });
+
+    test('an empty routine can be saved', () {
+      final p = save(workouts: const []);
+      expect(p.routine, isEmpty);
+    });
+
+    test('crash inside the transaction leaves nothing', () {
+      expect(
+        () => save(
+          workouts: [
+            draft(w1, 'Push'),
+            draft(w2, 'Pull', exercises: const ['builtin.v1.no-such-move']),
+          ],
+        ),
+        throwsStateError,
+      );
+      expect(count<TrainingProgramEntity>(), 0);
+      expect(count<WorkoutPlanEntity>(), 0);
+      expect(count<PlanExerciseEntity>(), 0);
+      expect(count<ProgramDayEntity>(), 0);
+      expect(count<ProgramSyncOutboxEntity>(), 0);
+    });
+
+    test('a workout id that belongs to another program is refused', () {
+      save();
+      expect(
+        () => programs.saveRoutine(
+          programUuid: '00000000-0000-4000-8000-0000000000f8',
+          isNew: true,
+          name: 'Thief',
+          description: '',
+          workouts: [draft(w1, 'Stolen')],
+          localToday: today,
+        ),
+        throwsArgumentError,
+      );
+      expect(programs.programPlans(prog).first.name, 'Push');
+    });
+  });
 }
