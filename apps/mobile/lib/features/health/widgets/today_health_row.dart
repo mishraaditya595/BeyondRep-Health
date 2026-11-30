@@ -10,11 +10,9 @@ import '../../progress/workout_history_state.dart';
 import '../application/health_overview.dart';
 import '../application/health_summary_controller.dart';
 import '../data/health_reader.dart';
-import '../domain/metric_explanations.dart';
 import '../health_format.dart';
 import 'health_actions_mixin.dart';
 import 'health_connect_card.dart';
-import 'metric_info_sheet.dart';
 import 'energy_text.dart';
 import 'readiness_hero.dart';
 import 'today_health_tiles.dart';
@@ -147,7 +145,6 @@ class _TodayHealthRowState extends ConsumerState<TodayHealthRow>
   Widget _tile(TodayTile t, HealthPlatformKind platform, bool busy) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final key = t.infoKey;
     return StatTile(
       label: t.label,
       value: t.value ?? '—',
@@ -160,18 +157,6 @@ class _TodayHealthRowState extends ConsumerState<TodayHealthRow>
       onTap: t.route != null
           ? () => context.push(t.route!)
           : _actionFor(t.gap, busy),
-      onInfo: key == null
-          ? null
-          : () => showMetricInfo(
-              context,
-              key,
-              platform: platform,
-              usual: t.usual,
-              unit: t.unit,
-            ),
-      infoLabel: key == null
-          ? null
-          : 'About ${explanationFor(key, platform).title}',
     );
   }
 

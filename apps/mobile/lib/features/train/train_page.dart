@@ -9,7 +9,7 @@ import '../../core/design/dialogs.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
-import '../health/widgets/readiness_strip.dart';
+import '../health/application/health_overview.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/domain/program_models.dart';
 import '../programs/domain/program_status.dart';
@@ -50,7 +50,13 @@ class TrainPage extends ConsumerWidget {
           padding: const EdgeInsets.all(18),
           child: programToday
               ? _programStart(context, ref, card, colors)
-              : _quickStart(context, ref, colors),
+              : _noWorkoutStart(
+                  context,
+                  ref,
+                  colors,
+                  card: card,
+                  todayDone: todayDone,
+                ),
         ),
       ),
       const SizedBox(height: 10),
@@ -123,7 +129,13 @@ class TrainPage extends ConsumerWidget {
             28 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
+            const _KeepEnergyFresh(),
             const PageHeader(title: 'Train'),
+            const SizedBox(height: 16),
+            _TopActions(
+              onQuick: () => startQuickWorkout(context, ref),
+              onActivity: () => startActivity(context, ref),
+            ),
             const SizedBox(height: 24),
             const LiveWatchWorkoutCard(),
             Column(
@@ -187,42 +199,51 @@ class TrainPage extends ConsumerWidget {
     );
   }
 
-  Widget _quickStart(
+  /// Without a workout today: pick a program, or say why there is none.
+  Widget _noWorkoutStart(
     BuildContext context,
     WidgetRef ref,
-    BeyondRepColors colors,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const NsTag('Strength'),
-      const SizedBox(height: 10),
-      Text(
-        'Build the work.',
-        style: Theme.of(context).textTheme.titleLarge
-            ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8),
-      ),
-      const SizedBox(height: 6),
-      Text(
-        'Start recording reps and weights offline, or follow a program.',
-        style: TextStyle(color: colors.muted),
-      ),
-      const SizedBox(height: 16),
-      const ReadinessStrip(),
-      FilledButton.icon(
-        onPressed: () => startQuickWorkout(context, ref),
-        style: _startButtonStyle,
-        icon: const Icon(Icons.play_arrow),
-        label: const Text('Quick workout'),
-      ),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        onPressed: () => startActivity(context, ref),
-        style: _startButtonStyle,
-        icon: const Icon(Icons.directions_run),
-        label: const Text('Start activity'),
-      ),
-    ],
-  );
+    BeyondRepColors colors, {
+    required ActiveProgramCard? card,
+    required bool todayDone,
+  }) {
+    final titleStyle = Theme.of(context).textTheme.titleLarge
+        ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8);
+    if (card != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            card.unavailable
+                ? 'Workout unavailable'
+                : todayDone
+                ? 'Done for today'
+                : 'Rest day',
+            style: titleStyle,
+          ),
+          const SizedBox(height: 6),
+          Text(card.program.name, style: TextStyle(color: colors.muted)),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('No program yet', style: titleStyle),
+        const SizedBox(height: 6),
+        Text(
+          'Follow a program to get a workout each time you train.',
+          style: TextStyle(color: colors.muted),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: () => _open(context, ref, '/train/programs'),
+          style: _startButtonStyle,
+          child: const Text('Pick a program'),
+        ),
+      ],
+    );
+  }
 
   /// Today's workout of the active program, started the same way as on My
   /// program; Quick workout stays one tap away.
@@ -239,20 +260,14 @@ class TrainPage extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const NsTag('Program'),
-        const SizedBox(height: 10),
         Text(
           workout,
           style: Theme.of(context).textTheme.titleLarge
               ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8),
         ),
         const SizedBox(height: 6),
-        Text(
-          'Today in ${card.program.name}',
-          style: TextStyle(color: colors.muted),
-        ),
+        Text(card.program.name, style: TextStyle(color: colors.muted)),
         const SizedBox(height: 16),
-        const ReadinessStrip(),
         FilledButton.icon(
           onPressed: () => startProgramDay(
             context,
@@ -268,25 +283,15 @@ class TrainPage extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        const SizedBox(height: 4),
-        Wrap(
-          alignment: WrapAlignment.center,
-          children: [
-            if (differentWorkouts)
-              TextButton(
-                onPressed: () => _doDifferent(context, ref, card.program),
-                child: const Text('Do a different workout'),
-              ),
-            TextButton(
-              onPressed: () => startQuickWorkout(context, ref),
-              child: const Text('Quick workout'),
+        if (differentWorkouts) ...[
+          const SizedBox(height: 4),
+          Center(
+            child: TextButton(
+              onPressed: () => _doDifferent(context, ref, card.program),
+              child: const Text('Do a different workout'),
             ),
-            TextButton(
-              onPressed: () => startActivity(context, ref),
-              child: const Text('Start activity'),
-            ),
-          ],
-        ),
+          ),
+        ],
       ],
     );
   }
@@ -313,6 +318,84 @@ class TrainPage extends ConsumerWidget {
     minimumSize: const Size(double.infinity, 46),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
   );
+}
+
+/// Keeps the energy overview loaded and current while Train is shown, so
+/// the low-energy note before a start reads today's score. Draws nothing.
+class _KeepEnergyFresh extends ConsumerStatefulWidget {
+  const _KeepEnergyFresh();
+
+  @override
+  ConsumerState<_KeepEnergyFresh> createState() => _KeepEnergyFreshState();
+}
+
+class _KeepEnergyFreshState extends ConsumerState<_KeepEnergyFresh> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refreshIfStale);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshIfStale());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _refreshIfStale() {
+    if (!mounted) return;
+    ref.read(healthOverviewProvider.notifier).refreshIfStale();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(healthOverviewProvider);
+    return const SizedBox.shrink();
+  }
+}
+
+/// Quick workout (the one filled button) and Start activity, side by side,
+/// stacked at large text so neither label is squeezed.
+class _TopActions extends StatelessWidget {
+  const _TopActions({required this.onQuick, required this.onActivity});
+
+  final VoidCallback onQuick;
+  final VoidCallback onActivity;
+
+  @override
+  Widget build(BuildContext context) {
+    final quick = FilledButton.icon(
+      onPressed: onQuick,
+      style: TrainPage._startButtonStyle,
+      icon: const Icon(Icons.play_arrow),
+      label: const Text('Quick workout'),
+    );
+    final activity = OutlinedButton.icon(
+      onPressed: onActivity,
+      style: TrainPage._startButtonStyle,
+      icon: const Icon(Icons.directions_run),
+      label: const Text('Start activity'),
+    );
+    final stacked = MediaQuery.textScalerOf(context).scale(1) >= 1.3;
+    return KeyedSubtree(
+      key: const Key('train-top-actions'),
+      child: stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [quick, const SizedBox(height: 8), activity],
+            )
+          : Row(
+              children: [
+                Expanded(child: quick),
+                const SizedBox(width: 8),
+                Expanded(child: activity),
+              ],
+            ),
+    );
+  }
 }
 
 /// Prototype `.week-strip`: display-only dates of the current

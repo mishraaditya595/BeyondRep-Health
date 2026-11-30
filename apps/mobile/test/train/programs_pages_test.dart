@@ -1340,7 +1340,7 @@ void main() {
       seed('prog.three');
       await open(tester, '/train', now: DateTime(2026, 11, 25, 10));
       expect(find.text('Your program'), findsOneWidget);
-      expect(find.text('Synthetic three-day'), findsOneWidget);
+      expect(find.text('Synthetic three-day'), findsNWidgets(2));
       expect(find.text('Today: Synthetic push'), findsOneWidget);
       expect(find.text('Synthetic pull'), findsNothing);
       expect(find.text('Your plans', skipOffstage: false), findsNothing);

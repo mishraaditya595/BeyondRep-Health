@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/info_button.dart';
 import 'package:beyondrep/core/design/charts/score_ring.dart';
 import 'package:beyondrep/core/design/stats.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
@@ -829,20 +830,17 @@ void main() {
     expect(pushed, ['/health/activity']);
   });
 
-  testWidgets('About Steps opens the sheet without opening the tile', (
-    tester,
-  ) async {
-    final pushed = <String>[];
-    await pumpRow(
-      tester,
-      FakeHealthSummaryController(connectedAt(now)),
-      pushed: pushed,
+  testWidgets('Today health tiles have no info buttons', (tester) async {
+    await pumpRow(tester, FakeHealthSummaryController(connectedAt(now)));
+    expect(find.text('Steps'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TodayHealthRow),
+        matching: find.byType(NsInfoButton),
+      ),
+      findsNothing,
     );
-    await tester.tap(find.bySemanticsLabel('About Steps'));
-    await tester.pumpAndSettle();
-    expect(find.text('What it tells you'), findsOneWidget);
-    expect(find.textContaining('Your daily average 9,'), findsOneWidget);
-    expect(pushed, isEmpty);
+    expect(find.bySemanticsLabel('About Steps'), findsNothing);
   });
 
   testWidgets('text scale 2.0 uses one column and has no overflow', (
