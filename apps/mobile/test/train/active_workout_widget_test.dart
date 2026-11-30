@@ -331,7 +331,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start workout'));
     await tester.pumpAndSettle();
-    expect(find.text('Workout in progress'), findsOneWidget);
+    expect(find.byKey(const Key('logger-finish')), findsOneWidget);
     // A pushed route must provide a real back stack; navigating back does
     // not finish or discard the current offline workout.
     expect(router.canPop(), isTrue);
@@ -348,7 +348,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Resume: Quick workout'));
     await tester.pumpAndSettle();
-    expect(find.text('Workout in progress'), findsOneWidget);
+    expect(find.byKey(const Key('logger-finish')), findsOneWidget);
 
     await tester.tap(find.text('Add exercise'));
     await tester.pumpAndSettle();
@@ -396,11 +396,7 @@ void main() {
       'running',
     );
 
-    await tester.scrollUntilVisible(
-      find.text('Pause'),
-      -240,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.tap(find.byKey(const Key('logger-more')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pause'));
     await tester.pumpAndSettle();
@@ -410,6 +406,8 @@ void main() {
       'paused',
     );
 
+    await tester.tap(find.byKey(const Key('logger-more')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Resume'));
     await tester.pumpAndSettle();
     expect(
@@ -459,18 +457,10 @@ void main() {
     expect(find.text('Paused'), findsNothing);
     expect(find.textContaining('Cloud backup is not enabled'), findsNothing);
     expect(find.textContaining('Saved sets survive'), findsNothing);
-    await tester.scrollUntilVisible(
-      find.text('Pause'),
-      -240,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.tap(find.byKey(const Key('logger-more')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pause'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Paused'),
-      -240,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(find.text('Paused'), findsOneWidget);
   });
 
@@ -624,7 +614,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Resume: Quick workout'));
       await tester.pumpAndSettle();
-      expect(find.text('Workout in progress'), findsOneWidget);
+      expect(find.byKey(const Key('logger-finish')), findsOneWidget);
       expect(
         ObjectBoxWorkoutRepository(store).getSession(id)!.status,
         WorkoutStatus.inProgress,

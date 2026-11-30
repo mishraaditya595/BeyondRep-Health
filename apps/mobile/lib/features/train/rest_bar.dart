@@ -126,46 +126,53 @@ class _RestBarState extends State<RestBar> with WidgetsBindingObserver {
         padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
         child: Row(
           children: [
-            Expanded(
-              child: Semantics(
-                label: 'Rest $clock',
-                excludeSemantics: true,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      clock,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+            Semantics(
+              label: 'Rest $clock',
+              excludeSemantics: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    clock,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                    Text(
-                      complete
-                          ? 'Rest done'
-                          : paused
-                          ? 'Rest paused'
-                          : 'Rest',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                  ),
+                  Text(
+                    complete
+                        ? 'Rest done'
+                        : paused
+                        ? 'Rest paused'
+                        : 'Rest',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            TextButton(
-              onPressed: widget.enabled ? () => change(-15) : null,
-              child: const Text('−15 s'),
-            ),
-            TextButton(
-              onPressed: widget.enabled ? () => change(15) : null,
-              child: const Text('+15 s'),
-            ),
-            TextButton(
-              onPressed: widget.enabled ? widget.onSkip : null,
-              child: const Text('Skip'),
+            // The buttons wrap under large text instead of overflowing.
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: widget.enabled ? () => change(-15) : null,
+                    child: const Text('−15 s'),
+                  ),
+                  TextButton(
+                    onPressed: widget.enabled ? () => change(15) : null,
+                    child: const Text('+15 s'),
+                  ),
+                  TextButton(
+                    onPressed: widget.enabled ? widget.onSkip : null,
+                    child: const Text('Skip'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

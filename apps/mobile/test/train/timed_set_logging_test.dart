@@ -172,7 +172,7 @@ void main() {
     expect(find.byKey(ValueKey('seconds-${set.uuid}')), findsOneWidget);
   });
 
-  testWidgets('the rest chip starts at the planned rest of each exercise', (
+  testWidgets('the rest time starts at the planned rest of each exercise', (
     tester,
   ) async {
     ObjectBoxLiveWorkoutEngine(store).startTemplateWorkout(
@@ -209,9 +209,22 @@ void main() {
       originalOffsetMinutes: 0,
     );
     await show(tester);
-    expect(find.text('Rest: off'), findsOneWidget);
-    expect(find.text('Rest: 60s'), findsOneWidget);
-    expect(find.text('Rest: 90s'), findsOneWidget);
+    final menus = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key as ValueKey<String>).value.startsWith('exercise-more-'),
+    );
+    Future<void> expectRest(int index, String label) async {
+      await tester.tap(menus.at(index));
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+    }
+
+    await expectRest(0, 'Rest time · off');
+    await expectRest(1, 'Rest time · 60 s');
+    await expectRest(2, 'Rest time · 90 s');
   });
 
   testWidgets('typing 45 and recording saves seconds and no reps', (

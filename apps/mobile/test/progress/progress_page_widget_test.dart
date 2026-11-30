@@ -676,7 +676,7 @@ void main() {
     expect(find.text('Nothing logged yet'), findsOneWidget);
     router.go('/train/workout');
     await tester.pumpAndSettle();
-    expect(find.text('Workout in progress'), findsOneWidget);
+    expect(find.byKey(const Key('logger-finish')), findsOneWidget);
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Finish workout'));
