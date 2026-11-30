@@ -239,6 +239,19 @@ void main() {
     });
   });
 
+  testWidgets('Train shows the real date and week, not demo dates', (
+    tester,
+  ) async {
+    await open(tester, now: DateTime(2026, 11, 24, 9));
+    expect(find.text('Tuesday, 24 November'), findsOneWidget);
+    expect(find.textContaining('23 October'), findsNothing);
+    // Sunday 22 to Saturday 28 November, like Today and Progress.
+    for (final day in ['22', '23', '24', '25', '26', '27', '28']) {
+      expect(find.text(day), findsOneWidget);
+    }
+    expect(find.bySemanticsLabel(RegExp('Tuesday 24, today')), findsOneWidget);
+  });
+
   group('Next workout', () {
     testWidgets('the card names Next and Start runs that workout', (
       tester,

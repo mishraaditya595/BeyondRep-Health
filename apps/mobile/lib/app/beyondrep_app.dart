@@ -24,7 +24,6 @@ import '../features/train/program_detail_page.dart';
 import '../features/train/programs_page.dart';
 import '../features/train/workout_templates_page.dart';
 import '../features/train/exercise_detail_page.dart';
-import '../features/train/plan_editor_page.dart';
 import '../features/train/active_workout_page.dart';
 import '../features/train/outdoor_route_recorder.dart';
 import '../features/watch/widgets/live_watch_auto_open.dart';
@@ -138,16 +137,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/train/exercises/:id',
             builder: (_, state) =>
                 ExerciseDetailPage(exerciseId: state.pathParameters['id']!),
-          ),
-          GoRoute(
-            path: '/train/programs/:uuid/workouts/new',
-            builder: (_, state) =>
-                PlanEditorPage(programUuid: state.pathParameters['uuid']),
-          ),
-          GoRoute(
-            path: '/train/plans/:id/edit',
-            builder: (_, state) =>
-                PlanEditorPage(planUuid: state.pathParameters['id']),
           ),
           GoRoute(
             path: '/progress',
