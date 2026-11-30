@@ -16,6 +16,7 @@ import 'package:beyondrep/features/today/today_page.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_outbox.dart';
 
+import '../catalog/catalog_fixtures.dart';
 import '../support/fake_account_auth.dart';
 
 import 'package:beyondrep/features/progress/workout_history_detail_page.dart';
@@ -718,6 +719,7 @@ void main() {
           blockedWorkoutCountProvider.overrideWith(
             (ref) => ref.watch(workoutOutboxProvider).blockedCount(),
           ),
+          ...catalogTestOverrides(),
         ],
       );
       addTearDown(container.dispose);
