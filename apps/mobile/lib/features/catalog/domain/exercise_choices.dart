@@ -136,14 +136,28 @@ List<ExerciseChoice> buildExerciseChoices({
   return List.unmodifiable(choices);
 }
 
+final _nonWordChars = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+
+/// Lower case with spaces, hyphens and other punctuation removed, so
+/// "Pull-up", "pull up" and "pullup" compare equal.
+String _compact(String text) =>
+    text.toLowerCase().replaceAll(_nonWordChars, '');
+
+/// True when every word of [query] appears in the name, an alias, the muscle
+/// group, the equipment or a primary muscle. Case, spaces and punctuation
+/// inside words are ignored and the words may come in any order.
 bool matchesExerciseQuery(ExerciseChoice choice, String query) {
-  final needle = query.trim().toLowerCase();
-  if (needle.isEmpty) return true;
-  return [
+  final words = query
+      .split(_nonWordChars)
+      .map(_compact)
+      .where((word) => word.isNotEmpty);
+  if (words.isEmpty) return true;
+  final fields = [
     choice.name,
     ...choice.aliases,
     choice.muscleGroup,
     choice.equipment,
     ...choice.primaryMuscles.map(muscleDisplayName),
-  ].any((field) => field.toLowerCase().contains(needle));
+  ].map(_compact).toList();
+  return words.every((word) => fields.any((field) => field.contains(word)));
 }
