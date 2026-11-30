@@ -138,6 +138,8 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
                 e.secondaryMusclesSnapshot,
               ),
               restSeconds: e.restSeconds,
+              swappedFromDefinitionUuid: e.swappedFromDefinitionUuid,
+              planExerciseUuid: e.planExerciseUuid,
             ),
           )
           .toList(growable: false);
@@ -304,6 +306,8 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           primaryMusclesSnapshot: List.of(exercise.primaryMusclesSnapshot),
           secondaryMusclesSnapshot: List.of(exercise.secondaryMusclesSnapshot),
           restSeconds: exercise.restSeconds,
+          swappedFromDefinitionUuid: exercise.swappedFromDefinitionUuid,
+          planExerciseUuid: exercise.planExerciseUuid,
         ),
       );
       _touch(session);

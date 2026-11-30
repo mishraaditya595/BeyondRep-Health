@@ -108,6 +108,8 @@ class WorkoutExerciseRecord {
     this.primaryMusclesSnapshot = const [],
     this.secondaryMusclesSnapshot = const [],
     this.restSeconds,
+    this.swappedFromDefinitionUuid,
+    this.planExerciseUuid,
   });
   final String uuid;
   final String sessionUuid;
@@ -125,6 +127,14 @@ class WorkoutExerciseRecord {
   /// Rest planned for this exercise by its plan or template row, or null
   /// (quick workouts, added exercises). Local only, never synced.
   final int? restSeconds;
+
+  /// The exercise this one replaced during the workout, or null. Local only,
+  /// never synced, exported or restored.
+  final String? swappedFromDefinitionUuid;
+
+  /// The plan row this exercise was started from, or null (quick workouts,
+  /// templates, added exercises). Local only, never synced.
+  final String? planExerciseUuid;
 }
 
 class WorkoutSessionRecord {
