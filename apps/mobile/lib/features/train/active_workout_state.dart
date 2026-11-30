@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/ids/uuid_factory.dart';
@@ -384,7 +386,11 @@ class RepositoryWorkoutActions implements WorkoutActions {
         nameSnapshot: definition.name,
         muscleSnapshot: definition.muscleGroup,
         equipmentSnapshot: definition.equipment,
-        position: session.exercises.length,
+        // After the last position, not the count: a removed exercise leaves
+        // a gap.
+        position: session.exercises.isEmpty
+            ? 0
+            : session.exercises.map((e) => e.position).reduce(math.max) + 1,
         primaryMusclesSnapshot: definition.primaryMuscles,
         secondaryMusclesSnapshot: definition.secondaryMuscles,
       ),

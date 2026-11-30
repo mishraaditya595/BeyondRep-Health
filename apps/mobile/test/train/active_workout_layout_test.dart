@@ -344,6 +344,28 @@ void main() {
     );
   });
 
+  testWidgets('adding an exercise after removing the first one works and '
+      'keeps the order', (tester) async {
+    final uuid = startDay([_press, _fly]);
+    await show(tester);
+    await openExerciseMenu(tester, _press);
+    await tester.tap(find.text('Remove exercise'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove exercise').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add exercise'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Name of $_alt'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Exercise library is unavailable'),
+      findsNothing,
+    );
+    final exercises = [...repository.getSession(uuid)!.exercises]
+      ..sort((a, b) => a.position.compareTo(b.position));
+    expect([for (final e in exercises) e.definitionUuid], [_fly, _alt]);
+  });
+
   testWidgets('removing an exercise with no recorded sets says so', (
     tester,
   ) async {
