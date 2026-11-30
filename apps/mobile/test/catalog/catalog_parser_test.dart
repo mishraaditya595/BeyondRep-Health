@@ -193,14 +193,14 @@ void main() {
 
     test('min app schema above the supported one is a schema error', () {
       final json = validSnapshot()
-        ..['schemaVersion'] = 2
-        ..['minAppCatalogSchema'] = 2;
+        ..['schemaVersion'] = 3
+        ..['minAppCatalogSchema'] = 3;
       expectCode(json, 'schema');
     });
 
     test('newer schemaVersion with min 1 is accepted and extras ignored', () {
       final json = validSnapshot()
-        ..['schemaVersion'] = 2
+        ..['schemaVersion'] = 3
         ..['minAppCatalogSchema'] = 1
         ..['futureTopLevel'] = {
           'anything': [1, 2],
@@ -215,7 +215,7 @@ void main() {
       ((json['programs']! as List).first as Map<String, Object?>)['futureKey'] =
           0;
       final snapshot = parseCatalogSnapshot(json);
-      expect(snapshot.schemaVersion, 2);
+      expect(snapshot.schemaVersion, 3);
       expect(snapshot.exercises, hasLength(2));
     });
 
@@ -321,6 +321,87 @@ void main() {
         (plank[1]! as Map<String, Object?>)['durationSeconds'] = bad;
         expectCode(json, 'range');
       }
+    });
+
+    test('parses a schema-2 program with workouts', () {
+      final json = validSnapshot();
+      (json['programs']! as List).first
+        ..remove('week')
+        ..['workouts'] = ['tpl.a']
+        ..['daysPerWeek'] = 3;
+      final p = parseCatalogSnapshot(json).programs.single;
+      expect(p.workouts, ['tpl.a']);
+      expect(p.daysPerWeek, 3);
+    });
+
+    test('still parses a release-4 week as an ordered list', () {
+      final json = validSnapshot();
+      final tpl = Map<String, Object?>.of(
+        (json['templates']! as List).first as Map<String, Object?>,
+      )..['id'] = 'tpl.b';
+      json['templates'] = [...(json['templates']! as List), tpl];
+      ((json['programs']! as List).first as Map<String, Object?>)['week'] = [
+        'tpl.a',
+        null,
+        'tpl.b',
+        null,
+        'tpl.a',
+        null,
+        null,
+      ];
+      final p = parseCatalogSnapshot(json).programs.single;
+      expect(p.workouts, ['tpl.a', 'tpl.b']);
+    });
+
+    group('workouts rejections', () {
+      Map<String, Object?> withWorkouts(Object? workouts) {
+        final json = validSnapshot();
+        (json['programs']! as List).first
+          ..remove('week')
+          ..['workouts'] = workouts;
+        return json;
+      }
+
+      test('duplicate ids', () {
+        expectCode(withWorkouts(['tpl.a', 'tpl.a']), 'range');
+      });
+      test('more than 30', () {
+        final json = validSnapshot();
+        final base = (json['templates']! as List).first as Map<String, Object?>;
+        final templates = <Object?>[base];
+        final ids = <String>[];
+        for (var i = 0; i < 31; i++) {
+          final id = 'tpl.t$i';
+          ids.add(id);
+          templates.add(Map<String, Object?>.of(base)..['id'] = id);
+        }
+        json['templates'] = templates;
+        (json['programs']! as List).first
+          ..remove('week')
+          ..['workouts'] = ids;
+        expectCode(json, 'range');
+      });
+      test('unknown template', () {
+        expectCode(withWorkouts(['tpl.missing']), 'reference');
+      });
+      test('empty list', () {
+        expectCode(withWorkouts(<Object?>[]), 'range');
+      });
+      test('both week and workouts', () {
+        final json = validSnapshot();
+        ((json['programs']! as List).first
+            as Map<String, Object?>)['workouts'] = [
+          'tpl.a',
+        ];
+        expectCode(json, 'shape');
+      });
+      test('neither key', () {
+        final json = validSnapshot();
+        ((json['programs']! as List).first as Map<String, Object?>).remove(
+          'week',
+        );
+        expectCode(json, 'shape');
+      });
     });
 
     test('range: week length', () {
@@ -648,6 +729,7 @@ void main() {
         '20261126030000_catalog_release_2.sql',
         '20261126040000_catalog_release_3.sql',
         '20261126050000_catalog_release_4.sql',
+        '20261130110000_catalog_release_5.sql',
       ]) {
         final sql = File('../../supabase/migrations/$file').readAsStringSync();
         final start = sql.indexOf(r'$catalog$') + r'$catalog$'.length;
@@ -658,6 +740,30 @@ void main() {
           reason: file,
         );
       }
+    });
+
+    test('release 5 has 17 ordered programs and release 4 converts to it', () {
+      CatalogSnapshot load(String file) {
+        final sql = File('../../supabase/migrations/$file').readAsStringSync();
+        final start = sql.indexOf(r'$catalog$') + r'$catalog$'.length;
+        final end = sql.indexOf(r'$catalog$', start);
+        return parseCatalogSnapshot(jsonDecode(sql.substring(start, end)));
+      }
+
+      final five = load('20261130110000_catalog_release_5.sql');
+      final four = load('20261126050000_catalog_release_4.sql');
+      expect(five.schemaVersion, 2);
+      expect(five.minAppCatalogSchema, 2);
+      expect(five.programs, hasLength(17));
+      for (final program in five.programs) {
+        expect(program.workouts, isNotEmpty, reason: program.id);
+        expect(program.workouts.toSet(), hasLength(program.workouts.length));
+      }
+      // The release-4 weeks read as the same ordered, repeat-free routines.
+      expect(
+        {for (final p in four.programs) p.id: p.workouts},
+        {for (final p in five.programs) p.id: p.workouts},
+      );
     });
   });
 }

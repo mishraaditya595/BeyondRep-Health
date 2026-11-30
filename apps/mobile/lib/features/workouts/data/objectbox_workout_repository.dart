@@ -208,11 +208,15 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
       WorkoutSessionEntity_.programUuid,
       programUuid,
     );
+    // Most recently completed first: the first entry decides what is Next.
+    entities.sort(
+      (a, b) => (b.completedAtMs ?? b.startedAtMs).compareTo(
+        a.completedAtMs ?? a.startedAtMs,
+      ),
+    );
     return [
       for (final s in entities)
-        if (s.deletedAtMs == null &&
-            s.status == WorkoutStatus.completed.name &&
-            s.programDayLocalDate != null)
+        if (s.deletedAtMs == null && s.status == WorkoutStatus.completed.name)
           WorkoutSessionRecord(
             uuid: s.uuid,
             name: s.name,

@@ -10,7 +10,7 @@ import '../../workouts/data/workout_entities.dart';
 import '../../workouts/domain/workout_library_models.dart';
 import '../domain/program_models.dart';
 import '../domain/program_repository.dart';
-import '../domain/program_schedule.dart';
+import '../domain/program_routine.dart';
 import 'objectbox_program_outbox.dart';
 
 final programRepositoryProvider = Provider<ProgramRepository>((ref) {
@@ -73,6 +73,28 @@ class ObjectBoxProgramRepository implements ProgramRepository {
     }
   }
 
+  bool _planExists(String planUuid) {
+    final query = _plans
+        .query(WorkoutPlanEntity_.uuid.equals(planUuid))
+        .build();
+    try {
+      return query.count() > 0;
+    } finally {
+      query.close();
+    }
+  }
+
+  List<PlanExerciseEntity> _itemsOf(String planUuid) {
+    final query = _items
+        .query(PlanExerciseEntity_.planUuid.equals(planUuid))
+        .build();
+    try {
+      return query.find();
+    } finally {
+      query.close();
+    }
+  }
+
   List<WorkoutPlanEntity> _plansOf(String programUuid) {
     final query = _plans
         .query(WorkoutPlanEntity_.programUuid.equals(programUuid))
@@ -91,18 +113,12 @@ class ObjectBoxProgramRepository implements ProgramRepository {
         description: p.description,
         sourceId: p.sourceId,
         sourceRelease: p.sourceRelease,
-        firstDayWeekday: p.firstDayWeekday,
         isActive: p.isActive,
-        activatedLocalDate: p.activatedLocalDate,
         updatedAtMs: p.updatedAtMs,
         archivedAtMs: p.archivedAtMs,
-        days: List.unmodifiable([
+        routine: List.unmodifiable([
           for (final d in _daysOf(p.uuid))
-            ProgramDayRecord(
-              uuid: d.uuid,
-              dayIndex: d.dayIndex,
-              planUuid: d.planUuid,
-            ),
+            if (d.planUuid != null) d.planUuid!,
         ]),
       );
 
@@ -124,7 +140,6 @@ class ObjectBoxProgramRepository implements ProgramRepository {
     required Map<String, String> templateNames,
     Map<String, String> templateDescriptions = const {},
     required int release,
-    required int firstDayWeekday,
     required bool makeActive,
     required DateTime localToday,
   }) {
@@ -132,12 +147,11 @@ class ObjectBoxProgramRepository implements ProgramRepository {
     if (requestUuid.isEmpty ||
         label.isEmpty ||
         label.length > 100 ||
-        program.week.length != 7 ||
-        firstDayWeekday < 1 ||
-        firstDayWeekday > 7) {
+        program.workouts.isEmpty ||
+        program.workouts.length > maxProgramWorkouts) {
       throw ArgumentError('Invalid program import');
     }
-    final templateIds = <String>{for (final id in program.week) ?id}.toList();
+    final templateIds = <String>{...program.workouts}.toList();
     final items = <String, List<PlanExerciseRecord>>{};
     for (final id in templateIds) {
       final rows = templateRows[id];
@@ -203,7 +217,8 @@ class ObjectBoxProgramRepository implements ProgramRepository {
         description: program.description,
         sourceId: program.id,
         sourceRelease: release,
-        firstDayWeekday: firstDayWeekday,
+        firstDayWeekday: 1,
+        routineVersion: 1,
         isActive: makeActive,
         activatedLocalDate: makeActive ? localDateKey(localToday) : null,
         createdAtMs: now,
@@ -211,14 +226,13 @@ class ObjectBoxProgramRepository implements ProgramRepository {
       );
       _programs.put(entity);
       debugImportHook?.call('program');
-      for (var i = 0; i < 7; i++) {
-        final id = program.week[i];
+      for (var i = 0; i < templateIds.length; i++) {
         _days.put(
           ProgramDayEntity(
             uuid: _ids.newId(),
             programUuid: requestUuid,
             dayIndex: i,
-            planUuid: id == null ? null : planUuids[id],
+            planUuid: planUuids[templateIds[i]],
           ),
         );
       }
@@ -420,35 +434,15 @@ class ObjectBoxProgramRepository implements ProgramRepository {
     required String name,
     required String description,
     required List<ProgramWorkoutSource> workouts,
-    required List<int?> week,
-    required int firstDayWeekday,
     required bool makeActive,
     required DateTime localToday,
   }) {
     final label = name.trim();
-    if (requestUuid.isEmpty ||
-        label.isEmpty ||
-        label.length > 100 ||
-        week.length != 7 ||
-        firstDayWeekday < 1 ||
-        firstDayWeekday > 7) {
+    if (requestUuid.isEmpty || label.isEmpty || label.length > 100) {
       throw ArgumentError('Invalid program');
     }
     if (workouts.length > maxProgramWorkouts) {
       throw const ProgramWorkoutLimit();
-    }
-    final used = <int>{};
-    for (final index in week) {
-      if (index == null) continue;
-      if (index < 0 || index >= workouts.length) {
-        throw ArgumentError('Day names an unknown workout');
-      }
-      used.add(index);
-    }
-    if (used.isEmpty || used.length != workouts.length) {
-      throw ArgumentError(
-        'A program needs a training day and no unused workout',
-      );
     }
     return _store.runInTransaction(TxMode.write, () {
       final existing = _byUuid(requestUuid);
@@ -479,7 +473,8 @@ class ObjectBoxProgramRepository implements ProgramRepository {
         description: _clip(description),
         sourceId: customProgramSourceId,
         sourceRelease: 0,
-        firstDayWeekday: firstDayWeekday,
+        firstDayWeekday: 1,
+        routineVersion: 1,
         isActive: makeActive,
         activatedLocalDate: makeActive ? localDateKey(localToday) : null,
         createdAtMs: now,
@@ -487,14 +482,13 @@ class ObjectBoxProgramRepository implements ProgramRepository {
       );
       _programs.put(entity);
       debugImportHook?.call('program');
-      for (var i = 0; i < 7; i++) {
-        final index = week[i];
+      for (var i = 0; i < planUuids.length; i++) {
         _days.put(
           ProgramDayEntity(
             uuid: _ids.newId(),
             programUuid: requestUuid,
             dayIndex: i,
-            planUuid: index == null ? null : planUuids[index],
+            planUuid: planUuids[i],
           ),
         );
       }
@@ -502,6 +496,156 @@ class ObjectBoxProgramRepository implements ProgramRepository {
       _outbox?.enqueueInTransaction(requestUuid);
       debugImportHook?.call('outbox');
       return _record(entity);
+    });
+  }
+
+  @override
+  TrainingProgramRecord saveRoutine({
+    required String programUuid,
+    required bool isNew,
+    required String name,
+    required String description,
+    required List<RoutineWorkoutDraft> workouts,
+    int? expectedUpdatedAtMs,
+    required DateTime localToday,
+  }) {
+    final label = name.trim();
+    if (programUuid.isEmpty || label.isEmpty || label.length > 100) {
+      throw ArgumentError('Invalid program');
+    }
+    if (workouts.length > maxProgramWorkouts) {
+      throw const ProgramWorkoutLimit();
+    }
+    if (workouts.map((w) => w.planUuid).toSet().length != workouts.length) {
+      throw ArgumentError('A workout appears twice');
+    }
+    for (final w in workouts) {
+      final n = w.name.trim();
+      if (w.planUuid.isEmpty ||
+          n.isEmpty ||
+          n.length > 100 ||
+          w.rows.isEmpty ||
+          w.rows.length > 100) {
+        throw ArgumentError('Invalid workout');
+      }
+    }
+    return _store.runInTransaction(TxMode.write, () {
+      final existing = _byUuid(programUuid);
+      if (isNew && existing != null) return _record(existing);
+      final now = _now();
+      final TrainingProgramEntity program;
+      if (isNew) {
+        program = TrainingProgramEntity(
+          uuid: programUuid,
+          name: _uniqueName(label),
+          description: _clip(description),
+          sourceId: customProgramSourceId,
+          sourceRelease: 0,
+          firstDayWeekday: 1,
+          routineVersion: 1,
+          isActive: !_programs.getAll().any(
+            (p) => p.isActive && p.archivedAtMs == null,
+          ),
+          activatedLocalDate: localDateKey(localToday),
+          createdAtMs: now,
+          updatedAtMs: now,
+        );
+      } else {
+        program = _live(programUuid);
+        if (expectedUpdatedAtMs != null &&
+            expectedUpdatedAtMs != program.updatedAtMs) {
+          throw const ProgramChanged();
+        }
+        program
+          ..name = _uniqueName(label, exceptUuid: programUuid)
+          ..description = _clip(description);
+      }
+      final owned = {for (final p in _plansOf(programUuid)) p.uuid: p};
+      for (final draft in workouts) {
+        final plan = owned[draft.planUuid];
+        if (plan == null && _planExists(draft.planUuid)) {
+          throw ArgumentError('Workout belongs to another program');
+        }
+        final entity =
+            plan ??
+            WorkoutPlanEntity(
+              uuid: draft.planUuid,
+              name: draft.name.trim(),
+              createdAtMs: now,
+              updatedAtMs: now,
+              programUuid: programUuid,
+            );
+        entity
+          ..name = draft.name.trim()
+          ..description = _clip(draft.description)
+          ..programUuid = programUuid
+          ..archivedAtMs = null
+          ..updatedAtMs = now;
+        _plans.put(entity);
+        final keep = <String>{};
+        for (var i = 0; i < draft.rows.length; i++) {
+          final r = draft.rows[i].withPosition(i);
+          _checkRow(r);
+          keep.add(r.uuid);
+          final clash = _items
+              .query(PlanExerciseEntity_.uuid.equals(r.uuid))
+              .build();
+          final PlanExerciseEntity? found;
+          try {
+            found = clash.findFirst();
+          } finally {
+            clash.close();
+          }
+          if (found != null && found.planUuid != draft.planUuid) {
+            throw ArgumentError('Exercise row belongs to another workout');
+          }
+          final item =
+              found ??
+              PlanExerciseEntity(
+                uuid: r.uuid,
+                planUuid: draft.planUuid,
+                exerciseUuid: r.exerciseUuid,
+                position: i,
+              );
+          item
+            ..exerciseUuid = r.exerciseUuid
+            ..position = i
+            ..targetSets = r.targetSets
+            ..targetRepsMin = r.targetRepsMin
+            ..targetRepsMax = r.targetRepsMax
+            ..targetDurationSeconds = r.targetDurationSeconds
+            ..restSeconds = r.restSeconds
+            ..notes = r.notes.trim();
+          _items.put(item);
+        }
+        _items.removeMany([
+          for (final item in _itemsOf(draft.planUuid))
+            if (!keep.contains(item.uuid)) item.id,
+        ]);
+      }
+      final wanted = {for (final w in workouts) w.planUuid};
+      for (final plan in owned.values) {
+        if (!wanted.contains(plan.uuid) && plan.archivedAtMs == null) {
+          plan.archivedAtMs = now;
+          plan.updatedAtMs = now;
+          _plans.put(plan);
+        }
+      }
+      _days.removeMany([for (final d in _daysOf(programUuid)) d.id]);
+      for (var i = 0; i < workouts.length; i++) {
+        _days.put(
+          ProgramDayEntity(
+            uuid: _ids.newId(),
+            programUuid: programUuid,
+            dayIndex: i,
+            planUuid: workouts[i].planUuid,
+          ),
+        );
+      }
+      program.updatedAtMs = now;
+      _programs.put(program);
+      _outbox?.enqueueInTransaction(programUuid);
+      return _record(program);
     });
   }
 
@@ -529,18 +673,16 @@ class ObjectBoxProgramRepository implements ProgramRepository {
   String addWorkout(
     String programUuid,
     ProgramWorkoutSource source, {
-    required int dayIndex,
     required String requestUuid,
   }) {
-    if (dayIndex < 0 || dayIndex > 6) throw ArgumentError('Invalid day');
     return _store.runInTransaction(TxMode.write, () {
       final program = _live(programUuid);
       // A repeated request returns the workout it already made.
       if (_plansOf(programUuid).any((p) => p.uuid == requestUuid)) {
         return requestUuid;
       }
-      final live = _plansOf(programUuid).where((p) => p.archivedAtMs == null);
-      if (live.length >= maxProgramWorkouts) {
+      final slots = _daysOf(programUuid);
+      if (slots.length >= maxProgramWorkouts) {
         throw const ProgramWorkoutLimit();
       }
       final resolved = _resolve(source);
@@ -553,7 +695,14 @@ class ObjectBoxProgramRepository implements ProgramRepository {
         now,
       );
       _putItems(requestUuid, resolved.items);
-      _assignDay(programUuid, dayIndex, requestUuid, now);
+      _days.put(
+        ProgramDayEntity(
+          uuid: _ids.newId(),
+          programUuid: programUuid,
+          dayIndex: slots.length,
+          planUuid: requestUuid,
+        ),
+      );
       program.updatedAtMs = now;
       _programs.put(program);
       _outbox?.enqueueInTransaction(programUuid);
@@ -561,23 +710,82 @@ class ObjectBoxProgramRepository implements ProgramRepository {
     });
   }
 
-  /// Points a day at [planUuid] and archives the workout it used before when
-  /// no other day uses it. Runs inside a write transaction.
-  void _assignDay(String programUuid, int dayIndex, String? planUuid, int now) {
-    final days = _daysOf(programUuid);
-    final day = days.firstWhere((d) => d.dayIndex == dayIndex);
-    final old = day.planUuid;
-    day.planUuid = planUuid;
-    _days.put(day);
-    if (old == null || old == planUuid) return;
-    if (days.any((d) => d.dayIndex != dayIndex && d.planUuid == old)) return;
+  void _archivePlan(String programUuid, String planUuid, int now) {
     for (final plan in _plansOf(programUuid)) {
-      if (plan.uuid == old && plan.archivedAtMs == null) {
+      if (plan.uuid == planUuid && plan.archivedAtMs == null) {
         plan.archivedAtMs = now;
         plan.updatedAtMs = now;
         _plans.put(plan);
       }
     }
+  }
+
+  @override
+  void replaceWorkout(String programUuid, int position, String planUuid) {
+    _store.runInTransaction(TxMode.write, () {
+      final program = _live(programUuid);
+      final slots = _daysOf(programUuid);
+      if (position < 0 || position >= slots.length) {
+        throw ArgumentError('Invalid position');
+      }
+      if (!_plansOf(programUuid)
+          .any((p) => p.uuid == planUuid && p.archivedAtMs == null)) {
+        throw ArgumentError('Workout does not belong to this program');
+      }
+      if (slots.any((d) => d.planUuid == planUuid)) {
+        throw ArgumentError('Workout is already in the routine');
+      }
+      final now = _now();
+      final slot = slots[position];
+      final old = slot.planUuid;
+      slot.planUuid = planUuid;
+      _days.put(slot);
+      if (old != null) _archivePlan(programUuid, old, now);
+      program.updatedAtMs = now;
+      _programs.put(program);
+      _outbox?.enqueueInTransaction(programUuid);
+    });
+  }
+
+  @override
+  void moveWorkout(String programUuid, int from, int to) {
+    _store.runInTransaction(TxMode.write, () {
+      final program = _live(programUuid);
+      final slots = _daysOf(programUuid);
+      if (from < 0 || from >= slots.length || to < 0 || to >= slots.length) {
+        throw ArgumentError('Invalid position');
+      }
+      if (from == to) return;
+      slots.insert(to, slots.removeAt(from));
+      for (var i = 0; i < slots.length; i++) {
+        slots[i].dayIndex = i;
+      }
+      _days.putMany(slots);
+      program.updatedAtMs = _now();
+      _programs.put(program);
+      _outbox?.enqueueInTransaction(programUuid);
+    });
+  }
+
+  @override
+  void removeWorkout(String programUuid, String planUuid) {
+    _store.runInTransaction(TxMode.write, () {
+      final program = _live(programUuid);
+      final slots = _daysOf(programUuid);
+      final slot = slots.where((d) => d.planUuid == planUuid).firstOrNull;
+      if (slot == null) throw ArgumentError('Workout is not in the routine');
+      slots.remove(slot);
+      _days.remove(slot.id);
+      for (var i = 0; i < slots.length; i++) {
+        slots[i].dayIndex = i;
+      }
+      _days.putMany(slots);
+      final now = _now();
+      _archivePlan(programUuid, planUuid, now);
+      program.updatedAtMs = now;
+      _programs.put(program);
+      _outbox?.enqueueInTransaction(programUuid);
+    });
   }
 
   /// At most 1000 characters, never splitting a surrogate pair.
@@ -617,43 +825,18 @@ class ObjectBoxProgramRepository implements ProgramRepository {
   }
 
   @override
-  void setFirstWeekday(String programUuid, int weekday) {
-    if (weekday < 1 || weekday > 7) throw ArgumentError('Invalid weekday');
-    _store.runInTransaction(TxMode.write, () {
-      final program = _live(programUuid);
-      program.firstDayWeekday = weekday;
-      program.updatedAtMs = _now();
-      _programs.put(program);
-      _outbox?.enqueueInTransaction(programUuid);
-    });
-  }
-
-  @override
-  void setDayPlan(String programUuid, int dayIndex, String? planUuid) {
-    if (dayIndex < 0 || dayIndex > 6) throw ArgumentError('Invalid day');
-    _store.runInTransaction(TxMode.write, () {
-      final program = _live(programUuid);
-      if (planUuid != null &&
-          !_plansOf(
-            programUuid,
-          ).any((plan) => plan.uuid == planUuid && plan.archivedAtMs == null)) {
-        throw ArgumentError('Plan does not belong to this program');
-      }
-      final now = _now();
-      _assignDay(programUuid, dayIndex, planUuid, now);
-      program.updatedAtMs = now;
-      _programs.put(program);
-      _outbox?.enqueueInTransaction(programUuid);
-    });
-  }
-
-  @override
   List<WorkoutPlanRecord> programPlans(String programUuid) {
     return _store.runInTransaction(TxMode.read, () {
-      final plans = _plansOf(programUuid)
-        ..removeWhere((p) => p.archivedAtMs != null)
-        ..sort((a, b) => a.id.compareTo(b.id));
-      return [for (final plan in plans) ?_library.getPlan(plan.uuid)];
+      final live = {
+        for (final p in _plansOf(programUuid))
+          if (p.archivedAtMs == null) p.uuid: p,
+      };
+      // Only the routine's slots: a stray owned plan is not part of the
+      // program (it never reaches Next, the builder or a kept-both copy).
+      final ordered = [
+        for (final d in _daysOf(programUuid)) ?live.remove(d.planUuid),
+      ];
+      return [for (final plan in ordered) ?_library.getPlan(plan.uuid)];
     });
   }
 

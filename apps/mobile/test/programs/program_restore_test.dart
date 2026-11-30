@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -63,12 +64,13 @@ ProgramRowSnapshot _row(
   exercise: exercise,
 );
 
-/// Two workouts: [_w1] on day 0 and [_w2] on day 2, unless [withSecond] is
-/// false.
+/// Two workouts in the order [_w1], [_w2] (or [_w2], [_w1] when [reversed]),
+/// unless [withSecond] is false.
 ProgramSnapshot _snapshot(
   String id, {
   String name = 'Cloud program',
   bool withSecond = true,
+  bool reversed = false,
   String firstWorkoutName = 'Cloud day A',
   ExerciseSnapshot? firstExercise,
 }) => ProgramSnapshot(
@@ -77,8 +79,7 @@ ProgramSnapshot _snapshot(
   description: 'Cloud description',
   sourceId: 'custom',
   sourceRelease: 0,
-  firstDayWeekday: 2,
-  week: [_w1, null, withSecond ? _w2 : null, null, null, null, null],
+  order: withSecond ? (reversed ? [_w2, _w1] : [_w1, _w2]) : [_w1],
   workouts: [
     ProgramWorkoutSnapshot(
       workoutId: _w1,
@@ -214,7 +215,7 @@ CatalogProgram _catalog(String name) => CatalogProgram(
   daysPerWeek: 1,
   estimatedMinutes: 30,
   equipment: const ['barbell'],
-  week: const ['tpl.a', null, null, null, null, null, null],
+  workouts: const ['tpl.a'],
 );
 
 TemplateRowInput _templateRow() => (
@@ -269,7 +270,6 @@ void main() {
     },
     templateNames: const {'tpl.a': 'Day A'},
     release: 4,
-    firstDayWeekday: 1,
     makeActive: active,
     localToday: DateTime(2026, 11, 29),
   );
@@ -401,7 +401,7 @@ void main() {
 
       expect(codeOf(body(schema: 2)), 'newer_schema');
       final newer = change(_p1, 3);
-      (newer['payload'] as Map<String, dynamic>)['schema_version'] = 2;
+      (newer['payload'] as Map<String, dynamic>)['schema_version'] = 3;
       expect(codeOf(body(changes: [newer])), 'newer_schema');
       final broken = change(_p1, 3);
       (broken['payload'] as Map<String, dynamic>)['name'] = '';
@@ -446,7 +446,7 @@ void main() {
       expect(p.isActive, isFalse);
       expect(p.archivedAtMs, isNull);
       expect(p.name, 'Cloud program');
-      expect(p.firstDayWeekday, 2);
+      expect(p.routineVersion, 1);
       final plans = plansOf(_p1)..sort((a, b) => a.uuid.compareTo(b.uuid));
       expect(plans.map((e) => e.uuid), [_w1, _w2]);
       expect(plans.map((e) => e.name), ['Cloud day A', 'Cloud day B']);
@@ -455,15 +455,8 @@ void main() {
       expect(rowsOf(_w1).first.notes, startsWith('note'));
       expect(rowsOf(_w2), hasLength(1));
       final days = daysOf(_p1);
-      expect(days.map((d) => d.planUuid), [
-        _w1,
-        null,
-        _w2,
-        null,
-        null,
-        null,
-        null,
-      ]);
+      expect(days.map((d) => d.planUuid), [_w1, _w2]);
+      expect(days.map((d) => d.dayIndex), [0, 1]);
       expect(exercise(_press)!.name, 'Local press');
       final created = exercise(_custom)!;
       expect(created.name, 'Cloud custom move');
@@ -475,6 +468,57 @@ void main() {
       expect(importer.readCursor().nextCursor, 3);
       expect(importer.readCursor().epoch, _epoch);
       expect(entries(), isEmpty, reason: 'a restore never echoes an upload');
+    });
+
+    test('restores order from v2', () {
+      apply(
+        _page([_live(_p1, 1, 3, snapshot: _snapshot(_p1, reversed: true))]),
+      );
+      expect(daysOf(_p1).map((d) => d.planUuid), [_w2, _w1]);
+      expect(daysOf(_p1).map((d) => d.dayIndex), [0, 1]);
+      expect(program(_p1)!.routineVersion, 1);
+    });
+
+    test('restores a v1 page entry as a routine', () {
+      final v1 = jsonDecode(
+        File('../../contracts/program_backup/v1/fixtures/valid/full.json')
+            .readAsStringSync(),
+      ) as Map<String, Object?>;
+      final id = v1['program_id']! as String;
+      final change = ProgramRemoteChange.decode({
+        'program_id': id,
+        'server_revision': 1,
+        'change_seq': 3,
+        'deleted': false,
+        'payload': v1,
+      });
+      apply(_page([change]));
+      final planIds = [for (final d in daysOf(id)) d.planUuid];
+      expect(planIds, change.snapshot!.order);
+      expect(planIds.toSet(), hasLength(planIds.length));
+      expect(entries(), isEmpty);
+    });
+
+    test('matches uppercase workout ids and uploads a lowercase order', () {
+      final upper = _w1.toUpperCase();
+      final payload = encodeProgramPayload(_snapshot(_p1));
+      ((payload['workouts']! as List)[0] as Map)['workout_id'] = upper;
+      final change = ProgramRemoteChange.decode({
+        'program_id': _p1,
+        'server_revision': 1,
+        'change_seq': 3,
+        'deleted': false,
+        'payload': payload,
+      });
+      expect((payload['order']! as List)[0], _w1, reason: 'wire is lowercase');
+      apply(_page([change]));
+      expect(daysOf(_p1).map((d) => d.planUuid), [upper, _w2]);
+      expect(plansOf(_p1).map((e) => e.uuid), containsAll([upper, _w2]));
+      // Editing the restored program uploads a lowercase order again.
+      programs.updateDetails(_p1, name: 'Edited', description: '');
+      final sent = jsonDecode(entries().single.payloadJson) as Map;
+      expect(sent['schema_version'], 2);
+      expect(sent['order'], [_w1, _w2]);
     });
 
     test('a restored program never becomes active or replaces the active '
@@ -540,7 +584,7 @@ void main() {
         '00000000-0000-4000-8000-000000000c09',
         _custom,
       ]);
-      expect(daysOf(_p1)[2].planUuid, isNull);
+      expect(daysOf(_p1).map((d) => d.planUuid), [_w1]);
       expect(remote(_p1)!.serverRevision, 2);
       expect(entries(), isEmpty);
     });
@@ -809,6 +853,57 @@ void main() {
       );
     });
 
+    test('the kept-both copy leaves out a stray owned workout', () {
+      conflicted();
+      store.box<WorkoutPlanEntity>().put(
+        WorkoutPlanEntity(
+          uuid: 'stray-plan',
+          name: 'Stray',
+          createdAtMs: 1,
+          updatedAtMs: 1,
+          programUuid: _p1,
+        ),
+      );
+      importer.resolveEditConflict(
+        _p1,
+        _live(_p1, 4, 9, snapshot: _snapshot(_p1, name: 'Cloud name')),
+        cursorEpoch: _epoch,
+        newUuid: () => _p2,
+      );
+      expect([for (final p in plansOf(_p2)) p.name], ['Day A']);
+    });
+
+    test('the kept-both copy keeps the order', () {
+      make(_p1);
+      final first = programs.programPlans(_p1).single;
+      programs.addWorkout(
+        _p1,
+        CopyWorkoutSource(first.uuid),
+        requestUuid: '00000000-0000-4000-8000-000000000b09',
+      );
+      programs.moveWorkout(_p1, 1, 0);
+      final local = programs.getProgram(_p1)!.routine;
+      outbox.markConflict(
+        entries().firstWhere((e) => e.state == 'pending').operationUuid,
+      );
+      importer.resolveEditConflict(
+        _p1,
+        _live(_p1, 4, 9),
+        cursorEpoch: _epoch,
+        newUuid: () => _p2,
+      );
+      final copy = [for (final d in daysOf(_p2)) d.planUuid!];
+      expect(copy, hasLength(2));
+      expect(program(_p2)!.routineVersion, 1);
+      expect(daysOf(_p2).map((d) => d.dayIndex), [0, 1]);
+      final names = {for (final p in plansOf(_p2)) p.uuid: p.name};
+      final originalNames = {for (final p in plansOf(_p1)) p.uuid: p.name};
+      expect(
+        [for (final id in copy) names[id]],
+        [for (final id in local) originalNames[id]],
+      );
+    });
+
     test('an inactive local program stays inactive, and a taken '
         'copy name is made unique', () {
       make(_p1, active: false);
@@ -821,7 +916,6 @@ void main() {
         },
         templateNames: const {'tpl.a': 'Day A'},
         release: 4,
-        firstDayWeekday: 1,
         makeActive: false,
         localToday: DateTime(2026, 11, 29),
       );
@@ -1043,6 +1137,65 @@ void main() {
           throw const ProgramFeedException('newer_schema');
       await uploader.drain();
       expect(importer.readCursor().blockedCode, 'newer_schema');
+    });
+
+    test('clears a newer_schema pause once per session and pulls', () async {
+      importer.recordBlocked(
+        afterSeq: 0,
+        requestedEpoch: null,
+        code: 'newer_schema',
+      );
+      expect(importer.readCursor().blockedCode, 'newer_schema');
+      pull.handler = (afterSeq, epoch) async => _page([_live(_p1, 1, 3)]);
+      await uploader.drain();
+      expect(pull.requests, isNotEmpty, reason: 'the pause was lifted');
+      expect(importer.readCursor().blockedCode, isNull);
+      expect(program(_p1), isNotNull);
+      // Once per session: a pause recorded later stays until Retry.
+      pull.handler = (afterSeq, epoch) async =>
+          throw const ProgramFeedException('newer_schema');
+      await uploader.drain();
+      expect(importer.readCursor().blockedCode, 'newer_schema');
+      final asked = pull.requests.length;
+      await uploader.drain();
+      expect(pull.requests.length, asked);
+    });
+
+    test('lifting a newer_schema pause refreshes what shows it', () async {
+      var refreshed = 0;
+      uploader.dispose();
+      uploader = WorkoutUploadCoordinator(
+        accountId: accountA,
+        auth: auth,
+        outbox: ObjectBoxWorkoutOutbox(store),
+        transport: _NoWorkouts(),
+        programOutbox: outbox,
+        programTransport: push,
+        programImporter: importer,
+        programRestoreTransport: pull,
+        onProgramsChanged: () => refreshed++,
+        clock: () => DateTime.utc(2026, 11, 29, 12),
+      );
+      importer.recordBlocked(
+        afterSeq: 0,
+        requestedEpoch: null,
+        code: 'newer_schema',
+      );
+      pull.handler = (afterSeq, epoch) async => _page(const []);
+      await uploader.drain();
+      expect(importer.readCursor().blockedCode, isNull);
+      expect(refreshed, greaterThan(0));
+    });
+
+    test('keeps an invalid_change pause', () async {
+      importer.recordBlocked(
+        afterSeq: 0,
+        requestedEpoch: null,
+        code: 'invalid_change',
+      );
+      await uploader.drain();
+      expect(pull.requests, isEmpty);
+      expect(importer.readCursor().blockedCode, 'invalid_change');
     });
 
     test('a colliding row id blocks as invalid_change', () async {

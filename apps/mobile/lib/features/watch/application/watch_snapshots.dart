@@ -8,7 +8,6 @@ import '../../health/domain/readiness.dart';
 import '../../health/widgets/energy_text.dart';
 import '../../health/widgets/readiness_card.dart';
 import '../../programs/application/program_providers.dart';
-import '../../programs/domain/program_status.dart';
 import '../../workouts/domain/workout_library_models.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../domain/watch_message.dart';
@@ -99,7 +98,8 @@ DateTime _doneAt(WorkoutSessionRecord s) => s.completedAtUtc ?? s.startedAtUtc;
 PlansSnapshot buildPlansSnapshot({
   required String accountKey,
   required WorkoutLibrarySnapshot library,
-  required ProgramWeek? week,
+  required ProgramRoutineView? routine,
+  required DateTime localNow,
   required List<WorkoutSessionRecord> recentSessions,
   required DateTime nowUtc,
   required String messageId,
@@ -111,46 +111,18 @@ PlansSnapshot buildPlansSnapshot({
       if (s.status == WorkoutStatus.completed) s,
   ]..sort((a, b) => _doneAt(b).compareTo(_doneAt(a)));
 
-  // Today's program plan, when the program has a workout today.
-  WorkoutPlanRecord? todayPlan;
-  ProgramWeekRow? todayRow;
-  if (week != null) {
-    final row = week.todayRow;
-    final uuid = row?.day.planUuid;
-    if (row != null && row.status == ProgramDayStatus.today && uuid != null) {
-      todayPlan =
-          week.plans[uuid] ??
-          library.plans.where((p) => p.uuid == uuid).firstOrNull;
-      if (todayPlan != null && todayPlan.archivedAtMs != null) {
-        todayPlan = null;
-      }
-      if (todayPlan != null) todayRow = row;
-    }
-  }
+  // The Next workout of the active program is what the watch shows as
+  // today's. Without a Next (an empty routine) there is none.
+  WorkoutPlanRecord? todayPlan = routine?.nextPlan;
+  if (todayPlan != null && todayPlan.archivedAtMs != null) todayPlan = null;
 
-  // The active program's workouts: used ones by first day, then unused ones
-  // by name. Nothing without an active program.
-  final others = <WorkoutPlanRecord>[];
-  if (week != null) {
-    final seen = <String>{?todayPlan?.uuid};
-    final byDay = [...week.program.days]
-      ..sort((a, b) => a.dayIndex.compareTo(b.dayIndex));
-    for (final day in byDay) {
-      final plan = day.planUuid == null ? null : week.plans[day.planUuid];
-      if (plan != null && plan.archivedAtMs == null && seen.add(plan.uuid)) {
-        others.add(plan);
-      }
-    }
-    final unused =
-        [
-          for (final p in week.plans.values)
-            if (p.archivedAtMs == null && !seen.contains(p.uuid)) p,
-        ]..sort((a, b) {
-          final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
-          return byName != 0 ? byName : a.uuid.compareTo(b.uuid);
-        });
-    others.addAll(unused);
-  }
+  // The active program's other workouts in routine order. Nothing without an
+  // active program.
+  final others = <WorkoutPlanRecord>[
+    if (routine != null)
+      for (final plan in routine.plans)
+        if (plan.archivedAtMs == null && plan.uuid != todayPlan?.uuid) plan,
+  ];
   final ordered = [?todayPlan, ...others].take(100);
 
   final recent = _recentExercises(completed);
@@ -163,11 +135,11 @@ PlansSnapshot buildPlansSnapshot({
         generatedAtUtc: _utc(nowUtc),
         plans: plans,
         recentExercises: recent,
-        today: withToday && todayRow != null
+        today: withToday && todayPlan != null
             ? {
-                'plan_id': _cap(todayPlan!.uuid, 128),
-                'program_id': _cap(week!.program.uuid, 128),
-                'local_date': _localDate(week.localToday),
+                'plan_id': _cap(todayPlan.uuid, 128),
+                'program_id': _cap(routine!.program.uuid, 128),
+                'local_date': _localDate(localNow),
                 'label': _cap(todayPlan.name, 120),
               }
             : null,

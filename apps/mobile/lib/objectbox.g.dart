@@ -977,7 +977,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(14, 594895591915760983),
     name: 'TrainingProgramEntity',
-    lastPropertyId: const obx_int.IdUid(12, 2056385229223587884),
+    lastPropertyId: const obx_int.IdUid(13, 6563009891022035911),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -1050,6 +1050,12 @@ final _entities = <obx_int.ModelEntity>[
       obx_int.ModelProperty(
         id: const obx_int.IdUid(12, 2056385229223587884),
         name: 'archivedAtMs',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(13, 6563009891022035911),
+        name: 'routineVersion',
         type: 6,
         flags: 0,
       ),
@@ -2885,7 +2891,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final activatedLocalDateOffset = object.activatedLocalDate == null
             ? null
             : fbb.writeString(object.activatedLocalDate!);
-        fbb.startTable(13);
+        fbb.startTable(14);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, uuidOffset);
         fbb.addOffset(2, nameOffset);
@@ -2898,6 +2904,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(9, object.createdAtMs);
         fbb.addInt64(10, object.updatedAtMs);
         fbb.addInt64(11, object.archivedAtMs);
+        fbb.addInt64(12, object.routineVersion);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -2956,6 +2963,12 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rootOffset,
           26,
         );
+        final routineVersionParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          28,
+          0,
+        );
         final object = TrainingProgramEntity(
           id: idParam,
           uuid: uuidParam,
@@ -2969,6 +2982,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           createdAtMs: createdAtMsParam,
           updatedAtMs: updatedAtMsParam,
           archivedAtMs: archivedAtMsParam,
+          routineVersion: routineVersionParam,
         );
 
         return object;
@@ -4524,6 +4538,11 @@ class TrainingProgramEntity_ {
   /// See [TrainingProgramEntity.archivedAtMs].
   static final archivedAtMs = obx.QueryIntegerProperty<TrainingProgramEntity>(
     _entities[13].properties[11],
+  );
+
+  /// See [TrainingProgramEntity.routineVersion].
+  static final routineVersion = obx.QueryIntegerProperty<TrainingProgramEntity>(
+    _entities[13].properties[12],
   );
 }
 

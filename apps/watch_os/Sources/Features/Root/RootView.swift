@@ -12,7 +12,7 @@ enum WatchRoute: Hashable {
     case metric(Metric)
     case readiness
     case sync
-    /// Today's program workout, or the plan with this id.
+    /// The Next program workout, or the plan with this id.
     case today
     case plan(String)
 }

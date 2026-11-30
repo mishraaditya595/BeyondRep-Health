@@ -47,7 +47,7 @@ final planFitProvider = Provider.autoDispose<PlanFit?>((ref) {
   final byPlan = <String, PlanRecovery>{};
   // Only the active program's own workouts: saved workouts outside a program
   // are never suggested.
-  final plans = ref.watch(programWeekProvider)?.plans.values ?? const [];
+  final plans = ref.watch(programRoutineProvider)?.plans ?? const [];
   for (final plan in plans) {
     final planRecovery = planRecoveryOf(plan, exercises, recovery);
     if (planRecovery != null) byPlan[plan.uuid] = planRecovery;

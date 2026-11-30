@@ -1,10 +1,13 @@
 import 'dart:convert';
 
 import 'program_models.dart';
+import 'program_routine.dart';
 
-/// Cloud program payload, schema version 1 (ADR-0017). The server authority is
-/// `northstar_private.validate_program_v1`; this codec mirrors its shape.
-const programPayloadSchemaVersion = 1;
+/// Cloud program payload, schema version 2 (ADR-0019): an ordered routine.
+/// The server authority is `northstar_private.validate_program_v2`; this codec
+/// mirrors its shape. A v1 payload (seven weekday `days`) is still read and
+/// converted, never written.
+const programPayloadSchemaVersion = 2;
 
 /// The server refuses a payload over 512 KiB, so the phone never saves one.
 const programPayloadMaxBytes = 524288;
@@ -81,21 +84,20 @@ class ProgramSnapshot {
     required this.description,
     required this.sourceId,
     required this.sourceRelease,
-    required this.firstDayWeekday,
-    required this.week,
+    required this.order,
     required this.workouts,
   });
 
   final String programId, name, description, sourceId;
-  final int sourceRelease, firstDayWeekday;
+  final int sourceRelease;
 
-  /// Seven workout ids, null for a rest day.
-  final List<String?> week;
+  /// Workout ids in routine order, each spelled exactly as in [workouts]
+  /// (the wire form is lowercase).
+  final List<String> order;
   final List<ProgramWorkoutSnapshot> workouts;
 }
 
-/// Builds the v1 payload. Only the workouts a day uses belong in [snapshot]
-/// (stage 1 archives the rest).
+/// Builds the v2 payload. Every workout in [snapshot] is in `order`.
 Map<String, Object?> encodeProgramPayload(ProgramSnapshot snapshot) => {
   'schema_version': programPayloadSchemaVersion,
   'program_id': snapshot.programId,
@@ -103,11 +105,7 @@ Map<String, Object?> encodeProgramPayload(ProgramSnapshot snapshot) => {
   'description': snapshot.description,
   'source_id': snapshot.sourceId,
   'source_release': snapshot.sourceRelease,
-  'first_day_weekday': snapshot.firstDayWeekday,
-  'days': [
-    for (var i = 0; i < snapshot.week.length; i++)
-      {'day_index': i, 'workout_id': snapshot.week[i]},
-  ],
+  'order': [for (final id in snapshot.order) id.toLowerCase()],
   'workouts': [
     for (final w in snapshot.workouts)
       {
@@ -235,22 +233,23 @@ List<String> _muscles(Object? v, String where) {
   return [for (final m in list) _string(m, where, max: 64)];
 }
 
-/// Strict decode. Throws [FormatException] on any shape violation.
+/// Strict decode of a v2 payload, or of a v1 one converted to a routine.
+/// Throws [FormatException] on any shape violation. `order` ids are matched
+/// to `workouts` case-insensitively (ADR-0019 (b)) and returned in the
+/// spelling `workouts` uses.
 ProgramSnapshot decodeProgramPayload(Map<String, Object?> json) {
-  final p = _object(json, const {
+  final version = json['schema_version'];
+  if (version != 1 && version != 2) _bad('unsupported schema version');
+  final p = _object(json, {
     'schema_version',
     'program_id',
     'name',
     'description',
     'source_id',
     'source_release',
-    'first_day_weekday',
-    'days',
+    if (version == 1) ...['first_day_weekday', 'days'] else 'order',
     'workouts',
   }, 'program');
-  if (p['schema_version'] != programPayloadSchemaVersion) {
-    _bad('unsupported schema version');
-  }
   final workouts = <ProgramWorkoutSnapshot>[];
   final workoutIds = <String>{};
   final rowIds = <String>{};
@@ -375,20 +374,41 @@ ProgramSnapshot decodeProgramPayload(Map<String, Object?> json) {
       ),
     );
   }
-  final week = List<String?>.filled(7, null);
-  final seen = <int>{};
-  for (final raw in _list(p['days'], 'days', exact: 7)) {
-    final d = _object(raw, const {'day_index', 'workout_id'}, 'day');
-    final index = _int(d['day_index'], 'day_index', min: 0, max: 6);
-    if (!seen.add(index)) _bad('duplicate day_index');
-    final id = d['workout_id'];
-    if (id != null) {
-      final s = _id(id, 'day workout_id');
-      if (!workoutIds.contains(s.toLowerCase())) {
-        _bad('day names an unknown workout');
+  final spelling = {
+    for (final w in workouts) w.workoutId.toLowerCase(): w.workoutId,
+  };
+  final List<String> order;
+  if (version == 1) {
+    _int(p['first_day_weekday'], 'first_day_weekday', min: 1, max: 7);
+    final week = List<String?>.filled(7, null);
+    final seen = <int>{};
+    for (final raw in _list(p['days'], 'days', exact: 7)) {
+      final d = _object(raw, const {'day_index', 'workout_id'}, 'day');
+      final index = _int(d['day_index'], 'day_index', min: 0, max: 6);
+      if (!seen.add(index)) _bad('duplicate day_index');
+      final id = d['workout_id'];
+      if (id != null) {
+        final s = _id(id, 'day workout_id');
+        final known = spelling[s.toLowerCase()];
+        if (known == null) _bad('day names an unknown workout');
+        week[index] = known;
       }
-      week[index] = s;
     }
+    order = routineFromWeek(week, [for (final w in workouts) w.workoutId]);
+  } else {
+    final list = _list(p['order'], 'order', max: maxProgramWorkouts);
+    final seen = <String>{};
+    final spelled = <String>[];
+    for (final raw in list) {
+      final s = _id(raw, 'order id');
+      final key = s.toLowerCase();
+      if (!seen.add(key)) _bad('duplicate order id');
+      final known = spelling[key];
+      if (known == null) _bad('order names an unknown workout');
+      spelled.add(known);
+    }
+    if (seen.length != spelling.length) _bad('order misses a workout');
+    order = spelled;
   }
   return ProgramSnapshot(
     programId: _id(p['program_id'], 'program_id'),
@@ -401,13 +421,7 @@ ProgramSnapshot decodeProgramPayload(Map<String, Object?> json) {
       min: 0,
       max: 100000,
     ),
-    firstDayWeekday: _int(
-      p['first_day_weekday'],
-      'first_day_weekday',
-      min: 1,
-      max: 7,
-    ),
-    week: week,
+    order: order,
     workouts: workouts,
   );
 }

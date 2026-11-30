@@ -11,13 +11,12 @@ import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
 import '../health/application/health_overview.dart';
 import '../programs/application/program_providers.dart';
-import '../programs/domain/program_models.dart';
-import '../programs/domain/program_status.dart';
-import '../programs/presentation/start_program_day.dart';
+import '../programs/presentation/start_program_workout.dart';
 import '../progress/domain/progress_overview.dart';
 import '../watch/widgets/live_watch_workout_card.dart';
 import 'active_workout_state.dart';
-import 'different_workout_sheet.dart';
+import 'plan_fit_widgets.dart';
+import 'train_library_state.dart';
 import 'quick_workout.dart';
 import 'start_activity.dart';
 
@@ -34,29 +33,16 @@ class TrainPage extends ConsumerWidget {
     final now = ref.watch(localNowProvider);
     final colors = Theme.of(context).extension<BeyondRepColors>()!;
     final card = ref.watch(activeProgramCardProvider);
-    final todayDone =
-        ref.watch(programWeekProvider)?.todayRow?.status ==
-        ProgramDayStatus.done;
-    final programToday =
-        card != null &&
-        !card.unavailable &&
-        card.todayWorkout != null &&
-        !todayDone;
+    final programNext = card != null && card.nextWorkout != null;
     final startSection = <Widget>[
       const SectionHeading('Start training'),
       Card(
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(18),
-          child: programToday
+          child: programNext
               ? _programStart(context, ref, card, colors)
-              : _noWorkoutStart(
-                  context,
-                  ref,
-                  colors,
-                  card: card,
-                  todayDone: todayDone,
-                ),
+              : _noWorkoutStart(context, ref, colors, card: card),
         ),
       ),
       const SizedBox(height: 10),
@@ -110,11 +96,13 @@ class TrainPage extends ConsumerWidget {
         NsListCard(
           icon: Icons.event_repeat_outlined,
           title: card.program.name,
-          subtitle:
-              'Today: ${card.unavailable ? 'Workout unavailable' : card.todayWorkout ?? 'Rest day'}',
+          subtitle: card.nextWorkout == null
+              ? 'No workouts yet'
+              : 'Next: ${card.nextWorkout}',
           onTap: () =>
-              _open(context, ref, '/train/program/${card.program.uuid}'),
+              _open(context, ref, '/train/programs/${card.program.uuid}/edit'),
         ),
+        ?_betterFit(context, ref, card),
       ],
     ];
     return Align(
@@ -206,7 +194,6 @@ class TrainPage extends ConsumerWidget {
     WidgetRef ref,
     BeyondRepColors colors, {
     required ActiveProgramCard? card,
-    required bool todayDone,
   }) {
     final titleStyle = Theme.of(context).textTheme.titleLarge
         ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8);
@@ -214,13 +201,16 @@ class TrainPage extends ConsumerWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            card.unavailable
-                ? 'Workout unavailable'
-                : todayDone
-                ? 'Done for today'
-                : 'Rest day',
-            style: titleStyle,
+          Text('Add a workout to ${card.program.name}', style: titleStyle),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => _open(
+              context,
+              ref,
+              '/train/programs/${card.program.uuid}/edit',
+            ),
+            style: _startButtonStyle,
+            child: const Text('Add a workout'),
           ),
         ],
       );
@@ -244,71 +234,113 @@ class TrainPage extends ConsumerWidget {
     );
   }
 
-  /// Today's workout of the active program with its one Start, started the
-  /// same way as on Your program.
+  /// The program workout that fits today better than Next, with its Start.
+  /// Null without a suggestion or when it is the Next workout itself.
+  Widget? _betterFit(
+    BuildContext context,
+    WidgetRef ref,
+    ActiveProgramCard card,
+  ) {
+    final routine = ref.watch(programRoutineProvider);
+    final suggestion = ref.watch(planFitProvider)?.suggestion;
+    if (routine == null || suggestion == null) return null;
+    final planUuid = suggestion.plan.planUuid;
+    if (planUuid == routine.nextPlanUuid) return null;
+    final plan = routine.plans.where((p) => p.uuid == planUuid).firstOrNull;
+    if (plan == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: BetterFitCard(
+        name: plan.name,
+        suggestion: suggestion,
+        onStart: () => startProgramWorkoutFlow(
+          context,
+          ref,
+          programUuid: card.program.uuid,
+          planUuid: planUuid,
+          onFailed: (message) => showNsMessage(context, message),
+        ),
+      ),
+    );
+  }
+
+  /// The Next workout of the active program with its one Start.
   Widget _programStart(
     BuildContext context,
     WidgetRef ref,
     ActiveProgramCard card,
     BeyondRepColors colors,
   ) {
-    final workout = card.todayWorkout!;
-    final week = ref.watch(programWeekProvider);
-    final differentWorkouts =
-        week != null && differentWorkoutChoices(week).isNotEmpty;
+    final workout = card.nextWorkout!;
+    final planUuid = ref.watch(programRoutineProvider)?.nextPlanUuid;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          workout,
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8),
+        Semantics(
+          label: 'Next, $workout',
+          excludeSemantics: true,
+          child: Text(
+            'Next: $workout',
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8),
+          ),
         ),
         const SizedBox(height: 6),
         Text(card.program.name, style: TextStyle(color: colors.muted)),
         const SizedBox(height: 16),
         FilledButton.icon(
-          onPressed: () => startProgramDay(
-            context,
-            ref,
-            card.program,
-            onFailed: (message) => showNsMessage(context, message),
-          ),
+          onPressed: planUuid == null
+              ? null
+              : () => startProgramWorkoutFlow(
+                  context,
+                  ref,
+                  programUuid: card.program.uuid,
+                  planUuid: planUuid,
+                  onFailed: (message) => showNsMessage(context, message),
+                ),
           style: _startButtonStyle,
           icon: const Icon(Icons.play_arrow),
-          label: Text(
-            'Start $workout',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          label: const Text('Start'),
         ),
-        if (differentWorkouts) ...[
-          const SizedBox(height: 4),
-          Center(
+        if ((ref.watch(programRoutineProvider)?.plans.length ?? 0) > 1)
+          Align(
+            alignment: Alignment.centerLeft,
             child: TextButton(
-              onPressed: () => _doDifferent(context, ref, card.program),
-              child: const Text('Do a different workout'),
+              onPressed: () => _chooseWorkout(context, ref, card),
+              child: const Text('Choose another workout'),
             ),
           ),
-        ],
       ],
     );
   }
 
-  Future<void> _doDifferent(
+  /// Lists the routine in order (Next marked) and starts the one picked.
+  Future<void> _chooseWorkout(
     BuildContext context,
     WidgetRef ref,
-    TrainingProgramRecord program,
+    ActiveProgramCard card,
   ) async {
-    final week = ref.read(programWeekProvider);
-    if (week == null) return;
-    final uuid = await showDifferentWorkoutSheet(context, week: week);
-    if (uuid == null || !context.mounted) return;
-    await startProgramDay(
+    final routine = ref.read(programRoutineProvider);
+    if (routine == null) return;
+    final planUuid = await showNsActionSheet<String>(
+      context,
+      title: 'Choose a workout',
+      actions: [
+        for (final plan in routine.plans)
+          NsAction(
+            value: plan.uuid,
+            label: plan.uuid == routine.nextPlanUuid
+                ? '${plan.name} · Next'
+                : plan.name,
+          ),
+      ],
+    );
+    if (planUuid == null || !context.mounted) return;
+    await startProgramWorkoutFlow(
       context,
       ref,
-      program,
-      swapPlanUuid: uuid,
+      programUuid: card.program.uuid,
+      planUuid: planUuid,
       onFailed: (message) => showNsMessage(context, message),
     );
   }

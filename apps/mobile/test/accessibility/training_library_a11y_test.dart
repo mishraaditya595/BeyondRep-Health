@@ -92,24 +92,20 @@ void main() {
 
       testWidgets('program detail with a day expanded', (tester) async {
         await open(tester, '/train/programs/prog.three', brightness);
-        await tester.tap(find.textContaining('Day 1 · Synthetic push'));
+        await tester.tap(find.textContaining('1  Synthetic push'));
         await tester.pumpAndSettle();
         await expectAccessible(tester);
       });
 
-      testWidgets('your program with done, missed and upcoming days', (
-        tester,
-      ) async {
-        final uuid = seedStatusProgram(store);
+      testWidgets('program builder with a Next workout', (tester) async {
+        final uuid = seedNextProgram(store);
         await open(
           tester,
-          '/train/program/$uuid',
+          '/train/programs/$uuid/edit',
           brightness,
           now: DateTime(2026, 11, 26, 10),
         );
-        expect(find.text('Done'), findsOneWidget);
-        expect(find.text('Missed'), findsOneWidget);
-        expect(find.text('Upcoming'), findsOneWidget);
+        expect(find.text('Edit program'), findsOneWidget);
         await expectAccessible(tester);
       });
 
@@ -126,44 +122,32 @@ void main() {
         testWidgets('training day', (tester) async {
           await pumpTodayProgram(
             tester,
-            week: programWeekFixture(),
+            routine: programRoutineFixture(),
             brightness: brightness,
           );
           await expectAccessible(tester);
         });
 
-        testWidgets('rest day', (tester) async {
+        testWidgets('Next is shown with Start', (tester) async {
           await pumpTodayProgram(
             tester,
-            week: programWeekFixture(now: DateTime(2026, 11, 24, 10)),
+            routine: programRoutineFixture(),
             brightness: brightness,
           );
-          expect(find.text('Rest day'), findsOneWidget);
+          expect(find.text('Next: Pull day'), findsOneWidget);
           await expectAccessible(tester);
         });
 
-        testWidgets('done for today', (tester) async {
+        testWidgets('an empty routine asks to add a workout', (tester) async {
           await pumpTodayProgram(
             tester,
-            week: programWeekFixture(
-              sessions: [
-                programFinished('2026-11-23'),
-                programFinished('2026-11-25'),
-              ],
-            ),
+            routine: programRoutineFixture(routine: const [], next: null),
             brightness: brightness,
           );
-          expect(find.text('Done for today'), findsOneWidget);
-          await expectAccessible(tester);
-        });
-
-        testWidgets('missed line', (tester) async {
-          await pumpTodayProgram(
-            tester,
-            week: programWeekFixture(),
-            brightness: brightness,
+          expect(
+            find.text('Add a workout to Synthetic program'),
+            findsOneWidget,
           );
-          expect(find.text('Missed Monday: Push day'), findsOneWidget);
           await expectAccessible(tester);
         });
       });
@@ -176,38 +160,6 @@ void main() {
       () => semantics = TestWidgetsFlutterBinding.instance.ensureSemantics(),
     );
     tearDown(() => semantics.dispose());
-
-    testWidgets('the missed line is announced with its action', (tester) async {
-      await pumpTodayProgram(tester, week: programWeekFixture());
-      expect(
-        find.bySemanticsLabel('Missed Monday: Push day. Start it now'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('Your program day tags are announced in words', (tester) async {
-      final uuid = seedStatusProgram(store);
-      await open(
-        tester,
-        '/train/program/$uuid',
-        Brightness.light,
-        now: DateTime(2026, 11, 26, 10),
-      );
-      // The tag text is merged into the day card's label, so each day is
-      // read with its status in words and not only shown by colour.
-      expect(
-        find.bySemanticsLabel(RegExp(r'Monday[\s\S]*Done')),
-        findsOneWidget,
-      );
-      expect(
-        find.bySemanticsLabel(RegExp(r'Wednesday[\s\S]*Missed')),
-        findsOneWidget,
-      );
-      expect(
-        find.bySemanticsLabel(RegExp(r'Friday[\s\S]*Upcoming')),
-        findsOneWidget,
-      );
-    });
 
     testWidgets('the filter button and count are announced', (tester) async {
       await open(tester, '/train/programs', Brightness.light);

@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:beyondrep/features/programs/domain/program_payload.dart';
+import 'package:beyondrep/features/programs/domain/program_routine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _fixtures = '../../contracts/program_backup/v1/fixtures';
+const _fixtures = '../../contracts/program_backup/v2/fixtures';
+const _v1Fixtures = '../../contracts/program_backup/v1/fixtures';
 
-List<File> _files(String kind) =>
-    Directory('$_fixtures/$kind')
+List<File> _files(String kind, [String root = _fixtures]) =>
+    Directory('$root/$kind')
         .listSync()
         .whereType<File>()
         .where((f) => f.path.endsWith('.json'))
@@ -55,6 +57,9 @@ void main() {
     final files = _files('invalid');
     expect(files.length, greaterThanOrEqualTo(8));
     for (final file in files) {
+      // The server refuses an uppercase `order` id; the phone tolerates it
+      // (ADR-0019 (b)), see the dedicated test below.
+      if (file.path.endsWith('uppercase_order_id.json')) continue;
       expect(
         () => decodeProgramPayload(_read(file)),
         throwsFormatException,
@@ -63,13 +68,54 @@ void main() {
     }
   });
 
+  test('the phone tolerates the uppercase order id the server rejects', () {
+    final s = decodeProgramPayload(
+      _read(File('$_fixtures/invalid/uppercase_order_id.json')),
+    );
+    expect(s.order.first, s.workouts.first.workoutId);
+    expect(
+      (encodeProgramPayload(s)['order']! as List).first,
+      '00000000-0000-4000-8000-10000000000a',
+    );
+  });
+
+  test('every v1 fixture decodes to the converted routine', () {
+    final files = _files('valid', _v1Fixtures);
+    expect(files, isNotEmpty);
+    for (final file in files) {
+      final json = _read(file);
+      final days = [...(json['days']! as List)]
+        ..sort(
+          (a, b) => (a['day_index'] as int).compareTo(b['day_index'] as int),
+        );
+      final ids = [
+        for (final w in json['workouts']! as List) w['workout_id'] as String,
+      ];
+      final expected = routineFromWeek([
+        for (final d in days) d['workout_id'] as String?,
+      ], ids);
+      final s = decodeProgramPayload(json);
+      expect(s.order, expected, reason: file.path);
+      expect(encodeProgramPayload(s)['schema_version'], 2);
+    }
+  });
+
+  test('order matches workouts case-insensitively', () {
+    final doc = _fullFixture();
+    final w = _workouts(doc);
+    (w[0]! as Map)['workout_id'] = '00000000-0000-4000-8000-00000000000A';
+    (doc['order']! as List)[0] = '00000000-0000-4000-8000-00000000000a';
+    final s = decodeProgramPayload(doc);
+    expect(s.workouts[0].workoutId, '00000000-0000-4000-8000-00000000000A');
+    expect(s.order[0], '00000000-0000-4000-8000-00000000000A');
+    expect((encodeProgramPayload(s)['order']! as List)[0], endsWith('0a'));
+  });
+
   test('decode exposes the snapshot fields', () {
     final s = decodeProgramPayload(_fullFixture());
-    expect(s.name, 'Push Plank Sample');
-    expect(s.week, hasLength(7));
-    expect(s.week[1], isNull);
-    expect(s.week[0], s.workouts.first.workoutId);
-    expect(s.workouts, hasLength(2));
+    expect(s.name, 'Full routine');
+    expect(s.order, [for (final w in s.workouts) w.workoutId]);
+    expect(s.workouts, hasLength(3));
     final timed = s.workouts[1].rows.single;
     expect(timed.durationSeconds, 45);
     expect(timed.repsMin, isNull);
@@ -81,8 +127,10 @@ void main() {
 
   group('decode rejects', () {
     final cases = <String, void Function(Map<String, Object?>)>{
-      'a wrong schema version': (d) => d['schema_version'] = 2,
+      'a wrong schema version': (d) => d['schema_version'] = 3,
       'an extra program key': (d) => d['x'] = 1,
+      'days in a v2 payload': (d) => d['days'] = <Object?>[],
+      'a weekday in a v2 payload': (d) => d['first_day_weekday'] = 1,
       'a missing program key': (d) => d.remove('description'),
       'an empty name': (d) => d['name'] = '',
       'a name over 100 characters': (d) => d['name'] = 'n' * 101,
@@ -91,27 +139,23 @@ void main() {
       'an empty source id': (d) => d['source_id'] = '',
       'a negative source release': (d) => d['source_release'] = -1,
       'a source release over 100000': (d) => d['source_release'] = 100001,
-      'weekday 0': (d) => d['first_day_weekday'] = 0,
-      'weekday 8': (d) => d['first_day_weekday'] = 8,
       'a program id that is not a UUID': (d) => d['program_id'] = 'nope',
-      'eight days': (d) =>
-          (d['days']! as List).add({'day_index': 6, 'workout_id': null}),
-      'six days': (d) => (d['days']! as List).removeLast(),
-      'a duplicate day index': (d) =>
-          ((d['days']! as List)[1] as Map)['day_index'] = 0,
-      'day index 7': (d) => ((d['days']! as List)[1] as Map)['day_index'] = 7,
-      'an extra day key': (d) => ((d['days']! as List)[0] as Map)['x'] = 1,
-      'a day with an unknown workout': (d) =>
-          ((d['days']! as List)[1] as Map)['workout_id'] =
-              '00000000-0000-4000-8000-000000000fff',
-      'no workouts while a day names one': (d) => d['workouts'] = <Object?>[],
+      'a duplicate order id': (d) =>
+          (d['order']! as List)[1] = (d['order']! as List)[0],
+      'an order id of an unknown workout': (d) =>
+          (d['order']! as List)[1] = '00000000-0000-4000-8000-000000000fff',
+      'an order that misses a workout': (d) =>
+          (d['order']! as List).removeLast(),
+      'no workouts while the order names one': (d) =>
+          d['workouts'] = <Object?>[],
       '31 workouts': (d) {
         final list = _workouts(d);
-        for (var i = 0; i < 29; i++) {
+        for (var i = 0; i < 28; i++) {
           final copy =
               jsonDecode(jsonEncode(list.first)) as Map<String, Object?>;
           copy['workout_id'] =
               '00000000-0000-4000-8000-${(0x900 + i).toRadixString(16).padLeft(12, '0')}';
+          (d['order']! as List).add(copy['workout_id']);
           ((copy['exercises']! as List).first as Map)['row_id'] =
               '00000000-0000-4000-8000-${(0xa00 + i).toRadixString(16).padLeft(12, '0')}';
           list.add(copy);
@@ -238,6 +282,7 @@ void main() {
             '00000000-0000-4000-8000-${(0xe00 + w * 100 + (r['position'] as int)).toRadixString(16).padLeft(12, '0')}';
       }
       _workouts(doc).add(copy);
+      (doc['order']! as List).add(copy['workout_id']);
     }
     final payload = encodeProgramPayload(decodeProgramPayload(doc));
     expect(programPayloadBytes(payload), greaterThan(programPayloadMaxBytes));
@@ -246,7 +291,7 @@ void main() {
       greaterThan(programPayloadMaxBytes),
     );
     expect(programPayloadMaxBytes, 524288);
-    expect(programPayloadSchemaVersion, 1);
+    expect(programPayloadSchemaVersion, 2);
   });
 
   test('ProgramTooLargeToBackUp is an Exception', () {

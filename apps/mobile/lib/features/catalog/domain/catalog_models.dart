@@ -96,7 +96,7 @@ class CatalogProgram {
     required this.daysPerWeek,
     required this.estimatedMinutes,
     required this.equipment,
-    required this.week,
+    required this.workouts,
     this.retired = false,
   });
 
@@ -113,8 +113,9 @@ class CatalogProgram {
   /// are unaffected.
   final bool retired;
 
-  /// Seven entries, index 0 is the program's first day. `null` is a rest day.
-  final List<String?> week;
+  /// Template ids in the order the person does them, each once (1 to 30).
+  /// [daysPerWeek] is advice only.
+  final List<String> workouts;
 }
 
 class CatalogSnapshot {

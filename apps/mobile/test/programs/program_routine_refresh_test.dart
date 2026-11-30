@@ -8,8 +8,6 @@ import 'package:beyondrep/features/catalog/domain/catalog_templates.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
-import 'package:beyondrep/features/programs/domain/program_schedule.dart';
-import 'package:beyondrep/features/programs/domain/program_status.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/objectbox.g.dart';
@@ -20,12 +18,13 @@ import 'package:flutter_test/flutter_test.dart';
 import '../train/program_test_support.dart';
 
 /// Finishing or discarding through the real active workout page refreshes the
-/// cached program week without anything watching the workout provider.
+/// cached routine (and so its Next workout) without anything watching the
+/// workout provider.
 void main() {
   late Directory directory;
   late Store store;
   late ProviderContainer container;
-  final now = DateTime(2026, 11, 25, 10); // Wednesday, day 0 below
+  final now = DateTime(2026, 11, 25, 10);
 
   setUp(() {
     directory = Directory.systemTemp.createTempSync('beyondrep-week-page-');
@@ -48,7 +47,7 @@ void main() {
     final snapshot = programsSnapshot();
     final program = browsablePrograms(snapshot)
         .firstWhere((p) => p.id == 'prog.three');
-    final ids = program.week.whereType<String>().toSet();
+    final ids = program.workouts.toSet();
     return ObjectBoxProgramRepository(store).importProgram(
       requestUuid: 'req',
       program: program,
@@ -60,7 +59,6 @@ void main() {
         for (final id in ids) id: programTemplate(snapshot, id)!.name,
       },
       release: 4,
-      firstDayWeekday: 3,
       makeActive: true,
       localToday: now,
     );
@@ -70,19 +68,22 @@ void main() {
     WidgetTester tester, {
     required String tapFirst,
     required String confirm,
-    required ProgramDayStatus expected,
+    required int expectedNextIndex,
   }) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final program = seed();
-    final planUuid = dayFor(program, now).planUuid;
+    final plans = ObjectBoxProgramRepository(store).programPlans(program.uuid);
     container
         .read(workoutActionsProvider)
-        .startProgramDay(program, expectedPlanUuid: planUuid);
-    // Cached while the workout runs, like Today or Your program would.
-    final sub = container.listen(programWeekProvider, (_, _) {});
-    expect(sub.read()!.todayRow!.status, ProgramDayStatus.today);
+        .startProgramWorkout(
+          programUuid: program.uuid,
+          planUuid: plans.first.uuid,
+        );
+    // Cached while the workout runs, like Today or Train would.
+    final sub = container.listen(programRoutineProvider, (_, _) {});
+    expect(sub.read()!.nextPlanUuid, plans.first.uuid);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -102,28 +103,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(confirm));
     await tester.pumpAndSettle();
-    expect(sub.read()!.todayRow!.status, expected);
+    expect(sub.read()!.nextPlanUuid, plans[expectedNextIndex].uuid);
 
     sub.close();
     await tester.pumpWidget(const SizedBox());
     container.dispose();
   }
 
-  testWidgets('finishing marks the day done', (tester) async {
+  testWidgets('finishing moves Next to the following workout', (tester) async {
     await run(
       tester,
       tapFirst: 'Finish',
       confirm: 'Finish workout',
-      expected: ProgramDayStatus.done,
+      expectedNextIndex: 1,
     );
   });
 
-  testWidgets('discarding leaves the day as today', (tester) async {
+  testWidgets('discarding leaves the same workout as Next', (tester) async {
     await run(
       tester,
       tapFirst: 'Discard workout',
       confirm: 'Discard workout',
-      expected: ProgramDayStatus.today,
+      expectedNextIndex: 0,
     );
   });
 }

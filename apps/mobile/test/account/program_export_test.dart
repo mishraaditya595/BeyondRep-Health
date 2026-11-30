@@ -33,7 +33,7 @@ void main() {
         (first['payload'] as Map<String, dynamic>)['name'],
         'Synthetic program 0',
       );
-      expect((first['payload'] as Map<String, dynamic>)['schema_version'], 1);
+      expect((first['payload'] as Map<String, dynamic>)['schema_version'], 2);
       expect((programs.last as Map)['program_id'], programId(1));
       final json = await makeExporter(reader).exportJson();
       expect(json.indexOf('"workouts"'), lessThan(json.indexOf('"programs"')));

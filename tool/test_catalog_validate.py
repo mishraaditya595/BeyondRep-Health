@@ -8,7 +8,7 @@ from scripts.catalog_validate import EMPTY_LOCK, validate_snapshot
 
 def valid_snapshot():
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "minAppCatalogSchema": 1,
         "release": 1,
         "publishedAt": "2026-11-26T00:00:00Z",
@@ -85,7 +85,7 @@ def valid_snapshot():
                 "daysPerWeek": 1,
                 "estimatedMinutes": 45,
                 "equipment": ["barbell"],
-                "week": ["tpl.test", None, None, None, None, None, None],
+                "workouts": ["tpl.test"],
             }
         ],
     }
@@ -216,7 +216,7 @@ class ValidatorTest(unittest.TestCase):
     def test_unknown_template_reference(self):
         snap = mutated(
             lambda s: s["programs"][0].update(
-                week=["tpl.ghost", None, None, None, None, None, None]
+                workouts=["tpl.ghost"]
             )
         )
         errors = validate_snapshot(snap, EMPTY_LOCK)
@@ -272,21 +272,59 @@ class ValidatorTest(unittest.TestCase):
         self.assertTrue(has_error(errors, "retired exercise"))
         self.assertTrue(has_error(errors, "builtin.v1.squat"))
 
-    def test_week_must_have_seven_entries(self):
-        snap = mutated(lambda s: s["programs"][0].update(week=["tpl.test", None]))
+    def test_program_needs_a_workout(self):
+        snap = mutated(lambda s: s["programs"][0].update(workouts=[], daysPerWeek=0))
+        self.assertTrue(has_error(validate_snapshot(snap, EMPTY_LOCK), "workouts"))
+
+    def test_program_workouts_must_be_unique(self):
+        snap = mutated(
+            lambda s: s["programs"][0].update(workouts=["tpl.test", "tpl.test"])
+        )
         self.assertTrue(validate_snapshot(snap, EMPTY_LOCK))
 
-    def test_program_needs_training_day(self):
+    def test_program_allows_at_most_30_workouts(self):
         snap = mutated(
-            lambda s: s["programs"][0].update(week=[None] * 7, daysPerWeek=0)
+            lambda s: s["programs"][0].update(
+                workouts=[f"tpl.t{i}" for i in range(31)]
+            )
         )
-        errors = validate_snapshot(snap, EMPTY_LOCK)
-        self.assertTrue(has_error(errors, "prog.test"))
+        self.assertTrue(validate_snapshot(snap, EMPTY_LOCK))
 
-    def test_days_per_week_mismatch(self):
+    def test_days_per_week_is_advice_only(self):
         snap = mutated(lambda s: s["programs"][0].update(daysPerWeek=3))
-        errors = validate_snapshot(snap, EMPTY_LOCK)
-        self.assertTrue(has_error(errors, "daysPerWeek"))
+        self.assertEqual(validate_snapshot(snap, EMPTY_LOCK), [])
+
+    def test_schema_2_rejects_week(self):
+        def week_only(s):
+            s["schemaVersion"] = 2
+            program = s["programs"][0]
+            del program["workouts"]
+            program["week"] = ["tpl.test"] + [None] * 6
+
+        errors = validate_snapshot(mutated(week_only), EMPTY_LOCK)
+        self.assertTrue(has_error(errors, "week"))
+
+    def test_schema_1_requires_a_week_and_rejects_workouts(self):
+        def schema_1_with_workouts(s):
+            s["schemaVersion"] = 1
+
+        errors = validate_snapshot(mutated(schema_1_with_workouts), EMPTY_LOCK)
+        self.assertTrue(has_error(errors, "week"))
+
+    def test_a_program_cannot_have_both_week_and_workouts_in_the_schema(self):
+        def both(s):
+            s["programs"][0]["week"] = ["tpl.test"] + [None] * 6
+
+        self.assertTrue(validate_snapshot(mutated(both), EMPTY_LOCK))
+
+    def test_schema_1_still_validates_a_week(self):
+        def legacy(s):
+            s["schemaVersion"] = 1
+            program = s["programs"][0]
+            del program["workouts"]
+            program["week"] = ["tpl.test"] + [None] * 6
+
+        self.assertEqual(validate_snapshot(mutated(legacy), EMPTY_LOCK), [])
 
     def test_ranges(self):
         def set_ex(i, **kw):

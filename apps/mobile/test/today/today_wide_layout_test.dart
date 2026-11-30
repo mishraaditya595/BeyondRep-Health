@@ -7,7 +7,7 @@ void main() {
   testWidgets('wide Today puts Recent health beside the hero', (tester) async {
     await pumpTodayProgram(
       tester,
-      week: programWeekFixture(),
+      routine: programRoutineFixture(),
       size: const Size(1194, 834),
     );
     final health = tester.getTopLeft(find.text('Recent health'));
@@ -19,7 +19,7 @@ void main() {
   testWidgets('portrait iPad Today keeps one column', (tester) async {
     await pumpTodayProgram(
       tester,
-      week: programWeekFixture(),
+      routine: programRoutineFixture(),
       size: const Size(820, 1180),
     );
     final health = tester.getTopLeft(find.text('Recent health'));
@@ -33,7 +33,7 @@ void main() {
   testWidgets('wide Today at 2x text has no overflow', (tester) async {
     await pumpTodayProgram(
       tester,
-      week: programWeekFixture(),
+      routine: programRoutineFixture(),
       size: const Size(1366, 1024),
       textScale: 2,
     );
@@ -43,7 +43,7 @@ void main() {
   testWidgets('phone Today spreads the seven days across the card', (
     tester,
   ) async {
-    await pumpTodayProgram(tester, week: programWeekFixture());
+    await pumpTodayProgram(tester, routine: programRoutineFixture());
     final days = find.byWidgetPredicate(
       (w) => w.runtimeType.toString() == '_Day',
     );

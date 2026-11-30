@@ -309,3 +309,83 @@ class NsSwitchRow extends StatelessWidget {
     );
   }
 }
+
+/// Whole-number control with a minus and a plus button, for targets such as
+/// sets or seconds. The buttons are 48 dp and disabled at [min] and [max];
+/// screen readers hear `<label> <value>` with increase and decrease actions.
+/// [format] renders the value (e.g. seconds as 1:30).
+class NsStepper extends StatelessWidget {
+  const NsStepper({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+    this.step = 1,
+    this.format,
+    super.key,
+  });
+
+  final String label;
+  final int value;
+  final int min;
+  final int max;
+  final int step;
+  final String Function(int)? format;
+  final ValueChanged<int> onChanged;
+
+  void _set(int next) => onChanged(next.clamp(min, max));
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = format?.call(value) ?? '$value';
+    final canDecrease = value > min;
+    final canIncrease = value < max;
+    return Semantics(
+      container: true,
+      label: '$label $text',
+      onIncrease: canIncrease ? () => _set(value + step) : null,
+      onDecrease: canDecrease ? () => _set(value - step) : null,
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Decrease $label',
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              onPressed: canDecrease ? () => _set(value - step) : null,
+              icon: const Icon(Icons.remove),
+            ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48),
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Increase $label',
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              onPressed: canIncrease ? () => _set(value + step) : null,
+              icon: const Icon(Icons.add),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -7,10 +7,8 @@ import '../catalog/domain/catalog_models.dart';
 import '../catalog/domain/exercise_choices.dart';
 import '../catalog/domain/exercise_swap.dart';
 import '../programs/data/objectbox_program_repository.dart';
-import '../programs/domain/program_models.dart';
 import '../programs/domain/program_repository.dart';
-import '../programs/domain/program_schedule.dart';
-import '../programs/domain/program_status.dart';
+import '../programs/domain/program_routine.dart';
 import '../workouts/data/objectbox_live_workout_engine.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/data/objectbox_workout_repository.dart';
@@ -75,28 +73,15 @@ abstract interface class WorkoutActions {
   });
   WorkoutSessionRecord startPlan(String planUuid);
 
-  /// Starts the workout scheduled for the current local date (read now, at
-  /// the call), recording which program day it was for. [expectedPlanUuid] is
-  /// the plan the screen showed; if today's plan differs (the day rolled over
-  /// or the schedule changed) nothing starts and [ProgramDayChanged] is
-  /// thrown. A rest day throws [StateError], and so does a program that is
-  /// not active (only the active program schedules).
-  ///
-  /// With [missedDate] it starts that earlier day of the current week: the
-  /// date is re-checked against the clock, the schedule and the finished
-  /// sessions at the call, must still be missed with [expectedPlanUuid] as its
-  /// plan, otherwise [ProgramDayChanged]. The session records that date.
-  ///
-  /// With [swapPlanUuid] (only valid without [missedDate], else
-  /// [ArgumentError]) today must be a training day equal to
-  /// [expectedPlanUuid], otherwise [ProgramDayChanged]; the session then
-  /// starts that other workout of the program as today's session. A workout
-  /// the program does not own throws [StateError].
-  WorkoutSessionRecord startProgramDay(
-    TrainingProgramRecord program, {
-    required String? expectedPlanUuid,
-    DateTime? missedDate,
-    String? swapPlanUuid,
+  /// Starts [planUuid] from the active program [programUuid], recording the
+  /// program and the local date of the start ([now], else the clock). The
+  /// stored program decides: if it is archived or not active this throws
+  /// [StateError], and if [planUuid] is no longer in its routine nothing
+  /// starts and [ProgramWorkoutChanged] is thrown.
+  WorkoutSessionRecord startProgramWorkout({
+    required String programUuid,
+    required String planUuid,
+    DateTime? now,
   });
 
   /// Materializes the template's exercises, then starts an unsaved workout
@@ -154,9 +139,9 @@ abstract interface class WorkoutActions {
   );
 }
 
-/// Today's schedule changed between showing a program day and starting it.
-class ProgramDayChanged extends StateError {
-  ProgramDayChanged() : super('The program day changed');
+/// The program's routine changed between showing a workout and starting it.
+class ProgramWorkoutChanged extends StateError {
+  ProgramWorkoutChanged() : super('The program workout changed');
 }
 
 final workoutActionsProvider = Provider<WorkoutActions>(
@@ -190,7 +175,7 @@ class RepositoryWorkoutActions implements WorkoutActions {
   final WorkoutLibraryRepository library;
   final UuidFactory ids;
 
-  /// Re-read at every program-day start: the caller's record may be stale.
+  /// Re-read at every program workout start: the caller's record may be stale.
   final ProgramRepository programs;
   final DateTime Function() clock;
 
@@ -248,71 +233,22 @@ class RepositoryWorkoutActions implements WorkoutActions {
   }
 
   @override
-  WorkoutSessionRecord startProgramDay(
-    TrainingProgramRecord program, {
-    required String? expectedPlanUuid,
-    DateTime? missedDate,
-    String? swapPlanUuid,
+  WorkoutSessionRecord startProgramWorkout({
+    required String programUuid,
+    required String planUuid,
+    DateTime? now,
   }) {
-    if (swapPlanUuid != null && missedDate != null) {
-      throw ArgumentError('A swap only replaces today\'s workout');
-    }
     // The stored program decides, not the record the screen was built with.
-    final stored = programs.getProgram(program.uuid);
+    final stored = programs.getProgram(programUuid);
     if (stored == null || stored.archivedAtMs != null || !stored.isActive) {
       throw StateError('Program is not active');
     }
-    program = stored;
-    final localNow = clock();
-    final String planUuid;
-    final DateTime day;
-    if (missedDate == null) {
-      final today = dayFor(program, localNow).planUuid;
-      if (swapPlanUuid != null) {
-        if (today == null || today != expectedPlanUuid) {
-          throw ProgramDayChanged();
-        }
-        if (!programs
-            .programPlans(program.uuid)
-            .any((p) => p.uuid == swapPlanUuid)) {
-          throw StateError('Workout is not part of this program');
-        }
-        planUuid = swapPlanUuid;
-      } else {
-        if (today != expectedPlanUuid) throw ProgramDayChanged();
-        if (today == null) throw StateError('Today is a rest day');
-        planUuid = today;
-      }
-      day = localNow;
-    } else {
-      final target = DateTime(
-        missedDate.year,
-        missedDate.month,
-        missedDate.day,
-      );
-      final available = {
-        for (final d in program.days)
-          if (d.planUuid != null && library.getPlan(d.planUuid!) != null)
-            d.planUuid!,
-      };
-      final row = programWeekStatus(
-        program: program,
-        localToday: localNow,
-        sessions: repository.listProgramSessions(program.uuid),
-        availablePlanUuids: available,
-      ).where((r) => r.date == target).firstOrNull;
-      if (row == null ||
-          row.status != ProgramDayStatus.missed ||
-          row.day.planUuid != expectedPlanUuid) {
-        throw ProgramDayChanged();
-      }
-      planUuid = row.day.planUuid!;
-      day = target;
-    }
+    if (!stored.routine.contains(planUuid)) throw ProgramWorkoutChanged();
+    final localNow = now ?? clock();
     return engine.startWorkout(
       sessionUuid: ids.newId(),
       planUuid: planUuid,
-      programDay: (programUuid: program.uuid, localDate: localDateKey(day)),
+      programDay: (programUuid: stored.uuid, localDate: localDateKey(localNow)),
       startedAtUtc: localNow.toUtc(),
       originalOffsetMinutes: localNow.timeZoneOffset.inMinutes,
     );

@@ -27,10 +27,12 @@ The stage 4 phone work must:
 - **(c)** clear a persisted `newer_schema` program-restore pause on upgrade, so a phone paused by its own v2 change restores again without waiting for a retry;
 - **(d)** make the decoder tolerate a v1 payload (defence in depth).
 
+Implemented in source in stage 4a (not released or device-verified): (a) in the program outbox (a stored v1 entry is never re-encoded), (b) in the payload decoder (`program_payload.dart`), (c) in the program restore state, cleared once per session, (d) in the same decoder. Stage 4b adds the builder and catalogue schema 2 (release 5), so the phone never needs the weekday model again.
+
 ## Consequences
 
 - Current builds keep uploading program changes, but once such a build's own change comes back as v2 it pauses program restore with the "update the app" note, and Retry does not clear it until the app is updated; workouts are unaffected. An old phone that deletes a program another phone changed after the migration is stuck on an unresolvable conflict and its later program uploads wait until it is updated. Both affect only internal development builds.
 - v2 payloads cannot represent rest days or weekdays; a program with a repeated workout loses the repeat on conversion (8 of the 17 catalogue programs repeat a template; their `daysPerWeek` advice keeps the frequency).
-- The Dart payload codec still reads v1 until stage 4; the v1 contract folder stays for it.
+- The Dart payload codec writes v2 and still reads v1 (stage 4a); the v1 contract folder stays for it.
 - pgTAP for this migration ran on pgTAP 1.3.3 built against a local PostgreSQL 16 with stubbed Supabase auth objects, not on the Supabase CLI; CI (`supabase_sql.yml`, job `database`) is the authoritative run. The pgTAP conversion cases are retyped from the contract JSON, not loaded from it, so a change to a case must be made in both places.
 - Any change to what a program payload carries, or backing up the routine position, needs a new ADR.

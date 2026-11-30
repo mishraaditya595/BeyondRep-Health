@@ -17,21 +17,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:beyondrep/features/train/plan_fit_widgets.dart';
+
 import '../support/fake_health_overview.dart';
 import 'program_test_support.dart';
 import '../support/health_overview_fixtures.dart';
 
 class _Actions implements WorkoutActions {
-  final started = <({String? expected, String? swap})>[];
+  final started = <String>[];
 
   @override
-  startProgramDay(
-    TrainingProgramRecord program, {
-    required String? expectedPlanUuid,
-    DateTime? missedDate,
-    String? swapPlanUuid,
+  startProgramWorkout({
+    required String programUuid,
+    required String planUuid,
+    DateTime? now,
   }) {
-    started.add((expected: expectedPlanUuid, swap: swapPlanUuid));
+    started.add(planUuid);
     throw StateError('synthetic: stop before navigation');
   }
 
@@ -111,13 +112,10 @@ TemplateWorkoutSource _workout(
 final _bench = _def('bench', 'Chest');
 final _squat = _def('squat', 'Legs');
 final _plank = _def('plank', 'Core');
-final _stretch = _def('stretch', 'Mobility');
-final _row = _def('row', 'Back');
 
 final _push = _workout('Push day', [(_bench, 8)]);
 final _legs = _workout('Leg day', [(_squat, 12)]);
 final _core = _workout('Core day', [(_plank, 4)]);
-final _mobility = _workout('Mobility day', [(_stretch, 3)]);
 
 /// A completed workout of [group] finished [hoursAgo] before [_nowUtc].
 WorkoutSessionRecord _done(String group, int hoursAgo) {
@@ -156,15 +154,19 @@ WorkoutSessionRecord _done(String group, int hoursAgo) {
 }
 
 late _Actions _actions;
+
+/// The Start button of the "Better fit today" card (Next has its own).
+final _cardStart = find.descendant(
+  of: find.byType(BetterFitCard),
+  matching: find.text('Start'),
+);
 late Directory _directory;
 late Store _store;
 
-/// Seeds an active program (first day Tuesday, so today, Tuesday 24 November,
-/// is its first day) and opens Your program.
+/// Seeds an active program (its first workout is Next) and opens Train.
 Future<void> _pump(
   WidgetTester tester, {
   required List<TemplateWorkoutSource> workouts,
-  List<int?>? week,
   bool active = true,
   Object? history, // a snapshot, or an error to throw
   MuscleRecovery? recovery,
@@ -174,13 +176,11 @@ Future<void> _pump(
   void Function()? afterSeed,
 }) async {
   _actions = _Actions();
-  final created = ObjectBoxProgramRepository(_store).createProgram(
+  ObjectBoxProgramRepository(_store).createProgram(
     requestUuid: 'fit-program',
     name: 'Fit program',
     description: '',
     workouts: workouts,
-    week: week ?? [for (var i = 0; i < 7; i++) i < workouts.length ? i : null],
-    firstDayWeekday: 2,
     makeActive: active,
     localToday: DateTime(2026, 11, 24),
   );
@@ -189,7 +189,7 @@ Future<void> _pump(
     tester,
     store: _store,
     directory: _directory,
-    initial: '/train/program/${created.uuid}',
+    initial: '/train',
     now: DateTime(2026, 11, 24, 9),
     textScale: textScale,
     brightness: brightness,
@@ -210,10 +210,6 @@ Future<void> _pump(
   tester.view.physicalSize = Size(390, textScale > 1 ? 4000 : 2400);
   await tester.pumpAndSettle();
 }
-
-// Plan fit needs some history; the recovery itself is overridden.
-WorkoutHistorySnapshot _anyHistory() =>
-    WorkoutHistorySnapshot(sessions: [_done('Chest', 100)]);
 
 WorkoutHistorySnapshot _chestDone() =>
     WorkoutHistorySnapshot(sessions: [_done('Chest', 6)]);
@@ -244,21 +240,18 @@ void main() {
       find.text('Chest still recovering · this workout rests them'),
       findsOneWidget,
     );
-    expect(find.text('Start'), findsOneWidget);
+    expect(_cardStart, findsOneWidget);
     expect(
       find.bySemanticsLabel(RegExp('Chest still recovering · this workout')),
       findsOneWidget,
     );
   });
 
-  testWidgets('Start on the card swaps in the suggested workout', (
-    tester,
-  ) async {
+  testWidgets('Start on the card starts the suggested workout', (tester) async {
     await _pump(tester, workouts: [_push, _legs], history: _chestDone());
-    await tester.tap(find.text('Start'));
+    await tester.tap(_cardStart);
     await tester.pumpAndSettle();
-    expect(_actions.started.single.swap, planUuidNamed('Leg day'));
-    expect(_actions.started.single.expected, planUuidNamed('Push day'));
+    expect(_actions.started.single, planUuidNamed('Leg day'));
   });
 
   testWidgets('no card when the suggestion is today\'s own workout', (
@@ -338,7 +331,6 @@ void main() {
         _workout('RDL day', [(rdl, 9)]),
         _workout('Push', [(bench, 8)]),
       ],
-      week: const [0, 1, null, null, null, null, null],
       history: WorkoutHistorySnapshot(sessions: [session]),
     );
     expect(find.text('Better fit today'), findsOneWidget);
@@ -362,9 +354,9 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.tap(find.text('Start'));
+    await tester.tap(_cardStart);
     await tester.pumpAndSettle();
-    expect(_actions.started.single.swap, planUuidNamed('Core day'));
+    expect(_actions.started.single, planUuidNamed('Core day'));
   });
 
   testWidgets('good start drained to low energy picks the lightest workout', (
@@ -428,68 +420,6 @@ void main() {
     );
   });
 
-  testWidgets('day rows read Recovered and Legs recovering', (tester) async {
-    await _pump(
-      tester,
-      workouts: [_push, _legs],
-      history: WorkoutHistorySnapshot(sessions: [_done('Legs', 6)]),
-    );
-    expect(find.text('Day 1\nRecovered'), findsOneWidget);
-    expect(find.text('Day 2\nLegs recovering'), findsOneWidget);
-  });
-
-  testWidgets('four recovering groups read "A, B, C and more"', (tester) async {
-    final all = _workout('Everything', [
-      (_bench, 3),
-      (_squat, 3),
-      (_plank, 3),
-      (_row, 3),
-    ]);
-    await _pump(
-      tester,
-      workouts: [all],
-      history: _anyHistory(),
-      recovery: const MuscleRecovery({
-        Muscle.chest: 0.5,
-        Muscle.quads: 0.5,
-        Muscle.abs: 0.5,
-        Muscle.lats: 0.5,
-      }),
-    );
-    expect(
-      find.textContaining('Back, Chest, Core and more recovering'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('a group at 0.09 reads Recovered, at 0.11 recovering', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      workouts: [_legs],
-      history: _anyHistory(),
-      recovery: const MuscleRecovery(
-        {Muscle.quads: 0.09, Muscle.hamstrings: 0.09},
-        groups: {'Legs': 0.09},
-      ),
-    );
-    expect(find.text('Day 1\nRecovered'), findsOneWidget);
-  });
-
-  testWidgets('a group at 0.11 reads recovering', (tester) async {
-    await _pump(
-      tester,
-      workouts: [_legs],
-      history: _anyHistory(),
-      recovery: const MuscleRecovery(
-        {Muscle.quads: 0.11},
-        groups: {'Legs': 0.11},
-      ),
-    );
-    expect(find.text('Day 1\nLegs recovering'), findsOneWidget);
-  });
-
   testWidgets('yesterday\'s low readiness does not pick the lightest workout', (
     tester,
   ) async {
@@ -509,40 +439,19 @@ void main() {
     );
   });
 
-  testWidgets('no completed workouts shows no card and no lines', (
-    tester,
-  ) async {
+  testWidgets('no completed workouts shows no card', (tester) async {
     await _pump(
       tester,
       workouts: [_legs],
       history: const WorkoutHistorySnapshot(sessions: []),
     );
     expect(find.text('Better fit today'), findsNothing);
-    expect(find.textContaining('Recovered'), findsNothing);
-    expect(find.textContaining('recovering'), findsNothing);
   });
 
-  testWidgets('a history error shows no card and no lines', (tester) async {
+  testWidgets('a history error shows no card', (tester) async {
     await _pump(tester, workouts: [_push, _legs], history: StateError('x'));
     expect(find.text('Better fit today'), findsNothing);
-    expect(find.textContaining('Recovered'), findsNothing);
-    expect(find.textContaining('recovering'), findsNothing);
-    expect(find.text('Tuesday · Push day'), findsOneWidget);
-  });
-
-  testWidgets('a workout with only unmapped muscles gets no line', (
-    tester,
-  ) async {
-    await _pump(tester, workouts: [_push, _mobility], history: _chestDone());
-    expect(find.textContaining('Chest recovering'), findsOneWidget);
-    final row = find.ancestor(
-      of: find.text('Wednesday · Mobility day'),
-      matching: find.byType(Card),
-    );
-    expect(
-      find.descendant(of: row.first, matching: find.textContaining('ecover')),
-      findsNothing,
-    );
+    expect(find.text('Next: Push day'), findsWidgets);
   });
 
   testWidgets('a health overview error still shows plan fit', (tester) async {
@@ -553,7 +462,10 @@ void main() {
       health: _Failing(),
     );
     expect(find.text('Better fit today'), findsOneWidget);
-    expect(find.textContaining('Chest recovering'), findsOneWidget);
+    expect(
+      find.text('Chest still recovering · this workout rests them'),
+      findsOneWidget,
+    );
   });
 
   for (final brightness in Brightness.values) {

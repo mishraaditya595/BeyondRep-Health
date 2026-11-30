@@ -19,14 +19,11 @@ import '../features/today/today_page.dart';
 import '../features/train/train_page.dart';
 import '../features/train/exercise_catalog_page.dart';
 import '../features/train/template_detail_page.dart';
-import '../features/train/my_program_page.dart';
+import '../features/train/program_builder_page.dart';
 import '../features/train/program_detail_page.dart';
 import '../features/train/programs_page.dart';
-import '../features/train/create_program_page.dart';
-import '../features/programs/domain/program_models.dart';
 import '../features/train/workout_templates_page.dart';
 import '../features/train/exercise_detail_page.dart';
-import '../features/train/plan_editor_page.dart';
 import '../features/train/active_workout_page.dart';
 import '../features/train/outdoor_route_recorder.dart';
 import '../features/watch/widgets/live_watch_auto_open.dart';
@@ -115,14 +112,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/train/programs/new',
-            builder: (_, _) => const CreateProgramPage(),
-          ),
-          GoRoute(
-            path: '/train/programs/new/workout',
-            builder: (_, state) => PlanEditorPage(
-              returnDraft: true,
-              initialDraft: state.extra as DraftWorkoutSource?,
-            ),
+            builder: (_, _) => const ProgramBuilderPage(),
           ),
           GoRoute(
             path: '/train/programs/:id',
@@ -131,8 +121,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/train/program/:uuid',
+            redirect: (_, state) =>
+                '/train/programs/${state.pathParameters['uuid']}/edit',
+          ),
+          GoRoute(
+            path: '/train/programs/:uuid/edit',
             builder: (_, state) =>
-                MyProgramPage(programUuid: state.pathParameters['uuid']!),
+                ProgramBuilderPage(programUuid: state.pathParameters['uuid']),
           ),
           GoRoute(
             path: '/train/exercises',
@@ -142,18 +137,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/train/exercises/:id',
             builder: (_, state) =>
                 ExerciseDetailPage(exerciseId: state.pathParameters['id']!),
-          ),
-          GoRoute(
-            path: '/train/programs/:uuid/workouts/new',
-            builder: (_, state) => PlanEditorPage(
-              programUuid: state.pathParameters['uuid'],
-              programDay: int.tryParse(state.uri.queryParameters['day'] ?? ''),
-            ),
-          ),
-          GoRoute(
-            path: '/train/plans/:id/edit',
-            builder: (_, state) =>
-                PlanEditorPage(planUuid: state.pathParameters['id']),
           ),
           GoRoute(
             path: '/progress',

@@ -15,10 +15,9 @@ import '../catalog/domain/catalog_templates.dart';
 import '../catalog/domain/exercise_choices.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/objectbox_program_repository.dart';
-import 'program_weekday_sheet.dart';
 import 'workout_templates_page.dart' show levelLabel;
 
-/// One program: the 7-day week with every day's prescriptions, and "Add
+/// One program: its workouts in order with every prescription, and "Add
 /// program".
 class ProgramDetailPage extends ConsumerStatefulWidget {
   const ProgramDetailPage({
@@ -46,49 +45,43 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
 
   Future<void> _add(CatalogProgram program, CatalogSnapshot snapshot) async {
     if (_busy) return;
-    final choice = await showProgramWeekdaySheet(
-      context,
-      title: 'Add ${program.name}',
-      confirmLabel: 'Add program',
-      initialWeekday: ref.read(localNowProvider).weekday,
-      askActive: true,
-    );
-    if (choice == null || !mounted || _busy) return;
+    if (_busy) return;
     _busy = true;
     setState(() {});
     // Let the disabled button paint before the (synchronous) write.
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
     try {
+      final repository = ref.read(programRepositoryProvider);
+      final hadActive = repository.activeProgram() != null;
       final templates = {
-        for (final id in program.week.whereType<String>())
-          id: programTemplate(snapshot, id)!,
+        for (final id in program.workouts) id: programTemplate(snapshot, id)!,
       };
-      final created = ref
-          .read(programRepositoryProvider)
-          .importProgram(
-            requestUuid: _request,
-            program: program,
-            templateRows: {
-              for (final e in templates.entries)
-                e.key: templateRowInputs(e.value, snapshot),
-            },
-            templateNames: {
-              for (final e in templates.entries) e.key: e.value.name,
-            },
-            templateDescriptions: {
-              for (final e in templates.entries) e.key: e.value.description,
-            },
-            release: snapshot.release,
-            firstDayWeekday: choice.weekday,
-            makeActive: choice.makeActive,
-            localToday: ref.read(localNowProvider),
-          );
+      final created = repository.importProgram(
+        requestUuid: _request,
+        program: program,
+        templateRows: {
+          for (final e in templates.entries)
+            e.key: templateRowInputs(e.value, snapshot),
+        },
+        templateNames: {for (final e in templates.entries) e.key: e.value.name},
+        templateDescriptions: {
+          for (final e in templates.entries) e.key: e.value.description,
+        },
+        release: snapshot.release,
+        makeActive: !hadActive,
+        localToday: ref.read(localNowProvider),
+      );
       _request = SecureUuidFactory().newId();
       invalidatePrograms(ref);
       if (!mounted) return;
-      showNsMessage(context, 'Added ${created.name}');
-      final route = '/train/program/${created.uuid}';
+      showNsMessage(
+        context,
+        hadActive
+            ? 'Added ${created.name}. Make it active from Edit program.'
+            : 'Added ${created.name}',
+      );
+      final route = '/train/programs/${created.uuid}/edit';
       if (widget.embedded) {
         context.push(route);
       } else {
@@ -170,7 +163,10 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
           runSpacing: 8,
           children: [
             NsTag(levelLabel(program.level)),
-            NsTag('${program.daysPerWeek} days a week'),
+            NsTag(
+              '${program.workouts.length} workouts · '
+              'about ${program.daysPerWeek} days a week',
+            ),
             NsTag('about ${program.estimatedMinutes} min'),
             for (final label in equipmentLabel(program.equipment).split(', '))
               if (label.isNotEmpty) NsTag(label),
@@ -186,8 +182,8 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
           label: const Text('Add program'),
         ),
         const SizedBox(height: 20),
-        for (var i = 0; i < 7; i++)
-          _day(context, i, program.week[i], snapshot, names),
+        for (var i = 0; i < program.workouts.length; i++)
+          _day(context, i, program.workouts[i], snapshot, names),
         const SizedBox(height: 6),
         const InsightCard(
           icon: Icons.tips_and_updates_outlined,
@@ -219,13 +215,11 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
   Widget _day(
     BuildContext context,
     int index,
-    String? templateId,
+    String templateId,
     CatalogSnapshot snapshot,
     Map<String, String> names,
   ) {
-    final template = templateId == null
-        ? null
-        : programTemplate(snapshot, templateId);
+    final template = programTemplate(snapshot, templateId);
     final open = _expanded.contains(index);
     final muted = Theme.of(context).mutedColor;
     return Padding(
@@ -233,17 +227,11 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (template == null)
-            NsListCard(
-              icon: Icons.hotel_outlined,
-              title: 'Day ${index + 1} · Rest',
-              subtitle: 'No workout',
-            )
-          else
+          if (template != null)
             NsListCard(
               icon: Icons.fitness_center,
               title:
-                  'Day ${index + 1} · ${template.name} · '
+                  '${index + 1}  ${template.name} · '
                   '${template.exercises.length} exercises',
               subtitle: open ? 'Hide exercises' : 'Show exercises',
               trailing: Icon(open ? Icons.expand_less : Icons.expand_more),

@@ -157,7 +157,11 @@
       "additionalProperties": false,
       "required": [
         "id", "name", "description", "goals", "level", "daysPerWeek",
-        "estimatedMinutes", "equipment", "week"
+        "estimatedMinutes", "equipment"
+      ],
+      "oneOf": [
+        { "required": ["workouts"], "not": { "required": ["week"] } },
+        { "required": ["week"], "not": { "required": ["workouts"] } }
       ],
       "properties": {
         "id": { "type": "string", "maxLength": 120, "pattern": "^prog\\.[a-z0-9]+(-[a-z0-9]+)*$" },
@@ -170,8 +174,16 @@
         "equipment": { "type": "array", "items": { "$ref": "#/$defs/equipment" } },
         "status": { "enum": ["active", "retired"], "default": "active" },
         "week": {
+          "description": "Schema 1 only (releases 1 to 4): seven weekday slots. Schema 2 uses workouts.",
           "type": "array",
           "items": { "type": ["string", "null"] }
+        },
+        "workouts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "uniqueItems": true,
+          "items": { "type": "string" }
         }
       }
     }

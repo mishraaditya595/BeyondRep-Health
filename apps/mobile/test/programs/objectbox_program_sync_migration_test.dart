@@ -27,7 +27,7 @@ void main() {
               daysPerWeek: 1,
               estimatedMinutes: 30,
               equipment: const ['barbell'],
-              week: const ['tpl.a', null, null, null, null, null, null],
+              workouts: const ['tpl.a'],
             ),
             templateRows: {
               'tpl.a': [
@@ -53,7 +53,6 @@ void main() {
             },
             templateNames: const {'tpl.a': 'Old day'},
             release: 4,
-            firstDayWeekday: 1,
             makeActive: true,
             localToday: DateTime(2026, 11, 20),
           );

@@ -3,7 +3,7 @@ import SwiftUI
 import BeyondRepWatchCore
 #endif
 
-/// Today's program workout first, then the plans. A tap opens the plan
+/// The Next program workout first, then the plans. A tap opens the plan
 /// preview with Start. Without an account binding there is no Start button.
 struct TrainPage: View {
     let glance: GlanceState
@@ -42,7 +42,7 @@ private struct TrainContent: View {
             if let today = glance.today {
                 NavigationLink(value: WatchRoute.today) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Today")
+                    Text("Next")
                         .font(.caption2.weight(.heavy))
                         .foregroundStyle(Palette.performance)
                     Text(today.name)
@@ -60,7 +60,7 @@ private struct TrainContent: View {
                 .background(Palette.surface, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.performance, lineWidth: 1))
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Today, \(today.name)" + (today.subtitle.map { ", \($0)" } ?? ""))
+                .accessibilityLabel("Next, \(today.name)" + (today.subtitle.map { ", \($0)" } ?? ""))
                 }
                 .buttonStyle(.plain)
             }

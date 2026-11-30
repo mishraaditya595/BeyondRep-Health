@@ -61,7 +61,7 @@ sealed interface WatchUi {
         val waiting: WaitingWorkouts,
         /** Detail screens for the metrics that have data today. */
         val details: Map<Metric, DetailModel>,
-        /** Read-only plan previews by plan id; the key null is today's program workout. */
+        /** Read-only plan previews by plan id; the key null is the Next program workout. */
         val previews: Map<String?, WorkoutTemplate>,
         /** Exercises the phone listed as recent, for "+ Add exercise". */
         val recent: List<RecentExercise> = emptyList(),

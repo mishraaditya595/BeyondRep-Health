@@ -84,7 +84,7 @@ CatalogProgram _catalog() => CatalogProgram(
   daysPerWeek: 1,
   estimatedMinutes: 30,
   equipment: const ['barbell'],
-  week: const ['tpl.a', null, null, null, null, null, null],
+  workouts: const ['tpl.a'],
 );
 
 TemplateRowInput _row() => (
@@ -171,14 +171,13 @@ void main() {
           daysPerWeek: 1,
           estimatedMinutes: 30,
           equipment: const ['barbell'],
-          week: _catalog().week,
+          workouts: _catalog().workouts,
         ),
         templateRows: {
           'tpl.a': [_row()],
         },
         templateNames: const {'tpl.a': 'Day A'},
         release: 4,
-        firstDayWeekday: 1,
         makeActive: true,
         localToday: DateTime(2026, 11, 29),
       );
@@ -205,6 +204,33 @@ void main() {
       expect(state.ownerAccountId, accountA);
       expect(state.deleted, isFalse);
       expect(uploader.lastProgramFailureKind, isNull);
+    },
+  );
+
+  test(
+    'sends a stored v1 payload unchanged under its own operation UUID',
+    () async {
+      make(_p1);
+      const legacy = '{"schema_version":1,"program_id":"$_p1","legacy":true}';
+      final stored = entries().single
+        ..payloadJson = legacy
+        ..state = 'attempted'
+        ..attempts = 1;
+      store.box<ProgramSyncOutboxEntity>().put(stored);
+      final operation = stored.operationUuid;
+      // Another edit queued meanwhile must not rewrite the attempted entry.
+      programs.updateDetails(_p1, name: 'Later edit', description: '');
+      await uploader.drain();
+      final first = transport.sent.first;
+      expect(first.operationUuid, operation);
+      expect(jsonDecode(first.payloadJson), jsonDecode(legacy));
+      expect(first.payloadJson, legacy);
+      // The queued edit follows as v2.
+      expect(transport.sent, hasLength(2));
+      expect(
+        (jsonDecode(transport.sent.last.payloadJson) as Map)['schema_version'],
+        2,
+      );
     },
   );
 

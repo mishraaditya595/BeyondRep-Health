@@ -13,7 +13,7 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import `in`.beyondrep.wear.ui.workout.StartTarget
 
 /**
- * Today's program workout first, then the plans, each with a Start button, then a quick workout.
+ * The Next program workout first, then the plans, each with a Start button, then a quick workout.
  * A tap on the card opens the plan preview.
  */
 @Composable
@@ -31,13 +31,13 @@ fun TrainScreen(
         item { BrText("Train", color = Palette.secondary, size = 13, weight = FontWeight.ExtraBold) }
         ui.today?.let { today ->
             item {
-                val description = "Today, ${today.name}" + (today.subtitle?.let { ", $it" } ?: "")
+                val description = "Next, ${today.name}" + (today.subtitle?.let { ", $it" } ?: "")
                 Surface(
                     Modifier.fillMaxWidth(0.9f), description = description, onClick = onOpenToday,
                     borderColor = Palette.performance,
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        BrText("Today", color = Palette.performance, size = 11, weight = FontWeight.ExtraBold)
+                        BrText("Next", color = Palette.performance, size = 11, weight = FontWeight.ExtraBold)
                         BrText(today.name, size = 13, weight = FontWeight.SemiBold)
                         today.subtitle?.let { BrText(it, color = Palette.secondary, size = 11) }
                     }

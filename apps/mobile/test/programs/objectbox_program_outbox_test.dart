@@ -35,17 +35,18 @@ TemplateRowInput row(String id, {String mode = 'reps_load'}) => (
   note: 'Slow',
 );
 
-CatalogProgram catalogProgram(String id, List<String?> week) => CatalogProgram(
-  id: id,
-  name: 'Synthetic split',
-  description: 'Synthetic description.',
-  goals: const ['general'],
-  level: 'beginner',
-  daysPerWeek: week.whereType<String>().length,
-  estimatedMinutes: 45,
-  equipment: const ['barbell'],
-  week: week,
-);
+CatalogProgram catalogProgram(String id, List<String> workouts) =>
+    CatalogProgram(
+      id: id,
+      name: 'Synthetic split',
+      description: 'Synthetic description.',
+      goals: const ['general'],
+      level: 'beginner',
+      daysPerWeek: 3,
+      estimatedMinutes: 45,
+      equipment: const ['barbell'],
+      workouts: workouts,
+    );
 
 const _uuidA = '00000000-0000-4000-8000-0000000000a1';
 const _uuidB = '00000000-0000-4000-8000-0000000000b2';
@@ -57,7 +58,7 @@ void main() {
   late ObjectBoxProgramOutbox outbox;
   late ObjectBoxProgramRepository programs;
 
-  final week = <String?>['tpl.a', 'tpl.b', null, 'tpl.a', null, null, null];
+  final workouts = <String>['tpl.a', 'tpl.b'];
   final today = DateTime(2026, 11, 25);
 
   setUp(() {
@@ -76,7 +77,7 @@ void main() {
   TrainingProgramRecord import(String request, {bool makeActive = false}) =>
       programs.importProgram(
         requestUuid: request,
-        program: catalogProgram('prog.synthetic', week),
+        program: catalogProgram('prog.synthetic', workouts),
         templateRows: {
           'tpl.a': [
             row('builtin.v1.synthetic-press'),
@@ -86,7 +87,6 @@ void main() {
         },
         templateNames: const {'tpl.a': 'Day A', 'tpl.b': 'Day B'},
         release: 4,
-        firstDayWeekday: 3,
         makeActive: makeActive,
         localToday: today,
       );
@@ -123,10 +123,8 @@ void main() {
       expect(s.name, 'Synthetic split');
       expect(s.sourceId, 'prog.synthetic');
       expect(s.sourceRelease, 4);
-      expect(s.firstDayWeekday, 3);
       expect(s.workouts.map((w) => w.name), ['Day A', 'Day B']);
-      expect(s.week[0], s.week[3]);
-      expect(s.week[2], isNull);
+      expect(s.order, [for (final w in s.workouts) w.workoutId]);
       final press = s.workouts[0].rows[0];
       expect(press.exercise.exerciseId, 'builtin.v1.synthetic-press');
       expect(press.exercise.isBuiltIn, isTrue);
@@ -168,8 +166,6 @@ void main() {
             ],
           ),
         ],
-        week: const [0, null, null, null, null, null, null],
-        firstDayWeekday: 1,
         makeActive: true,
         localToday: today,
       );
@@ -179,28 +175,23 @@ void main() {
       expect(s.description, 'Custom');
     });
 
-    test('updateDetails, setFirstWeekday, setDayPlan and addWorkout', () {
+    test('updateDetails, move, remove and addWorkout', () {
       final p = import('00000000-0000-4000-8000-000000000003');
       programs.updateDetails(p.uuid, name: 'Renamed', description: 'New');
       expect(pending(), hasLength(1));
       expect(snapshotOf(pending().single).name, 'Renamed');
       expect(snapshotOf(pending().single).description, 'New');
 
-      programs.setFirstWeekday(p.uuid, 6);
+      programs.moveWorkout(p.uuid, 1, 0);
       expect(pending(), hasLength(1));
-      expect(snapshotOf(pending().single).firstDayWeekday, 6);
+      final moved = snapshotOf(pending().single);
+      expect(moved.order, [p.routine[1], p.routine[0]]);
 
-      programs.setDayPlan(p.uuid, 4, p.days[1].planUuid);
-      expect(pending(), hasLength(1));
-      final afterDay = snapshotOf(pending().single);
-      expect(afterDay.week[4], afterDay.week[1]);
-
-      programs.setDayPlan(p.uuid, 1, null);
-      programs.setDayPlan(p.uuid, 4, null);
+      programs.removeWorkout(p.uuid, p.routine[1]);
       expect(pending(), hasLength(1));
       final archivedB = snapshotOf(pending().single);
       expect(archivedB.workouts.map((w) => w.name), ['Day A']);
-      expect(archivedB.week[1], isNull);
+      expect(archivedB.order, [p.routine[0]]);
 
       final added = programs.addWorkout(
         p.uuid,
@@ -218,18 +209,53 @@ void main() {
             ),
           ],
         ),
-        dayIndex: 2,
         requestUuid: '00000000-0000-4000-8000-0000000000d1',
       );
       expect(pending(), hasLength(1));
       final afterAdd = snapshotOf(pending().single);
-      expect(afterAdd.week[2], added);
+      expect(afterAdd.order.last, added);
       expect(afterAdd.workouts.map((w) => w.name), ['Day A', 'Extra']);
     });
 
+    test('queues a v2 payload whose order is the routine', () {
+      final p = import('00000000-0000-4000-8000-000000000010');
+      programs.moveWorkout(p.uuid, 1, 0);
+      final json = jsonDecode(pending().single.payloadJson) as Map;
+      expect(json['schema_version'], 2);
+      expect(json.keys, isNot(contains('days')));
+      expect(json.keys, isNot(contains('first_day_weekday')));
+      expect(json['order'], [p.routine[1], p.routine[0]]);
+      expect(
+        [for (final w in json['workouts'] as List) w['workout_id']],
+        [p.routine[1], p.routine[0]],
+      );
+    });
+
+    test(
+      'leaves an attempted v1 entry byte-equal when a new edit is queued',
+      () {
+        final p = import('00000000-0000-4000-8000-000000000011');
+        final first = pending().single;
+        store.box<ProgramSyncOutboxEntity>().put(
+          first
+            ..payloadJson = '{"schema_version":1,"legacy":true}'
+            ..state = 'attempted'
+            ..attempts = 1,
+        );
+        programs.updateDetails(p.uuid, name: 'Later', description: '');
+        final kept = entries().firstWhere((e) => e.state == 'attempted');
+        expect(kept.operationUuid, first.operationUuid);
+        expect(kept.payloadJson, '{"schema_version":1,"legacy":true}');
+        final queued = pending().single;
+        expect((jsonDecode(queued.payloadJson) as Map)['schema_version'], 2);
+        // The attempted entry goes first, unchanged.
+        expect(outbox.nextBatch(5).single.payloadJson, kept.payloadJson);
+      },
+    );
+
     test('a program-owned workout saved in the editor', () {
       final p = import('00000000-0000-4000-8000-000000000004');
-      final planUuid = p.days[0].planUuid!;
+      final planUuid = p.routine[0];
       final plan = library.getPlan(planUuid)!;
       library.savePlan(
         uuid: planUuid,
@@ -446,8 +472,6 @@ void main() {
         name: 'Huge',
         description: '',
         workouts: workouts,
-        week: const [0, 1, 2, 3, 4, null, null],
-        firstDayWeekday: 1,
         makeActive: false,
         localToday: today,
       ),

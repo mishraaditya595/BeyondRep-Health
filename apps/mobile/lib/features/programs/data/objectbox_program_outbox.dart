@@ -33,7 +33,8 @@ class ProgramSyncOperation {
   /// `upsert` or `delete`.
   final String action;
 
-  /// The v1 payload JSON, or `null` for a delete.
+  /// The payload JSON (v2 for a new entry; an entry stored as v1 stays v1), or
+  /// `null` for a delete.
   final String payloadJson;
   final int expectedRevision;
   final int attempts;
@@ -100,8 +101,8 @@ class ObjectBoxProgramOutbox {
     return runes.length <= max ? value : String.fromCharCodes(runes.take(max));
   }
 
-  /// The program as the cloud payload sees it: only the workouts a day uses,
-  /// every row with a full exercise snapshot.
+  /// The program as the cloud payload sees it (v2): the routine's live
+  /// workouts in order, every row with a full exercise snapshot.
   ProgramSnapshot _snapshotOf(TrainingProgramEntity program) {
     final days = _find(_days, ProgramDayEntity_.programUuid, program.uuid)
       ..sort((a, b) => a.dayIndex.compareTo(b.dayIndex));
@@ -113,18 +114,11 @@ class ObjectBoxProgramOutbox {
       ))
         if (plan.archivedAtMs == null) plan.uuid: plan,
     };
-    final week = List<String?>.filled(7, null);
+    final used = <WorkoutPlanEntity>[];
     for (final day in days) {
-      final plan = day.planUuid;
-      if (day.dayIndex >= 0 &&
-          day.dayIndex < 7 &&
-          plan != null &&
-          live.containsKey(plan)) {
-        week[day.dayIndex] = plan;
-      }
+      final plan = live[day.planUuid];
+      if (plan != null && !used.contains(plan)) used.add(plan);
     }
-    final used = live.values.where((p) => week.contains(p.uuid)).toList()
-      ..sort((a, b) => a.id.compareTo(b.id));
     final workouts = <ProgramWorkoutSnapshot>[];
     for (final plan in used) {
       final items = _find(_items, PlanExerciseEntity_.planUuid, plan.uuid)
@@ -144,8 +138,7 @@ class ObjectBoxProgramOutbox {
       description: _clip(program.description, 1000),
       sourceId: _clip(program.sourceId, 100),
       sourceRelease: program.sourceRelease,
-      firstDayWeekday: program.firstDayWeekday,
-      week: week,
+      order: [for (final plan in used) plan.uuid],
       workouts: workouts,
     );
   }

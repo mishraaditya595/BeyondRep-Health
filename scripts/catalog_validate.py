@@ -202,18 +202,24 @@ def validate_snapshot(snapshot, lock):
 
     for program in snapshot["programs"]:
         pid = program["id"]
-        week = program["week"]
-        if len(week) != 7:
-            errors.append(f"program {pid}: week must have exactly 7 entries")
-            continue
-        trained = [d for d in week if d is not None]
-        if not trained:
-            errors.append(f"program {pid}: needs at least one training day")
-        if program["daysPerWeek"] != len(trained):
-            errors.append(
-                f"program {pid}: daysPerWeek {program['daysPerWeek']} does not match "
-                f"{len(trained)} training days"
+        if snapshot["schemaVersion"] >= 2 and "week" in program:
+            errors.append(f"program {pid}: week is not allowed from schema 2")
+        if snapshot["schemaVersion"] < 2:
+            # releases 1 to 4 (schema 1) keep their seven weekday slots
+            if "week" not in program:
+                errors.append(f"program {pid}: schema 1 needs week")
+            if "workouts" in program:
+                errors.append(f"program {pid}: workouts needs schema 2")
+            workouts = list(
+                dict.fromkeys(d for d in program.get("week", []) if d is not None)
             )
+        else:
+            workouts = program.get("workouts", [])
+        if not workouts:
+            errors.append(f"program {pid}: needs at least one workout")
+        if len(set(workouts)) != len(workouts):
+            errors.append(f"program {pid}: a workout appears more than once")
+        trained = workouts
         for day in trained:
             if day not in templates:
                 errors.append(f"program {pid}: unknown template reference {day}")

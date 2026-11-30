@@ -13,7 +13,6 @@ import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
-import 'package:beyondrep/features/programs/domain/program_status.dart';
 import 'package:beyondrep/features/train/train_library_state.dart';
 import 'package:beyondrep/features/watch/application/watch_sync_controller.dart';
 import 'package:beyondrep/features/watch/application/watch_workout_health_inbox.dart';
@@ -143,34 +142,20 @@ final _library = WorkoutLibrarySnapshot(
   ],
 );
 
-final _programWeek = () {
-  final day = ProgramDayRecord(uuid: 'day-1', dayIndex: 3, planUuid: 'plan-1');
-  return ProgramWeek(
-    program: TrainingProgramRecord(
-      uuid: 'program-1',
-      name: 'Synthetic program',
-      description: '',
-      sourceId: 'custom',
-      sourceRelease: 0,
-      firstDayWeekday: 1,
-      isActive: true,
-      updatedAtMs: 0,
-      days: [day],
-    ),
-    localToday: DateTime(2026, 11, 24, 8),
-    rows: [
-      (
-        date: DateTime(2026, 11, 27),
-        dayIndex: 3,
-        day: day,
-        status: ProgramDayStatus.upcoming,
-      ),
-    ],
-    plans: {for (final p in _library.plans) p.uuid: p},
-    latestMissed: null,
-    nextTraining: null,
-  );
-}();
+final _programRoutine = ProgramRoutineView(
+  program: TrainingProgramRecord(
+    uuid: 'program-1',
+    name: 'Synthetic program',
+    description: '',
+    sourceId: 'custom',
+    sourceRelease: 0,
+    isActive: true,
+    updatedAtMs: 0,
+    routine: [for (final p in _library.plans) p.uuid],
+  ),
+  plans: _library.plans,
+  nextPlanUuid: _library.plans.first.uuid,
+);
 
 class _Harness {
   _Harness(
@@ -195,7 +180,7 @@ class _Harness {
         wallClockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 8)),
         localNowProvider.overrideWithValue(DateTime(2026, 11, 24, 8)),
         trainLibraryProvider.overrideWith((ref) async => _library),
-        programWeekProvider.overrideWithValue(_programWeek),
+        programRoutineProvider.overrideWithValue(_programRoutine),
         completedWorkoutHistoryProvider.overrideWith(
           (ref) async => const WorkoutHistorySnapshot(sessions: []),
         ),
@@ -515,7 +500,7 @@ void main() {
             ],
           ),
         ),
-        programWeekProvider.overrideWithValue(null),
+        programRoutineProvider.overrideWithValue(null),
         completedWorkoutHistoryProvider.overrideWith(
           (ref) async => const WorkoutHistorySnapshot(sessions: []),
         ),
@@ -583,7 +568,7 @@ void main() {
         wallClockProvider.overrideWithValue(() => DateTime(2026, 11, 24, 8)),
         localNowProvider.overrideWithValue(DateTime(2026, 11, 24, 8)),
         trainLibraryProvider.overrideWith((ref) async => _library),
-        programWeekProvider.overrideWithValue(null),
+        programRoutineProvider.overrideWithValue(null),
         completedWorkoutHistoryProvider.overrideWith(
           (ref) async => const WorkoutHistorySnapshot(sessions: []),
         ),

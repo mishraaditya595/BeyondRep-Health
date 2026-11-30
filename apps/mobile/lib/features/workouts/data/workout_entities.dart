@@ -181,6 +181,10 @@ class TrainingProgramEntity {
   int updatedAtMs;
   int? archivedAtMs;
 
+  /// 0 for a program stored as a weekly one; 1 once its days are routine
+  /// slots (ADR-0019, `migrateProgramsToRoutines`).
+  int routineVersion;
+
   TrainingProgramEntity({
     this.id = 0,
     required this.uuid,
@@ -194,6 +198,7 @@ class TrainingProgramEntity {
     required this.createdAtMs,
     required this.updatedAtMs,
     this.archivedAtMs,
+    this.routineVersion = 0,
   });
 }
 
@@ -206,7 +211,10 @@ class ProgramDayEntity {
   @Index()
   String programUuid;
 
-  /// 0 to 6, program order. A null [planUuid] is a rest day.
+  /// One routine slot: the position (0 to 29) in the program's routine, with
+  /// [planUuid] always set once the program is routine version 1. Rows of a
+  /// weekly program (0 to 6, null plan for a rest day) exist only before the
+  /// store-open migration.
   int dayIndex;
   String? planUuid;
 

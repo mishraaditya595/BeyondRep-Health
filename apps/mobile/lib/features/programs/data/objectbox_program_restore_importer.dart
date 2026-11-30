@@ -261,6 +261,24 @@ class ObjectBoxProgramRestoreImporter {
     return true;
   });
 
+  /// Upgrade: a pause caused by a payload this build could not read
+  /// (`newer_schema`, ADR-0019 (c)) is lifted so the feed is asked again; an
+  /// `invalid_change` pause stays. True when a pause was cleared.
+  bool clearNewerSchemaBlock() => _store.runInTransaction(TxMode.write, () {
+    var cleared = false;
+    for (final row in _cursors.getAll()) {
+      if (row.ownerAccountId == accountId &&
+          row.blockedCode == 'newer_schema') {
+        row
+          ..blockedCode = null
+          ..blockedAtMs = null;
+        _cursors.put(row);
+        cleared = true;
+      }
+    }
+    return cleared;
+  });
+
   /// Retry: the next pull asks for the same position again.
   void clearBlocked() => _store.runInTransaction(TxMode.write, () {
     final row = _cursorEntity();
@@ -420,7 +438,8 @@ class ObjectBoxProgramRestoreImporter {
             name: change.snapshot!.name,
             sourceId: change.snapshot!.sourceId,
             sourceRelease: change.snapshot!.sourceRelease,
-            firstDayWeekday: change.snapshot!.firstDayWeekday,
+            firstDayWeekday: 1,
+            routineVersion: 1,
             createdAtMs: now,
             updatedAtMs: now,
           )
@@ -459,9 +478,9 @@ class ObjectBoxProgramRestoreImporter {
   void clearSkip(String programUuid) =>
       _store.runInTransaction(TxMode.write, () => _dropSkip(programUuid));
 
-  /// Writes the snapshot into [program]: its name and schedule, one plan per
+  /// Writes the snapshot into [program]: its name and routine, one plan per
   /// workout (plans the snapshot no longer carries are archived) with rows
-  /// replaced by row id, and the seven days. Exercises are reused by id or
+  /// replaced by row id, and the routine rows. Exercises are reused by id or
   /// created from the snapshot. The active flag is never touched.
   void _writeContent(
     TrainingProgramEntity program,
@@ -473,7 +492,7 @@ class ObjectBoxProgramRestoreImporter {
       ..description = snapshot.description
       ..sourceId = snapshot.sourceId
       ..sourceRelease = snapshot.sourceRelease
-      ..firstDayWeekday = snapshot.firstDayWeekday
+      ..routineVersion = 1
       ..updatedAtMs = now;
     _programs.put(program);
     final owned = {
@@ -564,24 +583,27 @@ class ObjectBoxProgramRestoreImporter {
         _plans.put(plan);
       }
     }
-    final days = {
-      for (final day in _find(
-        _days,
-        ProgramDayEntity_.programUuid,
-        program.uuid,
-      ))
-        day.dayIndex: day,
-    };
-    for (var i = 0; i < snapshot.week.length; i++) {
-      final day =
-          days[i] ??
-          ProgramDayEntity(
-            uuid: _ids.newId(),
-            programUuid: program.uuid,
-            dayIndex: i,
-          );
-      day.planUuid = snapshot.week[i];
+    // One row per routine slot, in `order` (spelled as `workouts` spells the
+    // ids, so each plan keeps its stored UUID). Existing rows are reused.
+    final days = _find(_days, ProgramDayEntity_.programUuid, program.uuid)
+      ..sort((a, b) => a.dayIndex.compareTo(b.dayIndex));
+    for (var i = 0; i < snapshot.order.length; i++) {
+      final day = i < days.length
+          ? days[i]
+          : ProgramDayEntity(
+              uuid: _ids.newId(),
+              programUuid: program.uuid,
+              dayIndex: i,
+            );
+      day
+        ..dayIndex = i
+        ..planUuid = snapshot.order[i];
       _days.put(day);
+    }
+    if (days.length > snapshot.order.length) {
+      _days.removeMany([
+        for (final day in days.skip(snapshot.order.length)) day.id,
+      ]);
     }
   }
 
@@ -689,18 +711,29 @@ class ObjectBoxProgramRestoreImporter {
         sourceId: local.sourceId,
         sourceRelease: local.sourceRelease,
         firstDayWeekday: local.firstDayWeekday,
-        // The original keeps this week's sessions and its active flag; the
-        // copy waits to be picked.
+        routineVersion: 1,
+        // The original keeps its sessions and its active flag; the copy waits
+        // to be picked.
         createdAtMs: now,
         updatedAtMs: now,
       );
       _programs.put(copy);
       final planMap = <String, String>{};
-      final plans = _find(
-        _plans,
-        WorkoutPlanEntity_.programUuid,
-        programUuid,
-      ).where((p) => p.archivedAtMs == null);
+      // Only the routine's slot plans: a stray owned plan is not copied.
+      final slots = _find(_days, ProgramDayEntity_.programUuid, programUuid)
+        ..sort((a, b) => a.dayIndex.compareTo(b.dayIndex));
+      final owned = {
+        for (final p in _find(
+          _plans,
+          WorkoutPlanEntity_.programUuid,
+          programUuid,
+        ))
+          if (p.archivedAtMs == null) p.uuid: p,
+      };
+      final plans = {
+        for (final day in slots)
+          if (owned[day.planUuid] != null) day.planUuid: owned[day.planUuid]!,
+      }.values;
       for (final plan in plans) {
         final id = _ids.newId();
         planMap[plan.uuid] = id;
@@ -735,17 +768,16 @@ class ObjectBoxProgramRestoreImporter {
           );
         }
       }
-      for (final day in _find(
-        _days,
-        ProgramDayEntity_.programUuid,
-        programUuid,
-      )) {
+      var position = 0;
+      for (final day in slots) {
+        final mapped = planMap[day.planUuid];
+        if (mapped == null) continue;
         _days.put(
           ProgramDayEntity(
             uuid: _ids.newId(),
             programUuid: copyUuid,
-            dayIndex: day.dayIndex,
-            planUuid: day.planUuid == null ? null : planMap[day.planUuid],
+            dayIndex: position++,
+            planUuid: mapped,
           ),
         );
       }

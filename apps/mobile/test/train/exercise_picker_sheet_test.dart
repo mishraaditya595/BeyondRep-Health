@@ -34,6 +34,7 @@ void main() {
   late Directory directory;
   late Store store;
   ExerciseRecord? picked;
+  List<ExerciseRecord>? pickedMany;
   var pickedCalls = 0;
 
   setUp(() {
@@ -54,6 +55,7 @@ void main() {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     Size size = const Size(800, 4000),
+    bool many = false,
   }) async {
     // Tall enough that the lazy list builds every row.
     tester.view.physicalSize = size;
@@ -77,11 +79,19 @@ void main() {
             body: Consumer(
               builder: (context, ref, _) => TextButton(
                 onPressed: () async {
-                  picked = await showExercisePicker(
-                    context,
-                    ref,
-                    title: 'Add exercise',
-                  );
+                  if (many) {
+                    pickedMany = await showExercisesPicker(
+                      context,
+                      ref,
+                      title: 'Add exercises',
+                    );
+                  } else {
+                    picked = await showExercisePicker(
+                      context,
+                      ref,
+                      title: 'Add exercise',
+                    );
+                  }
                   pickedCalls++;
                 },
                 child: const Text('Open picker'),
@@ -100,6 +110,49 @@ void main() {
       CatalogState(snapshot: snapshot(), status: CatalogStatus.ready);
 
   int definitions() => store.box<ExerciseDefinitionEntity>().count();
+
+  testWidgets('multi-select returns the ticked exercises in tick order', (
+    tester,
+  ) async {
+    await open(tester, ready(), many: true);
+    final before = definitions();
+    final add = find.widgetWithText(FilledButton, 'Add');
+    expect(tester.widget<FilledButton>(add).onPressed, isNull);
+
+    await tester.tap(find.text('Hip thrust'));
+    await tester.pump();
+    await tester.tap(find.text('Back squat'));
+    await tester.pump();
+    expect(find.widgetWithText(FilledButton, 'Add 2'), findsOneWidget);
+    expect(find.text('Add exercises'), findsOneWidget, reason: 'sheet stays');
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 2'));
+    await tester.pumpAndSettle();
+
+    expect(pickedMany!.map((e) => e.uuid), [
+      'builtin.v1.hip-thrust',
+      'builtin.v1.squat',
+    ]);
+    expect(definitions(), before + 1, reason: "squat is already local");
+  });
+
+  testWidgets('unticking removes it; dismissing returns an empty list', (
+    tester,
+  ) async {
+    await open(tester, ready(), many: true);
+    final before = definitions();
+    await tester.tap(find.text('Hip thrust'));
+    await tester.pump();
+    await tester.tap(find.text('Back squat'));
+    await tester.pump();
+    await tester.tap(find.text('Hip thrust'));
+    await tester.pump();
+    expect(find.widgetWithText(FilledButton, 'Add 1'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(pickedMany, isEmpty);
+    expect(definitions(), before, reason: 'nothing was copied');
+  });
 
   testWidgets('lists catalogue-only exercises when cache is ready', (
     tester,
