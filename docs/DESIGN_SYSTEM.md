@@ -60,6 +60,8 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Dark hero card with eyebrow, title, optional leading widget, child and actions | `NsHeroFrame` + `NsHeroAction` | `hero_frame.dart` |
 | Check control for a logged row | `NsCheckButton` | `inputs.dart` |
 | On/off setting row (label, optional subtitle, 48 dp target, switch semantics; no raw `Switch`/`SwitchListTile` in features) | `NsSwitchRow` | `inputs.dart` |
+| Whole-number target with minus and plus (sets, reps, seconds; 48 dp buttons, disabled at the bounds, increase/decrease semantics, optional `format` such as 1:30) | `NsStepper` | `inputs.dart` |
+| Pick several exercises with ticks and an `Add n` button (tick order, empty list on dismiss) | `showExercisesPicker` | `features/train/exercise_picker_sheet.dart` |
 | Floating bottom nav | `FloatingNavBar` | `app/floating_nav_bar.dart` |
 | Trend arrow + words | `NsTrendLabel` | `charts/trend_label.dart` |
 | Score ring | `NsScoreRing` | `charts/score_ring.dart` |

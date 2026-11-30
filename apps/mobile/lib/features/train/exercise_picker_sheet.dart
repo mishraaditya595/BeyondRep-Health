@@ -27,26 +27,18 @@ Future<void> retryCatalogDownload(WidgetRef ref) async {
   }
 }
 
-/// One picker over catalogue and local exercises. A catalogue exercise is
-/// copied into this account's library when it is picked (idempotent); the
-/// returned record is always the account's own local definition.
-Future<ExerciseRecord?> showExercisePicker(
+/// The account's own definition of [choice]: a catalogue exercise is copied
+/// into this account's library (idempotent), using the release the user saw,
+/// so an older local copy is refreshed and an up-to-date one is not written.
+/// Local-only exercises (custom, or built-ins the catalogue no longer lists)
+/// are used as they are. Null, with a message, when the copy fails.
+ExerciseRecord? _materialize(
   BuildContext context,
-  WidgetRef ref, {
-  required String title,
-}) async {
-  final choice = await showNsSheet<ExerciseChoice>(
-    context,
-    heightFactor: 0.9,
-    builder: (_) => _ExercisePickerBody(title: title),
-  );
-  if (choice == null || !context.mounted) return null;
+  WidgetRef ref,
+  ExerciseChoice choice,
+) {
   final catalog = choice.catalog;
   final release = choice.release;
-  // Local-only exercises (custom, or built-ins the catalogue no longer lists)
-  // are used as they are. A catalogue exercise is always passed through the
-  // idempotent copy, using the release the user saw, so an older local copy
-  // is refreshed and an up-to-date one is not written.
   if (catalog == null || release == null) return choice.local;
   try {
     final record = ref
@@ -72,10 +64,47 @@ Future<ExerciseRecord?> showExercisePicker(
   }
 }
 
+/// One picker over catalogue and local exercises. A catalogue exercise is
+/// copied into this account's library when it is picked (idempotent); the
+/// returned record is always the account's own local definition.
+Future<ExerciseRecord?> showExercisePicker(
+  BuildContext context,
+  WidgetRef ref, {
+  required String title,
+}) async {
+  final choice = await showNsSheet<ExerciseChoice>(
+    context,
+    heightFactor: 0.9,
+    builder: (_) => _ExercisePickerBody(title: title),
+  );
+  if (choice == null || !context.mounted) return null;
+  return _materialize(context, ref, choice);
+}
+
+/// The same picker with ticks: tap exercises to select them, then "Add n".
+/// Returns the account's own definitions in tick order, or an empty list on
+/// dismiss. An exercise that cannot be copied is left out.
+Future<List<ExerciseRecord>> showExercisesPicker(
+  BuildContext context,
+  WidgetRef ref, {
+  required String title,
+}) async {
+  final choices = await showNsSheet<List<ExerciseChoice>>(
+    context,
+    heightFactor: 0.9,
+    builder: (_) => _ExercisePickerBody(title: title, multiple: true),
+  );
+  if (choices == null || !context.mounted) return const [];
+  return [for (final choice in choices) ?_materialize(context, ref, choice)];
+}
+
 class _ExercisePickerBody extends ConsumerStatefulWidget {
-  const _ExercisePickerBody({required this.title});
+  const _ExercisePickerBody({required this.title, this.multiple = false});
 
   final String title;
+
+  /// Ticks and an "Add n" button instead of one tap.
+  final bool multiple;
 
   @override
   ConsumerState<_ExercisePickerBody> createState() =>
@@ -86,6 +115,18 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
   String query = '';
   String? group;
   String? equipment;
+
+  /// Ticked choices in the order they were ticked ([_ExercisePickerBody.multiple]).
+  final selected = <ExerciseChoice>[];
+
+  void _toggle(ExerciseChoice choice) => setState(() {
+    final index = selected.indexWhere((c) => c.id == choice.id);
+    if (index >= 0) {
+      selected.removeAt(index);
+    } else {
+      selected.add(choice);
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -180,8 +221,16 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                         choice.muscleGroup,
                         choice.equipment,
                       ].where((s) => s.isNotEmpty).join(' · '),
-                      trailing: const Icon(Icons.add_circle_outline),
-                      onTap: () => Navigator.pop(context, choice),
+                      trailing: widget.multiple
+                          ? Icon(
+                              selected.any((c) => c.id == choice.id)
+                                  ? Icons.check_circle
+                                  : Icons.radio_button_unchecked,
+                            )
+                          : const Icon(Icons.add_circle_outline),
+                      onTap: widget.multiple
+                          ? () => _toggle(choice)
+                          : () => Navigator.pop(context, choice),
                     ),
                   );
                 },
@@ -189,6 +238,24 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
             },
           ),
         ),
+        if (widget.multiple)
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: selected.isEmpty
+                      ? null
+                      : () => Navigator.pop(context, List.of(selected)),
+                  child: Text(
+                    selected.isEmpty ? 'Add' : 'Add ${selected.length}',
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
