@@ -50,7 +50,7 @@ void main() {
     h.startActivity(startedAgo: const Duration(minutes: 3));
     h.router.go('/today');
     await h.show(tester, size: const Size(800, 2400));
-    expect(find.text('ACTIVITY IN PROGRESS'), findsOneWidget);
+    expect(find.text('ACTIVITY IN PROGRESS'), findsNothing);
     expect(find.text('UNFINISHED WORKOUT'), findsNothing);
     expect(find.textContaining('Pick up where'), findsNothing);
     h.router.go('/train');

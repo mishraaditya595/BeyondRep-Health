@@ -13,7 +13,6 @@ class NsHeroAction {
 class NsHeroFrame extends StatelessWidget {
   const NsHeroFrame({
     super.key,
-    required this.eyebrow,
     this.title,
     this.subtitle,
     this.actions = const [],
@@ -21,8 +20,6 @@ class NsHeroFrame extends StatelessWidget {
     this.child,
     this.loadingLabel = 'Loading your program',
   });
-
-  final String eyebrow;
 
   /// Null while loading: a spinner replaces title, subtitle, slots and actions.
   final String? title;
@@ -118,16 +115,6 @@ class NsHeroFrame extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    eyebrow,
-                    style: const TextStyle(
-                      color: Color(0xFFB7DBC1),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.6,
-                    ),
-                  ),
-                  const SizedBox(height: 9),
                   if (title == null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),

@@ -463,7 +463,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('ENERGY NOW'), findsOneWidget);
+    expect(find.text('ENERGY NOW'), findsNothing);
     await tester.tap(find.text('Good to train'));
     await tester.pumpAndSettle();
     expect(find.text('detail readiness'), findsOneWidget);

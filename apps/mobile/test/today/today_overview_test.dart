@@ -23,14 +23,6 @@ WorkoutSessionRecord finished(
 
 void main() {
   group('date labels', () {
-    test('Today eyebrow is the local calendar day, not a fixed date', () {
-      expect(
-        todayEyebrow(DateTime(2026, 11, 24, 23, 2)),
-        'TUESDAY · 24 NOV 2026',
-      );
-      expect(todayEyebrow(DateTime(2027, 1, 3)), 'SUNDAY · 3 JAN 2027');
-    });
-
     test('Train heading names the weekday and month', () {
       expect(longDayLabel(DateTime(2026, 11, 24)), 'Tuesday, 24 November');
     });

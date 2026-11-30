@@ -398,7 +398,6 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
       children: [
         PageHeader(
           title: 'Progress',
-          eyebrow: 'REVIEW CHANGE OVER TIME',
           actions: [
             SquareButton(
               tooltip: 'Refresh completed workouts',

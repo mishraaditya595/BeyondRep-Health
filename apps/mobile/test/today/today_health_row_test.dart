@@ -404,7 +404,7 @@ void main() {
     expect(c.buildCalls, before + 1);
   });
 
-  testWidgets('ready energy shows hero with ENERGY NOW · FAIR and advice', (
+  testWidgets('ready energy shows the hero with advice and no eyebrow', (
     tester,
   ) async {
     await pumpRow(
@@ -414,7 +414,7 @@ void main() {
         overview(readiness: _ready(55)),
       ),
     );
-    expect(find.text('ENERGY NOW · FAIR'), findsOneWidget);
+    expect(find.text('ENERGY NOW · FAIR'), findsNothing);
     expect(find.text('55'), findsOneWidget);
     expect(find.text('Train as planned, watch effort'), findsOneWidget);
     expect(find.bySemanticsLabel('About Energy'), findsOneWidget);
@@ -469,7 +469,7 @@ void main() {
     ) async {
       await pumpWith(tester, withEnergy(62, 78));
       expect(find.text('62'), findsOneWidget);
-      expect(find.text('ENERGY NOW · FAIR'), findsOneWidget);
+      expect(find.text('ENERGY NOW · FAIR'), findsNothing);
       expect(find.text('Train as planned, watch effort'), findsOneWidget);
       expect(
         find.text('Started today at 78 · down 16 since morning'),
@@ -565,7 +565,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('ENERGY NOW · FAIR'), findsOneWidget);
+      expect(find.text('ENERGY NOW · FAIR'), findsNothing);
     });
 
     testWidgets('text scale 2.0 at 320 dp with the learning line', (
@@ -639,10 +639,7 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    final text = [
-      tester.getRect(find.text('ENERGY NOW · FAIR')),
-      tester.getRect(find.text('Train as planned, watch effort')),
-    ];
+    final text = [tester.getRect(find.text('Train as planned, watch effort'))];
     final controls = [
       tester.getRect(find.bySemanticsLabel('About Energy')),
       tester.getRect(
@@ -667,7 +664,7 @@ void main() {
         overview(readiness: _ready(41)),
       ),
     );
-    expect(find.text('ENERGY NOW · LOW'), findsOneWidget);
+    expect(find.text('ENERGY NOW · LOW'), findsNothing);
     final ring = tester.widget<NsScoreRing>(find.byType(NsScoreRing));
     expect(ring.color, BeyondRepPalette.redDark);
   });

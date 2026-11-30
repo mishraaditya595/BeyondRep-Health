@@ -35,7 +35,6 @@ class ReadinessHero extends StatelessWidget {
     final learningText = energyLearningText(learning);
     // The hero is dark green in both themes, so its slots use dark colours.
     final heroTheme = BeyondRepTheme.build(Brightness.dark);
-    final band = energy.band.name.toUpperCase();
     final label = [
       'Energy now ${energy.value} of 100, $words.',
       '$change.',
@@ -43,7 +42,7 @@ class ReadinessHero extends StatelessWidget {
       'See why',
     ].join(' ');
     // At large text the explain button and chevron get their own strip under
-    // the text instead of sitting over the eyebrow and title.
+    // the text instead of sitting over the title.
     final large = MediaQuery.textScalerOf(context).scale(1) >= 1.3;
     // The label node stays outermost; ExcludeSemantics (not excludeSemantics)
     // hides the hero's content so the info button keeps its own node.
@@ -58,7 +57,6 @@ class ReadinessHero extends StatelessWidget {
             child: GestureDetector(
               onTap: onOpen,
               child: NsHeroFrame(
-                eyebrow: 'ENERGY NOW · $band',
                 title: words,
                 subtitle: change,
                 leading: Theme(

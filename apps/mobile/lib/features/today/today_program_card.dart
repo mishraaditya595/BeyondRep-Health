@@ -36,7 +36,7 @@ class TodayProgramHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final eyebrow = 'TODAY · ${week.program.name.toUpperCase()}';
+    final name = week.program.name;
     final row = week.todayRow;
     final open = NsHeroAction('Open program', onOpenProgram);
     final next = week.nextTraining;
@@ -50,34 +50,30 @@ class TodayProgramHero extends StatelessWidget {
       case ProgramDayStatus.today when plan != null:
         final count = plan.exercises.length;
         return NsHeroFrame(
-          eyebrow: eyebrow,
           title: plan.name,
           subtitle:
-              '$count ${count == 1 ? 'exercise' : 'exercises'} · '
+              '$name · $count ${count == 1 ? 'exercise' : 'exercises'} · '
               'about ${estimatedPlanMinutes(plan)} min',
           actions: [NsHeroAction('Start', () => onStart(plan.uuid)), open],
         );
       case ProgramDayStatus.done:
         return NsHeroFrame(
-          eyebrow: eyebrow,
           title: 'Done for today',
-          subtitle: nextLabel,
+          subtitle: '$name · $nextLabel',
           actions: [open],
         );
       case ProgramDayStatus.unavailable:
         return NsHeroFrame(
-          eyebrow: eyebrow,
           title: 'Workout unavailable',
           subtitle:
-              'Today\'s workout was removed. Choose another in your '
-              'program.',
+              '$name · Today\'s workout was removed. Choose another in '
+              'your program.',
           actions: [open],
         );
       default:
         return NsHeroFrame(
-          eyebrow: eyebrow,
           title: 'Rest day',
-          subtitle: nextLabel,
+          subtitle: '$name · $nextLabel',
           actions: [open],
         );
     }

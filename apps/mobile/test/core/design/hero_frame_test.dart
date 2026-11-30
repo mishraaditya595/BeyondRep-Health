@@ -22,7 +22,6 @@ void main() {
     await tester.pumpWidget(
       _host(
         NsHeroFrame(
-          eyebrow: 'READINESS',
           title: 'Ready',
           subtitle: 'Slept well',
           leading: const SizedBox(key: Key('lead'), width: 60, height: 60),
@@ -34,7 +33,6 @@ void main() {
         ),
       ),
     );
-    expect(find.text('READINESS'), findsOneWidget);
     expect(find.text('Ready'), findsOneWidget);
     expect(find.text('Slept well'), findsOneWidget);
     expect(find.byType(FilledButton), findsOneWidget);
@@ -54,7 +52,6 @@ void main() {
     await tester.pumpWidget(
       _host(
         const NsHeroFrame(
-          eyebrow: 'NEXT UP',
           leading: SizedBox(key: Key('lead')),
           child: SizedBox(key: Key('kid')),
         ),
@@ -69,7 +66,6 @@ void main() {
     await tester.pumpWidget(
       _host(
         NsHeroFrame(
-          eyebrow: 'READINESS',
           title: 'Ready to train today',
           subtitle: 'Sleep and resting heart rate look steady this week.',
           leading: const SizedBox(width: 72, height: 72),

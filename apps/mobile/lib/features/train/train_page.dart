@@ -123,7 +123,7 @@ class TrainPage extends ConsumerWidget {
             28 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
-            const PageHeader(title: 'Train', eyebrow: 'PROGRAMS AND WORKOUTS'),
+            const PageHeader(title: 'Train'),
             const SizedBox(height: 24),
             const LiveWatchWorkoutCard(),
             Column(
