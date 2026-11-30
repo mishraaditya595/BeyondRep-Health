@@ -302,7 +302,46 @@ class TrainPage extends ConsumerWidget {
           icon: const Icon(Icons.play_arrow),
           label: const Text('Start'),
         ),
+        if ((ref.watch(programRoutineProvider)?.plans.length ?? 0) > 1)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => _chooseWorkout(context, ref, card),
+              child: const Text('Choose another workout'),
+            ),
+          ),
       ],
+    );
+  }
+
+  /// Lists the routine in order (Next marked) and starts the one picked.
+  Future<void> _chooseWorkout(
+    BuildContext context,
+    WidgetRef ref,
+    ActiveProgramCard card,
+  ) async {
+    final routine = ref.read(programRoutineProvider);
+    if (routine == null) return;
+    final planUuid = await showNsActionSheet<String>(
+      context,
+      title: 'Choose a workout',
+      actions: [
+        for (final plan in routine.plans)
+          NsAction(
+            value: plan.uuid,
+            label: plan.uuid == routine.nextPlanUuid
+                ? '${plan.name} · Next'
+                : plan.name,
+          ),
+      ],
+    );
+    if (planUuid == null || !context.mounted) return;
+    await startProgramWorkoutFlow(
+      context,
+      ref,
+      programUuid: card.program.uuid,
+      planUuid: planUuid,
+      onFailed: (message) => showNsMessage(context, message),
     );
   }
 

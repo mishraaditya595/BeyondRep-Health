@@ -6,6 +6,7 @@ import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
+import 'package:beyondrep/features/programs/domain/program_models.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/programs_page.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
@@ -255,6 +256,72 @@ void main() {
       final session = store.box<WorkoutSessionEntity>().getAll().single;
       expect(session.name, 'Synthetic push');
       expect(session.programDayLocalDate, '2026-11-25');
+    });
+
+    testWidgets(
+      'Choose another workout lists the routine and starts the pick',
+      (tester) async {
+        seedProgram();
+        final visited = await open(tester, health: _today(_ready(82)));
+        expect(find.byType(FilledButton), findsOneWidget);
+        await tester.ensureVisible(find.text('Choose another workout'));
+        await tester.tap(find.text('Choose another workout'));
+        await tester.pumpAndSettle();
+        expect(find.text('Synthetic push · Next'), findsOneWidget);
+        final names = [
+          for (final t in tester.widgetList<ListTile>(find.byType(ListTile)))
+            if (t.title is Text) (t.title! as Text).data,
+        ];
+        expect(names.take(2), ['Synthetic push · Next', 'Synthetic pull']);
+        await tester.tap(find.text('Synthetic pull'));
+        await tester.pumpAndSettle();
+        expect(visited, ['logger']);
+        expect(
+          store.box<WorkoutSessionEntity>().getAll().single.name,
+          'Synthetic pull',
+        );
+      },
+    );
+
+    testWidgets('Choose another workout is a plain text button with a label', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      seedProgram();
+      await open(tester, health: _today(_ready(82)));
+      expect(
+        find.widgetWithText(TextButton, 'Choose another workout'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Choose another workout'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('Choose another workout hides with fewer than two workouts', (
+      tester,
+    ) async {
+      seedProgram();
+      final repository = ObjectBoxProgramRepository(store);
+      final program = repository.activeProgram()!;
+      final first = repository.programPlans(program.uuid).first;
+      repository.saveRoutine(
+        programUuid: program.uuid,
+        isNew: false,
+        name: program.name,
+        description: program.description,
+        workouts: [
+          RoutineWorkoutDraft(
+            planUuid: first.uuid,
+            name: first.name,
+            description: first.description,
+            rows: first.exercises,
+          ),
+        ],
+        localToday: DateTime(2026, 11, 25),
+      );
+      await open(tester, health: _today(_ready(82)));
+      expect(find.text('Next: Synthetic push'), findsWidgets);
+      expect(find.text('Choose another workout'), findsNothing);
     });
 
     testWidgets('the Next row reads "Next, <workout>" to a screen reader', (

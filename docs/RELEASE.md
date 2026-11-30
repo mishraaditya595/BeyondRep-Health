@@ -706,6 +706,7 @@ Owner actions on a physical iPhone, an Android phone and an Apple Watch. Nothing
 - [ ] Two phones on one account restore the same order for the same program.
 - [ ] The Apple Watch Train page and the Wear OS Train page say Next and list the routine in order; a program with no workouts shows no Next.
 - [ ] "Better fit today" appears on the Train program card only when another workout fits better than Next, and its Start begins that workout.
+- [ ] "Choose another workout" on the Train program card lists the routine in order with Next marked, starts the one picked (readiness note and unfinished-workout checks as for Start), is a plain text button next to the one lime Start, reads aloud as its label, and is absent for a program with one workout.
 - [ ] Today, Train and Programs read well at 200% text and in dark mode, on phone and iPad.
 
 ## UX simplify stage 4b (program builder and catalogue release 5, device checks, none run)
