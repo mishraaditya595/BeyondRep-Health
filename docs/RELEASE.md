@@ -639,7 +639,7 @@ Owner actions on a physical iPhone and an Android phone, outdoors. The native An
 - [ ] If the OS starts the app in the background while an outdoor activity is in progress (for example a watch wake on iPhone), recording shows GPS unavailable and resumes when the app is opened; Android does not crash on a refused background location service start.
 - [ ] The route is not in the cloud export file, on the second phone after restore, or in Apple Health / Health Connect; deleting the activity or the account removes it from the phone.
 
-Owner tasks before any Play release: the Play Console foreground service (location) declaration with a short video; the App Store and Play privacy answers stay "location not collected"; the website privacy draft mentions on-device routes.
+Owner tasks before any Play release: the Play Console foreground service (location) declaration with a short video; enter the App Store and Play privacy answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 and 6.2 (location not collected). The website privacy and delete-account pages describe on-device routes (updated 2026-11-30).
 
 ## Phone activities, stage 3 (route view on OpenStreetMap tiles, ADR-0018, device checks, none run)
 
@@ -653,4 +653,4 @@ Owner actions on a physical iPhone and an Android phone. Nothing here has run.
 - [ ] An activity restored on a second phone shows "No route on this phone. A route stays on the phone that recorded it."
 - [ ] Deleting the account removes the tile cache.
 
-Owner tasks: the App Store and Play privacy answers and the website privacy draft mention that map tiles are loaded from OpenStreetMap (its operator receives the IP address and the map area shown); check the tile volume against OpenStreetMap's tile usage policy before a public release, or move to a paid provider through the `MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION` and `MAP_TILE_ATTRIBUTION_URL` build defines.
+Owner tasks: the website privacy page lists OpenStreetMap as a provider (updated 2026-11-30, live when this merges); enter the store answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 and 6.2 in App Store Connect and Play Console; check the tile volume against OpenStreetMap's tile usage policy before a public release, or move to a paid provider through the `MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION` and `MAP_TILE_ATTRIBUTION_URL` build defines.
