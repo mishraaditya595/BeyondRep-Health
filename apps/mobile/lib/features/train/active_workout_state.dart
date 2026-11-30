@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/ids/uuid_factory.dart';
+import '../catalog/domain/catalog_models.dart';
+import '../catalog/domain/exercise_choices.dart';
+import '../catalog/domain/exercise_swap.dart';
 import '../programs/data/objectbox_program_repository.dart';
 import '../programs/domain/program_models.dart';
 import '../programs/domain/program_repository.dart';
 import '../programs/domain/program_schedule.dart';
 import '../programs/domain/program_status.dart';
+import 'program_swaps.dart';
 import '../workouts/data/objectbox_live_workout_engine.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/data/objectbox_workout_repository.dart';
@@ -102,6 +106,23 @@ abstract interface class WorkoutActions {
     int release,
   );
   void addExercise(WorkoutSessionRecord session, ExerciseRecord definition);
+
+  /// Replaces [current] with the catalogue exercise [choice] (same input
+  /// mode). Throws [StateError] unless [session] is a strength session in
+  /// progress or paused and [current] can be swapped.
+  void swapExercise(
+    WorkoutSessionRecord session,
+    WorkoutExerciseRecord current,
+    CatalogExercise choice,
+    int release,
+  );
+
+  /// Swaps of [session] that its saved program workout can still take over.
+  List<ProgramSwap> programSwaps(WorkoutSessionRecord session);
+
+  /// Updates the program workout with [swaps]; returns the rows changed, 0
+  /// when nothing applied or the update failed.
+  int keepSwapsInProgram(WorkoutSessionRecord session, List<ProgramSwap> swaps);
   void addPlannedSet(
     WorkoutSessionRecord session,
     WorkoutExerciseRecord exercise,
@@ -364,6 +385,82 @@ class RepositoryWorkoutActions implements WorkoutActions {
         secondaryMusclesSnapshot: definition.secondaryMuscles,
       ),
     );
+  }
+
+  @override
+  void swapExercise(
+    WorkoutSessionRecord session,
+    WorkoutExerciseRecord current,
+    CatalogExercise choice,
+    int release,
+  ) {
+    if (session.activity != null ||
+        (session.status != WorkoutStatus.inProgress &&
+            session.status != WorkoutStatus.paused)) {
+      throw StateError('Workout is not editable');
+    }
+    final subject = swapSubjectFor(
+      definitionUuid: current.definitionUuid,
+      local: library.listExercises(),
+    );
+    if (subject == null || subject.mode != choice.mode) {
+      throw StateError('This exercise cannot be swapped');
+    }
+    final definition = library.materializeCatalogExercise(
+      id: choice.id,
+      name: choice.name,
+      muscleGroup: choice.muscleGroup,
+      equipment: equipmentLabel(choice.equipment),
+      category: categoryLabel(choice.category),
+      mode: choice.mode,
+      release: release,
+      primaryMuscles: choice.primaryMuscles,
+      secondaryMuscles: choice.secondaryMuscles,
+    );
+    repository.swapExercise(
+      sessionUuid: session.uuid,
+      oldExerciseUuid: current.uuid,
+      expectedRevision: session.revision,
+      replacement: WorkoutExerciseRecord(
+        uuid: ids.newId(),
+        sessionUuid: session.uuid,
+        definitionUuid: definition.uuid,
+        nameSnapshot: definition.name,
+        muscleSnapshot: definition.muscleGroup,
+        equipmentSnapshot: definition.equipment,
+        position: current.position,
+        primaryMusclesSnapshot: definition.primaryMuscles,
+        secondaryMusclesSnapshot: definition.secondaryMuscles,
+      ),
+    );
+  }
+
+  @override
+  List<ProgramSwap> programSwaps(WorkoutSessionRecord session) {
+    final planUuid = session.planUuid;
+    if (planUuid == null) return const [];
+    final names = {for (final e in library.listExercises()) e.uuid: e.name};
+    return programSwapsFor(
+      session,
+      library.getPlan(planUuid),
+      nameOf: (uuid) => names[uuid] ?? '',
+    );
+  }
+
+  @override
+  int keepSwapsInProgram(
+    WorkoutSessionRecord session,
+    List<ProgramSwap> swaps,
+  ) {
+    final planUuid = session.planUuid;
+    if (planUuid == null) return 0;
+    try {
+      final plan = library.getPlan(planUuid);
+      if (plan == null) return 0;
+      return applyProgramSwaps(library, plan, swaps);
+    } catch (_) {
+      return 0;
+    }
   }
 
   @override
