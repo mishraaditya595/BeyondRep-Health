@@ -154,9 +154,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> swapTo(WidgetTester tester, String from, String to) async {
-    await tester.tap(find.byTooltip('Swap Name of $from'));
+  /// The exercise's options menu, then Swap.
+  Future<void> openSwap(WidgetTester tester, String id) async {
+    await tester.tap(find.byTooltip('Options for Name of $id'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Swap'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> swapTo(WidgetTester tester, String from, String to) async {
+    await openSwap(tester, from);
     await tester.tap(find.text('Name of $to'));
     await tester.pumpAndSettle();
   }
@@ -217,8 +224,7 @@ void main() {
   ) async {
     startDay([_press, _fly]);
     await show(tester);
-    await tester.tap(find.byTooltip('Swap Name of $_press'));
-    await tester.pumpAndSettle();
+    await openSwap(tester, _press);
     expect(find.text('Name of $_alt'), findsOneWidget);
     // Only the card behind the sheet carries the name; the sheet lists none.
     expect(find.text('Name of $_fly'), findsOneWidget);
@@ -232,7 +238,7 @@ void main() {
     );
   });
 
-  testWidgets('no swap button on an activity', (tester) async {
+  testWidgets('no swap on an activity', (tester) async {
     engine.startActivity(
       sessionUuid: SecureUuidFactory().newId(),
       kind: ActivityKind.run,
@@ -242,6 +248,9 @@ void main() {
     );
     await show(tester);
     expect(find.byIcon(Icons.swap_horiz), findsNothing);
+    await tester.tap(find.byKey(const Key('logger-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Swap'), findsNothing);
   });
 
   testWidgets('finish without swaps shows the usual confirm', (tester) async {
@@ -256,6 +265,27 @@ void main() {
     await tester.tap(find.text('Finish workout'));
     await tester.pumpAndSettle();
     expect(repository.getSession(uuid)!.status, WorkoutStatus.completed);
+  });
+
+  testWidgets('removing the swapped-in exercise leaves the plain finish '
+      'confirm', (tester) async {
+    final uuid = startDay([_press, _fly]);
+    await show(tester);
+    await swapTo(tester, _press, _alt);
+    await tester.tap(find.byTooltip('Options for Name of $_alt'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove exercise'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove exercise').last);
+    await tester.pumpAndSettle();
+    expect(definitions(uuid), [_fly]);
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('You swapped'), findsNothing);
+    expect(
+      find.text('Only recorded sets count toward workout history.'),
+      findsOneWidget,
+    );
   });
 
   Future<void> openFinishSheet(WidgetTester tester) async {

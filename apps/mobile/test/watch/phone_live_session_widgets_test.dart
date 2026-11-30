@@ -189,6 +189,8 @@ void main() {
       'shows the action when the watch app is installed and asks it',
       (tester) async {
         await show(tester, installed: true);
+        await tester.tap(find.byKey(const Key('logger-more')));
+        await tester.pumpAndSettle();
         expect(find.text('Open on Apple Watch'), findsOneWidget);
         await tester.tap(find.text('Open on Apple Watch'));
         await tester.pumpAndSettle();
@@ -203,6 +205,9 @@ void main() {
       tester,
     ) async {
       await show(tester, installed: false);
+      await tester.tap(find.byKey(const Key('logger-more')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pause'), findsOneWidget);
       expect(find.text('Open on Apple Watch'), findsNothing);
       expect(link.watchAppStarts, 0);
     });

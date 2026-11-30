@@ -74,6 +74,105 @@ Future<T?> showNsSheet<T>(
   ),
 );
 
+/// One row of [showNsActionSheet].
+class NsAction<T> {
+  const NsAction({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.destructive = false,
+    this.enabled = true,
+  });
+
+  final T value;
+  final String label;
+  final IconData? icon;
+
+  /// Drawn in the error colour. Confirm before doing it.
+  final bool destructive;
+
+  /// A disabled row is shown dimmed and cannot be tapped.
+  final bool enabled;
+}
+
+/// Small menu as a bottom sheet: one row per action. Returns the tapped
+/// action's value, or null when dismissed.
+Future<T?> showNsActionSheet<T>(
+  BuildContext context, {
+  String? title,
+  required List<NsAction<T>> actions,
+}) => showModalBottomSheet<T>(
+  context: context,
+  useSafeArea: true,
+  builder: (sheetContext) {
+    final theme = Theme.of(sheetContext);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (title != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            for (final action in actions)
+              ListTile(
+                enabled: action.enabled,
+                minTileHeight: 48,
+                leading: action.icon == null
+                    ? null
+                    : Icon(
+                        action.icon,
+                        color: action.destructive
+                            ? theme.colorScheme.error
+                            : null,
+                      ),
+                title: Text(
+                  action.label,
+                  style: action.destructive
+                      ? TextStyle(color: theme.colorScheme.error)
+                      : null,
+                ),
+                onTap: action.enabled
+                    ? () => Navigator.pop(sheetContext, action.value)
+                    : null,
+              ),
+          ],
+        ),
+      ),
+    );
+  },
+);
+
+/// The "more" (three dots) button that opens a [showNsActionSheet] menu.
+/// Pass a null [onPressed] to disable it.
+class NsMoreButton extends StatelessWidget {
+  const NsMoreButton({
+    required this.tooltip,
+    required this.onPressed,
+    super.key,
+  });
+
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+    icon: const Icon(Icons.more_horiz),
+  );
+}
+
 /// Short, non-blocking message. Style comes from `snackBarTheme`. An optional
 /// [actionLabel] adds one action button that runs [onAction]; the message
 /// still times out. Returns the controller so a screen can close its own

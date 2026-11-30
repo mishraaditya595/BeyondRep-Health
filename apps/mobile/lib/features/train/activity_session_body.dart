@@ -36,23 +36,105 @@ Duration activityMovingTime(WorkoutSessionRecord session, DateTime nowUtc) {
   return moving.isNegative ? Duration.zero : moving;
 }
 
-/// The logger body for a phone activity: name, ticking time, Pause or Resume,
-/// Finish (distance and effort) and Discard. Outdoors it also shows the GPS
+/// Finish for a phone activity: pauses the route recorder, asks for distance
+/// and effort, then saves. Called from the logger's top bar. The finish time
+/// is the time of the tap.
+Future<void> finishActivityFlow(
+  BuildContext context,
+  WidgetRef ref,
+  WorkoutSessionRecord session,
+  ActivityPerform perform,
+) async {
+  final outdoor = !session.activity!.indoor;
+  // The tap sets the finish time; a cancelled sheet discards it.
+  final finishedAtUtc = ref.read(workoutClockProvider)().toUtc();
+  // Outdoors the recorder stops counting at the tap. Every way out that
+  // does not save releases it, so recording carries on.
+  OutdoorRouteRecorder? recorder;
+  int? gpsMeters;
+  if (outdoor) {
+    final held = ref.read(outdoorRecorderProvider.notifier);
+    recorder = held;
+    try {
+      await held.hold(finishedAtUtc);
+    } catch (_) {
+      // The route checkpoint could not be written: no finish this time.
+      held.release();
+      return;
+    }
+    if (!context.mounted) {
+      held.release();
+      return;
+    }
+    // What the engine will save: nothing under 1 m, capped at the maximum.
+    final meters = ref.read(outdoorRecorderProvider)?.distanceMeters;
+    gpsMeters = meters == null || meters < 1
+        ? null
+        : meters > maxActivityDistanceMeters
+        ? maxActivityDistanceMeters
+        : meters;
+  }
+  final result = await showNsSheet<ActivityFinish>(
+    context,
+    heightFactor: 0.85,
+    builder: (_) => ActivityFinishSheet(
+      kind: session.activity!.kind,
+      outdoor: outdoor,
+      gpsDistanceMeters: gpsMeters,
+    ),
+  );
+  if (result == null || !context.mounted) {
+    recorder?.release();
+    return;
+  }
+  final messenger = nsMessengerOf(context);
+  final saved = await perform(
+    (a) => a.finishActivity(
+      session,
+      finishedAtUtc: finishedAtUtc,
+      distanceMeters: result.distanceMeters,
+      effort: result.effort,
+    ),
+    leaveOnSuccess: true,
+    completedWorkoutUuid: session.uuid,
+  );
+  if (saved) {
+    showNsMessageOn(messenger, 'Activity saved.');
+  } else {
+    recorder?.release();
+  }
+}
+
+/// Asks, then discards a phone activity.
+Future<void> discardActivityFlow(
+  BuildContext context,
+  WorkoutSessionRecord session,
+  ActivityPerform perform,
+) async {
+  final yes = await showNsConfirm(
+    context,
+    title: 'Discard activity?',
+    message: 'This session will not appear in your completed history.',
+    cancelLabel: 'Keep going',
+    confirmLabel: 'Discard activity',
+  );
+  if (!yes || !context.mounted) return;
+  await perform((a) => a.discard(session), leaveOnSuccess: true);
+}
+
+/// The logger body for a phone activity: ticking time and the status line.
+/// Pause, Finish and Discard are in the logger's top bar. Outdoors it also shows the GPS
 /// distance, pace and signal from [outdoorRecorderProvider].
 class ActivitySessionBody extends ConsumerStatefulWidget {
   const ActivitySessionBody({
     required this.session,
-    required this.busy,
     required this.error,
-    required this.perform,
     required this.onReload,
     super.key,
   });
 
   final WorkoutSessionRecord session;
-  final bool busy;
   final String? error;
-  final ActivityPerform perform;
   final VoidCallback onReload;
 
   @override
@@ -62,7 +144,6 @@ class ActivitySessionBody extends ConsumerStatefulWidget {
 
 class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
   Timer? _ticker;
-  bool _finishing = false;
 
   @override
   void initState() {
@@ -76,91 +157,6 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
   void dispose() {
     _ticker?.cancel();
     super.dispose();
-  }
-
-  Future<void> _finish() async {
-    if (_finishing) return;
-    _finishing = true;
-    try {
-      await _finishOnce();
-    } finally {
-      _finishing = false;
-    }
-  }
-
-  Future<void> _finishOnce() async {
-    final session = widget.session;
-    final outdoor = !session.activity!.indoor;
-    // The tap sets the finish time; a cancelled sheet discards it.
-    final finishedAtUtc = ref.read(workoutClockProvider)().toUtc();
-    // Outdoors the recorder stops counting at the tap. Every way out that
-    // does not save releases it, so recording carries on.
-    OutdoorRouteRecorder? recorder;
-    int? gpsMeters;
-    if (outdoor) {
-      final held = ref.read(outdoorRecorderProvider.notifier);
-      recorder = held;
-      try {
-        await held.hold(finishedAtUtc);
-      } catch (_) {
-        // The route checkpoint could not be written: no finish this time.
-        held.release();
-        return;
-      }
-      if (!mounted) {
-        held.release();
-        return;
-      }
-      // What the engine will save: nothing under 1 m, capped at the maximum.
-      final meters = ref.read(outdoorRecorderProvider)?.distanceMeters;
-      gpsMeters = meters == null || meters < 1
-          ? null
-          : meters > maxActivityDistanceMeters
-          ? maxActivityDistanceMeters
-          : meters;
-    }
-    final result = await showNsSheet<ActivityFinish>(
-      context,
-      heightFactor: 0.85,
-      builder: (_) => ActivityFinishSheet(
-        kind: session.activity!.kind,
-        outdoor: outdoor,
-        gpsDistanceMeters: gpsMeters,
-      ),
-    );
-    if (result == null || !mounted) {
-      recorder?.release();
-      return;
-    }
-    final messenger = nsMessengerOf(context);
-    final saved = await widget.perform(
-      (a) => a.finishActivity(
-        session,
-        finishedAtUtc: finishedAtUtc,
-        distanceMeters: result.distanceMeters,
-        effort: result.effort,
-      ),
-      leaveOnSuccess: true,
-      completedWorkoutUuid: session.uuid,
-    );
-    if (saved) {
-      showNsMessageOn(messenger, 'Activity saved.');
-    } else {
-      recorder?.release();
-    }
-  }
-
-  Future<void> _discard() async {
-    final yes = await showNsConfirm(
-      context,
-      title: 'Discard activity?',
-      message: 'This session will not appear in your completed history.',
-      cancelLabel: 'Keep going',
-      confirmLabel: 'Discard activity',
-    );
-    if (!yes || !mounted) return;
-    final session = widget.session;
-    await widget.perform((a) => a.discard(session), leaveOnSuccess: true);
   }
 
   @override
@@ -202,17 +198,12 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
         40 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        Text(
-          session.name,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1,
-          ),
-        ),
-        if (paused || outdoor) ...[
+        // The top bar says Paused; the body only tells outdoors that the
+        // route is being recorded.
+        if (outdoor && !paused) ...[
           const SizedBox(height: 6),
           Text(
-            paused ? 'Paused' : 'Recording your route',
+            'Recording your route',
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
         ],
@@ -297,32 +288,6 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
               ),
             ),
           ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            OutlinedButton.icon(
-              onPressed: widget.busy
-                  ? null
-                  : () => widget.perform(
-                      (a) => paused ? a.resume(session) : a.pause(session),
-                    ),
-              icon: Icon(paused ? Icons.play_arrow : Icons.pause),
-              label: Text(paused ? 'Resume' : 'Pause'),
-            ),
-            FilledButton.icon(
-              onPressed: widget.busy ? null : _finish,
-              icon: const Icon(Icons.check),
-              label: const Text('Finish'),
-            ),
-            IconButton(
-              tooltip: 'Discard activity',
-              onPressed: widget.busy ? null : _discard,
-              icon: const Icon(Icons.delete_outline),
-            ),
-          ],
-        ),
         const SizedBox(height: 16),
         Text(
           'Saved on this device. Time keeps counting if the app closes.',

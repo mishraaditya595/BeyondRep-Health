@@ -126,6 +126,9 @@ RestTimerStatus restTimerStatusFromStorage(String value) => switch (value) {
   _ => RestTimerStatus.unknown,
 };
 
+/// The longest rest the engine accepts, in seconds.
+const maxRestSeconds = 1800;
+
 class WorkoutRecoveryCheckpoint {
   const WorkoutRecoveryCheckpoint({
     required this.sessionUuid,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/ids/uuid_factory.dart';
@@ -133,6 +135,10 @@ abstract interface class WorkoutActions {
     int? restSeconds,
   });
   void removeSet(WorkoutSessionRecord session, WorkoutSetRecord set);
+  void removeExercise(
+    WorkoutSessionRecord session,
+    WorkoutExerciseRecord exercise,
+  );
   WorkoutSessionRecord pause(WorkoutSessionRecord session);
   WorkoutSessionRecord resume(WorkoutSessionRecord session);
   WorkoutSessionRecord finish(WorkoutSessionRecord session);
@@ -380,7 +386,11 @@ class RepositoryWorkoutActions implements WorkoutActions {
         nameSnapshot: definition.name,
         muscleSnapshot: definition.muscleGroup,
         equipmentSnapshot: definition.equipment,
-        position: session.exercises.length,
+        // After the last position, not the count: a removed exercise leaves
+        // a gap.
+        position: session.exercises.isEmpty
+            ? 0
+            : session.exercises.map((e) => e.position).reduce(math.max) + 1,
         primaryMusclesSnapshot: definition.primaryMuscles,
         secondaryMusclesSnapshot: definition.secondaryMuscles,
       ),
@@ -524,6 +534,22 @@ class RepositoryWorkoutActions implements WorkoutActions {
     repository.removeSet(
       sessionUuid: session.uuid,
       setUuid: set.uuid,
+      expectedRevision: session.revision,
+    );
+  }
+
+  @override
+  void removeExercise(
+    WorkoutSessionRecord session,
+    WorkoutExerciseRecord exercise,
+  ) {
+    if (session.status != WorkoutStatus.inProgress &&
+        session.status != WorkoutStatus.paused) {
+      throw StateError('Workout is not editable');
+    }
+    repository.removeExercise(
+      sessionUuid: session.uuid,
+      exerciseUuid: exercise.uuid,
       expectedRevision: session.revision,
     );
   }

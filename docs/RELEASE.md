@@ -670,6 +670,18 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] Timed sets: an empty field says "Enter the seconds."; text, a decimal or a negative number says "Seconds must be a whole number."
 - [ ] Bringing the app back from the background while on Train refreshes the energy note.
 
+## UX simplify stage 2 (logger, device checks, none run)
+
+Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run.
+
+- [ ] Light and dark on phone and iPad: the logger starts with the first exercise, the top bar shows the name, a ticking time, ⋯ and one lime Finish.
+- [ ] 200% text on a 320 dp and a 390 dp phone: the top bar, the set table and the rest bar do not overflow and Finish stays tappable.
+- [ ] VoiceOver and TalkBack: both ⋯ menus ("Workout options", "Options for <exercise>") and the rest bar ("Rest 1:24") read sensibly.
+- [ ] Rest −15 s, +15 s and Skip change the countdown, and the new time survives killing and reopening the app.
+- [ ] Remove exercise asks first, names the recorded sets, and a removed exercise stays gone after killing the app.
+- [ ] An Apple Watch following a phone workout keeps working while an exercise is removed and rest is adjusted.
+- [ ] The activity top bar (Pause, Discard, Finish) works indoors and outdoors, and the route keeps recording until Finish is saved.
+
 ## Exercise swap (#122, device checks, none run)
 
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.

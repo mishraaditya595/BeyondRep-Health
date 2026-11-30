@@ -42,6 +42,18 @@ abstract interface class WorkoutRepository {
     required int expectedRevision,
   });
 
+  /// Deletes one exercise and all its sets from an editable session. The
+  /// session revision advances and the recovery checkpoint is updated in the
+  /// same transaction; other exercises keep their positions. A stale revision
+  /// throws [WorkoutRevisionConflict]; an unknown exercise throws
+  /// [StateError]. Touches ObjectBox only: in-progress sessions are never
+  /// backed up.
+  void removeExercise({
+    required String sessionUuid,
+    required String exerciseUuid,
+    required int expectedRevision,
+  });
+
   /// Replaces [oldExerciseUuid] with [replacement] in one transaction (see
   /// the exercise swap design). The repository sets the replacement's
   /// swappedFromDefinitionUuid (old.swappedFrom ?? old.definitionUuid, or null

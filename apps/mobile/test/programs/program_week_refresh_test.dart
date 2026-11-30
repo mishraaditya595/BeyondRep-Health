@@ -94,11 +94,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      tapFirst == 'Discard workout'
-          ? find.byTooltip('Discard workout')
-          : find.text(tapFirst),
-    );
+    if (tapFirst == 'Discard workout') {
+      await tester.tap(find.byKey(const Key('logger-more')));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text(tapFirst));
     await tester.pumpAndSettle();
     await tester.tap(find.text(confirm));
     await tester.pumpAndSettle();

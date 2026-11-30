@@ -66,6 +66,25 @@ void main() {
     );
   }
 
+  test('adding an exercise after removing the first keeps the order', () {
+    final planUuid = importSwapProgram(programs, [_press, _fly]);
+    final session = engine.startWorkout(
+      sessionUuid: SecureUuidFactory().newId(),
+      planUuid: planUuid,
+      startedAtUtc: DateTime.now().toUtc(),
+      originalOffsetMinutes: 0,
+    );
+    actions.removeExercise(session, session.exercises.first);
+    final removed = repository.getSession(session.uuid)!;
+    final third = library.listExercises().firstWhere((e) => e.uuid == _press);
+    actions.addExercise(removed, third);
+    final after = repository.getSession(session.uuid)!;
+    final ordered = [...after.exercises]
+      ..sort((a, b) => a.position.compareTo(b.position));
+    expect([for (final e in ordered) e.definitionUuid], [_fly, _press]);
+    expect(ordered.map((e) => e.position).toSet(), hasLength(2));
+  });
+
   test('swaps an exercise for a same-mode choice', () {
     final session = startDay();
     final current = session.exercises.single;

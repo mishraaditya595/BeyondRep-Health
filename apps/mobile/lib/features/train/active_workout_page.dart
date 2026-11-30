@@ -17,6 +17,7 @@ import '../workouts/domain/workout_library_models.dart';
 import '../workouts/domain/live_workout_engine.dart';
 import '../workouts/domain/workout_models.dart';
 import '../programs/application/program_providers.dart';
+import '../progress/domain/progress_overview.dart';
 import '../progress/workout_history_state.dart';
 import '../watch/application/phone_live_session.dart';
 import '../watch/application/watch_status_provider.dart';
@@ -29,7 +30,7 @@ import 'timed_sets.dart';
 import 'program_swaps.dart';
 import 'train_library_state.dart';
 import 'active_workout_state.dart';
-import 'rest_timer_card.dart';
+import 'rest_bar.dart';
 import 'finish_swaps_sheet.dart';
 import 'swap_exercise_sheet.dart';
 import '../catalog/application/catalog_providers.dart';
@@ -47,6 +48,7 @@ class ActiveWorkoutPage extends ConsumerStatefulWidget {
 
 class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
   bool _busy = false;
+  bool _activityFinishing = false;
   String? _error;
 
   /// Runs one local write. Returns true once it committed.
@@ -267,25 +269,139 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
     }
   }
 
+  Future<void> _removeExercise(
+    WorkoutSessionRecord session,
+    WorkoutExerciseRecord exercise,
+  ) async {
+    final recorded = session.sets
+        .where(
+          (s) =>
+              s.exerciseUuid == exercise.uuid &&
+              s.status == WorkoutSetStatus.completed,
+        )
+        .length;
+    final yes = await showNsConfirm(
+      context,
+      title: 'Remove ${exercise.nameSnapshot}?',
+      message: recorded == 0
+          ? 'It has no recorded sets.'
+          : recorded == 1
+          ? 'Its 1 recorded set will be removed too.'
+          : 'Its $recorded recorded sets will be removed too.',
+      cancelLabel: 'Keep exercise',
+      confirmLabel: 'Remove exercise',
+    );
+    if (!yes || !mounted) return;
+    await _perform((a) => a.removeExercise(session, exercise));
+  }
+
+  Future<void> _finishActivity(WorkoutSessionRecord session) async {
+    if (_activityFinishing) return;
+    _activityFinishing = true;
+    try {
+      await finishActivityFlow(context, ref, session, _perform);
+    } finally {
+      _activityFinishing = false;
+    }
+  }
+
+  Future<void> _workoutMenu(WorkoutSessionRecord session) async {
+    final paused = session.status == WorkoutStatus.paused;
+    final activity = session.activity != null;
+    final choice = await showNsActionSheet<String>(
+      context,
+      actions: [
+        NsAction(
+          value: 'pause',
+          label: paused ? 'Resume' : 'Pause',
+          icon: paused ? Icons.play_arrow : Icons.pause,
+        ),
+        if (!activity && _watchAppInstalled)
+          const NsAction(
+            value: 'watch',
+            label: 'Open on Apple Watch',
+            icon: Icons.watch_outlined,
+          ),
+        NsAction(
+          value: 'discard',
+          label: activity ? 'Discard activity' : 'Discard workout',
+          icon: Icons.delete_outline,
+          destructive: true,
+        ),
+      ],
+    );
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case 'pause':
+        await _perform((a) => paused ? a.resume(session) : a.pause(session));
+      case 'watch':
+        ref.read(phoneLiveSessionProvider.notifier).openOnWatch();
+      case 'discard':
+        if (activity) {
+          await discardActivityFlow(context, session, _perform);
+        } else {
+          await _confirmEnd(session, true);
+        }
+    }
+  }
+
+  PreferredSizeWidget _appBar(WorkoutSessionRecord? session) {
+    if (session == null) {
+      return AppBar(
+        leading: const NsBackButton(),
+        title: const Text('Workout in progress'),
+      );
+    }
+    final scale = MediaQuery.textScalerOf(context).scale(48);
+    return AppBar(
+      leading: const NsBackButton(),
+      toolbarHeight: scale < kToolbarHeight ? kToolbarHeight : scale,
+      titleSpacing: 0,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            session.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          _ElapsedText(session: session),
+        ],
+      ),
+      actions: [
+        NsMoreButton(
+          key: const Key('logger-more'),
+          tooltip: 'Workout options',
+          onPressed: _busy ? null : () => _workoutMenu(session),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: FilledButton(
+            key: const Key('logger-finish'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
+            onPressed: _busy
+                ? null
+                : () => session.activity != null
+                      ? _finishActivity(session)
+                      : _confirmEnd(session, false),
+            child: const Text('Finish'),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final active = ref.watch(activeWorkoutProvider);
     return Scaffold(
-      appBar: AppBar(
-        leading: const NsBackButton(),
-        title: Text(
-          active.value?.session.activity != null
-              ? 'Activity in progress'
-              : 'Workout in progress',
-        ),
-        actions: [
-          IconButton(
-            onPressed: () => ref.invalidate(activeWorkoutProvider),
-            tooltip: 'Reload workout',
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
+      appBar: _appBar(active.value?.session),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860),
@@ -330,7 +446,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
 
   /// A paired Apple Watch with BeyondRep on it can follow this workout.
   bool get _watchAppInstalled {
-    final d = ref.watch(watchLinkStateProvider.select((s) => s.device));
+    final d = ref.read(watchLinkStateProvider).device;
     return d.supported && d.paired && d.installed;
   }
 
@@ -341,9 +457,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
     if (session.activity != null) {
       return ActivitySessionBody(
         session: session,
-        busy: _busy,
         error: _error,
-        perform: _perform,
         onReload: () {
           setState(() => _error = null);
           ref.invalidate(activeWorkoutProvider);
@@ -351,9 +465,6 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
       );
     }
     final paused = session.status == WorkoutStatus.paused;
-    final completed = session.sets
-        .where((e) => e.status == WorkoutSetStatus.completed)
-        .length;
     final byExercise = <String, List<WorkoutSetRecord>>{};
     for (final exercise in session.exercises) {
       byExercise[exercise.uuid] =
@@ -363,40 +474,28 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
     final restActive =
         checkpoint.restStatus == RestTimerStatus.running ||
         checkpoint.restStatus == RestTimerStatus.paused;
-    final restTimer = RestTimerCard(
+    final restTimer = RestBar(
       key: ValueKey('${session.uuid}-${checkpoint.savedAtMs}'),
       checkpoint: checkpoint,
-      runningWorkout: !paused,
-      floating: true,
-      onStart: (seconds) =>
-          _perform((a) => a.startRest(session, checkpoint, seconds)),
-      onClear: () => _perform((a) => a.clearRest(session, checkpoint)),
+      enabled: !_busy && !paused,
+      onSetRemaining: (seconds) => _perform(
+        (a) => seconds > 0
+            ? a.startRest(session, checkpoint, seconds)
+            : a.clearRest(session, checkpoint),
+      ),
+      onSkip: () => _perform((a) => a.clearRest(session, checkpoint)),
     );
+    // The set table has fixed column widths; on a 320 dp phone the page and
+    // card margins shrink so the columns fit.
+    final narrow = MediaQuery.sizeOf(context).width < 360;
     final list = ListView(
       padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        (restActive ? 104 : 40) + MediaQuery.paddingOf(context).bottom,
+        narrow ? 8 : 16,
+        8,
+        narrow ? 8 : 16,
+        40 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        Text(
-          session.name,
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1),
-        ),
-        if (paused) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Paused',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).extension<BeyondRepColors>()!.muted,
-            ),
-          ),
-        ],
-        const SizedBox(height: 6),
-        Text('$completed completed of ${session.sets.length} sets'),
-        const SizedBox(height: 18),
         if (_error != null)
           Card(
             child: Padding(
@@ -421,48 +520,6 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
               ),
             ),
           ),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _perform(
-                        (a) => paused ? a.resume(session) : a.pause(session),
-                      ),
-                icon: Icon(paused ? Icons.play_arrow : Icons.pause),
-                label: Text(paused ? 'Resume' : 'Pause'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: _busy ? null : () => _confirmEnd(session, false),
-                icon: const Icon(Icons.check),
-                label: const Text('Finish'),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Discard workout',
-              onPressed: _busy ? null : () => _confirmEnd(session, true),
-              icon: const Icon(Icons.delete_outline),
-            ),
-          ],
-        ),
-        if (_watchAppInstalled) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () =>
-                ref.read(phoneLiveSessionProvider.notifier).openOnWatch(),
-            icon: const Icon(Icons.watch_outlined),
-            label: const Text('Open on Apple Watch'),
-          ),
-        ],
-        const SizedBox(height: 12),
-        // Same slot either way, so set rows keep their unsaved drafts when the
-        // timer starts floating.
-        restActive ? const SizedBox.shrink() : restTimer,
-        const SizedBox(height: 16),
         for (final exercise in session.exercises) ...[
           _ExerciseCard(
             key: ValueKey(exercise.uuid),
@@ -476,7 +533,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
             onSwap: session.activity == null
                 ? (subject) => _swap(session, exercise, subject)
                 : null,
-            swapEnabled: !_busy,
+            onRemoveExercise: () => _removeExercise(session, exercise),
           ),
           const SizedBox(height: 12),
         ],
@@ -492,15 +549,19 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
           ),
       ],
     );
-    return Stack(
+    // The list keeps its slot (first child) whether or not the rest bar is
+    // shown, so the set rows keep their state.
+    return Column(
       children: [
-        list,
+        Expanded(child: list),
         if (restActive)
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 12 + MediaQuery.paddingOf(context).bottom,
-            child: restTimer,
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: restTimer,
+            ),
           ),
       ],
     );
@@ -518,7 +579,7 @@ class _ExerciseCard extends ConsumerStatefulWidget {
     required this.onRemove,
     required this.onAddSet,
     this.onSwap,
-    this.swapEnabled = true,
+    required this.onRemoveExercise,
     super.key,
   });
 
@@ -531,7 +592,7 @@ class _ExerciseCard extends ConsumerStatefulWidget {
 
   /// Null when the session cannot swap (an activity).
   final void Function(SwapSubject subject)? onSwap;
-  final bool swapEnabled;
+  final VoidCallback onRemoveExercise;
 
   @override
   ConsumerState<_ExerciseCard> createState() => _ExerciseCardState();
@@ -569,6 +630,37 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
     if (chosen != null && mounted) setState(() => rest = chosen);
   }
 
+  Future<void> _menu(SwapSubject? swapSubject) async {
+    final choice = await showNsActionSheet<String>(
+      context,
+      title: widget.exercise.nameSnapshot,
+      actions: [
+        if (swapSubject != null)
+          const NsAction(value: 'swap', label: 'Swap', icon: Icons.swap_horiz),
+        NsAction(
+          value: 'rest',
+          label: rest == 0 ? 'Rest time · off' : 'Rest time · $rest s',
+          icon: Icons.timer_outlined,
+        ),
+        const NsAction(
+          value: 'remove',
+          label: 'Remove exercise',
+          icon: Icons.delete_outline,
+          destructive: true,
+        ),
+      ],
+    );
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case 'swap':
+        widget.onSwap!(swapSubject!);
+      case 'rest':
+        await _chooseRest();
+      case 'remove':
+        widget.onRemoveExercise();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -592,9 +684,6 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                 .snapshot,
           );
     final clock = ref.watch(timedSetClockProvider);
-    final done = widget.sets
-        .where((e) => e.status == WorkoutSetStatus.completed)
-        .length;
     final units = widget.sets.map((e) => e.inputUnit).toSet();
     final loadHeader = units.length > 1
         ? 'Load'
@@ -611,45 +700,42 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
       fontWeight: FontWeight.w800,
     );
     return Card(
+      margin: MediaQuery.sizeOf(context).width < 360 ? EdgeInsets.zero : null,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: EdgeInsets.all(
+          MediaQuery.sizeOf(context).width < 360 ? 8 : 14,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Text(
-                    widget.exercise.nameSnapshot,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.8,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.exercise.nameSnapshot,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (widget.exercise.equipmentSnapshot.isNotEmpty)
+                          Text(
+                            widget.exercise.equipmentSnapshot,
+                            style: TextStyle(color: muted),
+                          ),
+                      ],
                     ),
                   ),
                 ),
-                SwapExerciseButton(
-                  exerciseName: widget.exercise.nameSnapshot,
-                  subject: swapSubject,
-                  onPressed: widget.swapEnabled
-                      ? () => widget.onSwap!(swapSubject!)
-                      : null,
-                ),
-                NsTag('$done/${widget.sets.length}'),
-              ],
-            ),
-            if (widget.exercise.equipmentSnapshot.isNotEmpty)
-              Text(
-                widget.exercise.equipmentSnapshot,
-                style: TextStyle(color: muted),
-              ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              children: [
-                NsChip(
-                  label: rest == 0 ? 'Rest: off' : 'Rest: ${rest}s',
-                  selected: false,
-                  onSelected: (_) => widget.enabled ? _chooseRest() : null,
+                NsMoreButton(
+                  key: ValueKey('exercise-more-${widget.exercise.uuid}'),
+                  tooltip: 'Options for ${widget.exercise.nameSnapshot}',
+                  onPressed: widget.enabled ? () => _menu(swapSubject) : null,
                 ),
               ],
             ),
@@ -712,7 +798,7 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                 onRemove: () => widget.onRemove(widget.sets[index]),
               ),
             const SizedBox(height: 10),
-            FilledButton.tonalIcon(
+            OutlinedButton.icon(
               onPressed: widget.enabled ? widget.onAddSet : null,
               icon: const Icon(Icons.add),
               label: const Text('Add set'),
@@ -1340,6 +1426,74 @@ class _SetEditorTileState extends State<SetEditorTile> {
         return false;
       },
       child: row,
+    );
+  }
+}
+
+/// Wall-clock time since the workout started, ticking each second, or
+/// "Paused" while paused.
+class _ElapsedText extends ConsumerStatefulWidget {
+  const _ElapsedText({required this.session});
+
+  final WorkoutSessionRecord session;
+
+  @override
+  ConsumerState<_ElapsedText> createState() => _ElapsedTextState();
+}
+
+class _ElapsedTextState extends ConsumerState<_ElapsedText> {
+  Timer? _ticker;
+
+  bool get _paused => widget.session.status == WorkoutStatus.paused;
+
+  // The clock only needs a tick while it is counting.
+  void _syncTicker() {
+    if (_paused) {
+      _ticker?.cancel();
+      _ticker = null;
+      return;
+    }
+    _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ElapsedText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncTicker();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final paused = widget.session.status == WorkoutStatus.paused;
+    final elapsed = ref
+        .read(workoutClockProvider)()
+        .toUtc()
+        .difference(widget.session.startedAtUtc);
+    return Text(
+      paused
+          ? 'Paused'
+          : formatDurationClock(elapsed.isNegative ? Duration.zero : elapsed),
+      key: const Key('logger-elapsed'),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: Theme.of(context).extension<BeyondRepColors>()!.muted,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
     );
   }
 }

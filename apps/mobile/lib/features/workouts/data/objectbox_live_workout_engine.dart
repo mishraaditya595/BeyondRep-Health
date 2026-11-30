@@ -431,7 +431,7 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
     required int expectedCheckpointSavedAtMs,
     required int seconds,
   }) {
-    if (seconds < 1 || seconds > 1800) {
+    if (seconds < 1 || seconds > maxRestSeconds) {
       throw ArgumentError.value(seconds, 'seconds');
     }
     _store.runInTransaction(TxMode.write, () {

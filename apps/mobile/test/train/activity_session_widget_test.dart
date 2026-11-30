@@ -8,6 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'activity_test_support.dart';
 
+/// Opens the workout options menu in the top bar and taps [label].
+Future<void> _menu(WidgetTester tester, String label) async {
+  await tester.tap(find.byKey(const Key('logger-more')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label));
+}
+
 String _clock(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data!;
 
@@ -40,7 +47,7 @@ void main() {
     await tester.tap(find.text('Resume'));
     await tester.pumpAndSettle();
     expect(find.text('Moving time'), findsOneWidget);
-    expect(find.text('Activity in progress'), findsOneWidget);
+    expect(find.byKey(const Key('logger-finish')), findsOneWidget);
     expect(find.text('Add exercise'), findsNothing);
   });
 
@@ -68,16 +75,20 @@ void main() {
     await h.show(tester);
     expect(_clock(tester, 'activity-moving-clock'), '00:02:00');
 
-    await tester.tap(find.text('Pause'));
+    await _menu(tester, 'Pause');
+    await tester.pumpAndSettle();
+    expect(find.text('Paused'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('logger-more')));
     await tester.pumpAndSettle();
     expect(find.text('Resume'), findsOneWidget);
-    expect(find.text('Paused'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
     h.now = h.now.add(const Duration(minutes: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(_clock(tester, 'activity-moving-clock'), '00:02:00');
     expect(_clock(tester, 'activity-elapsed-clock'), '00:03:00');
 
-    await tester.tap(find.text('Resume'));
+    await _menu(tester, 'Resume');
     await tester.pumpAndSettle();
     h.now = h.now.add(const Duration(seconds: 20));
     await tester.pump(const Duration(seconds: 1));
@@ -130,7 +141,7 @@ void main() {
     final session = h.startActivity(startedAgo: const Duration(minutes: 30));
     h.router.go('/train/workout');
     await h.show(tester);
-    await tester.tap(find.text('Pause'));
+    await _menu(tester, 'Pause');
     await tester.pumpAndSettle();
     h.now = h.now.add(const Duration(minutes: 5));
     await tester.pump(const Duration(seconds: 1));
@@ -192,16 +203,16 @@ void main() {
     final session = h.startActivity(startedAgo: const Duration(minutes: 1));
     h.router.go('/train/workout');
     await h.show(tester);
-    await tester.tap(find.byTooltip('Discard activity'));
+    await _menu(tester, 'Discard activity');
     await tester.pumpAndSettle();
     expect(find.text('Discard activity?'), findsOneWidget);
     await tester.tap(find.text('Keep going'));
     await tester.pumpAndSettle();
     expect(h.engine.recoverActiveWorkout(), isNotNull);
 
-    await tester.tap(find.byTooltip('Discard activity'));
+    await _menu(tester, 'Discard activity');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Discard activity'));
+    await tester.tap(find.text('Discard activity').last);
     await tester.pumpAndSettle();
     expect(h.engine.recoverActiveWorkout(), isNull);
     expect(_completedOrNull(h, session.uuid), isNull);
@@ -224,10 +235,13 @@ void main() {
           size: const Size(360, 780),
         );
         expect(tester.takeException(), isNull);
-        await tester.scrollUntilVisible(find.text('Finish'), 200);
-        await tester.ensureVisible(find.text('Finish'));
+        await tester.tap(find.byKey(const Key('logger-more')));
         await tester.pumpAndSettle();
         expect(find.text('Pause'), findsOneWidget);
+        expect(find.text('Discard activity'), findsOneWidget);
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
         await tester.tap(find.text('Finish'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
@@ -257,11 +271,21 @@ void main() {
     // The 860 dp column is centred: the clock sits inside it, not at the
     // window's left edge.
     expect(clock.left, greaterThanOrEqualTo((1100 - 860) / 2));
+    // Finish is in the full-width top bar, inside the window, and tappable.
+    final finish = tester.getRect(find.byKey(const Key('logger-finish')));
+    final bar = tester.getRect(find.byType(AppBar));
+    expect(bar.contains(finish.topLeft), isTrue);
+    expect(bar.contains(finish.bottomRight), isTrue);
     expect(
-      tester.getRect(find.text('Finish')).right,
-      lessThanOrEqualTo((1100 + 860) / 2),
+      const Rect.fromLTWH(0, 0, 1100, 800).contains(finish.center),
+      isTrue,
     );
+    expect(finish.right, lessThanOrEqualTo(1100));
+    await tester.tap(find.byKey(const Key('logger-finish')));
+    await tester.pumpAndSettle();
+    expect(find.text('Save'), findsOneWidget);
   });
+
   group('outdoor', () {
     Future<FakeOutdoorRecorder> showOutdoor(
       WidgetTester tester,
@@ -330,7 +354,7 @@ void main() {
           expect(find.text(text), findsOneWidget);
         }
 
-        await tester.tap(find.text('Pause'));
+        await _menu(tester, 'Pause');
         await tester.pumpAndSettle();
         expect(find.text('Paused'), findsOneWidget);
         expect(find.text('Auto-paused'), findsNothing);
@@ -524,7 +548,6 @@ void main() {
         brightness: Brightness.dark,
       );
       expect(tester.takeException(), isNull);
-      await tester.scrollUntilVisible(find.text('Finish'), 200);
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

@@ -944,6 +944,174 @@ void main() {
     });
   });
 
+  group('removeExercise', () {
+    WorkoutSessionRecord seedTwoExercises() {
+      final session = start();
+      repository.addExercise(
+        WorkoutExerciseRecord(
+          uuid: 'exercise-2',
+          sessionUuid: session.uuid,
+          nameSnapshot: 'Row',
+          position: 1,
+        ),
+      );
+      var revision = repository.getSession(session.uuid)!.revision;
+      for (final (uuid, exercise, position, status) in [
+        ('a-0', 'exercise-1', 0, WorkoutSetStatus.completed),
+        ('a-1', 'exercise-1', 1, WorkoutSetStatus.planned),
+        ('b-0', 'exercise-2', 0, WorkoutSetStatus.completed),
+      ]) {
+        repository.saveSet(
+          sessionUuid: session.uuid,
+          expectedRevision: revision,
+          set: makeSet(
+            uuid: uuid,
+            exerciseId: exercise,
+            position: position,
+            status: status,
+          ),
+        );
+        revision = repository.getSession(session.uuid)!.revision;
+      }
+      return repository.getSession(session.uuid)!;
+    }
+
+    test('removeExercise deletes the exercise and its planned and completed '
+        'sets', () {
+      final session = seedTwoExercises();
+      repository.removeExercise(
+        sessionUuid: session.uuid,
+        exerciseUuid: 'exercise-1',
+        expectedRevision: session.revision,
+      );
+      final after = repository.getSession(session.uuid)!;
+      expect(after.exercises.map((e) => e.uuid), ['exercise-2']);
+      expect(after.sets.map((e) => e.uuid), ['b-0']);
+      expect(after.revision, session.revision + 1);
+      final checkpoint = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(checkpoint.checkpointRevision, after.revision);
+    });
+
+    test(
+      'a stale revision throws WorkoutRevisionConflict and changes nothing',
+      () {
+        final session = seedTwoExercises();
+        expect(
+          () => repository.removeExercise(
+            sessionUuid: session.uuid,
+            exerciseUuid: 'exercise-1',
+            expectedRevision: session.revision - 1,
+          ),
+          throwsA(isA<WorkoutRevisionConflict>()),
+        );
+        final after = repository.getSession(session.uuid)!;
+        expect(after.exercises, hasLength(2));
+        expect(after.sets, hasLength(3));
+        expect(after.revision, session.revision);
+      },
+    );
+
+    test('a finished session is refused', () {
+      final session = seedTwoExercises();
+      repository.finishSession(
+        session.uuid,
+        expectedRevision: session.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 24, 11),
+      );
+      final finished = repository.getSession(session.uuid)!;
+      expect(
+        () => repository.removeExercise(
+          sessionUuid: session.uuid,
+          exerciseUuid: 'exercise-1',
+          expectedRevision: finished.revision,
+        ),
+        throwsStateError,
+      );
+      expect(repository.getSession(session.uuid)!.exercises, hasLength(2));
+    });
+
+    test('an unknown exercise throws and writes nothing', () {
+      final session = seedTwoExercises();
+      expect(
+        () => repository.removeExercise(
+          sessionUuid: session.uuid,
+          exerciseUuid: 'nope',
+          expectedRevision: session.revision,
+        ),
+        throwsStateError,
+      );
+      expect(repository.getSession(session.uuid)!.revision, session.revision);
+    });
+
+    test('other exercises keep their sets and order', () {
+      final session = seedTwoExercises();
+      repository.removeExercise(
+        sessionUuid: session.uuid,
+        exerciseUuid: 'exercise-1',
+        expectedRevision: session.revision,
+      );
+      final after = repository.getSession(session.uuid)!;
+      expect(after.exercises.single.position, 1);
+      expect(after.sets.single.exerciseUuid, 'exercise-2');
+      expect(after.sets.single.position, 0);
+    });
+
+    test('removing the selected exercise clears the checkpoint selection', () {
+      final session = seedTwoExercises();
+      final before = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(before.selectedExerciseUuid, 'exercise-2');
+      repository.removeExercise(
+        sessionUuid: session.uuid,
+        exerciseUuid: 'exercise-2',
+        expectedRevision: session.revision,
+      );
+      final after = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(after.selectedExerciseUuid, isNull);
+      expect(after.selectedSetUuid, isNull);
+    });
+
+    test('removing another exercise keeps the checkpoint selection', () {
+      final session = seedTwoExercises();
+      repository.removeExercise(
+        sessionUuid: session.uuid,
+        exerciseUuid: 'exercise-1',
+        expectedRevision: session.revision,
+      );
+      final after = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(after.selectedExerciseUuid, 'exercise-2');
+    });
+
+    test('a running rest timer keeps running', () {
+      final session = seedTwoExercises();
+      final box = store.box<WorkoutSessionStateEntity>();
+      final running = box.getAll().single
+        ..restState = 'running'
+        ..restDeadlineUtcMs = DateTime.now()
+            .toUtc()
+            .add(const Duration(minutes: 5))
+            .millisecondsSinceEpoch;
+      box.put(running);
+      repository.removeExercise(
+        sessionUuid: session.uuid,
+        exerciseUuid: 'exercise-1',
+        expectedRevision: session.revision,
+      );
+      final after = box.getAll().single;
+      expect(after.restState, 'running');
+      expect(after.restDeadlineUtcMs, running.restDeadlineUtcMs);
+    });
+
+    test('no outbox entry is written', () {
+      final session = seedTwoExercises();
+      repository.removeExercise(
+        sessionUuid: session.uuid,
+        exerciseUuid: 'exercise-1',
+        expectedRevision: session.revision,
+      );
+      expect(store.box<WorkoutSyncOutboxEntity>().isEmpty(), isTrue);
+    });
+  });
+
   group('timed exercises', () {
     WorkoutSessionRecord startWith(String definitionUuid, String inputMode) {
       store.box<ExerciseDefinitionEntity>().put(
