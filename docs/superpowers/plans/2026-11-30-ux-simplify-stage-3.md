@@ -4,7 +4,7 @@
 
 **Goal:** Supabase stores and serves programs as an ordered routine, using payload v2 with an `order` list instead of 7 weekday `days`. Every stored v1 program is converted. The rule is written down once, as contract golden cases that the stage 4 phone migration will reuse.
 
-**Architecture:** One new migration adds `validate_program_v2` and a pure conversion function `program_v1_to_v2`, converts the stored rows, and changes `sync_program_internal` so that a v1 upsert is validated as v1, converted and stored as v2. Old TestFlight builds therefore keep backing up during the changeover. Reads (the restore feed and resolution lookup) return v2 only, and old builds already pause program restore on `newer_schema`. A new contract folder `contracts/program_backup/v2/` has valid, invalid and conversion fixtures, mirrored by a Python check, and ADR-0019 records the decision.
+**Architecture:** One new migration adds `validate_program_v2` and a pure conversion function `program_v1_to_v2`, converts the stored rows, and changes `sync_program_internal` so that a v1 upsert is validated as v1, converted and stored as v2. Old TestFlight builds therefore keep backing up during the changeover. Reads (the restore feed and resolution lookup) return v2 only, and a current build pauses program restore on `newer_schema` once its own change comes back as v2 (Retry does not clear it until updated). A new contract folder `contracts/program_backup/v2/` has valid, invalid and conversion fixtures, mirrored by a Python check, and ADR-0019 records the decision.
 
 **Tech Stack:** PostgreSQL 15 (Supabase), pgTAP, Python 3 `unittest`.
 
@@ -48,7 +48,7 @@ The spec's "reject v1 writes" also becomes "accept a v1 write and store it as v2
    - A program whose day 0 is rest starts with day 1's workout.
 
    Pin these as contract conversion cases (Task 1), in pgTAP (Task 2) and in Python (Task 1).
-4. **Size.** Converting a v1 payload just under 512 KiB never makes it larger, because `order` is smaller than `days`. Pin it in pgTAP: a 524288-byte v1 payload converts and stays under the cap.
+4. **Size.** Conversion drops `days` but appends one id per unused workout, so a v1 payload just under 512 KiB can grow (by at most 30 * 38 bytes). The converted form is validated as v2, so one that exceeds the cap is rejected with 22023 and nothing is stored. Pin it in pgTAP: a 524288-byte v1 payload with used workouts is accepted, and one with 30 unused workouts is rejected.
 5. **Tombstones and deleted rows** (`payload` null) are untouched by the conversion `UPDATE`. Pin it in Task 2.
 
 ---
@@ -144,7 +144,7 @@ The spec's "reject v1 writes" also becomes "accept a v1 write and store it as v2
   - the routine model
   - payload v2
   - the conversion rule, with a pointer to the contract cases
-  - the changeover: v1 is accepted and stored as v2, and reads are v2 only, so current builds pause program restore with "update the app"
+  - the changeover: v1 is accepted and stored as v2, and reads are v2 only, so a current build, once its own change comes back as v2, pauses program restore with "update the app" until updated
   - that a v1 op retried after the migration replays safely
   - that the routine position is not backed up
   - that the catalogue change follows in stage 4

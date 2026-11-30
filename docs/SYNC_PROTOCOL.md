@@ -128,9 +128,9 @@ completed set needs `completed_at_utc` and either `reps` or `duration_seconds`.
 
 ## Cloud program payload (phone to Supabase, schema_version 1)
 
-**Accepted on write only (ADR-0019):** the server validates a v1 upsert as v1, converts it with `northstar_private.program_v1_to_v2` and stores v2; reads return v2 only. v1 is superseded by [schema_version 2](#cloud-program-payload-schema_version-2); the Dart codec still sends v1 until stage 4.
+**Accepted on write only (ADR-0019):** the server validates a v1 upsert as v1, converts it with `northstar_private.program_v1_to_v2`, validates the result as v2 and stores v2; stored and returned payloads (feed, resolution lookup, export) are always v2, never v1. v1 is superseded by [schema_version 2](#cloud-program-payload-schema_version-2); the Dart codec still sends v1 until stage 4.
 
-The JSON the phone sends to `sync_program`, the server stores, `get_program_changes` returns and the account export includes (ADR-0017). Authority: `northstar_private.validate_program_v1`. Additional keys are rejected at every level; the whole payload is at most 512 KiB (`octet_length(payload::text) <= 524288`). The account export carries each stored program payload as a JSON object without decoding it, under the top-level keys `programs`, `program_count` and `program_cloud_change_seq`, so a payload this app cannot read never fails the workout export. Sent as `action: upsert`; `action: delete` carries no payload and writes a tombstone.
+The JSON the phone sends to `sync_program` (ADR-0017); the server stores it as v2 and `get_program_changes` and the account export return v2. Authority: `northstar_private.validate_program_v1`. Additional keys are rejected at every level; the whole payload is at most 512 KiB (`octet_length(payload::text) <= 524288`). The account export carries each stored program payload as a JSON object without decoding it, under the top-level keys `programs`, `program_count` and `program_cloud_change_seq`, so a payload this app cannot read never fails the workout export. Sent as `action: upsert`; `action: delete` carries no payload and writes a tombstone.
 
 | Level | Keys (all required, nullable ones are present as `null`) | Limits |
 | --- | --- | --- |

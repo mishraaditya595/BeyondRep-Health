@@ -8,3 +8,10 @@ Top-level keys, exactly: `schema_version` (2), `program_id`, `name`, `descriptio
 - `conversion/*.json` hold `{"v1": ..., "v2": ...}` pairs. `program_v1_to_v2` (server) and `convert_v1_to_v2` (Python) must turn each `v1` into exactly its `v2`, and the stage 4 phone migration reuses them. The rule: `order` is the non-null `days[].workout_id` sorted by `day_index` with repeats dropped (first kept), then every workout no day uses, in `workouts` order. `first_day_weekday` and `days` are dropped and `schema_version` becomes 2.
 
 All identifiers and names are fictional. Never add real data.
+
+Stage 4 phone requirements (ADR-0019):
+
+- Resend an outbox entry already attempted as v1 byte for byte as v1 under the same operation UUID; re-encode only never-attempted entries as v2.
+- Match `order` ids to `workouts[].workout_id` case-insensitively (or lowercase both on decode): `order` is always lowercase, but `workouts` keeps the case v1 stored (the conversion lowercases only `order`).
+- Clear a persisted `newer_schema` program-restore pause on upgrade, and tolerate a v1 payload in the decoder.
+- The pgTAP conversion cases in `supabase/tests/program_routine_v2.test.sql` are retyped from these files, not loaded; keep them in step.
