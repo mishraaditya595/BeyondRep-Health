@@ -29,7 +29,7 @@ def _read_arrays(directory):
     return sorted(items, key=lambda item: item["id"])
 
 
-def assemble(root, release, published_at, schema_version=1, min_app_schema=1):
+def assemble(root, release, published_at, schema_version=2, min_app_schema=1):
     root = Path(root)
     return {
         "schemaVersion": schema_version,
@@ -207,7 +207,7 @@ def main(argv=None, root=None):
         published_at = args.published_at
     previous = lock["releases"][-1] if lock["releases"] else {}
     schema_version = getattr(args, "schema_version", None) or previous.get(
-        "schemaVersion", 1
+        "schemaVersion", 2
     )
     min_app_schema = getattr(args, "min_app_schema", None) or previous.get(
         "minAppCatalogSchema", 1

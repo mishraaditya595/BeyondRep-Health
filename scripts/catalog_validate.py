@@ -204,10 +204,17 @@ def validate_snapshot(snapshot, lock):
         pid = program["id"]
         if snapshot["schemaVersion"] >= 2 and "week" in program:
             errors.append(f"program {pid}: week is not allowed from schema 2")
-        if "workouts" in program:
-            workouts = program["workouts"]
-        else:  # releases 1 to 4 (schema 1) keep their seven weekday slots
-            workouts = list(dict.fromkeys(d for d in program["week"] if d is not None))
+        if snapshot["schemaVersion"] < 2:
+            # releases 1 to 4 (schema 1) keep their seven weekday slots
+            if "week" not in program:
+                errors.append(f"program {pid}: schema 1 needs week")
+            if "workouts" in program:
+                errors.append(f"program {pid}: workouts needs schema 2")
+            workouts = list(
+                dict.fromkeys(d for d in program.get("week", []) if d is not None)
+            )
+        else:
+            workouts = program.get("workouts", [])
         if not workouts:
             errors.append(f"program {pid}: needs at least one workout")
         if len(set(workouts)) != len(workouts):

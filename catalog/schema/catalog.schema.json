@@ -159,9 +159,9 @@
         "id", "name", "description", "goals", "level", "daysPerWeek",
         "estimatedMinutes", "equipment"
       ],
-      "anyOf": [
-        { "required": ["workouts"] },
-        { "required": ["week"] }
+      "oneOf": [
+        { "required": ["workouts"], "not": { "required": ["week"] } },
+        { "required": ["week"], "not": { "required": ["workouts"] } }
       ],
       "properties": {
         "id": { "type": "string", "maxLength": 120, "pattern": "^prog\\.[a-z0-9]+(-[a-z0-9]+)*$" },

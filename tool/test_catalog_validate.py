@@ -8,7 +8,7 @@ from scripts.catalog_validate import EMPTY_LOCK, validate_snapshot
 
 def valid_snapshot():
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "minAppCatalogSchema": 1,
         "release": 1,
         "publishedAt": "2026-11-26T00:00:00Z",
@@ -295,14 +295,31 @@ class ValidatorTest(unittest.TestCase):
         self.assertEqual(validate_snapshot(snap, EMPTY_LOCK), [])
 
     def test_schema_2_rejects_week(self):
-        def both(s):
+        def week_only(s):
             s["schemaVersion"] = 2
+            program = s["programs"][0]
+            del program["workouts"]
+            program["week"] = ["tpl.test"] + [None] * 6
+
+        errors = validate_snapshot(mutated(week_only), EMPTY_LOCK)
+        self.assertTrue(has_error(errors, "week"))
+
+    def test_schema_1_requires_a_week_and_rejects_workouts(self):
+        def schema_1_with_workouts(s):
+            s["schemaVersion"] = 1
+
+        errors = validate_snapshot(mutated(schema_1_with_workouts), EMPTY_LOCK)
+        self.assertTrue(has_error(errors, "week"))
+
+    def test_a_program_cannot_have_both_week_and_workouts_in_the_schema(self):
+        def both(s):
             s["programs"][0]["week"] = ["tpl.test"] + [None] * 6
 
-        self.assertTrue(has_error(validate_snapshot(mutated(both), EMPTY_LOCK), "week"))
+        self.assertTrue(validate_snapshot(mutated(both), EMPTY_LOCK))
 
     def test_schema_1_still_validates_a_week(self):
         def legacy(s):
+            s["schemaVersion"] = 1
             program = s["programs"][0]
             del program["workouts"]
             program["week"] = ["tpl.test"] + [None] * 6
