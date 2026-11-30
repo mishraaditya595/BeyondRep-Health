@@ -98,11 +98,11 @@ test('empty, single-fix and stationary routes give no splits', () {
   final run = RouteTuning.forKind(ActivityKind.run);
   expect(routeSplits(const [], run), isEmpty);
   expect(routeSplits([[fixAt(northM: 0, timeMs: 0)]], run), isEmpty);
-  expect(routeSplits([standStill(seconds: 60, startMs: 0)], run), isEmpty);
+  expect(routeSplits([standStill(seconds: 60, noiseMeters: 2, accuracy: 5, seed: 1, startMs: 0)], run), isEmpty);
 });
 ```
 
-(Use the fixtures' actual parameter names; `standStill` and `trackLoop` signatures are in `route_track_fixtures.dart`.)
+(`trackLoop` takes `laps`, `speedMps`, `accuracy`, `noiseMeters`, `seed`, `startMs`; use `laps: 5, speedMps: 3, accuracy: 5, noiseMeters: 3, seed: 7`.)
 
 - [ ] **Step 2:** Run `cd apps/mobile && flutter test test/workouts/route_splits_test.dart`. Expected: FAIL, `route_splits.dart` missing.
 - [ ] **Step 3:** Implement `RouteSplit` and `routeSplits` in `route_splits.dart`.
@@ -225,7 +225,7 @@ Page rules, only when `session.activity` is outdoor (`!activity.indoor`):
 
 **Files:**
 - Modify: `apps/mobile/lib/features/account/account_local_cleanup.dart`
-- Test: `apps/mobile/test/account/account_local_cleanup_test.dart` (create if missing)
+- Test: `apps/mobile/test/account/account_local_cleanup_test.dart` (exists; add cases)
 
 **Interfaces:**
 - Consumes: `clearRouteMapTileCache` (Task 3), `deleteBoundAccountStore`.
