@@ -4,22 +4,7 @@
 
 **Goal:** Make a program an ordered routine everywhere on the phone. "Next" is the workout after the last one finished from that program. Programs are built on one screen, and the catalogue ships programs as ordered lists.
 
-**Architecture:** This stage ships as two pull requests from the same branch, one after the other.
-
-- **Part A (PR 4a)** changes the model from the bottom up:
-  - pure routine rules
-  - catalogue parser
-  - payload v2 codec
-  - ObjectBox routine migration at store open
-  - repository
-  - sync (outbox, restore, the pause)
-  - Next and start
-  - every screen that showed weekdays
-  - watch snapshot
-- After Part A, a build is complete. Programs are edited on a small ordered list page (the old My program page with weekdays removed).
-- **Part B (PR 4b)**, opened after 4a merges:
-  - the one-screen builder, which replaces the My program and Create program pages
-  - catalogue schema 2 content with release 5
+**Architecture:** One pull request (Adi's call, 2026-11-30). The tasks are grouped into Part A (model, sync, Next, screens, watch) and Part B (builder, catalogue release 5), but run them in this order: **A1–A7, B1–B3, A8, A9, B4, A10, then one combined docs and gate step (A11 and B5 together)**. Because the builder lands before the screens task, there is no interim editor: Task A8 does not rewrite `my_program_page.dart` or `create_program_page.dart` (Task B3 deletes them), and every link to them goes to the builder.
 
 **Tech Stack:**
 - Flutter 3.47.7 (`~/sdk/flutter/bin`), Riverpod, go_router, ObjectBox 5.3.2.
@@ -75,7 +60,7 @@
 
 ---
 
-# Part A: the routine model (PR 4a)
+# Part A: the routine model
 
 During Part A, `flutter analyze` reports errors in screens that later tasks rewrite. Each task names the test files that must pass at its end, and those import only the layers already changed. Task A11 ends with analyze clean and the full suite green.
 
@@ -372,14 +357,7 @@ During Part A, `flutter analyze` reports errors in screens that later tasks rewr
     - an empty routine shows `Add a workout to <program>`, with an **Add a workout** action that opens My program
     - no rest, done, missed or weekday states
   - **Train start card:** the same Next and Start. "Do a different workout" is removed.
-  - **My program page** (an interim editor until Part B):
-    - the program name, then one row per routine workout in order, with a **Next** tag (lime) on the Next row
-    - tapping a row opens the workout editor
-    - the row ⋯ offers `Start`, `Move up`, `Move down` and `Remove from program` (asks first)
-    - **Add a workout** appends through the source sheet, without Rest
-    - **Make active** when inactive
-    - no "This week", weekday, "Day N" or "Change start day"
-  - **Create program page:** name plus an ordered list of chosen workouts (add, remove, move), with no weekdays. Save calls `createProgram`, with `makeActive` true when no program is active.
+  - **My program and Create program pages:** not rewritten here. Task B3 already replaced them with the builder, so any remaining link points to the builder.
   - **Program detail (catalogue):**
     - rows read `1  <workout>`, `2  <workout>`, …
     - the line under the title is `<n> workouts · about <daysPerWeek> days a week`
@@ -468,7 +446,7 @@ During Part A, `flutter analyze` reports errors in screens that later tasks rewr
 
 ---
 
-# Part B: the builder and catalogue release 5 (PR 4b, after 4a merges)
+# Part B: the builder and catalogue release 5
 
 ### Task B1: Atomic routine save
 
