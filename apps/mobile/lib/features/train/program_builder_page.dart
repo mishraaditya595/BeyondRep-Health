@@ -252,8 +252,9 @@ class _ProgramBuilderPageState extends ConsumerState<ProgramBuilderPage> {
           );
           if (mounted) showNsMessage(context, 'Made active');
         } on Object {
-          if (mounted)
+          if (mounted) {
             showNsMessage(context, 'Could not make this active. Try again.');
+          }
         }
       case 'delete':
         final yes = await showNsConfirm(
@@ -275,8 +276,9 @@ class _ProgramBuilderPageState extends ConsumerState<ProgramBuilderPage> {
           _allowLeave = true;
           _pop();
         } on Object {
-          if (mounted)
+          if (mounted) {
             showNsMessage(context, 'Could not delete this program. Try again.');
+          }
         }
     }
   }
@@ -439,8 +441,9 @@ class _ProgramBuilderPageState extends ConsumerState<ProgramBuilderPage> {
           );
       }
     } on Object {
-      if (mounted)
+      if (mounted) {
         showNsMessage(context, 'Could not add this workout. Try again.');
+      }
     }
   }
 
@@ -687,12 +690,28 @@ class _ProgramBuilderPageState extends ConsumerState<ProgramBuilderPage> {
   @override
   Widget build(BuildContext context) {
     if (_unavailable) {
+      final deleted = ref.watch(programDeletedElsewhereProvider(_programUuid));
       return Scaffold(
         appBar: AppBar(
           leading: NsBackButton(onPressed: _pop),
           title: const Text('Edit program'),
         ),
-        body: const Center(child: Text('This program is no longer available.')),
+        body: Padding(
+          padding: const EdgeInsets.all(24),
+          child: deleted
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('This program was deleted on another device.'),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () => context.go('/train/programs'),
+                      child: const Text('Back to programs'),
+                    ),
+                  ],
+                )
+              : const Text("This program isn't available."),
+        ),
       );
     }
     final full = _draft.workouts.length >= maxProgramWorkouts;
@@ -748,9 +767,8 @@ class _ProgramBuilderPageState extends ConsumerState<ProgramBuilderPage> {
                   physics: const NeverScrollableScrollPhysics(),
                   buildDefaultDragHandles: false,
                   itemCount: _draft.workouts.length,
-                  onReorder: (from, to) => _update(
-                    _draft.moveWorkout(from, to > from ? to - 1 : to),
-                  ),
+                  onReorderItem: (from, to) =>
+                      _update(_draft.moveWorkout(from, to)),
                   itemBuilder: (context, i) =>
                       ReorderableDelayedDragStartListener(
                         key: ValueKey(_draft.workouts[i].planUuid),

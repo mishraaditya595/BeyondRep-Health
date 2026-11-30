@@ -1,5 +1,3 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -314,7 +312,7 @@ class NsSwitchRow extends StatelessWidget {
 
 /// Whole-number control with a minus and a plus button, for targets such as
 /// sets or seconds. The buttons are 48 dp and disabled at [min] and [max];
-/// screen readers hear "<label> <value>" with increase and decrease actions.
+/// screen readers hear `<label> <value>` with increase and decrease actions.
 /// [format] renders the value (e.g. seconds as 1:30).
 class NsStepper extends StatelessWidget {
   const NsStepper({

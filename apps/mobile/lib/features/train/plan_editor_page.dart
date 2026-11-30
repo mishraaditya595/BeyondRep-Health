@@ -56,37 +56,18 @@ void checkDraftRows(
 }
 
 class PlanEditorPage extends ConsumerStatefulWidget {
-  const PlanEditorPage({
-    this.planUuid,
-    this.programUuid,
-    this.programDay,
-    this.returnDraft = false,
-    this.initialDraft,
-    super.key,
-  }) : assert(
-         planUuid != null || programUuid != null || returnDraft,
-         'A new workout belongs to a program or is a returned draft.',
-       ),
-       assert(
-         programUuid == null ||
-             (programDay != null && programDay >= 0 && programDay <= 6),
-         'A new program workout needs its day.',
-       );
+  const PlanEditorPage({this.planUuid, this.programUuid, super.key})
+    : assert(
+        planUuid != null || programUuid != null,
+        'A new workout belongs to a program.',
+      );
 
   /// Edit an existing workout.
   final String? planUuid;
 
-  /// A new workout added to this program; pops with the new plan UUID.
+  /// A new workout appended to this program's routine; pops with the new
+  /// plan UUID.
   final String? programUuid;
-
-  /// The day (0-6) a new program workout is set on.
-  final int? programDay;
-
-  /// Nothing is saved; pops with a [DraftWorkoutSource].
-  final bool returnDraft;
-
-  /// Prefill for [returnDraft].
-  final DraftWorkoutSource? initialDraft;
 
   @override
   ConsumerState<PlanEditorPage> createState() => _PlanEditorPageState();
@@ -208,10 +189,6 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
             ),
           );
         }
-      } else if (widget.initialDraft case final draft?) {
-        name.text = draft.name;
-        description.text = draft.description;
-        items.addAll(draft.rows);
       }
     } catch (_) {
       _unavailable = true;
@@ -482,27 +459,6 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
       pageError = null;
     });
     try {
-      if (widget.returnDraft) {
-        final label = name.text.trim();
-        if (label.isEmpty || label.length > 100 || items.length > 100) {
-          throw ArgumentError('Invalid workout name or size');
-        }
-        checkDraftRows(
-          items,
-          ref
-              .read(workoutLibraryRepositoryProvider)
-              .listExercises(includeArchived: true),
-          previousRows: widget.initialDraft?.rows ?? const [],
-        );
-        final draft = DraftWorkoutSource(
-          name: label,
-          description: description.text.trim(),
-          rows: List.unmodifiable(items),
-        );
-        _allowLeave = true;
-        context.pop(draft);
-        return;
-      }
       final programUuid = widget.programUuid;
       if (programUuid != null) {
         final created = ref
@@ -514,7 +470,6 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
                 description: description.text,
                 rows: List.unmodifiable(items),
               ),
-              dayIndex: widget.programDay!,
               requestUuid: planUuid,
             );
         invalidatePrograms(ref);
@@ -591,11 +546,7 @@ class _PlanEditorPageState extends ConsumerState<PlanEditorPage> {
       child: Scaffold(
         appBar: AppBar(
           leading: NsBackButton(onPressed: _requestExit),
-          title: Text(
-            widget.planUuid == null && widget.initialDraft == null
-                ? 'New workout'
-                : 'Edit workout',
-          ),
+          title: Text(widget.planUuid == null ? 'New workout' : 'Edit workout'),
         ),
         body: Center(
           child: ConstrainedBox(

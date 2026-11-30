@@ -29,14 +29,13 @@ class BuilderWorkout {
 /// returns a new draft; nothing is written until the page calls
 /// `saveRoutine` with [toRoutine].
 class ProgramBuilderDraft {
-  ProgramBuilderDraft._({
+  ProgramBuilderDraft._(
+    this._ids,
+    this._baseline, {
     required this.name,
     required this.description,
     required this.workouts,
-    required UuidFactory ids,
-    required String baseline,
-  }) : _ids = ids,
-       _baseline = baseline;
+  });
 
   /// A new, empty program.
   factory ProgramBuilderDraft.blank({required UuidFactory ids}) =>
@@ -56,11 +55,11 @@ class ProgramBuilderDraft {
   }) {
     final list = List<BuilderWorkout>.unmodifiable(workouts);
     return ProgramBuilderDraft._(
+      ids,
+      _signature(name, description, list),
       name: name,
       description: description,
       workouts: list,
-      ids: ids,
-      baseline: _signature(name, description, list),
     );
   }
 
@@ -101,11 +100,11 @@ class ProgramBuilderDraft {
     String? description,
     List<BuilderWorkout>? workouts,
   }) => ProgramBuilderDraft._(
+    _ids,
+    _baseline,
     name: name ?? this.name,
     description: description ?? this.description,
     workouts: List.unmodifiable(workouts ?? this.workouts),
-    ids: _ids,
-    baseline: _baseline,
   );
 
   ProgramBuilderDraft rename(String value) => _copy(name: value);
@@ -166,7 +165,7 @@ class ProgramBuilderDraft {
   ProgramBuilderDraft renameWorkout(int i, String value) =>
       _setWorkout(i, (w) => w._with(name: value));
 
-  /// Inserts a copy named "<name> copy" after workout [i].
+  /// Inserts a copy named `<name> copy` after workout [i].
   ProgramBuilderDraft duplicateWorkout(int i) {
     if (workouts.length >= maxProgramWorkouts) return this;
     final source = workouts[i];

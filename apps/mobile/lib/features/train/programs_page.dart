@@ -23,9 +23,9 @@ import 'workout_templates_page.dart' show levelLabel;
 
 const _levels = ['beginner', 'intermediate', 'advanced'];
 
-/// "3 days a week · Beginner · about 45 min".
+/// "about 3 days a week · Beginner · about 45 min".
 String programSummary(CatalogProgram p) =>
-    '${p.daysPerWeek} ${p.daysPerWeek == 1 ? 'day' : 'days'} a week · '
+    'about ${p.daysPerWeek} ${p.daysPerWeek == 1 ? 'day' : 'days'} a week · '
     '${levelLabel(p.level)} · about ${p.estimatedMinutes} min';
 
 class ProgramsPage extends ConsumerStatefulWidget {
@@ -114,7 +114,7 @@ class _ProgramsPageState extends ConsumerState<ProgramsPage> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: NsListCard(
-              onTap: () => context.push('/train/program/${p.uuid}'),
+              onTap: () => context.push('/train/programs/${p.uuid}/edit'),
               icon: Icons.event_repeat_outlined,
               title: p.name,
               subtitle: p.sourceId == customProgramSourceId
@@ -126,7 +126,7 @@ class _ProgramsPageState extends ConsumerState<ProgramsPage> {
       ],
       const SectionHeading('Programs'),
       Text(
-        'A weekly schedule of workouts. '
+        'Workouts in the order you do them. '
         'Add a ready-made one or create your own.',
         style: TextStyle(color: muted),
       ),

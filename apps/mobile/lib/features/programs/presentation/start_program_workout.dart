@@ -49,6 +49,8 @@ Future<void> startProgramWorkoutFlow(
     return;
   } on Object {
     startFailed();
+    // The program may have been archived or deactivated: show what is stored.
+    invalidatePrograms(ref);
     return;
   }
   await context.push<void>('/train/workout');

@@ -4,14 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
-import 'package:beyondrep/core/design/dialogs.dart';
 import 'package:beyondrep/features/account/account_auth_controller.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/data/health_reader.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
-import 'package:beyondrep/features/programs/domain/program_models.dart';
-import 'package:beyondrep/features/programs/domain/program_status.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/today/today_page.dart';
@@ -24,9 +21,8 @@ import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 
 import '../support/fake_account_auth.dart';
 import '../support/fake_health_summary.dart';
-
-// Wednesday 25 Nov 2026. The program starts on Monday.
-final _wednesday = DateTime(2026, 11, 25, 10);
+import 'today_program_test_support.dart'
+    show programRoutineFixture, programWednesday;
 
 WorkoutPlanRecord _plan(String id, String name, int exercises) =>
     WorkoutPlanRecord(
@@ -45,76 +41,10 @@ WorkoutPlanRecord _plan(String id, String name, int exercises) =>
       ],
     );
 
-WorkoutSessionRecord _finished(String date) => WorkoutSessionRecord(
-  uuid: 'done-$date',
-  name: 'Done',
-  status: WorkoutStatus.completed,
-  startedAtUtc: DateTime.utc(2026, 11, 23),
-  originalOffsetMinutes: 0,
-  revision: 1,
-  programUuid: 'prog',
-  programDayLocalDate: date,
-);
-
-/// Monday push, Tuesday rest, Wednesday pull (2 exercises), Thursday rest,
-/// Friday legs, then rest.
-ProgramWeek _week({
-  DateTime? now,
-  List<String?> plans = const ['push', null, 'pull', null, 'legs', null, null],
-  List<WorkoutSessionRecord> sessions = const [],
-  String? activated = '2026-11-23',
-}) {
-  final today = now ?? _wednesday;
-  final program = TrainingProgramRecord(
-    uuid: 'prog',
-    name: 'Synthetic program',
-    description: '',
-    sourceId: 'prog.x',
-    sourceRelease: 4,
-    firstDayWeekday: 1,
-    isActive: true,
-    activatedLocalDate: activated,
-    updatedAtMs: 0,
-    days: [
-      for (var i = 0; i < 7; i++)
-        ProgramDayRecord(uuid: 'd$i', dayIndex: i, planUuid: plans[i]),
-    ],
-  );
-  final library = {
-    'push': _plan('push', 'Push day', 3),
-    'pull': _plan('pull', 'Pull day', 2),
-    'legs': _plan('legs', 'Leg day', 4),
-  };
-  final available = library.keys.toSet();
-  return ProgramWeek(
-    program: program,
-    localToday: today,
-    rows: programWeekStatus(
-      program: program,
-      localToday: today,
-      sessions: sessions,
-      availablePlanUuids: available,
-    ),
-    plans: library,
-    latestMissed: latestMissed(
-      program: program,
-      localToday: today,
-      sessions: sessions,
-      availablePlanUuids: available,
-    ),
-    nextTraining: nextTraining(
-      program: program,
-      localToday: today,
-      availablePlanUuids: available,
-    ),
-  );
-}
-
 class _Call {
-  _Call(this.program, this.expectedPlanUuid, this.missedDate);
-  final TrainingProgramRecord program;
-  final String? expectedPlanUuid;
-  final DateTime? missedDate;
+  _Call(this.programUuid, this.planUuid);
+  final String programUuid;
+  final String planUuid;
 }
 
 class _FakeActions implements WorkoutActions {
@@ -122,14 +52,13 @@ class _FakeActions implements WorkoutActions {
   Object? failWith;
 
   @override
-  WorkoutSessionRecord startProgramDay(
-    TrainingProgramRecord program, {
-    required String? expectedPlanUuid,
-    DateTime? missedDate,
-    String? swapPlanUuid,
+  WorkoutSessionRecord startProgramWorkout({
+    required String programUuid,
+    required String planUuid,
+    DateTime? now,
   }) {
     if (failWith != null) throw failWith!;
-    calls.add(_Call(program, expectedPlanUuid, missedDate));
+    calls.add(_Call(programUuid, planUuid));
     return WorkoutSessionRecord(
       uuid: 'new',
       name: 'New',
@@ -148,18 +77,23 @@ class _FakeActions implements WorkoutActions {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+ProgramRoutineView _routine({
+  List<String> routine = const ['push', 'pull', 'legs'],
+  String? next = 'pull',
+}) => programRoutineFixture(routine: routine, next: next);
+
 void main() {
   late List<String> pushed;
   late _FakeActions actions;
 
   Future<void> show(
     WidgetTester tester, {
-    ProgramWeek? week,
+    ProgramRoutineView? routine,
     AsyncValue<ActiveWorkoutView?> unfinished = const AsyncData(null),
     double textScale = 1,
     Brightness brightness = Brightness.dark,
     List<WorkoutPlanRecord> libraryPlans = const [],
-    void Function()? onWeekBuilt,
+    void Function()? onRoutineBuilt,
   }) async {
     actions = _FakeActions();
     tester.view.physicalSize = const Size(390, 844);
@@ -173,7 +107,11 @@ void main() {
           path: '/today',
           builder: (_, _) => const Scaffold(body: TodayPage()),
         ),
-        for (final path in ['/train', '/train/workout', '/train/program/:uuid'])
+        for (final path in [
+          '/train',
+          '/train/workout',
+          '/train/programs/:uuid/edit',
+        ])
           GoRoute(
             path: path,
             builder: (_, state) {
@@ -195,13 +133,13 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          localNowProvider.overrideWithValue(week?.localToday ?? _wednesday),
+          localNowProvider.overrideWithValue(programWednesday),
           activeWorkoutProvider.overrideWithValue(unfinished),
           workoutActionsProvider.overrideWithValue(actions),
           programsLoadFailedProvider.overrideWithValue(false),
-          programWeekProvider.overrideWith((ref) {
-            onWeekBuilt?.call();
-            return week;
+          programRoutineProvider.overrideWith((ref) {
+            onRoutineBuilt?.call();
+            return routine;
           }),
           trainLibraryProvider.overrideWith(
             (ref) async => WorkoutLibrarySnapshot(
@@ -244,111 +182,71 @@ void main() {
     });
   });
 
-  testWidgets('a training day shows the workout and Start opens the logger', (
-    tester,
-  ) async {
-    await show(tester, week: _week());
-    expect(find.text('Pull day'), findsWidgets);
+  testWidgets(
+    'the hero shows Next with the program and Start opens the logger',
+    (tester) async {
+      await show(tester, routine: _routine());
+      expect(find.text('Next: Pull day'), findsOneWidget);
+      expect(find.text('Synthetic program'), findsOneWidget);
+      expect(find.text('Start workout'), findsNothing); // the old hero
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      expect(actions.calls, hasLength(1));
+      expect(actions.calls.single.planUuid, 'pull');
+      expect(actions.calls.single.programUuid, 'prog');
+      expect(pushed, ['/train/workout']);
+    },
+  );
+
+  testWidgets('Start is the only filled button of the hero', (tester) async {
+    await show(tester, routine: _routine());
+    final filled = find.byType(FilledButton);
     expect(
-      find.text('Synthetic program · 2 exercises · about 15 min'),
+      find.descendant(of: filled, matching: find.text('Start')),
       findsOneWidget,
     );
-    expect(find.text('Start workout'), findsNothing); // the old hero
-    await tester.tap(find.text('Start'));
-    await tester.pumpAndSettle();
-    expect(actions.calls, hasLength(1));
-    expect(actions.calls.single.expectedPlanUuid, 'pull');
-    expect(actions.calls.single.missedDate, isNull);
-    expect(pushed, ['/train/workout']);
+    expect(
+      find.descendant(of: filled, matching: find.text('Open program')),
+      findsNothing,
+    );
   });
 
-  testWidgets('Open program goes to the program screen', (tester) async {
-    await show(tester, week: _week());
+  testWidgets('Open program goes to the program builder', (tester) async {
+    await show(tester, routine: _routine());
     await tester.tap(find.text('Open program'));
     await tester.pumpAndSettle();
-    expect(pushed, ['/train/program/prog']);
+    expect(pushed, ['/train/programs/prog/edit']);
   });
 
-  testWidgets('a rest day says so and points at the next workout', (
-    tester,
-  ) async {
-    await show(tester, week: _week(now: DateTime(2026, 11, 24, 10)));
-    expect(find.text('Rest day'), findsOneWidget);
-    expect(
-      find.text('Synthetic program · Next: Wednesday · Pull day'),
-      findsOneWidget,
-    );
-    expect(find.text('Start'), findsNothing);
-    expect(find.text('Open program'), findsOneWidget);
-  });
-
-  testWidgets('after today is done: Done for today and the next workout', (
-    tester,
-  ) async {
-    await show(
-      tester,
-      week: _week(sessions: [_finished('2026-11-23'), _finished('2026-11-25')]),
-    );
-    expect(find.text('Done for today'), findsOneWidget);
-    expect(
-      find.text('Synthetic program · Next: Friday · Leg day'),
-      findsOneWidget,
-    );
-    expect(find.text('Start'), findsNothing);
+  testWidgets('there is no rest, done, weekday or missed text', (tester) async {
+    await show(tester, routine: _routine());
+    expect(find.text('Rest day'), findsNothing);
+    expect(find.text('Done for today'), findsNothing);
     expect(find.textContaining('Missed'), findsNothing);
+    expect(find.textContaining('Monday'), findsNothing);
   });
 
-  testWidgets('the missed line starts that day with its date after '
-      'confirming', (tester) async {
-    await show(tester, week: _week());
-    expect(find.text('Missed Monday: Push day'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Missed Monday: Push day. Start it now'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Missed Monday: Push day'));
-    await tester.pumpAndSettle();
-    expect(find.text('Start Push day for Monday?'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(actions.calls, isEmpty);
-
-    await tester.tap(find.text('Missed Monday: Push day'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(of: find.byType(NsDialog), matching: find.text('Start')),
-    );
-    await tester.pumpAndSettle();
-    expect(actions.calls.single.missedDate, DateTime(2026, 11, 23));
-    expect(actions.calls.single.expectedPlanUuid, 'push');
-    expect(pushed, ['/train/workout']);
-  });
-
-  testWidgets('the missed line shows the most recent miss only', (
+  testWidgets('an empty routine asks to add a workout and cannot start', (
     tester,
   ) async {
-    // Friday: Monday and Wednesday are both missed.
-    await show(tester, week: _week(now: DateTime(2026, 11, 27, 9)));
-    expect(find.text('Missed Wednesday: Pull day'), findsOneWidget);
-    expect(find.text('Missed Monday: Push day'), findsNothing);
-  });
-
-  testWidgets('a new week clears the line', (tester) async {
-    await show(tester, week: _week(now: DateTime(2026, 11, 30, 9)));
-    expect(find.textContaining('Missed'), findsNothing);
-    expect(find.text('Push day'), findsWidgets);
+    await show(tester, routine: _routine(routine: const [], next: null));
+    expect(find.text('Add a workout to Synthetic program'), findsOneWidget);
+    expect(find.text('Start'), findsNothing);
+    await tester.tap(find.text('Add a workout'));
+    await tester.pumpAndSettle();
+    expect(pushed, ['/train/programs/prog/edit']);
   });
 
   testWidgets('a change at the tap shows a message and starts nothing', (
     tester,
   ) async {
-    await show(tester, week: _week());
+    await show(tester, routine: _routine());
     // Set after the page is built, so the tap hits the failure.
-    actions.failWith = ProgramDayChanged();
+    actions.failWith = ProgramWorkoutChanged();
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     expect(
-      find.text("Today's workout changed. Check it and try again."),
+      find.text('This workout changed. Check the program and try again.'),
       findsOneWidget,
     );
     expect(pushed, isEmpty);
@@ -358,7 +256,7 @@ void main() {
     tester,
   ) async {
     var builds = 0;
-    await show(tester, week: _week(), onWeekBuilt: () => builds++);
+    await show(tester, routine: _routine(), onRoutineBuilt: () => builds++);
     final before = builds;
     actions.failWith = StateError('could not start');
     await tester.tap(find.text('Start'));
@@ -368,44 +266,13 @@ void main() {
   });
 
   testWidgets('a double tap on Start starts once', (tester) async {
-    await show(tester, week: _week());
+    await show(tester, routine: _routine());
     await tester.tap(find.text('Start'));
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     expect(actions.calls, hasLength(1));
     expect(pushed, ['/train/workout']);
     expect(find.textContaining('Could not start'), findsNothing);
-  });
-
-  testWidgets('a double tap on the missed line confirms and starts once', (
-    tester,
-  ) async {
-    await show(tester, week: _week());
-    await tester.tap(find.text('Missed Monday: Push day'));
-    await tester.tap(find.text('Missed Monday: Push day'));
-    await tester.pumpAndSettle();
-    expect(find.text('Start Push day for Monday?'), findsOneWidget);
-    await tester.tap(
-      find.descendant(of: find.byType(NsDialog), matching: find.text('Start')),
-    );
-    await tester.pumpAndSettle();
-    expect(actions.calls, hasLength(1));
-  });
-
-  testWidgets('a changed missed day shows the day message', (tester) async {
-    await show(tester, week: _week());
-    actions.failWith = ProgramDayChanged();
-    await tester.tap(find.text('Missed Monday: Push day'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(of: find.byType(NsDialog), matching: find.text('Start')),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.text('This day changed. Check it and try again.'),
-      findsOneWidget,
-    );
-    expect(pushed, isEmpty);
   });
 
   testWidgets('without an active program the hero says No program yet', (
@@ -422,7 +289,7 @@ void main() {
   testWidgets('an unfinished workout comes before the program', (tester) async {
     await show(
       tester,
-      week: _week(),
+      routine: _routine(),
       unfinished: AsyncData(
         ActiveWorkoutView(
           WorkoutSessionRecord(
@@ -443,13 +310,12 @@ void main() {
     expect(find.text('UNFINISHED WORKOUT'), findsNothing);
     expect(find.text('Morning lift'), findsOneWidget);
     expect(find.textContaining('TODAY ·'), findsNothing);
-    expect(find.textContaining('Missed'), findsNothing);
   });
 
   testWidgets('a recovery error also comes before the program', (tester) async {
     await show(
       tester,
-      week: _week(),
+      routine: _routine(),
       unfinished: AsyncError(StateError('x'), StackTrace.empty),
     );
     expect(find.text('Workout recovery needs attention'), findsOneWidget);
@@ -457,24 +323,24 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    testWidgets('text scale 2.0 with the missed line (${brightness.name})', (
-      tester,
-    ) async {
-      await show(tester, week: _week(), textScale: 2, brightness: brightness);
-      expect(tester.takeException(), isNull);
-      // The 48 dp header buttons push the line past the first build extent.
-      await tester.scrollUntilVisible(
-        find.text('Missed Monday: Push day'),
-        100,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Missed Monday: Push day'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Open program'),
-        100,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'text scale 2.0 shows Next and Open program (${brightness.name})',
+      (tester) async {
+        await show(
+          tester,
+          routine: _routine(),
+          textScale: 2,
+          brightness: brightness,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.scrollUntilVisible(
+          find.text('Open program'),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Next: Pull day'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 }

@@ -7,11 +7,9 @@ import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
-import 'package:beyondrep/features/catalog/domain/catalog_templates.dart';
-import 'package:beyondrep/features/programs/domain/program_models.dart';
 import 'package:beyondrep/features/programs/domain/program_repository.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
-import 'package:beyondrep/features/train/my_program_page.dart';
+import 'package:beyondrep/features/train/program_builder_page.dart';
 import 'package:beyondrep/features/train/program_detail_page.dart';
 import 'package:beyondrep/features/train/programs_page.dart';
 import 'package:beyondrep/features/train/train_page.dart';
@@ -30,7 +28,8 @@ CatalogProgram _program(
   String id,
   String name,
   String level,
-  List<String?> week, {
+  List<String> workouts, {
+  int? daysPerWeek,
   List<String> goals = const ['general'],
   List<String> equipment = const ['barbell', 'dumbbell'],
   bool retired = false,
@@ -40,11 +39,11 @@ CatalogProgram _program(
   description: 'Synthetic description for $name.',
   goals: goals,
   level: level,
-  daysPerWeek: week.whereType<String>().length,
+  daysPerWeek: daysPerWeek ?? workouts.length,
   estimatedMinutes: 40,
   equipment: equipment,
   retired: retired,
-  week: week,
+  workouts: workouts,
 );
 
 /// Templates of [templatesSnapshot] plus synthetic programs. `tpl.hidden` is
@@ -62,37 +61,21 @@ CatalogSnapshot programsSnapshot() {
     programs: [
       _program('prog.three', 'Synthetic three-day', 'beginner', [
         'tpl.push',
-        null,
         'tpl.pull',
-        null,
         'tpl.hidden',
-        null,
-        null,
       ]),
       _program(
         'prog.six',
         'Synthetic six-day',
         'intermediate',
-        [
-          'tpl.push',
-          'tpl.pull',
-          'tpl.big',
-          'tpl.push',
-          'tpl.pull',
-          'tpl.hidden',
-          null,
-        ],
+        ['tpl.push', 'tpl.pull', 'tpl.big', 'tpl.hidden'],
+        daysPerWeek: 6,
         goals: const ['hypertrophy'],
         equipment: const ['barbell', 'dumbbell', 'cable'],
       ),
       _program('prog.old', 'Synthetic retired program', 'beginner', [
         'tpl.push',
-        null,
         'tpl.pull',
-        null,
-        null,
-        null,
-        null,
       ], retired: true),
     ],
   );
@@ -138,26 +121,15 @@ Future<List<String>> pumpPrograms(
             ProgramDetailPage(programId: s.pathParameters['id']!),
       ),
       GoRoute(
-        path: '/train/program/:uuid',
+        path: '/train/programs/:uuid/edit',
         builder: (_, s) =>
-            MyProgramPage(programUuid: s.pathParameters['uuid']!),
+            ProgramBuilderPage(programUuid: s.pathParameters['uuid']),
       ),
       GoRoute(
         path: '/train/workout',
         builder: (_, _) {
           visited.add('logger');
           return const Text('LOGGER');
-        },
-      ),
-      GoRoute(
-        path: '/train/programs/:uuid/workouts/new',
-        builder: (_, s) {
-          final day = int.parse(s.uri.queryParameters['day']!);
-          visited.add('new-workout ${s.pathParameters['uuid']} day=$day');
-          return _AddWorkoutStub(
-            programUuid: s.pathParameters['uuid']!,
-            dayIndex: day,
-          );
         },
       ),
       GoRoute(
@@ -199,46 +171,6 @@ Future<List<String>> pumpPrograms(
   );
   await tester.pumpAndSettle();
   return visited;
-}
-
-/// Stands in for the workout editor in program mode: adds one workout to the
-/// program and pops its UUID, like the real editor does.
-class _AddWorkoutStub extends ConsumerWidget {
-  const _AddWorkoutStub({required this.programUuid, required this.dayIndex});
-
-  final String programUuid;
-  final int dayIndex;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      body: Center(
-        child: TextButton(
-          onPressed: () {
-            final snapshot = programsSnapshot();
-            final template = snapshot.templates.firstWhere(
-              (t) => t.id == 'tpl.push',
-            );
-            final created = ref
-                .read(programRepositoryProvider)
-                .addWorkout(
-                  programUuid,
-                  TemplateWorkoutSource(
-                    name: 'Stub workout',
-                    description: '',
-                    rows: templateRowInputs(template, snapshot),
-                    release: 4,
-                  ),
-                  dayIndex: dayIndex,
-                  requestUuid: 'stub-workout',
-                );
-            context.pop(created);
-          },
-          child: const Text('Add stub workout'),
-        ),
-      ),
-    );
-  }
 }
 
 CatalogState unavailableCatalog() =>

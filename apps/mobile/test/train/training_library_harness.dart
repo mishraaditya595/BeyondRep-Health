@@ -12,7 +12,7 @@ import 'package:beyondrep/features/programs/data/objectbox_program_repository.da
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/exercise_catalog_page.dart';
 import 'package:beyondrep/features/train/exercise_detail_page.dart';
-import 'package:beyondrep/features/train/my_program_page.dart';
+import 'package:beyondrep/features/train/program_builder_page.dart';
 import 'package:beyondrep/features/train/program_detail_page.dart';
 import 'package:beyondrep/features/train/programs_page.dart';
 import 'package:beyondrep/features/train/template_detail_page.dart';
@@ -41,15 +41,13 @@ const librarySizes = <String, Size>{
 String seedLibraryProgram(
   Store store,
   String id, {
-  int firstDay = 3,
   bool active = true,
   DateTime? activatedOn,
 }) {
   final snapshot = programsSnapshot();
   final program = browsablePrograms(snapshot).firstWhere((p) => p.id == id);
   final templates = {
-    for (final t in program.week.whereType<String>())
-      t: programTemplate(snapshot, t)!,
+    for (final t in program.workouts) t: programTemplate(snapshot, t)!,
   };
   return ObjectBoxProgramRepository(store)
       .importProgram(
@@ -61,31 +59,30 @@ String seedLibraryProgram(
         },
         templateNames: {for (final e in templates.entries) e.key: e.value.name},
         release: 4,
-        firstDayWeekday: firstDay,
         makeActive: active,
         localToday: activatedOn ?? DateTime(2026, 11, 25),
       )
       .uuid;
 }
 
-/// Program activated Monday 2026-11-23, Monday finished: with "now" on
-/// Thursday the week has one done, one missed and one upcoming day.
-String seedStatusProgram(Store store) {
+/// A program whose first workout was finished, so the second is Next.
+String seedNextProgram(Store store) {
   final uuid = seedLibraryProgram(
     store,
     'prog.three',
-    firstDay: 1,
     activatedOn: DateTime(2026, 11, 23),
   );
+  final first = ObjectBoxProgramRepository(store).programPlans(uuid).first;
   store.box<WorkoutSessionEntity>().put(
     WorkoutSessionEntity(
-      uuid: 'finished-monday',
+      uuid: 'finished-first',
       name: 'Done',
       status: 'completed',
       startedAtMs: 1,
       completedAtMs: 2,
       originalOffsetMinutes: 0,
       updatedAtMs: 2,
+      planUuid: first.uuid,
       programUuid: uuid,
       programDayLocalDate: '2026-11-23',
     ),
@@ -136,9 +133,9 @@ Future<void> pumpLibraryScreen(
                 ProgramDetailPage(programId: s.pathParameters['id']!),
           ),
           GoRoute(
-            path: '/train/program/:uuid',
+            path: '/train/programs/:uuid/edit',
             builder: (_, s) =>
-                MyProgramPage(programUuid: s.pathParameters['uuid']!),
+                ProgramBuilderPage(programUuid: s.pathParameters['uuid']),
           ),
           GoRoute(
             path: '/train/exercises',

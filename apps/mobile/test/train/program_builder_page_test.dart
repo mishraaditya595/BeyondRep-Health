@@ -6,12 +6,14 @@ import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
+import 'package:beyondrep/features/programs/domain/program_payload.dart';
 import 'package:beyondrep/features/train/program_builder_page.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +25,21 @@ import 'template_test_support.dart';
 const _programId = '11111111-1111-4111-8111-111111111111';
 
 String _id(int n) => '22222222-2222-4222-8222-${n.toString().padLeft(12, '0')}';
+
+class _TooBigProgramRepository extends ObjectBoxProgramRepository {
+  _TooBigProgramRepository(super.store);
+
+  @override
+  TrainingProgramRecord saveRoutine({
+    required String programUuid,
+    required bool isNew,
+    required String name,
+    required String description,
+    required List<RoutineWorkoutDraft> workouts,
+    int? expectedUpdatedAtMs,
+    required DateTime localToday,
+  }) => throw const ProgramTooLargeToBackUp();
+}
 
 class _StaleProgramRepository extends ObjectBoxProgramRepository {
   _StaleProgramRepository(super.store);
@@ -389,5 +406,53 @@ void main() {
     await pump(tester, edit: _programId, size: const Size(1024, 900));
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.text('1  Pull')).width, lessThan(900));
+  });
+
+  testWidgets('a program too big to back up says so and keeps the draft', (
+    tester,
+  ) async {
+    seed();
+    await pump(
+      tester,
+      edit: _programId,
+      overrides: [
+        programRepositoryProvider.overrideWithValue(
+          _TooBigProgramRepository(store),
+        ),
+      ],
+    );
+    await tapText(tester, 'Add workout');
+    await tapText(tester, 'Save');
+    expect(find.text(programTooBigMessage), findsOneWidget);
+    expect(find.text('3  Workout 3'), findsOneWidget);
+  });
+
+  testWidgets('each workout offers Move up and Move down to a screen reader', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    seed();
+    await pump(tester, edit: _programId);
+    final labels = <String>{};
+    for (final text in ['1  Pull', '2  Legs']) {
+      var node = tester.getSemantics(find.text(text));
+      for (;;) {
+        for (final id
+            in node.getSemanticsData().customSemanticsActionIds ??
+                const <int>[]) {
+          labels.add(CustomSemanticsAction.getAction(id)!.label ?? '');
+        }
+        final parent = node.parent;
+        if (parent == null) break;
+        node = parent;
+      }
+    }
+    expect(labels, containsAll(['Move up', 'Move down']));
+    semantics.dispose();
+  });
+
+  testWidgets('a missing program is not available', (tester) async {
+    await pump(tester, edit: '44444444-4444-4444-8444-444444444444');
+    expect(find.text("This program isn't available."), findsOneWidget);
   });
 }

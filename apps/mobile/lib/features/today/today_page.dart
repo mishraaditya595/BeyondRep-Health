@@ -11,18 +11,16 @@ import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
 import '../account/account_auth_provider.dart';
-import '../health/widgets/readiness_note.dart';
 import '../health/widgets/today_health_row.dart';
 import '../programs/application/program_providers.dart';
 import '../train/quick_workout.dart';
-import '../programs/domain/program_models.dart';
+import '../programs/presentation/start_program_workout.dart';
 import '../progress/domain/progress_overview.dart';
 import '../progress/workout_history_state.dart';
 import '../sync/workout_upload_coordinator.dart';
 import '../sync/workout_conflict_resolution.dart';
 import '../train/active_workout_state.dart';
 import '../watch/widgets/watch_status_banner.dart';
-import '../watch/widgets/live_watch_auto_open.dart';
 import '../watch/widgets/live_watch_workout_card.dart';
 import '../watch/widgets/watch_status_footer.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
@@ -48,83 +46,27 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       .where((value) => value == flag)
       .length;
 
-  /// Starts today's program workout, or the missed day [missedDate].
-  Future<void> _startProgramDay(
-    TrainingProgramRecord program,
-    String planUuid, {
-    DateTime? missedDate,
-  }) async {
+  /// Starts the Next workout of the active program.
+  Future<void> _startNext(String programUuid, String planUuid) async {
     if (_starting) return;
     _starting = true;
     try {
-      await _startProgramDayGuarded(program, planUuid, missedDate);
+      await startProgramWorkoutFlow(
+        context,
+        ref,
+        programUuid: programUuid,
+        planUuid: planUuid,
+        onFailed: (message) => showNsMessage(context, message),
+      );
     } finally {
       _starting = false;
     }
   }
 
-  Future<void> _startProgramDayGuarded(
-    TrainingProgramRecord program,
-    String planUuid,
-    DateTime? missedDate,
-  ) async {
-    if (openLiveWatchWorkoutInstead(context, ref)) return;
-    if (!await confirmReadinessBeforeStart(context, ref) || !mounted) return;
-    try {
-      ref
-          .read(workoutActionsProvider)
-          .startProgramDay(
-            program,
-            expectedPlanUuid: planUuid,
-            missedDate: missedDate,
-          );
-      ref.invalidate(activeWorkoutProvider);
-      ref.invalidate(programWeekProvider);
-      await context.push<void>('/train/workout');
-    } on ProgramDayChanged {
-      if (!mounted) return;
-      // The day rolled over or the schedule changed since this was built.
-      ref.invalidate(localNowProvider);
-      ref.invalidate(programWeekProvider);
-      showNsMessage(
-        context,
-        missedDate == null
-            ? "Today's workout changed. Check it and try again."
-            : 'This day changed. Check it and try again.',
-      );
-    } catch (_) {
-      if (!mounted) return;
-      showNsMessage(
-        context,
-        'Could not start this workout. Check the program and any unfinished '
-        'workout.',
-      );
-      ref.invalidate(activeWorkoutProvider);
-      invalidatePrograms(ref);
-    }
-  }
-
-  Future<void> _confirmMissed(
-    ProgramWeek week,
-    DateTime date,
-    String planUuid,
-    String workout,
-  ) async {
-    if (_starting) return;
-    final yes = await showNsConfirm(
-      context,
-      title: 'Start $workout for ${weekdayName(date)}?',
-      message: 'It counts as your ${weekdayName(date)} workout.',
-      confirmLabel: 'Start',
-    );
-    if (!yes || !mounted) return;
-    await _startProgramDay(week.program, planUuid, missedDate: date);
-  }
-
   @override
   Widget build(BuildContext context) {
     final now = ref.watch(localNowProvider);
-    final week = ref.watch(programWeekProvider);
+    final routine = ref.watch(programRoutineProvider);
     final today = DateTime.utc(now.year, now.month, now.day);
     final history = ref.watch(completedWorkoutHistoryProvider);
     final active = ref.watch(activeWorkoutProvider);
@@ -146,13 +88,15 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             subtitle: 'No local data has been deleted.',
             actions: [NsHeroAction('Open Train', () => context.go('/train'))],
           )
-        : week != null
+        : routine != null
         ? TodayProgramHero(
-            week: week,
-            onStart: (planUuid) => _startProgramDay(week.program, planUuid),
+            routine: routine,
+            onStart: (planUuid) => _startNext(routine.program.uuid, planUuid),
             onOpenProgram: () async {
-              await context.push<void>('/train/program/${week.program.uuid}');
-              ref.invalidate(programWeekProvider);
+              await context.push<void>(
+                '/train/programs/${routine.program.uuid}/edit',
+              );
+              invalidatePrograms(ref);
             },
           )
         : ref.watch(programsLoadFailedProvider)
@@ -165,13 +109,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             onOpen: (route) => context.push<void>(route),
             onQuick: () => startQuickWorkout(context, ref),
           );
-    final missed = week != null && unfinished == null && !active.hasError
-        ? TodayMissedLine(
-            week: week,
-            onTap: (date, planUuid, workout) =>
-                _confirmMissed(week, date, planUuid, workout),
-          )
-        : null;
     final weekCard = _WeekCard(
       today: today,
       perDay: history.hasValue ? sessionsPerDay(history.value!, today) : null,
@@ -228,7 +165,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             sideFlex: 1,
             main: [
               hero,
-              ?missed,
               const SizedBox(height: 27),
               const SectionHeading('This week'),
               weekCard,
@@ -248,7 +184,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         backup,
         const LiveWatchWorkoutCard(),
         hero,
-        ?missed,
         const SizedBox(height: 27),
         const SectionHeading('Recent health'),
         const TodayHealthRow(),

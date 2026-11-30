@@ -101,7 +101,7 @@ void main() {
     expect(find.text('1:30'), findsOneWidget);
     expect(
       tester.getSemantics(find.bySemanticsLabel('Sets 1:30')),
-      containsSemantics(
+      isSemantics(
         label: 'Sets 1:30',
         hasIncreaseAction: true,
         hasDecreaseAction: true,

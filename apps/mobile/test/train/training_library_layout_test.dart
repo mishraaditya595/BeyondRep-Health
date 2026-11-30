@@ -141,26 +141,26 @@ void main() {
           });
         }
 
-        testWidgets('your program', (tester) async {
-          final uuid = seedStatusProgram(store);
+        testWidgets('program builder', (tester) async {
+          final uuid = seedNextProgram(store);
           await pumpLibraryScreen(
             tester,
             store: store,
             directory: directory,
-            location: '/train/program/$uuid',
+            location: '/train/programs/$uuid/edit',
             size: entry.value,
             brightness: brightness,
             now: DateTime(2026, 11, 26, 10),
           );
           expect(tester.takeException(), isNull);
-          await reachable(tester, find.text('Start for Wednesday'));
+          await reachable(tester, find.text('Add workout'));
           expect(tester.takeException(), isNull);
         });
 
         testWidgets('Today program card', (tester) async {
           await pumpTodayProgram(
             tester,
-            week: programWeekFixture(),
+            routine: programRoutineFixture(),
             size: entry.value,
             brightness: brightness,
             shell: true,
@@ -192,26 +192,26 @@ void main() {
         });
       }
 
-      testWidgets('your program', (tester) async {
-        final uuid = seedStatusProgram(store);
+      testWidgets('program builder', (tester) async {
+        final uuid = seedNextProgram(store);
         await pumpLibraryScreen(
           tester,
           store: store,
           directory: directory,
-          location: '/train/program/$uuid',
+          location: '/train/programs/$uuid/edit',
           size: split,
           brightness: brightness,
           textScale: 2,
           now: DateTime(2026, 11, 26, 10),
         );
-        await reachable(tester, find.text('Start for Wednesday'));
+        await reachable(tester, find.text('Add workout'));
         expect(tester.takeException(), isNull);
       });
 
       testWidgets('Today program card', (tester) async {
         await pumpTodayProgram(
           tester,
-          week: programWeekFixture(),
+          routine: programRoutineFixture(),
           size: split,
           brightness: brightness,
           textScale: 2,

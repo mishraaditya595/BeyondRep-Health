@@ -10,8 +10,7 @@ import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_parser.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
-import 'package:beyondrep/features/programs/domain/program_schedule.dart';
-import 'package:beyondrep/features/programs/domain/program_status.dart';
+import 'package:beyondrep/features/programs/domain/program_routine.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
@@ -48,7 +47,7 @@ void main() {
     root.deleteSync(recursive: true);
   });
 
-  final week = <String?>['tpl.a', 'tpl.b', null, 'tpl.a', null, null, null];
+  final workouts = <String>['tpl.a', 'tpl.b'];
 
   TrainingProgramRecord importProgram(
     Store target,
@@ -59,14 +58,13 @@ void main() {
     final programs = ObjectBoxProgramRepository(target)..debugImportHook = hook;
     return programs.importProgram(
       requestUuid: request,
-      program: catalogProgram('prog.synthetic', week),
+      program: catalogProgram('prog.synthetic', workouts),
       templateRows: {
         'tpl.a': [row('builtin.v1.synthetic-press')],
         'tpl.b': [row('builtin.v1.synthetic-row')],
       },
       templateNames: const {'tpl.a': 'Day A', 'tpl.b': 'Day B'},
       release: 4,
-      firstDayWeekday: 1,
       makeActive: makeActive,
       localToday: DateTime(2026, 11, 23),
     );
@@ -82,16 +80,15 @@ void main() {
         clock: () => now,
       );
 
-  group('1 and 2: a program day survives a restart', () {
-    test('today: both fields persist and finishing marks the day done', () {
+  group('1 and 2: a program workout survives a restart', () {
+    test('both fields persist and finishing moves Next on', () {
       final program = importProgram(store, 'prog-1');
-      // Monday A, Tuesday B, Wednesday rest: train on Tuesday.
       final tuesday = DateTime(2026, 11, 24, 10);
-      final planUuid = dayFor(program, tuesday).planUuid!;
+      final first = program.routine.first;
       final started = actionsFor(
         store,
         tuesday,
-      ).startProgramDay(program, expectedPlanUuid: planUuid);
+      ).startProgramWorkout(programUuid: program.uuid, planUuid: first);
       expect(started.programDayLocalDate, '2026-11-24');
 
       reopen();
@@ -100,43 +97,45 @@ void main() {
       final recovered = engine.recoverActiveWorkout()!;
       expect(recovered.uuid, started.uuid);
       expect(recovered.programUuid, program.uuid);
-      expect(recovered.programDayLocalDate, '2026-11-24');
+      expect(recovered.planUuid, first);
       engine.finishWorkout(
         recovered.uuid,
         expectedRevision: recovered.revision,
         finishedAtUtc: tuesday.toUtc(),
       );
+      reopen();
       final fresh = ObjectBoxProgramRepository(store).getProgram(program.uuid)!;
-      final rows = programWeekStatus(
-        program: fresh,
-        localToday: tuesday,
-        sessions: ObjectBoxWorkoutRepository(store)
-            .listProgramSessions(program.uuid),
-        availablePlanUuids: {
-          for (final d in fresh.days)
-            if (d.planUuid != null) d.planUuid!,
-        },
+      final sessions = ObjectBoxWorkoutRepository(store)
+          .listProgramSessions(program.uuid);
+      expect(
+        nextRoutinePlan(fresh.routine, sessions.firstOrNull?.planUuid),
+        fresh.routine[1],
       );
-      expect(rows[1].status, ProgramDayStatus.done);
     });
 
-    test('a missed day keeps the missed date, not today', () {
+    test('finishing the last workout wraps Next to the first', () {
       final program = importProgram(store, 'prog-1');
-      final thursday = DateTime(2026, 11, 26, 18, 30);
-      // Activated Monday: Monday (A) is missed by Thursday.
-      final started = actionsFor(store, thursday).startProgramDay(
-        program,
-        expectedPlanUuid: dayFor(program, DateTime(2026, 11, 23)).planUuid,
-        missedDate: DateTime(2026, 11, 23),
-      );
-      expect(started.programDayLocalDate, '2026-11-23');
-
+      final now = DateTime(2026, 11, 24, 10);
+      final last = program.routine.last;
+      final started = actionsFor(
+        store,
+        now,
+      ).startProgramWorkout(programUuid: program.uuid, planUuid: last);
       reopen();
-
-      final recovered = ObjectBoxLiveWorkoutEngine(store)
-          .recoverActiveWorkout()!;
-      expect(recovered.programDayLocalDate, '2026-11-23');
-      expect(recovered.programUuid, program.uuid);
+      final engine = ObjectBoxLiveWorkoutEngine(store);
+      final recovered = engine.recoverActiveWorkout()!;
+      expect(recovered.uuid, started.uuid);
+      engine.finishWorkout(
+        recovered.uuid,
+        expectedRevision: recovered.revision,
+        finishedAtUtc: now.toUtc(),
+      );
+      final sessions = ObjectBoxWorkoutRepository(store)
+          .listProgramSessions(program.uuid);
+      expect(
+        nextRoutinePlan(program.routine, sessions.firstOrNull?.planUuid),
+        program.routine.first,
+      );
     });
   });
 
@@ -155,7 +154,6 @@ void main() {
         );
         reopen();
         expect(store.box<TrainingProgramEntity>().count(), 0);
-        expect(store.box<ProgramDayEntity>().count(), 0);
         expect(store.box<WorkoutPlanEntity>().count(), 0);
         expect(store.box<PlanExerciseEntity>().count(), 0);
         expect(store.box<ExerciseDefinitionEntity>().count(), 0);
@@ -259,7 +257,7 @@ void main() {
       '${root.path}/${accountStoreRelativePath(id, projectHost: 'example.test')}',
     )..createSync(recursive: true);
 
-    test('B sees none of A\'s programs, sessions or week; the catalogue cache '
+    test('B sees none of A\'s programs or sessions; the catalogue cache '
         'is shared', () async {
       final dirA = dirFor(accountA);
       final dirB = dirFor(accountB);
@@ -267,9 +265,9 @@ void main() {
       var b = Store(getObjectBoxModel(), directory: dirB.path);
       final program = importProgram(a, 'prog-1');
       final tuesday = DateTime(2026, 11, 24, 10);
-      actionsFor(a, tuesday).startProgramDay(
-        program,
-        expectedPlanUuid: dayFor(program, tuesday).planUuid,
+      actionsFor(a, tuesday).startProgramWorkout(
+        programUuid: program.uuid,
+        planUuid: program.routine.first,
       );
       importProgram(b, 'prog-b', makeActive: false);
 

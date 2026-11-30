@@ -75,7 +75,7 @@ void main() {
   setUp(() {
     directory = Directory.systemTemp.createTempSync('beyondrep-sweep-');
     store = Store(getObjectBoxModel(), directory: directory.path);
-    seedStatusProgram(store);
+    seedNextProgram(store);
     final library = ObjectBoxWorkoutLibraryRepository(store);
     for (final name in ['Plan A', 'Plan B', 'Plan C']) {
       library.savePlan(
