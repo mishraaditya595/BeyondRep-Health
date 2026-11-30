@@ -123,10 +123,11 @@ void main() {
       store = Store(getObjectBoxModel(), directory: directory.path);
       library = ObjectBoxWorkoutLibraryRepository(store);
       programs = ObjectBoxProgramRepository(store);
-      planUuid = importSwapProgram(programs, [
-        'builtin.v1.synthetic-press',
-        'builtin.v1.synthetic-row',
-      ]);
+      planUuid = importSwapProgram(
+        programs,
+        ['builtin.v1.synthetic-press', 'builtin.v1.synthetic-row'],
+        timedIds: const {'builtin.v1.synthetic-row'},
+      );
       library.materializeCatalogExercise(
         id: 'builtin.v1.synthetic-fly',
         name: 'Fly',
@@ -178,6 +179,38 @@ void main() {
         before.exercises.last.exerciseUuid,
       );
       expect(pendingProgramEntries(), 1);
+    });
+
+    test('keeps the duration target of a timed row', () {
+      final before = library.getPlan(planUuid)!;
+      final timed = before.exercises.last;
+      expect(timed.targetDurationSeconds, 45);
+      library.materializeCatalogExercise(
+        id: 'builtin.v1.synthetic-hold',
+        name: 'Hold',
+        muscleGroup: 'Chest',
+        equipment: 'Bodyweight',
+        category: 'Core',
+        mode: 'duration',
+        release: 4,
+        primaryMuscles: const ['chest'],
+        secondaryMuscles: const [],
+      );
+      expect(
+        applyProgramSwaps(library, before, [
+          ProgramSwap(
+            planExerciseUuid: timed.uuid,
+            fromName: 'Row',
+            toName: 'Hold',
+            toDefinitionUuid: 'builtin.v1.synthetic-hold',
+          ),
+        ]),
+        1,
+      );
+      final row = library.getPlan(planUuid)!.exercises.last;
+      expect(row.exerciseUuid, 'builtin.v1.synthetic-hold');
+      expect(row.targetDurationSeconds, 45);
+      expect(row.targetRepsMin, isNull);
     });
 
     test('a stale plan returns 0 and changes nothing', () {

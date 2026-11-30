@@ -14,12 +14,12 @@ CatalogDefinitionInput swapDef(String id, {String mode = 'reps_load'}) => (
   secondaryMuscles: const ['triceps'],
 );
 
-TemplateRowInput swapRow(String id) => (
-  exercise: swapDef(id),
+TemplateRowInput swapRow(String id, {bool timed = false}) => (
+  exercise: swapDef(id, mode: timed ? 'duration' : 'reps_load'),
   sets: 3,
-  repsMin: 6,
-  repsMax: 8,
-  durationSeconds: null,
+  repsMin: timed ? null : 6,
+  repsMax: timed ? null : 8,
+  durationSeconds: timed ? 45 : null,
   restSeconds: 150,
   note: 'Slow',
 );
@@ -43,8 +43,9 @@ CatalogExercise swapChoice(String id, {String mode = 'reps_load'}) =>
 /// uuid.
 String importSwapProgram(
   ObjectBoxProgramRepository programs,
-  List<String> ids,
-) {
+  List<String> ids, {
+  Set<String> timedIds = const {},
+}) {
   final program = programs.importProgram(
     requestUuid: '00000000-0000-4000-8000-000000000001',
     program: CatalogProgram(
@@ -59,7 +60,9 @@ String importSwapProgram(
       week: const ['tpl.a', null, null, null, null, null, null],
     ),
     templateRows: {
-      'tpl.a': [for (final id in ids) swapRow(id)],
+      'tpl.a': [
+        for (final id in ids) swapRow(id, timed: timedIds.contains(id)),
+      ],
     },
     templateNames: const {'tpl.a': 'Day A'},
     release: 4,

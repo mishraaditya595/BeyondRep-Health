@@ -9,7 +9,6 @@ import '../programs/domain/program_models.dart';
 import '../programs/domain/program_repository.dart';
 import '../programs/domain/program_schedule.dart';
 import '../programs/domain/program_status.dart';
-import 'program_swaps.dart';
 import '../workouts/data/objectbox_live_workout_engine.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/data/objectbox_workout_repository.dart';
@@ -19,6 +18,7 @@ import '../workouts/domain/workout_library_models.dart';
 import '../workouts/domain/workout_library_repository.dart';
 import '../workouts/domain/workout_models.dart';
 import '../workouts/domain/workout_repository.dart';
+import 'program_swaps.dart';
 
 /// Reload on foreground/re-entry and after each acknowledged local commit.
 /// No polling or network; the database is always the durable source.
@@ -457,7 +457,19 @@ class RepositoryWorkoutActions implements WorkoutActions {
     try {
       final plan = library.getPlan(planUuid);
       if (plan == null) return 0;
-      return applyProgramSwaps(library, plan, swaps);
+      // Only swaps whose row is still as the session left it: a row the user
+      // edited since the Finish sheet is not overwritten.
+      final current = programSwapsFor(session, plan);
+      final still = [
+        for (final s in swaps)
+          if (current.any(
+            (c) =>
+                c.planExerciseUuid == s.planExerciseUuid &&
+                c.toDefinitionUuid == s.toDefinitionUuid,
+          ))
+            s,
+      ];
+      return applyProgramSwaps(library, plan, still);
     } catch (_) {
       return 0;
     }

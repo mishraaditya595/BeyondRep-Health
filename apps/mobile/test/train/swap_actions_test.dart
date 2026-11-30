@@ -8,6 +8,7 @@ import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.d
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_repository.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,12 @@ import 'swap_test_support.dart';
 
 const _press = 'builtin.v1.synthetic-press';
 const _fly = 'builtin.v1.synthetic-fly';
+
+final _notEditable = isA<StateError>().having(
+  (e) => e.message,
+  'message',
+  'Workout is not editable',
+);
 
 void main() {
   late Directory directory;
@@ -88,6 +95,17 @@ void main() {
   });
 
   test('an activity session cannot swap', () {
+    library.materializeCatalogExercise(
+      id: _press,
+      name: 'Press',
+      muscleGroup: 'Chest',
+      equipment: 'Barbell',
+      category: 'Push',
+      mode: 'reps_load',
+      release: 4,
+      primaryMuscles: const ['chest'],
+      secondaryMuscles: const [],
+    );
     final session = actions.startActivity(ActivityKind.run, indoor: true);
     expect(
       () => actions.swapExercise(
@@ -102,7 +120,29 @@ void main() {
         swapChoice(_fly),
         4,
       ),
-      throwsStateError,
+      throwsA(_notEditable),
+    );
+  });
+
+  test('a finished session cannot swap', () {
+    final session = startDay();
+    final done = engine.finishWorkout(
+      session.uuid,
+      expectedRevision: session.revision,
+      finishedAtUtc: DateTime.now().toUtc(),
+    );
+    expect(
+      () => actions.swapExercise(
+        done,
+        done.exercises.single,
+        swapChoice(_fly),
+        4,
+      ),
+      throwsA(_notEditable),
+    );
+    expect(
+      repository.getSession(session.uuid)!.exercises.single.definitionUuid,
+      _press,
     );
   });
 
@@ -124,6 +164,53 @@ void main() {
     expect(plan.exercises.single.exerciseUuid, _fly);
     // The row now uses the new exercise, so nothing is left to offer.
     expect(actions.programSwaps(after), isEmpty);
+  });
+
+  test('keepSwapsInProgram leaves a row the user edited meanwhile', () {
+    final session = startDay();
+    actions.swapExercise(
+      session,
+      session.exercises.single,
+      swapChoice(_fly),
+      4,
+    );
+    final after = repository.getSession(session.uuid)!;
+    final swaps = actions.programSwaps(after);
+    library.materializeCatalogExercise(
+      id: 'builtin.v1.synthetic-third',
+      name: 'Third',
+      muscleGroup: 'Chest',
+      equipment: 'Cable',
+      category: 'Push',
+      mode: 'reps_load',
+      release: 4,
+      primaryMuscles: const ['chest'],
+      secondaryMuscles: const [],
+    );
+    final plan = library.getPlan(after.planUuid!)!;
+    final row = plan.exercises.single;
+    library.savePlan(
+      uuid: plan.uuid,
+      name: plan.name,
+      description: plan.description,
+      exercises: [
+        PlanExerciseRecord(
+          uuid: row.uuid,
+          exerciseUuid: 'builtin.v1.synthetic-third',
+          position: row.position,
+          targetSets: row.targetSets,
+          targetRepsMin: row.targetRepsMin,
+          targetRepsMax: row.targetRepsMax,
+          restSeconds: row.restSeconds,
+        ),
+      ],
+      expectedUpdatedAtMs: plan.updatedAtMs,
+    );
+    expect(actions.keepSwapsInProgram(after, swaps), 0);
+    expect(
+      library.getPlan(after.planUuid!)!.exercises.single.exerciseUuid,
+      'builtin.v1.synthetic-third',
+    );
   });
 
   test('keepSwapsInProgram returns 0 when the workout is gone or changed', () {
