@@ -36,10 +36,7 @@ class ActivityRouteMap extends ConsumerWidget {
       opened = false;
     }
     if (!opened && context.mounted) {
-      showNsMessage(
-        context,
-        'Could not open the OpenStreetMap copyright page.',
-      );
+      showNsMessage(context, 'Could not open the map credits page.');
     }
   }
 
@@ -60,110 +57,114 @@ class ActivityRouteMap extends ConsumerWidget {
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
         height: height,
-        child: Semantics(
-          container: true,
-          label: 'Route map with start and finish marked',
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: ExcludeSemantics(
-                  child: FlutterMap(
-                    options: MapOptions(
-                      initialCameraFit: CameraFit.coordinates(
-                        coordinates: points,
-                        padding: const EdgeInsets.all(28),
-                        maxZoom: 17,
-                      ),
-                      interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.none,
-                      ),
-                      backgroundColor: theme.colorScheme.surfaceContainer,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Semantics(
+                container: true,
+                label: 'Route map with start and finish marked',
+                excludeSemantics: true,
+                child: FlutterMap(
+                  options: MapOptions(
+                    initialCameraFit: CameraFit.coordinates(
+                      coordinates: points,
+                      padding: const EdgeInsets.all(28),
+                      maxZoom: 17,
                     ),
-                    children: [
-                      if (tiles != null)
-                        TileLayer(
-                          urlTemplate: tiles.urlTemplate,
-                          userAgentPackageName: routeMapUserAgentPackage,
-                          maxZoom: 18,
-                          tileProvider: tiles.tileProvider,
-                          tileBuilder: dark ? darkModeTileBuilder : null,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.none,
+                    ),
+                    backgroundColor: theme.colorScheme.surfaceContainer,
+                  ),
+                  children: [
+                    if (tiles != null)
+                      TileLayer(
+                        urlTemplate: tiles.urlTemplate,
+                        userAgentPackageName: routeMapUserAgentPackage,
+                        maxZoom: 18,
+                        tileProvider: tiles.tileProvider,
+                        tileBuilder: dark ? darkModeTileBuilder : null,
+                      ),
+                    PolylineLayer(
+                      polylines: [
+                        for (final l in lines)
+                          Polyline(points: l, color: accent, strokeWidth: 4),
+                      ],
+                    ),
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: points.first,
+                          width: 16,
+                          height: 16,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: accent,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: theme.colorScheme.onPrimary,
+                                width: 2,
+                              ),
+                            ),
+                          ),
                         ),
-                      PolylineLayer(
-                        polylines: [
-                          for (final l in lines)
-                            Polyline(points: l, color: accent, strokeWidth: 4),
-                        ],
-                      ),
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: points.first,
-                            width: 16,
-                            height: 16,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: accent,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: theme.colorScheme.onPrimary,
-                                  width: 2,
-                                ),
-                              ),
+                        Marker(
+                          point: points.last,
+                          width: 28,
+                          height: 28,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.onSurface,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.flag,
+                              size: 16,
+                              color: theme.colorScheme.surface,
                             ),
                           ),
-                          Marker(
-                            point: points.last,
-                            width: 28,
-                            height: 28,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.onSurface,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.flag,
-                                size: 16,
-                                color: theme.colorScheme.surface,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (tiles != null)
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface.withValues(alpha: 0.8),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(12),
+                    ),
+                  ),
+                  child: Semantics(
+                    link: true,
+                    button: false,
+                    excludeSemantics: true,
+                    label: tiles.attribution,
+                    onTap: () =>
+                        _openAttribution(context, tiles.attributionUrl),
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        tapTargetSize: MaterialTapTargetSize.padded,
                       ),
-                    ],
+                      onPressed: () =>
+                          _openAttribution(context, tiles.attributionUrl),
+                      child: Text(
+                        tiles.attribution,
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ),
                   ),
                 ),
               ),
-              if (tiles != null)
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface.withValues(alpha: 0.8),
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(12),
-                      ),
-                    ),
-                    child: Semantics(
-                      link: true,
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          tapTargetSize: MaterialTapTargetSize.padded,
-                        ),
-                        onPressed: () =>
-                            _openAttribution(context, tiles.attributionUrl),
-                        child: Text(
-                          tiles.attribution,
-                          style: theme.textTheme.labelSmall,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          ],
         ),
       ),
     );

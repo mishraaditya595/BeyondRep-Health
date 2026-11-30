@@ -1,4 +1,5 @@
-import 'package:flutter/painting.dart';
+import 'dart:typed_data';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -34,20 +35,35 @@ class RouteMapTiles {
   final TileProvider tileProvider;
 }
 
-/// Builds the on-disk caching provider only on the first tile request, because
-/// creating it starts disk work and a worker isolate.
-class _LazyCachingTileProvider extends TileProvider {
-  // The layer adds the User-Agent to [headers]; the inner provider sends them.
-  late final NetworkTileProvider _inner = NetworkTileProvider(
-    headers: headers,
-    cachingProvider: BuiltInMapCachingProvider.getOrCreateInstance(
-      maxCacheSize: _tileCacheBytes,
-    ),
-  );
+/// The built-in disk cache, fetched per call: creating it starts disk work and
+/// a worker isolate, and after [clearRouteMapTileCache] the next call makes a
+/// fresh one.
+class _LazyTileCache implements MapCachingProvider {
+  const _LazyTileCache();
+
+  MapCachingProvider get _cache =>
+      BuiltInMapCachingProvider.getOrCreateInstance(
+        maxCacheSize: _tileCacheBytes,
+      );
 
   @override
-  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
-      _inner.getImage(coordinates, options);
+  bool get isSupported => _cache.isSupported;
+
+  @override
+  Future<CachedMapTile?> getTile(String url) => _cache.getTile(url);
+
+  @override
+  Future<void> putTile({
+    required String url,
+    required CachedMapTileMetadata metadata,
+    Uint8List? bytes,
+  }) => _cache.putTile(url: url, metadata: metadata, bytes: bytes);
+}
+
+/// One app-wide provider: flutter_map disposes the provider with every
+/// [TileLayer], which would close the shared http client after the first map.
+class _SharedNetworkTileProvider extends NetworkTileProvider {
+  _SharedNetworkTileProvider() : super(cachingProvider: const _LazyTileCache());
 
   @override
   Future<void> dispose() async {}
@@ -59,7 +75,7 @@ final routeMapTilesProvider = Provider<RouteMapTiles?>(
     urlTemplate: _tileUrlTemplate,
     attribution: _tileAttribution,
     attributionUrl: Uri.parse(_tileAttributionUrl),
-    tileProvider: _LazyCachingTileProvider(),
+    tileProvider: _SharedNetworkTileProvider(),
   ),
 );
 

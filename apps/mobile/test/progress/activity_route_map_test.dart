@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:beyondrep/features/progress/activity_route_map.dart';
@@ -135,10 +136,7 @@ void main() {
     );
     await tester.tap(find.text('© OpenStreetMap contributors'));
     await tester.pump();
-    expect(
-      find.text('Could not open the OpenStreetMap copyright page.'),
-      findsOneWidget,
-    );
+    expect(find.text('Could not open the map credits page.'), findsOneWidget);
   });
 
   testWidgets('a throwing opener shows a message', (tester) async {
@@ -147,10 +145,7 @@ void main() {
     );
     await tester.tap(find.text('© OpenStreetMap contributors'));
     await tester.pump();
-    expect(
-      find.text('Could not open the OpenStreetMap copyright page.'),
-      findsOneWidget,
-    );
+    expect(find.text('Could not open the map credits page.'), findsOneWidget);
   });
 
   testWidgets('without tiles the route still renders, with no attribution', (
@@ -203,6 +198,52 @@ void main() {
       findsOneWidget,
     );
     handle.dispose();
+  });
+
+  testWidgets('a single-fix segment renders with both markers at that point', (
+    tester,
+  ) async {
+    final one = [
+      [_fix(0.001, 0.001, 0)],
+    ];
+    await tester.pumpWidget(_app(_tiles(_FakeTiles()), segments: one));
+    expect(tester.takeException(), isNull);
+    final markers = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    expect(markers.markers.map((m) => m.point).toSet(), {
+      LatLng(51.501, 0.001),
+    });
+    expect(markers.markers, hasLength(2));
+  });
+
+  group('the real default provider', () {
+    ImageProvider imageFor(TileProvider p) {
+      const coords = TileCoordinates(1, 1, 2);
+      final layer = TileLayer(
+        urlTemplate: 'https://t.example.test/{z}/{x}/{y}',
+      );
+      return p.supportsCancelLoading
+          ? p.getImageWithCancelLoadingSupport(
+              coords,
+              layer,
+              Completer<void>().future,
+            )
+          : p.getImage(coords, layer);
+    }
+
+    test('yields an image provider without throwing', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final p = container.read(routeMapTilesProvider)!.tileProvider;
+      expect(imageFor(p), isA<ImageProvider>());
+    });
+
+    test("still works after dispose was called once", () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final p = container.read(routeMapTilesProvider)!.tileProvider;
+      p.dispose();
+      expect(imageFor(p), isA<ImageProvider>());
+    });
   });
 
   test('the default source is OpenStreetMap', () {
