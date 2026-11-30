@@ -17,6 +17,7 @@ import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 import 'features/health/data/health_connection_entity.dart';
 import 'features/health/data/health_export_entities.dart';
 import 'features/programs/data/program_sync_entities.dart';
+import 'features/train/data/training_preference_entities.dart';
 import 'features/watch/data/watch_workout_receipt_entity.dart';
 import 'features/workouts/data/activity_route_entities.dart';
 import 'features/workouts/data/workout_entities.dart';
@@ -200,7 +201,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(3, 3017320090453043651),
     name: 'WorkoutExerciseEntity',
-    lastPropertyId: const obx_int.IdUid(11, 8925399544056309755),
+    lastPropertyId: const obx_int.IdUid(13, 3293895777049664950),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -269,6 +270,18 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(11, 8925399544056309755),
         name: 'restSeconds',
         type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(12, 5690910061304633623),
+        name: 'swappedFromDefinitionUuid',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(13, 3293895777049664950),
+        name: 'planExerciseUuid',
+        type: 9,
         flags: 0,
       ),
     ],
@@ -1565,6 +1578,28 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(25, 5607683113430015293),
+    name: 'TrainingPreferenceEntity',
+    lastPropertyId: const obx_int.IdUid(2, 5038367065084313197),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 5414651717586301553),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 5038367065084313197),
+        name: 'equipment',
+        type: 30,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -1610,7 +1645,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(24, 972819958003665069),
+    lastEntityId: const obx_int.IdUid(25, 5607683113430015293),
     lastIndexId: const obx_int.IdUid(35, 4132989727819607283),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
@@ -1872,7 +1907,14 @@ obx_int.ModelDefinition getObjectBoxModel() {
               .map(fbb.writeString)
               .toList(growable: false),
         );
-        fbb.startTable(12);
+        final swappedFromDefinitionUuidOffset =
+            object.swappedFromDefinitionUuid == null
+            ? null
+            : fbb.writeString(object.swappedFromDefinitionUuid!);
+        final planExerciseUuidOffset = object.planExerciseUuid == null
+            ? null
+            : fbb.writeString(object.planExerciseUuid!);
+        fbb.startTable(14);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, uuidOffset);
         fbb.addOffset(2, sessionUuidOffset);
@@ -1884,6 +1926,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addOffset(8, primaryMusclesSnapshotOffset);
         fbb.addOffset(9, secondaryMusclesSnapshotOffset);
         fbb.addInt64(10, object.restSeconds);
+        fbb.addOffset(11, swappedFromDefinitionUuidOffset);
+        fbb.addOffset(12, planExerciseUuidOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -1930,6 +1974,12 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rootOffset,
           24,
         );
+        final swappedFromDefinitionUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 26);
+        final planExerciseUuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 28);
         final object = WorkoutExerciseEntity(
           id: idParam,
           uuid: uuidParam,
@@ -1942,6 +1992,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           primaryMusclesSnapshot: primaryMusclesSnapshotParam,
           secondaryMusclesSnapshot: secondaryMusclesSnapshotParam,
           restSeconds: restSecondsParam,
+          swappedFromDefinitionUuid: swappedFromDefinitionUuidParam,
+          planExerciseUuid: planExerciseUuidParam,
         );
 
         return object;
@@ -3625,6 +3677,46 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    TrainingPreferenceEntity:
+        obx_int.EntityDefinition<TrainingPreferenceEntity>(
+          model: _entities[24],
+          toOneRelations: (TrainingPreferenceEntity object) => [],
+          toManyRelations: (TrainingPreferenceEntity object) => {},
+          getId: (TrainingPreferenceEntity object) => object.id,
+          setId: (TrainingPreferenceEntity object, int id) {
+            object.id = id;
+          },
+          objectToFB: (TrainingPreferenceEntity object, fb.Builder fbb) {
+            final equipmentOffset = fbb.writeList(
+              object.equipment.map(fbb.writeString).toList(growable: false),
+            );
+            fbb.startTable(3);
+            fbb.addInt64(0, object.id);
+            fbb.addOffset(1, equipmentOffset);
+            fbb.finish(fbb.endTable());
+            return object.id;
+          },
+          objectFromFB: (obx.Store store, ByteData fbData) {
+            final buffer = fb.BufferContext(fbData);
+            final rootOffset = buffer.derefObject(0);
+            final idParam = const fb.Int64Reader().vTableGet(
+              buffer,
+              rootOffset,
+              4,
+              0,
+            );
+            final equipmentParam = const fb.ListReader<String>(
+              fb.StringReader(asciiOptimization: true),
+              lazy: false,
+            ).vTableGet(buffer, rootOffset, 6, []);
+            final object = TrainingPreferenceEntity(
+              id: idParam,
+              equipment: equipmentParam,
+            );
+
+            return object;
+          },
+        ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -3824,6 +3916,18 @@ class WorkoutExerciseEntity_ {
   static final restSeconds = obx.QueryIntegerProperty<WorkoutExerciseEntity>(
     _entities[2].properties[10],
   );
+
+  /// See [WorkoutExerciseEntity.swappedFromDefinitionUuid].
+  static final swappedFromDefinitionUuid =
+      obx.QueryStringProperty<WorkoutExerciseEntity>(
+        _entities[2].properties[11],
+      );
+
+  /// See [WorkoutExerciseEntity.planExerciseUuid].
+  static final planExerciseUuid =
+      obx.QueryStringProperty<WorkoutExerciseEntity>(
+        _entities[2].properties[12],
+      );
 }
 
 /// [WorkoutPlanEntity] entity fields to define ObjectBox queries.
@@ -4814,4 +4918,18 @@ class ActivityRouteEntity_ {
   static final updatedAtMs = obx.QueryIntegerProperty<ActivityRouteEntity>(
     _entities[23].properties[9],
   );
+}
+
+/// [TrainingPreferenceEntity] entity fields to define ObjectBox queries.
+class TrainingPreferenceEntity_ {
+  /// See [TrainingPreferenceEntity.id].
+  static final id = obx.QueryIntegerProperty<TrainingPreferenceEntity>(
+    _entities[24].properties[0],
+  );
+
+  /// See [TrainingPreferenceEntity.equipment].
+  static final equipment =
+      obx.QueryStringVectorProperty<TrainingPreferenceEntity>(
+        _entities[24].properties[1],
+      );
 }

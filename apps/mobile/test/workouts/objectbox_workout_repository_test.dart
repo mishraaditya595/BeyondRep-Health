@@ -441,6 +441,509 @@ void main() {
     });
   });
 
+  group('swapExercise', () {
+    WorkoutExerciseRecord ex(
+      String uuid,
+      int position, {
+      String? definition,
+      int? rest,
+      String? swappedFrom,
+      String? planRow,
+    }) => WorkoutExerciseRecord(
+      uuid: uuid,
+      sessionUuid: 'session-1',
+      nameSnapshot: 'Exercise $uuid',
+      position: position,
+      definitionUuid: definition,
+      restSeconds: rest,
+      swappedFromDefinitionUuid: swappedFrom,
+      planExerciseUuid: planRow,
+    );
+
+    // exercises: A(def-a) pos 0 with 3 sets, B pos 1, C pos 2.
+    // statuses for A's sets are given; set uuids a0..a2.
+    WorkoutSessionRecord seed(
+      List<WorkoutSetStatus> statuses, {
+      int? rest,
+      String? planRow,
+      String? aSwappedFrom,
+    }) {
+      repository.createSession(
+        uuid: 'session-1',
+        name: 'Strength',
+        startedAtUtc: DateTime.utc(2026, 10, 24, 9),
+        originalOffsetMinutes: 0,
+      );
+      repository.addExercise(
+        ex(
+          'A',
+          0,
+          definition: 'def-a',
+          rest: rest,
+          planRow: planRow,
+          swappedFrom: aSwappedFrom,
+        ),
+      );
+      repository.addExercise(ex('B', 1, definition: 'def-b'));
+      repository.addExercise(ex('C', 2, definition: 'def-c'));
+      var revision = repository.getSession('session-1')!.revision;
+      for (var n = 0; n < statuses.length; n++) {
+        final done = statuses[n] == WorkoutSetStatus.completed;
+        repository.saveSet(
+          sessionUuid: 'session-1',
+          expectedRevision: revision,
+          set: WorkoutSetRecord(
+            uuid: 'a$n',
+            exerciseUuid: 'A',
+            position: n,
+            kind: WorkoutSetKind.working,
+            status: statuses[n],
+            reps: done ? 5 : null,
+            loadGrams: done ? 50000 : null,
+            inputUnit: LoadUnit.kg,
+            completedAtUtc: done ? DateTime.utc(2026, 10, 24, 10) : null,
+          ),
+        );
+        revision = repository.getSession('session-1')!.revision;
+      }
+      return repository.getSession('session-1')!;
+    }
+
+    const planned = WorkoutSetStatus.planned;
+    const done = WorkoutSetStatus.completed;
+
+    List<String> order(WorkoutSessionRecord s) =>
+        (s.exercises.toList()..sort((a, b) => a.position.compareTo(b.position)))
+            .map((e) => e.uuid)
+            .toList();
+
+    test('replaces an exercise with no completed sets', () {
+      final s = seed([planned, planned, WorkoutSetStatus.skipped]);
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 5, definition: 'def-n'),
+        expectedRevision: s.revision,
+      );
+      final after = repository.getSession('session-1')!;
+      expect(order(after), ['N', 'B', 'C']);
+      expect(after.exercises.firstWhere((e) => e.uuid == 'N').position, 0);
+      expect(after.sets.map((e) => e.uuid).toSet(), {'a0', 'a1', 'a2'});
+      expect(after.sets.every((e) => e.exerciseUuid == 'N'), isTrue);
+      expect(after.sets.map((e) => e.position).toList()..sort(), [0, 1, 2]);
+      expect(after.revision, s.revision + 1);
+      final checkpoint = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(checkpoint.checkpointRevision, after.revision);
+    });
+
+    test('inserts after when sets are completed and moves planned sets', () {
+      final s = seed([done, done, planned]);
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: s.revision,
+      );
+      final after = repository.getSession('session-1')!;
+      expect(order(after), ['A', 'N', 'B', 'C']);
+      final aSets = after.sets.where((e) => e.exerciseUuid == 'A').toList()
+        ..sort((a, b) => a.position.compareTo(b.position));
+      expect(aSets.map((e) => e.uuid), ['a0', 'a1']);
+      expect(aSets.map((e) => e.position), [0, 1]);
+      final nSets = after.sets.where((e) => e.exerciseUuid == 'N').toList();
+      expect(nSets.map((e) => e.uuid), ['a2']);
+      expect(nSets.single.position, 0);
+      expect(nSets.single.status, WorkoutSetStatus.planned);
+    });
+
+    test('renumbers moved sets from zero when a middle set was logged', () {
+      final s = seed([planned, done, planned]);
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: s.revision,
+      );
+      final after = repository.getSession('session-1')!;
+      final aSets = after.sets.where((e) => e.exerciseUuid == 'A').toList();
+      expect(aSets.map((e) => (e.uuid, e.position)), [('a1', 0)]);
+      final nSets = after.sets.where((e) => e.exerciseUuid == 'N').toList()
+        ..sort((a, b) => a.position.compareTo(b.position));
+      expect(nSets.map((e) => (e.uuid, e.position)), [('a0', 0), ('a2', 1)]);
+    });
+
+    test('shifts later positions and keeps them contiguous', () {
+      final s = seed([done, planned]);
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: s.revision,
+      );
+      final after = repository.getSession('session-1')!;
+      final positions = after.exercises.map((e) => e.position).toList()..sort();
+      expect(positions, [0, 1, 2, 3]);
+      expect(order(after), ['A', 'N', 'B', 'C']);
+    });
+
+    test('chain keeps the original and swap-back clears it', () {
+      var s = seed([planned]);
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N1', 0, definition: 'def-n1', swappedFrom: 'ignored'),
+        expectedRevision: s.revision,
+      );
+      s = repository.getSession('session-1')!;
+      expect(
+        s.exercises.firstWhere((e) => e.uuid == 'N1').swappedFromDefinitionUuid,
+        'def-a',
+      );
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'N1',
+        replacement: ex('N2', 0, definition: 'def-n2'),
+        expectedRevision: s.revision,
+      );
+      s = repository.getSession('session-1')!;
+      expect(
+        s.exercises.firstWhere((e) => e.uuid == 'N2').swappedFromDefinitionUuid,
+        'def-a',
+      );
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'N2',
+        replacement: ex('N3', 0, definition: 'def-a'),
+        expectedRevision: s.revision,
+      );
+      s = repository.getSession('session-1')!;
+      expect(
+        s.exercises.firstWhere((e) => e.uuid == 'N3').swappedFromDefinitionUuid,
+        isNull,
+      );
+    });
+
+    test('copies planExerciseUuid and rest', () {
+      final s = seed([planned], rest: 90, planRow: 'row-1');
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n', planRow: 'ignored'),
+        expectedRevision: s.revision,
+      );
+      final n = repository
+          .getSession('session-1')!
+          .exercises
+          .firstWhere((e) => e.uuid == 'N');
+      expect(n.planExerciseUuid, 'row-1');
+      expect(n.restSeconds, 90);
+      expect(n.swappedFromDefinitionUuid, 'def-a');
+    });
+
+    test('keeps the replacement rest when it has one', () {
+      final s = seed([planned], rest: 90);
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n', rest: 45),
+        expectedRevision: s.revision,
+      );
+      final n = repository
+          .getSession('session-1')!
+          .exercises
+          .firstWhere((e) => e.uuid == 'N');
+      expect(n.restSeconds, 45);
+    });
+
+    test('exact retry does not write', () {
+      final s = seed([planned]);
+      void swap(int revision) => repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: revision,
+      );
+      swap(s.revision);
+      final committed = repository.getSession('session-1')!;
+      swap(s.revision);
+      final retried = repository.getSession('session-1')!;
+      expect(retried.revision, committed.revision);
+      expect(retried.exercises, hasLength(3));
+    });
+
+    test('stale revision throws and changes nothing', () {
+      final s = seed([done, planned]);
+      expect(
+        () => repository.swapExercise(
+          sessionUuid: 'session-1',
+          oldExerciseUuid: 'A',
+          replacement: ex('N', 0, definition: 'def-n'),
+          expectedRevision: s.revision - 1,
+        ),
+        throwsA(isA<WorkoutRevisionConflict>()),
+      );
+      final after = repository.getSession('session-1')!;
+      expect(after.revision, s.revision);
+      expect(order(after), ['A', 'B', 'C']);
+      expect(after.sets.every((e) => e.exerciseUuid == 'A'), isTrue);
+    });
+
+    test('finished session throws', () {
+      final s = seed([planned]);
+      repository.finishSession(
+        'session-1',
+        expectedRevision: s.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 24, 11),
+      );
+      final finished = repository.getSession('session-1')!;
+      expect(
+        () => repository.swapExercise(
+          sessionUuid: 'session-1',
+          oldExerciseUuid: 'A',
+          replacement: ex('N', 0, definition: 'def-n'),
+          expectedRevision: finished.revision,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('unknown old exercise or reused replacement uuid throws', () {
+      final s = seed([planned]);
+      expect(
+        () => repository.swapExercise(
+          sessionUuid: 'session-1',
+          oldExerciseUuid: 'missing',
+          replacement: ex('N', 0, definition: 'def-n'),
+          expectedRevision: s.revision,
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => repository.swapExercise(
+          sessionUuid: 'session-1',
+          oldExerciseUuid: 'A',
+          replacement: ex('B', 0, definition: 'def-n'),
+          expectedRevision: s.revision,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('keeps the rest deadline and repoints the selected exercise', () {
+      final s = seed([planned, planned]);
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        expectedRevision: s.revision,
+        restSeconds: 60,
+        set: WorkoutSetRecord(
+          uuid: 'a0',
+          exerciseUuid: 'A',
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: done,
+          reps: 5,
+          loadGrams: 50000,
+          inputUnit: LoadUnit.kg,
+          completedAtUtc: DateTime.utc(2026, 10, 24, 10),
+        ),
+      );
+      final before = store.box<WorkoutSessionStateEntity>().getAll().single;
+      final deadline = before.restDeadlineUtcMs;
+      expect(deadline, isNotNull);
+      expect(before.selectedExerciseUuid, 'A');
+      final revision = repository.getSession('session-1')!.revision;
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: revision,
+      );
+      final after = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(after.restDeadlineUtcMs, deadline);
+      expect(after.restState, 'running');
+      expect(after.selectedExerciseUuid, 'N');
+      // The selected set a0 is completed and stays with A, so it is cleared.
+      expect(after.selectedSetUuid, isNull);
+      expect(after.checkpointRevision, revision + 1);
+    });
+
+    test('keeps the selected set when it moved to the replacement', () {
+      final s = seed([done, planned]);
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        expectedRevision: s.revision,
+        set: WorkoutSetRecord(
+          uuid: 'a1',
+          exerciseUuid: 'A',
+          position: 1,
+          kind: WorkoutSetKind.working,
+          status: planned,
+          inputUnit: LoadUnit.kg,
+        ),
+      );
+      // Select a1 (planned, will move) then swap.
+      final revision = repository.getSession('session-1')!.revision;
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: revision,
+      );
+      final after = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(after.selectedExerciseUuid, 'N');
+      expect(after.selectedSetUuid, 'a1');
+    });
+
+    test('clears the selected set when it stays on the old exercise', () {
+      final s = seed([done, planned]);
+      // checkpoint selects a1 (last saved); select a0 instead via a resave.
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        expectedRevision: s.revision,
+        set: WorkoutSetRecord(
+          uuid: 'a0',
+          exerciseUuid: 'A',
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: done,
+          reps: 6,
+          loadGrams: 50000,
+          inputUnit: LoadUnit.kg,
+          completedAtUtc: DateTime.utc(2026, 10, 24, 10),
+        ),
+      );
+      final revision = repository.getSession('session-1')!.revision;
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: revision,
+      );
+      final after = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(after.selectedExerciseUuid, 'N');
+      expect(after.selectedSetUuid, isNull);
+    });
+
+    test('keeps a selected set on another exercise', () {
+      final s = seed([done, planned]);
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        expectedRevision: s.revision,
+        set: WorkoutSetRecord(
+          uuid: 'b0',
+          exerciseUuid: 'B',
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: planned,
+          inputUnit: LoadUnit.kg,
+        ),
+      );
+      final revision = repository.getSession('session-1')!.revision;
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: revision,
+      );
+      final after = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(after.selectedExerciseUuid, 'B');
+      expect(after.selectedSetUuid, 'b0');
+    });
+
+    test('swaps in a paused session', () {
+      final s = seed([planned]);
+      final box = store.box<WorkoutSessionEntity>();
+      final entity = box.getAll().single..status = WorkoutStatus.paused.name;
+      box.put(entity);
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: s.revision,
+      );
+      final after = repository.getSession('session-1')!;
+      expect(order(after), ['N', 'B', 'C']);
+      expect(after.revision, s.revision + 1);
+    });
+
+    test('skipped sets move with planned ones after a logged set', () {
+      final s = seed([done, WorkoutSetStatus.skipped, planned]);
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: s.revision,
+      );
+      final after = repository.getSession('session-1')!;
+      final nSets = after.sets.where((e) => e.exerciseUuid == 'N').toList()
+        ..sort((a, b) => a.position.compareTo(b.position));
+      expect(nSets.map((e) => (e.uuid, e.position, e.status)), [
+        ('a1', 0, WorkoutSetStatus.skipped),
+        ('a2', 1, planned),
+      ]);
+      expect(
+        after.sets.where((e) => e.exerciseUuid == 'A').map((e) => e.uuid),
+        ['a0'],
+      );
+    });
+
+    test('swapping the last exercise shifts nothing', () {
+      final s = seed([planned]);
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        expectedRevision: s.revision,
+        set: WorkoutSetRecord(
+          uuid: 'c0',
+          exerciseUuid: 'C',
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: done,
+          reps: 5,
+          loadGrams: 1000,
+          inputUnit: LoadUnit.kg,
+          completedAtUtc: DateTime.utc(2026, 10, 24, 10),
+        ),
+      );
+      final revision = repository.getSession('session-1')!.revision;
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'C',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: revision,
+      );
+      final after = repository.getSession('session-1')!;
+      expect(order(after), ['A', 'B', 'C', 'N']);
+      expect(after.exercises.map((e) => e.position).toList()..sort(), [
+        0,
+        1,
+        2,
+        3,
+      ]);
+    });
+
+    test('swap survives store reopen', () {
+      final s = seed([done, planned], rest: 75, planRow: 'row-1');
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'A',
+        replacement: ex('N', 0, definition: 'def-n'),
+        expectedRevision: s.revision,
+      );
+      final revision = repository.getSession('session-1')!.revision;
+      store.close();
+      store = Store(getObjectBoxModel(), directory: directory.path);
+      repository = ObjectBoxWorkoutRepository(store);
+      final after = repository.getSession('session-1')!;
+      expect(after.revision, revision);
+      expect(order(after), ['A', 'N', 'B', 'C']);
+      final n = after.exercises.firstWhere((e) => e.uuid == 'N');
+      expect(n.swappedFromDefinitionUuid, 'def-a');
+      expect(n.planExerciseUuid, 'row-1');
+      expect(n.restSeconds, 75);
+      expect(after.sets.firstWhere((e) => e.uuid == 'a1').exerciseUuid, 'N');
+    });
+  });
+
   group('timed exercises', () {
     WorkoutSessionRecord startWith(String definitionUuid, String inputMode) {
       store.box<ExerciseDefinitionEntity>().put(

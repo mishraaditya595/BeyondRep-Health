@@ -26,6 +26,7 @@ Phase 3 platform permissions and measurements are implemented. **ObjectBox's own
 | `WatchWorkoutReceipt` | Until the account store is deleted | Never — local dedup and platform record reference only |
 | `HealthExportReceiptEntity` | Until the account store is deleted; removed when the workout's copy is deleted from the health store (ADR-0014) | Never — local platform-record references, export state and version only |
 | `HealthExportSettingEntity` | One row per account while saving workouts to the health store is on | Never |
+| `TrainingPreferenceEntity` | One row per account store: the equipment ids the user has, chosen in the swap sheet (#122) | Never |
 | `HealthCache` | Expiring, permission-scoped summaries | **Never** |
 | `HealthQueryCheckpoint` | Per-device until invalidated | **Never** |
 
@@ -145,3 +146,7 @@ References: https://docs.objectbox.io/advanced/data-model-updates and https://do
 ## Program backup (ADR-0017)
 
 `ProgramSyncOutboxEntity`, `ProgramRemoteStateEntity`, `ProgramRestoreCursorEntity`, `ProgramRestoreSkipEntity` and `ProgramSyncNoticeEntity` are new and additive (`lib/features/programs/data/program_sync_entities.dart`), every existing UID kept. Every program content write calls `ObjectBoxProgramOutbox.enqueueInTransaction` inside its own write transaction, so a program edit and its outbox entry commit together or not at all, and a snapshot over 512 KiB rolls the edit back with `ProgramTooLargeToBackUp`. Restore (`ObjectBoxProgramRestoreImporter`) commits programs, remote state and the feed cursor in one transaction per page and never writes the outbox, except for the "(this phone)" copy of a kept-both conflict. Old databases read the new boxes as empty (`test/programs/objectbox_program_sync_migration_test.dart`, frozen `objectbox_pre_program_sync.g.dart`).
+
+## Exercise swap (#122)
+
+`TrainingPreferenceEntity` (new, `lib/features/train/data/training_preference_entities.dart`, one row per account store, `equipment` list of catalogue equipment ids) and two nullable `WorkoutExerciseEntity` fields, `swappedFromDefinitionUuid` and `planExerciseUuid`, are additive with fresh UIDs, every existing UID kept. They are local only: never in the sync outbox payload, cloud snapshot, export or restore (`restSeconds` rules). `swapExercise` writes the session change and the new fields in one transaction. Old databases read the new fields as null and the new box as empty (`test/workouts/objectbox_swap_migration_test.dart`, frozen `objectbox_pre_swap.g.dart`).

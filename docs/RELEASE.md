@@ -669,3 +669,18 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] The logger shows "Paused" and the route status in plain words, and the rest timer card reads "Rest timer", "Resting" and "Rest complete".
 - [ ] Timed sets: an empty field says "Enter the seconds."; text, a decimal or a negative number says "Seconds must be a whole number."
 - [ ] Bringing the app back from the background while on Train refreshes the energy note.
+
+## Exercise swap (#122, device checks, none run)
+
+Owner actions on a physical iPhone and an Android phone. Nothing here has run.
+
+- [ ] Swap an exercise mid-workout before any set is logged: the new exercise takes its place with the same number of planned sets.
+- [ ] Swap after one set is logged: the logged set stays on the old exercise, the new exercise appears right after it with the remaining planned sets.
+- [ ] While an Apple Watch follows a phone workout, a swap shows the new exercise on the watch, and a watch tap on the old exercise does not break the workout.
+- [ ] Swap a program workout's exercise, Finish and choose "Update <workout>": the program's workout shows the new exercise, and Account & sync shows the program backed up.
+- [ ] Swap, Finish and choose "Just today": the program workout is unchanged.
+- [ ] Swap, force-quit the app mid-workout and reopen: the swap is still there and Finish still offers the choice.
+- [ ] Choose "Pick any exercise" and pick one logged a different way: the message "Pick an exercise logged the same way." is visible above the swap sheet.
+- [ ] The equipment chosen in the swap sheet is still selected the next time it opens, and a second account on the phone starts empty.
+- [ ] Swap in the workout editor keeps sets, reps, rest and note.
+- [ ] Large text (200%) keeps the swap sheet and the Finish sheet readable and usable, in light and dark mode.

@@ -287,6 +287,39 @@ void main() {
     );
   });
 
+  test('outbox payload ignores swap fields', () {
+    Map<String, dynamic> payloadFor({required bool withSwapFields}) {
+      final active = withSet();
+      if (withSwapFields) {
+        final box = store.box<WorkoutExerciseEntity>();
+        box.put(
+          box.getAll().single
+            ..swappedFromDefinitionUuid = 'builtin.v1.bench-press'
+            ..planExerciseUuid = 'plan-item-a',
+        );
+      }
+      engine.finishWorkout(
+        active.uuid,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+      );
+      return jsonDecode(outbox.pending().single.payloadJson)
+          as Map<String, dynamic>;
+    }
+
+    final plain = payloadFor(withSwapFields: false);
+    store.box<WorkoutExerciseEntity>().removeAll();
+    store.box<WorkoutSetEntity>().removeAll();
+    store.box<WorkoutSessionEntity>().removeAll();
+    store.box<WorkoutSessionStateEntity>().removeAll();
+    store.box<WorkoutSyncOutboxEntity>().removeAll();
+    final swapped = payloadFor(withSwapFields: true);
+    expect(swapped, plain);
+    final raw = jsonEncode(swapped).toLowerCase();
+    expect(raw, isNot(contains('swap')));
+    expect(raw, isNot(contains('plan_exercise')));
+  });
+
   group('muscle snapshots in the cloud payload', () {
     Map<String, dynamic> finishAndRead({
       List<String> primary = const [],

@@ -174,6 +174,7 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
         nowMs: nowMs,
         template: template,
         programDay: programDay,
+        recordPlanRows: true,
       );
     });
     return _reader.getSession(sessionUuid)!;
@@ -191,6 +192,7 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
     required List<(PlanExerciseEntity, ExerciseDefinitionEntity)> template,
     ({String programUuid, String localDate})? programDay,
     ({ActivityKind kind, bool indoor})? activity,
+    bool recordPlanRows = false,
   }) {
     _sessions.put(
       WorkoutSessionEntity(
@@ -222,6 +224,7 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
           primaryMusclesSnapshot: List.of(definition.primaryMuscles),
           secondaryMusclesSnapshot: List.of(definition.secondaryMuscles),
           restSeconds: row.restSeconds,
+          planExerciseUuid: recordPlanRows ? row.uuid : null,
         ),
       );
       for (var position = 0; position < row.targetSets; position++) {
