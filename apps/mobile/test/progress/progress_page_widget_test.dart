@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -234,6 +236,11 @@ void main() {
     expect(find.text('Workout details'), findsOneWidget);
     expect(find.text('started at 3:30 PM'), findsOneWidget); // 10:00Z at +05:30
     expect(find.text('30:00'), findsOneWidget);
+    final headline = tester.widget<NsMetricValue>(
+      find.widgetWithText(NsMetricValue, '30:00'),
+    );
+    expect(headline.metric, NsMetric.time);
+    expect(headline.size, NsMetricSize.large);
     expect(find.text('Thu 22 Oct'), findsOneWidget);
     // Saved at +05:30; the suffix shows unless this machine is also at +05:30
     // at that instant.

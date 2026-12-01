@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/layout.dart';
 import '../../core/design/metric_colors.dart';
+import '../../core/design/metric_value.dart';
 import '../../core/design/stats.dart';
 import '../../core/formats.dart';
 import '../../core/design/section.dart';
@@ -137,9 +138,10 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Text(
+        NsMetricValue(
           formatElapsedClock(duration.isNegative ? Duration.zero : duration),
-          style: theme.textTheme.displaySmall,
+          size: NsMetricSize.large,
+          metric: NsMetric.time,
         ),
         const SizedBox(height: 4),
         Text(

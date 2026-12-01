@@ -33,7 +33,7 @@ Spacing uses 4px rhythm (8, 12, 16, 20, 24, 32), page gutters 16–24, cards 22 
 
 ## Metric colours
 
-Each kind of number has one colour everywhere (phone, tablet, both watches). Light-mode shades are darkened so text passes 4.5:1 on the white card and on the light canvas; dark shades pass on the dark card. The palette lives in one place, `lib/core/design/metric_colors.dart` (`NsMetric`, `ThemeData.metricColor`), and `test/design/metric_colors_test.dart` checks each pair's contrast so a later edit cannot break it.
+Each kind of number has one colour everywhere (phone and tablet; both watches follow in stage 6). Light-mode shades are darkened so text passes 4.5:1 on the white card and on the light canvas; dark shades pass on the dark card. The palette lives in one place, `lib/core/design/metric_colors.dart` (`NsMetric`, `ThemeData.metricColor`), and `test/design/metric_colors_test.dart` checks each pair's contrast so a later edit cannot break it.
 
 | Metric | Used for | Dark | Light | Contrast dark on `#171E24` / light on `#FFFFFF` |
 |---|---|---|---|---|
@@ -58,13 +58,13 @@ Rules:
 
 ### Numbers
 
-`NsMetricValue` draws every headline number: value in the metric colour, unit after it at 0.55 of the value's size, same colour, same weight (700); tabular figures. Three sizes (`NsMetricSize`): large 34 (the one headline number on a page), medium 24 (card values), small 17 (inline values in rows). Value and unit are separate arguments; words like "today" or "avg" go on the label line.
+`NsMetricValue` draws every headline number: value in the metric colour, unit after it at 0.55 of the value's size, same colour, same weight (700); tabular figures. Three sizes (`NsMetricSize`): large 34 (the one headline number on a page), medium 24 (card values), small 17 (inline values in rows). Value and unit are separate arguments; words like "today" or "avg" go on the label line (some Health detail pages still pass such words as units until stage 4).
 
 ### Cards and type
 
 - One card: filled surface, **no border** in either mode, radius 22, padding 16, gap 10 between cards and between grid tiles. Inner tiles inside a card (factor boxes, set badges, icon circles) have radius 14. Light canvas is `#F2F4F2` so white borderless cards stand out.
 - Card title: 17, w700, sentence case, ink. Section headings (`SectionHeading`): 20, w800. Page titles (`PageHeader`): 34, w800.
-- The theme carries the whole type scale; features never set a literal font size, weight, letter spacing or colour (`test/design/literal_type_guard_test.dart`, `test/design/literal_colour_guard_test.dart`).
+- The theme carries the whole type scale; features never set a literal font size, letter spacing or colour (`test/design/literal_type_guard_test.dart`, `test/design/literal_colour_guard_test.dart`). Font weights are not guarded yet; stage 5 cleans them up.
 
 | Role | Size | Weight |
 |---|---|---|

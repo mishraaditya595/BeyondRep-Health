@@ -688,14 +688,14 @@ bool _outsideInPeriod(
       !w.start.isBefore(nowUtc.toUtc().subtract(Duration(days: days)));
 }
 
-/// User-facing values are rounded for readability. Integer grams remain the
-/// canonical source of truth; never round and re-store displayed values.
 /// The calendar day of the page clock in the phone's time zone.
 DateTime _localToday(DateTime nowUtc) {
   final local = nowUtc.toLocal();
   return DateTime.utc(local.year, local.month, local.day);
 }
 
+/// User-facing values are rounded for readability. Integer grams remain the
+/// canonical source of truth; never round and re-store displayed values.
 String _decimalLoad(int grams, LoadUnit unit) => formatLoadAmount(grams, unit);
 
 String _volume(int gramReps, LoadUnit unit) => _decimalLoad(gramReps, unit);
