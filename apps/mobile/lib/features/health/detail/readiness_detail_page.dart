@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/design/charts/bar_series.dart';
+import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/score_ring.dart';
 import '../../../core/design/charts/trend_label.dart';
 import '../application/health_details.dart';
@@ -197,14 +198,18 @@ class _Today extends StatelessWidget {
 
   Widget _changes(BuildContext context, Energy e) {
     final wake = energy.wake;
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     return DetailPanel(
       title: 'Since you woke',
       trailing: wake == null
           ? null
-          : 'Woke at ${formatClockTime(wake.toLocal())}',
+          : 'Woke at ${formatClockTime(wake.toLocal(), use24h: use24h)}',
       children: [
         for (final i in e.items)
-          DetailRow(energyItemLabel(i), energyPointsText(i.points)),
+          DetailRow(
+            energyItemLabel(i, use24h: use24h),
+            energyPointsText(i.points),
+          ),
         if (e.items.any((i) => i.kind == EnergyItemKind.nap && i.capped))
           const HealthCaption(
             'Naps add back up to 10 points, and never more than the day has '
@@ -407,7 +412,7 @@ class _RangeView extends ConsumerWidget {
           spacing: 8,
           runSpacing: 2,
           children: [
-            HealthValue(avgText, unit: 'avg'),
+            HealthValue(avgText, unit: 'avg', metric: NsMetric.energy),
             if (trend != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),

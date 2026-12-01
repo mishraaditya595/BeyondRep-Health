@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/charts/line_chart.dart';
+import '../../../core/design/metric_colors.dart';
 import '../application/health_details.dart';
 import '../application/health_overview.dart';
 import '../domain/metric_explanations.dart';
@@ -106,13 +107,13 @@ class _BodyView extends ConsumerWidget {
         DetailStat(
           'Body fat',
           '${fat.value.toStringAsFixed(1)}%',
-          formatHealthDate(fat.day),
-          null,
-          metricInfoButton(
+          caption: formatHealthDate(fat.day),
+          info: metricInfoButton(
             context,
             MetricKey.bodyFat,
             platform: overview.platform,
           ),
+          metric: NsMetric.body,
         )
       else if (body.bodyFatGap case final gap?)
         DetailUnavailableTile(
@@ -126,7 +127,8 @@ class _BodyView extends ConsumerWidget {
         DetailStat(
           'Lean mass',
           '${lean.value.toStringAsFixed(1)} kg',
-          formatHealthDate(lean.day),
+          caption: formatHealthDate(lean.day),
+          metric: NsMetric.body,
         ),
     ];
     return DetailPanels(
@@ -173,6 +175,7 @@ class _BodyView extends ConsumerWidget {
         DetailHeadline(
           latestText,
           unit: 'kg',
+          metric: NsMetric.body,
           trend: trend == null
               ? null
               : healthTrendLabel(
@@ -201,7 +204,11 @@ class _BodyView extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 6),
-        DetailRow('Average weekly change', rate == null ? '—' : _rate(rate)),
+        DetailRow(
+          'Average weekly change',
+          rate == null ? '—' : _rate(rate),
+          metric: NsMetric.body,
+        ),
         if (rate == null)
           HealthCaption('Needs 4 weigh-ins in these $days days.'),
         const _LogWeightButton(),

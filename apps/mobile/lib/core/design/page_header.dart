@@ -20,17 +20,7 @@ class PageHeader extends ConsumerWidget {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.headlineLarge?.copyWith(
-                  fontSize: 35,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -2.2,
-                  height: 1,
-                ),
-              ),
-            ],
+            children: [Text(title, style: theme.textTheme.headlineLarge)],
           ),
         ),
         for (final action in actions) ...[action, const SizedBox(width: 8)],

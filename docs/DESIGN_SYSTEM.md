@@ -3,11 +3,11 @@
 **Source of truth:** `prototypes/performance-v2/`. The browser loads `styles.css`, then `performance-v2.css`, then `performance-v2-theme.css`; later overrides win. The older green-and-serif look is *not* the current reference.
 
 ## Character
-A bold athletic performance instrument panel, not a bland clinical dashboard. Strong compact headlines, opaque graphite surfaces, small but legible signal panels, an expressive deep-green workout hero, lime actions, and purposeful purple sleep signals. Avoid generic outlined Material defaults, universal glass blur, decorative gradients on every card, or invented readiness scores.
+A bold athletic performance instrument panel, not a bland clinical dashboard. Strong compact headlines, opaque graphite surfaces, small but legible signal panels, an expressive deep-green workout hero, lime actions, and purposeful purple sleep signals. Avoid generic Material defaults, universal glass blur, decorative gradients on every card, or invented readiness scores.
 
 | Semantic token | Dark | Light |
 | --- | --- | --- |
-| Canvas | `#0B0F13` | `#F2F5F1` |
+| Canvas | `#0B0F13` | `#F2F4F2` |
 | Surface | `#171E24` | `#FFFFFF` |
 | Surface soft | `#202932` | `#EAF0EA` |
 | Ink | `#F5F7F6` | `#172B22` |
@@ -20,7 +20,7 @@ A bold athletic performance instrument panel, not a bland clinical dashboard. St
 
 Keep lime (`#D6FF60`) as the CTA inside **dark hero** in both modes; ordinary small text on light surfaces uses forest green. Hero background is a dark green-to-teal gradient (`#253D2E` to `#0D2225`) with understated concentric accents. Large headlines such as **SHOW UP. GET STRONG.** use system sans bold 850–950, tight tracking, uppercase; page headings 30–38sp, body 14–16sp, supporting labels 11–13sp with accessibility scaling. Do not copy the HTML's unreadable 9px UI labels.
 
-Spacing uses 4px rhythm (8, 12, 16, 20, 24, 32), page gutters 16–24, cards 20–24 radius, heroes 28, controls 12–16. Numeric data is tabular, with visible units/source/date. Practical tap sizes >=48dp; honor dynamic text, focus, voice assist and reduced motion.
+Spacing uses 4px rhythm (8, 12, 16, 20, 24, 32), page gutters 16–24, cards 22 radius (borderless), inner tiles 14, heroes 28, controls 12–16. Numeric data is tabular, with visible units/source/date. Practical tap sizes >=48dp; honor dynamic text, focus, voice assist and reduced motion.
 
 ## Components to translate
 - `.v2-hero`: workout call to action, deep-green accent, distinct hierarchy
@@ -30,6 +30,59 @@ Spacing uses 4px rhythm (8, 12, 16, 20, 24, 32), page gutters 16–24, cards 20�
 - `.v2-set`: set logger with explicit completed state
 - `.bottom-nav`: Today / Train / Progress / Health on compact; rail on tablets
 - `.theme-switch`: accessible appearance choice in both modes
+
+## Metric colours
+
+Each kind of number has one colour everywhere (phone and tablet; both watches follow in stage 6). Light-mode shades are darkened so text passes 4.5:1 on the white card and on the light canvas; dark shades pass on the dark card. The palette lives in one place, `lib/core/design/metric_colors.dart` (`NsMetric`, `ThemeData.metricColor`), and `test/design/metric_colors_test.dart` checks each pair's contrast so a later edit cannot break it.
+
+| Metric | Used for | Dark | Light | Contrast dark on `#171E24` / light on `#FFFFFF` |
+|---|---|---|---|---|
+| Training | Volume, working sets, workouts, streak, trained-day dots, best set | `#D6FF60` | `#3D7A12` | 14.7 / 5.3 |
+| Time | Workout time, moving time, week time | `#FFD54A` | `#8A6400` | 11.9 / 5.4 |
+| Distance | Walk, run, ride, swim distance; pace and speed | `#5CC8FF` | `#0B6BA8` | 9.0 / 5.7 |
+| Heart | Heart rate, resting HR, HRV, walking HR, VO2 max | `#FF6B6B` | `#C0282D` | 6.1 / 5.9 |
+| Energy | The energy score and its ring | `#4EE6B0` | `#0A7A58` | 10.6 / 5.3 |
+| Sleep | Time asleep, sleep score, stages | `#C1A9FF` | `#6650AB` | (existing tokens kept) |
+| Activity | Steps, active kcal | `#FFA24A` | `#A84E00` | 8.4 / 5.6 |
+| Body | Weight, body fat | `#FF8AC2` | `#A8327A` | 7.8 / 6.2 |
+
+Rules:
+- Numbers that are not a measurement (exercise count, set number, dates) stay ink.
+- Labels above numbers stay ink or muted; only the number and its unit take the colour.
+- Charts draw in the metric colour; "not today" or "outside range" bars use the same colour at 25% opacity.
+- Energy is always mint. The band ("Low", "Good") is a word beside the number; Low adds the existing amber `NsTag`, never a red number.
+- Sleep stages are shades of the sleep colour (deep strongest, core, REM lighter, awake muted grey), not borrowed colours.
+- Training lime in dark mode is the same lime as buttons. That's accepted: in dark mode, lime already means "your training". Buttons are distinguished by shape.
+- Warnings keep the existing caution amber and destructive red; heart red is its own token, not `destructive`.
+- A missing value stays "—" in muted ink, never 0 and never in a metric colour.
+
+### Numbers
+
+`NsMetricValue` draws every headline number: value in the metric colour, unit after it at 0.55 of the value's size, same colour, same weight (700); tabular figures. Three sizes (`NsMetricSize`): large 34 (the one headline number on a page), medium 24 (card values), small 17 (inline values in rows). Value and unit are separate arguments; words like "today" or "avg" go on the label line (some Health detail pages still pass such words as units until stage 4).
+
+### Cards and type
+
+- One card: filled surface, **no border** in either mode, radius 22, padding 16, gap 10 between cards and between grid tiles. Inner tiles inside a card (factor boxes, set badges, icon circles) have radius 14. Light canvas is `#F2F4F2` so white borderless cards stand out.
+- Card title: 17, w700, sentence case, ink. Section headings (`SectionHeading`): 20, w800. Page titles (`PageHeader`): 34, w800.
+- The theme carries the whole type scale; features never set a literal font size, letter spacing or colour (`test/design/literal_type_guard_test.dart`, `test/design/literal_colour_guard_test.dart`). Font weights are not guarded yet; stage 5 cleans them up.
+
+| Role | Size | Weight |
+|---|---|---|
+| Page title | 34 | 800 |
+| Section heading | 20 | 800 |
+| Card title / sheet title | 17 | 700 |
+| Body | 15 | 400 |
+| Label above a number, secondary | 13 | 500, muted |
+| Tag | 12 | 800 |
+| Metric value L / M / S | 34 / 24 / 17 | 700, tabular |
+
+### Formats
+
+All in `lib/core/formats.dart`: a date is "Tue 24 Nov" (year only when not this year; "Today" and "Yesterday" when they apply); a time of day follows `MediaQuery.alwaysUse24HourFormatOf`; one session's elapsed time is "47:12" or "1:17:32"; totals and sleep are "1h 15m", "1h 3m", "45m", "2h"; distance is "5.20 km".
+
+### Scrolling pages and the nav bar
+
+The shell uses `extendBody`, so the floating nav bar overlays the page. Every scrolling page pads its bottom with `navClearedBottomPadding(context)` (28 plus the system bottom padding; the shell supplies the nav height), so the last card is never under the nav.
 
 ## Shared Flutter components
 All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepTheme` (input, dialog, sheet, chip, switch, snackbar, menu and button themes), so use the widget and do not restyle it per screen. **Do not invent new components in a feature**: extend the kit in its own PR, then use it. `test/design_kit_guard_test.dart` fails on raw Material controls in `lib/features`.
@@ -59,7 +112,10 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Quiet one-line status with a dot, optional 48 dp tap | `NsStatusLine` | `status_line.dart` |
 | Workout card with title, optional tag, two-line preview, ⋯ menu and one full-width Start (lime only when `primary`) | `NsStartCard` | `start_card.dart` |
 | Section title with right label, optional 48 dp action | `SectionHeading` | `section.dart` |
-| Headline number card with optional trend, icon and info button | `StatTile` + `NsTrend` | `stats.dart` |
+| Headline number card with optional trend (drawn with `NsTrendLabel`), icon, info button and `metric` colour | `StatTile` + `NsTrend` | `stats.dart` |
+| Headline number with unit in a metric colour (34, 24 or 17 dp, tabular figures, unit at 0.55, muted "—" when missing, one spoken phrase) | `NsMetricValue` | `metric_value.dart` |
+| Metric colour for a kind of number (`NsMetric`: training, time, distance, heart, energy, sleep, activity, body), read with `Theme.of(context).metricColor(metric)`. `HealthValue`, `DetailStat` and `DetailRow` take `metric` (`DetailStat` and `DetailRow` also a separate `unit`) and draw through `NsMetricValue` | `NsMetric`, `ThemeData.metricColor` | `metric_colors.dart` |
+| Date ("Tue 24 Nov"), time of day (follows the 12 or 24 hour setting), elapsed clock ("47:12"), total duration ("1h 15m") and distance value ("5.20"): `formatDayLabel`, `formatTimeOfDay`, `formatElapsedClock`, `formatTotalDuration`, `formatDistanceValue`; never hand-format these in a feature | `formats.dart` | `lib/core/formats.dart` |
 | Outlined "i" explain button (48 dp target) | `NsInfoButton` | `info_button.dart` |
 | Usual-range bar with optional today marker | `NsRangeBar` | `charts/range_bar.dart` |
 | Month grid shaded by `levels` (day to 1..3, lightness steps), `marked` days with a dot, today ring, one-line legend ("Less", "More", "from another app"), optional `onDay` for trained days and `dayLabel` for each cell's spoken label; day numbers keep one baseline in a row | `NsMonthCalendar` | `stats.dart` |
@@ -95,7 +151,7 @@ The HTML is a simulated **393×852 phone**, not a reference for tablet compositi
 These rules supersede `prototypes/performance-v2/` where they differ (the prototype itself is not modified). They come from [the UX simplify design](superpowers/specs/2026-11-30-ux-simplify-design.md), section 6.
 
 - **Type minimums:** body text at least 15 and secondary text at least 13 at 1x scale; tags and small labels 12. The theme sets these (`bodyMedium` 15, `bodySmall` 13, `labelSmall` 12, `labelMedium` 13); use the tokens, not literal sizes. Below 13 by design: tags (`NsTag`, 12) and the bottom navigation labels (`labelSmall`, 12), which share a 5-way row that is about 56 dp wide per tab on a 320 dp phone.
-- **One accent job:** lime (primary) marks the single primary action on a screen, the selected tab and state pills. Text links, outlined buttons and secondary buttons are neutral (`onSurface`). On Train the start card's `Start <workout>` or `Pick a program` is the only `FilledButton`; Quick workout and Start activity are equal outlined buttons, and a rest day, done or unavailable card has no filled button (`test/train/train_start_card_test.dart`).
+- **One accent job:** lime (primary) marks the single primary action on a screen and the selected tab, and in dark mode training data (the training metric colour is the same lime; buttons are told apart by shape). Every other number takes its metric colour (see Metric colours). Text links, outlined buttons and secondary buttons are neutral (`onSurface`). On Train the start card's `Start <workout>` or `Pick a program` is the only `FilledButton`; Quick workout and Start activity are equal outlined buttons, and a rest day, done or unavailable card has no filled button (`test/train/train_start_card_test.dart`).
 - **No uppercase eyebrows** on page headers, hero frames or cards. Sentence-case titles only; `test/calm_ui_guard_test.dart` fails on the word (any case, also inside identifiers) in `lib/`, and on all-caps words of four or more letters in visible strings (abbreviations HRV, SDNN, RMSSD, GPS, JSON and HIIT are allowed). Do not style labels with `toUpperCase()`.
 - **Info (i) icons** only on the Health page and its detail pages, not on Today tiles or start cards.
 - **Plain words:** no "locally", "in this phase", "calibrated" or "connection needed" in user-visible text (the account and sync pages are exempt), also enforced by the guard test.

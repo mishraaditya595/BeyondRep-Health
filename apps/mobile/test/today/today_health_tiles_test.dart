@@ -64,17 +64,25 @@ void main() {
       awake: base.awake,
       inBed: null,
     );
-    final tile = sleepTile(overview(sleep: SectionData(sleepOverview(late))));
+    final tile = sleepTile(
+      overview(sleep: SectionData(sleepOverview(late))),
+      use24h: false,
+    );
     expect(tile.label, 'Sleep');
     expect(tile.value, '6h 12m');
     expect(tile.caption, 'Ended 7:59 AM');
   });
 
   test('stepsTile caption is As of the read time and has a daily average', () {
-    final tile = stepsTile(overview());
+    final tile = stepsTile(overview(), use24h: false);
     expect(tile.value, '8,214');
     expect(tile.caption, 'As of 7:42 AM');
     expect(tile.usual?.dailyAverage, isTrue);
+  });
+
+  test('stepsTile caption uses a 24-hour read time on a 24-hour phone', () {
+    final tile = stepsTile(overview(), use24h: true);
+    expect(tile.caption, 'As of 07:42');
   });
 
   test('restingHrTile says 2 below usual', () {
@@ -237,14 +245,17 @@ void main() {
 
   test('gap tiles keep Allow more data, Not allowed and Try again', () {
     String caption(MetricGap gap) =>
-        stepsTile(overview(activity: SectionGap(gap))).caption;
+        stepsTile(overview(activity: SectionGap(gap)), use24h: false).caption;
     expect(caption(MetricGap.needsAccess), 'Allow more data');
     expect(caption(MetricGap.notAllowed), 'Not allowed · Manage');
     expect(caption(MetricGap.failed), "Couldn't read · Try again");
     expect(caption(MetricGap.unsupported), 'Not available on this device');
     expect(caption(MetricGap.noData), 'No steps yet today');
     expect(
-      sleepTile(overview(sleep: const SectionGap(MetricGap.noData))).caption,
+      sleepTile(
+        overview(sleep: const SectionGap(MetricGap.noData)),
+        use24h: false,
+      ).caption,
       'No sleep recorded last night',
     );
     expect(
@@ -267,6 +278,7 @@ void main() {
           ),
         ),
       ),
+      use24h: false,
     );
     expect(tile.value, isNull);
     expect(tile.caption, 'No steps yet today');

@@ -174,19 +174,3 @@ MonthConsistency monthConsistency(
     weekStreak: streak,
   );
 }
-
-/// "1h 15m", "45m", "0m". Seconds are dropped, so under a minute reads "0m".
-String formatDurationShort(Duration d) {
-  final minutes = d.inMinutes;
-  if (minutes >= 60) {
-    final rest = minutes % 60;
-    return rest == 0 ? '${minutes ~/ 60}h' : '${minutes ~/ 60}h ${rest}m';
-  }
-  return '${minutes}m';
-}
-
-/// "00:26:44".
-String formatDurationClock(Duration d) {
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
-}

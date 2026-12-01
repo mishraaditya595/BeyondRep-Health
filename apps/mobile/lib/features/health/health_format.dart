@@ -1,5 +1,6 @@
 import '../../core/design/charts/trend_label.dart';
 import '../../core/design/stats.dart';
+import '../../core/formats.dart';
 import 'data/health_reader.dart';
 import 'domain/trend.dart';
 
@@ -27,12 +28,6 @@ String healthPlatformName(HealthPlatformKind platform) => switch (platform) {
 String lightStageName(HealthPlatformKind p) =>
     p == HealthPlatformKind.appleHealth ? 'Core' : 'Light';
 
-String _time(DateTime t) {
-  final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
-  final minute = t.minute.toString().padLeft(2, '0');
-  return '$hour:$minute ${t.hour < 12 ? 'AM' : 'PM'}';
-}
-
 String _date(DateTime t) => '${t.day} ${_months[t.month - 1]}';
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -40,25 +35,27 @@ const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /// `24 Nov`.
 String formatHealthDate(DateTime t) => _date(t);
 
-/// `3:10 AM`.
-String formatClockTime(DateTime t) => _time(t);
+/// `3:10 AM`, or `03:10` on a 24-hour phone.
+String formatClockTime(DateTime t, {required bool use24h}) =>
+    formatTimeOfDay(t, use24h: use24h);
 
-/// `11:48 PM – 6:31 AM`.
-String formatTimeRange(DateTime from, DateTime to) =>
-    '${_time(from)} – ${_time(to)}';
+/// `11:48 PM – 6:31 AM`, or `23:48 – 06:31` on a 24-hour phone.
+String formatTimeRange(DateTime from, DateTime to, {required bool use24h}) =>
+    '${formatTimeOfDay(from, use24h: use24h)} – '
+    '${formatTimeOfDay(to, use24h: use24h)}';
 
 /// `Tue 24 Nov · Apple Health · updated 7:42 AM`.
-String formatOverviewDateLine(DateTime readAt, HealthPlatformKind platform) =>
+String formatOverviewDateLine(
+  DateTime readAt,
+  HealthPlatformKind platform, {
+  required bool use24h,
+}) =>
     '${_weekdays[readAt.weekday - 1]} ${_date(readAt)} · '
-    '${healthPlatformName(platform)} · updated ${_time(readAt)}';
+    '${healthPlatformName(platform)} · '
+    'updated ${formatTimeOfDay(readAt, use24h: use24h)}';
 
-/// `6h 12m`, `1h 03m`, `45m`.
-String formatDuration(Duration d) {
-  final minutes = d.inMinutes;
-  final h = minutes ~/ 60;
-  final m = minutes % 60;
-  return h == 0 ? '${m}m' : '${h}h ${m.toString().padLeft(2, '0')}m';
-}
+/// `6h 12m`, `1h 3m`, `45m`, `2h`.
+String formatDuration(Duration d) => formatTotalDuration(d);
 
 /// `8,214`.
 String formatCount(double v) => _grouped(v.round());

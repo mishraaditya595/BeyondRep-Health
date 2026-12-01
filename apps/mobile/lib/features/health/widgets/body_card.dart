@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/beyondrep_theme.dart';
+import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/line_chart.dart';
 import '../application/health_overview.dart';
 import '../data/health_reader.dart';
@@ -111,7 +112,9 @@ class BodyCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            Flexible(child: HealthValue(weightText, unit: 'kg')),
+            Flexible(
+              child: HealthValue(weightText, unit: 'kg', metric: NsMetric.body),
+            ),
             const HealthInfoAnchor(index: 0),
           ],
         ),

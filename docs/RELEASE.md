@@ -765,6 +765,18 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] Open Health from Today (the Health heading's Open and the energy line), open a detail page, and go back to Today; the bar shows three items with Today selected on every Health page.
 - [ ] Light and dark mode: only the Next card's Start is lime on Train and on Today.
 
+## Card refresh stage 1 (metric colours, cards, formats, device checks, none run)
+
+Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run.
+
+- [ ] Light and dark mode on iPhone and Android: cards have no border, the light canvas is a soft grey-green and white cards stand out.
+- [ ] 200% text on a small phone: numbers with units wrap or scale without clipping.
+- [ ] Tablet (840 dp or more): Today, Health, Progress and workout detail keep their two-column layouts with the same cards.
+- [ ] Numbers are coloured by metric on Today, Health, Progress and the workout detail page (volume and sets in training colour, time yellow, distance blue, heart red, energy mint, sleep purple, steps and active kcal orange, weight pink), with the unit small in the same colour.
+- [ ] A missing value shows a muted "—", never 0 and never coloured.
+- [ ] Nothing sits under the floating nav on any scrolling page, including at 200% text and with the home indicator.
+- [ ] Times follow the phone's 12 or 24 hour setting (change it in system settings and reopen); dates read "Tue 24 Nov", "Today" or "Yesterday"; a session reads "47:12" and totals "1h 15m".
+
 ## Exercise swap (#122, device checks, none run)
 
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.

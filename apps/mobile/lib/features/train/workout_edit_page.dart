@@ -364,9 +364,8 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
                   heightFactor: 1,
                   child: Text(
                     '${position + 1}',
-                    style: TextStyle(
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: scheme.onSurface,
-                      fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

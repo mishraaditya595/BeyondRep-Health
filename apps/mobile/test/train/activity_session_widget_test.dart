@@ -34,11 +34,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Moving time'), findsOneWidget);
     expect(find.text('Add exercise'), findsNothing);
-    expect(_clock(tester, 'activity-moving-clock'), '00:03:00');
+    expect(_clock(tester, 'activity-moving-clock'), '3:00');
     // The clock keeps ticking from the stored start time.
     h.now = h.now.add(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 1));
-    expect(_clock(tester, 'activity-moving-clock'), '00:03:05');
+    expect(_clock(tester, 'activity-moving-clock'), '3:05');
   });
 
   testWidgets('resume opens the activity body from Today', (tester) async {
@@ -74,7 +74,7 @@ void main() {
     h.startActivity(startedAgo: const Duration(minutes: 2));
     h.router.go('/train/workout');
     await h.show(tester);
-    expect(_clock(tester, 'activity-moving-clock'), '00:02:00');
+    expect(_clock(tester, 'activity-moving-clock'), '2:00');
 
     await _menu(tester, 'Pause');
     await tester.pumpAndSettle();
@@ -86,15 +86,15 @@ void main() {
     await tester.pumpAndSettle();
     h.now = h.now.add(const Duration(minutes: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(_clock(tester, 'activity-moving-clock'), '00:02:00');
-    expect(_clock(tester, 'activity-elapsed-clock'), '00:03:00');
+    expect(_clock(tester, 'activity-moving-clock'), '2:00');
+    expect(_clock(tester, 'activity-elapsed-clock'), '3:00');
 
     await _menu(tester, 'Resume');
     await tester.pumpAndSettle();
     h.now = h.now.add(const Duration(seconds: 20));
     await tester.pump(const Duration(seconds: 1));
-    expect(_clock(tester, 'activity-moving-clock'), '00:02:20');
-    expect(_clock(tester, 'activity-elapsed-clock'), '00:03:20');
+    expect(_clock(tester, 'activity-moving-clock'), '2:20');
+    expect(_clock(tester, 'activity-elapsed-clock'), '3:20');
   });
 
   testWidgets('finish saves distance and effort', (tester) async {
@@ -412,11 +412,11 @@ void main() {
         tester,
         outdoorLive(distanceMeters: 1200, autoPausedMs: 90000),
       );
-      expect(_clock(tester, 'activity-moving-clock'), '00:08:30');
-      expect(_clock(tester, 'activity-elapsed-clock'), '00:10:00');
+      expect(_clock(tester, 'activity-moving-clock'), '8:30');
+      expect(_clock(tester, 'activity-elapsed-clock'), '10:00');
       recorder.emit(outdoorLive(autoPausedMs: 11 * 60 * 1000));
       await tester.pump();
-      expect(_clock(tester, 'activity-moving-clock'), '00:00:00');
+      expect(_clock(tester, 'activity-moving-clock'), '0:00');
     });
 
     testWidgets('distance shows a dash before the first fix, never 0.00 km', (
@@ -607,7 +607,7 @@ void main() {
     expect(find.text('Recording your route'), findsNothing);
     expect(find.text('Distance'), findsNothing);
     expect(find.textContaining('GPS'), findsNothing);
-    expect(_clock(tester, 'activity-moving-clock'), '00:10:00');
+    expect(_clock(tester, 'activity-moving-clock'), '10:00');
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
     expect(find.text('Distance (km, optional)'), findsOneWidget);

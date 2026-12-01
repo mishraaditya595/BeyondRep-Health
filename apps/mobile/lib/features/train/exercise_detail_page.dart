@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/beyondrep_theme.dart';
+import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
 import '../catalog/application/exercise_choices_provider.dart';
@@ -155,11 +156,7 @@ class _Detail extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               label,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: muted,
-                letterSpacing: 1.4,
-                fontWeight: FontWeight.w800,
-              ),
+              style: theme.textTheme.labelMedium?.copyWith(color: muted),
             ),
           ],
         ),
@@ -167,12 +164,7 @@ class _Detail extends StatelessWidget {
     );
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        8,
-        16,
-        24 + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
         Semantics(header: true, child: SectionHeading(choice.name)),
         if (choice.aliases.isNotEmpty)

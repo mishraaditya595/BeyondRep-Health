@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/design/inputs.dart';
 import '../../core/design/layout.dart';
+import '../../core/design/metric_colors.dart';
+import '../../core/design/metric_value.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
@@ -25,6 +27,7 @@ import '../workouts/domain/workout_models.dart';
 import 'domain/progress_overview.dart';
 import 'domain/training_calendar.dart';
 import 'muscle_map.dart';
+import '../../core/formats.dart';
 import 'outside_workout_detail_page.dart';
 import 'training_day_sheet.dart';
 import 'workout_history_detail_page.dart';
@@ -83,7 +86,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => ListView(
             padding: EdgeInsets.all(20)
-                .copyWith(bottom: 20 + MediaQuery.paddingOf(context).bottom),
+                .copyWith(bottom: navClearedBottomPadding(context)),
             children: [
               const Text(
                 'Could not load completed workouts. '
@@ -200,6 +203,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                 label: 'Volume',
                 value: volume == null ? '—' : _volume(volume, unit),
                 unit: volume == null ? null : unitLabel,
+                metric: NsMetric.training,
                 trend: volumeTrend,
                 trendLabel: volumeTrend == null
                     ? null
@@ -213,7 +217,8 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
             Expanded(
               child: StatTile(
                 label: 'Workout time',
-                value: formatDurationShort(week.workoutTime),
+                value: formatTotalDuration(week.workoutTime),
+                metric: NsMetric.time,
                 trend: timeTrend,
                 trendLabel: timeTrend == null
                     ? null
@@ -340,7 +345,10 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
       title: outsideWorkoutName(w.kind),
       subtitle: [
         formatHealthDate(start),
-        formatClockTime(start),
+        formatClockTime(
+          start,
+          use24h: MediaQuery.alwaysUse24HourFormatOf(context),
+        ),
         '${w.minutes} min',
         if (km != null) '${(km / 1000).toStringAsFixed(1)} km',
         if (kcal != null) '${kcal.round()} kcal',
@@ -381,6 +389,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
           _SessionSummaryCard(
             session: session,
             unit: unit,
+            today: _localToday(ref.watch(progressNowProvider)),
             syncFlag: ref.watch(workoutSyncFlagsProvider)[session.uuid],
             merged: merged[session.uuid] ?? const [],
             onOpen: () => openListItem(
@@ -451,7 +460,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
         16,
         16,
         16,
-        44 + MediaQuery.paddingOf(context).bottom,
+        navClearedBottomPadding(context),
       ),
       children: [
         PageHeader(
@@ -517,12 +526,14 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                   '${summary.completedWorkouts}',
                   'workouts',
                   Icons.check_circle_outline,
+                  metric: NsMetric.training,
                 ),
                 _SummaryCard(
                   'Working sets',
                   '${summary.completedWorkingSets}',
                   'recorded',
                   Icons.fitness_center,
+                  metric: NsMetric.training,
                 ),
                 _SummaryCard(
                   'Loaded volume',
@@ -533,6 +544,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                       ? 'No loaded sets'
                       : '${displayUnit == LoadUnit.lb ? 'lb' : 'kg'} × reps',
                   Icons.insights_outlined,
+                  metric: NsMetric.training,
                 ),
               ];
               return Wrap(
@@ -611,7 +623,11 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                       ],
                     ),
                     const SizedBox(height: 10),
-                    _RecentLoadBars(trend: selected, unit: displayUnit),
+                    _RecentLoadBars(
+                      trend: selected,
+                      unit: displayUnit,
+                      today: _localToday(nowUtc),
+                    ),
                     const SizedBox(height: 8),
                     const Text(
                       'Top working-set weight per workout · actual logs, '
@@ -672,6 +688,12 @@ bool _outsideInPeriod(
       !w.start.isBefore(nowUtc.toUtc().subtract(Duration(days: days)));
 }
 
+/// The calendar day of the page clock in the phone's time zone.
+DateTime _localToday(DateTime nowUtc) {
+  final local = nowUtc.toLocal();
+  return DateTime.utc(local.year, local.month, local.day);
+}
+
 /// User-facing values are rounded for readability. Integer grams remain the
 /// canonical source of truth; never round and re-store displayed values.
 String _decimalLoad(int grams, LoadUnit unit) => formatLoadAmount(grams, unit);
@@ -682,11 +704,18 @@ String _mass(int grams, LoadUnit unit) =>
     '${_decimalLoad(grams, unit)} ${unit == LoadUnit.lb ? 'lb' : 'kg'}';
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard(this.heading, this.value, this.note, this.icon);
+  const _SummaryCard(
+    this.heading,
+    this.value,
+    this.note,
+    this.icon, {
+    this.metric,
+  });
   final String heading;
   final String value;
   final String note;
   final IconData icon;
+  final NsMetric? metric;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -717,11 +746,7 @@ class _SummaryCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w900),
-            ),
+            child: NsMetricValue(value == '—' ? null : value, metric: metric),
           ),
           Text(note, style: Theme.of(context).textTheme.labelSmall),
         ],
@@ -731,9 +756,10 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact(this.value, this.label);
+  const _Fact(this.value, this.label, {this.metric});
   final String value;
   final String label;
+  final NsMetric? metric;
 
   @override
   Widget build(BuildContext context) {
@@ -741,12 +767,7 @@ class _Fact extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          value,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+        NsMetricValue(value == '—' ? null : value, metric: metric),
         Text(
           label,
           style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
@@ -761,6 +782,7 @@ class _SessionSummaryCard extends StatelessWidget {
   const _SessionSummaryCard({
     required this.session,
     required this.unit,
+    required this.today,
     required this.onOpen,
     this.syncFlag,
     this.merged = const [],
@@ -771,6 +793,7 @@ class _SessionSummaryCard extends StatelessWidget {
   /// Workouts from other apps that merged into this session.
   final List<OutsideWorkout> merged;
   final LoadUnit unit;
+  final DateTime today;
   final VoidCallback onOpen;
   final WorkoutSyncFlag? syncFlag;
 
@@ -814,7 +837,7 @@ class _SessionSummaryCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                formatWorkoutDay(originalLocalDay(session)),
+                formatDayLabel(originalLocalDay(session), today: today),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.mutedColor,
                 ),
@@ -825,10 +848,11 @@ class _SessionSummaryCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _Fact(
-                      formatDurationClock(
+                      formatElapsedClock(
                         duration.isNegative ? Duration.zero : duration,
                       ),
                       'Duration',
+                      metric: NsMetric.time,
                     ),
                   ),
                   if (activity == null)
@@ -840,6 +864,7 @@ class _SessionSummaryCard extends StatelessWidget {
                       child: _Fact(
                         formatDistanceKm(activity.distanceMeters),
                         'Distance',
+                        metric: NsMetric.distance,
                       ),
                     )
                   else
@@ -854,16 +879,25 @@ class _SessionSummaryCard extends StatelessWidget {
                       child: _Fact(
                         '${countWorkingSets(session)}',
                         'Working sets',
+                        metric: NsMetric.training,
                       ),
                     ),
-                    Expanded(child: _Fact(volume, 'Volume')),
+                    Expanded(
+                      child: _Fact(volume, 'Volume', metric: NsMetric.training),
+                    ),
                   ],
                 ),
               ] else if (pace != null) ...[
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: _Fact(pace, paceLabel(activity.kind))),
+                    Expanded(
+                      child: _Fact(
+                        pace,
+                        paceLabel(activity.kind),
+                        metric: NsMetric.distance,
+                      ),
+                    ),
                     const Spacer(),
                   ],
                 ),
@@ -945,9 +979,14 @@ class _EmptyProgress extends StatelessWidget {
 
 /// Simple low-GPU bar chart with grounded labels; accessible as text too.
 class _RecentLoadBars extends StatelessWidget {
-  const _RecentLoadBars({required this.trend, required this.unit});
+  const _RecentLoadBars({
+    required this.trend,
+    required this.unit,
+    required this.today,
+  });
   final ExerciseStrengthTrend trend;
   final LoadUnit unit;
+  final DateTime today;
 
   @override
   Widget build(BuildContext context) {
@@ -958,7 +997,7 @@ class _RecentLoadBars extends StatelessWidget {
     return Semantics(
       label:
           'Recent best working-set loads for ${trend.name}: '
-          '${points.map((p) => '${formatWorkoutDay(p.originalLocalDay)}: '
+          '${points.map((p) => '${formatDayLabel(p.originalLocalDay, today: today)}: '
               '${_mass(p.grams, unit)} for ${p.reps} reps').join('; ')}',
       child: SizedBox(
         height: 224,
@@ -981,7 +1020,7 @@ class _RecentLoadBars extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 5),
                         child: Tooltip(
                           message:
-                              '${formatWorkoutDay(point.originalLocalDay)} · '
+                              '${formatDayLabel(point.originalLocalDay, today: today)} · '
                               '${_mass(point.grams, unit)} × ${point.reps} reps',
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.end,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/beyondrep_theme.dart';
+import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/line_chart.dart';
 import '../application/health_overview.dart';
 import '../domain/health_types.dart';
@@ -197,7 +198,7 @@ class _Metric extends StatelessWidget {
             HealthInfoAnchor(index: infoIndex),
           ],
         ),
-        HealthValue(value, unit: unit),
+        HealthValue(value, unit: unit, metric: NsMetric.heart),
         if (value == null)
           HealthCaption(none)
         else if (trend != null)

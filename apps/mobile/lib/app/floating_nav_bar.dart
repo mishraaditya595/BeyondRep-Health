@@ -21,15 +21,21 @@ class FloatingNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final background = dark ? const Color(0xE0161F22) : const Color(0xE3F5F9F7);
-    final border = dark ? const Color(0x33B2C7C2) : const Color(0x2150645F);
+    final background = dark
+        ? BeyondRepPalette.navBackgroundDark
+        : BeyondRepPalette.navBackgroundLight;
+    final border = dark
+        ? BeyondRepPalette.navBorderDark
+        : BeyondRepPalette.navBorderLight;
     final inactive = dark
-        ? const Color(0xFF9DAAAA)
+        ? BeyondRepPalette.navInactiveDark
         : BeyondRepPalette.lightMuted;
     final activeBackground = dark
         ? BeyondRepPalette.lime.withValues(alpha: .12)
-        : const Color(0xFFE0EACA);
-    final activeColor = dark ? BeyondRepPalette.lime : const Color(0xFF273C29);
+        : BeyondRepPalette.navActiveBackgroundLight;
+    final activeColor = dark
+        ? BeyondRepPalette.lime
+        : BeyondRepPalette.navActiveLight;
 
     return SafeArea(
       top: false,
@@ -41,7 +47,9 @@ class FloatingNavBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(23),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: dark ? .34 : .12),
+                color: BeyondRepPalette.navShadow.withValues(
+                  alpha: dark ? .34 : .12,
+                ),
                 blurRadius: 32,
                 offset: const Offset(0, 12),
               ),

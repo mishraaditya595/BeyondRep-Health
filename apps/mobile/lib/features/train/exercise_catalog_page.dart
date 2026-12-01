@@ -321,7 +321,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
           ? FloatingActionButtonLocation.startFloat
           : null,
       floatingActionButton: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.only(bottom: navClearedBottomPadding(context) - 12),
         child: FloatingActionButton.extended(
           onPressed: () => _edit(null),
           icon: const Icon(Icons.add),

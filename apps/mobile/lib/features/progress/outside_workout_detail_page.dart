@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../health/application/health_overview.dart';
 import '../health/application/health_summary_controller.dart';
@@ -83,12 +84,7 @@ class _Detail extends ConsumerWidget {
     final km = workout.distanceMeters;
     final kcal = workout.activeKcal;
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        8,
-        16,
-        32 + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
         DetailPanel(
           title: 'Workout details',
@@ -99,7 +95,14 @@ class _Detail extends ConsumerWidget {
           ),
           children: [
             DetailRow('Date', formatHealthDate(start)),
-            DetailRow('Time', formatTimeRange(start, end)),
+            DetailRow(
+              'Time',
+              formatTimeRange(
+                start,
+                end,
+                use24h: MediaQuery.alwaysUse24HourFormatOf(context),
+              ),
+            ),
             DetailRow('Duration', '${workout.minutes} min'),
             if (km != null)
               DetailRow('Distance', '${(km / 1000).toStringAsFixed(1)} km'),

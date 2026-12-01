@@ -1,8 +1,9 @@
+import '../../../core/formats.dart';
 import 'activity.dart';
 
 /// "5.20 km", or a dash when there is no distance.
 String formatDistanceKm(int? meters) =>
-    meters == null ? '—' : '${(meters / 1000).toStringAsFixed(2)} km';
+    meters == null ? '—' : '${formatDistanceValue(meters)} km';
 
 /// Pace or speed for a saved activity: per km for walk, run and hike, km/h
 /// for cycle, per 100 m for swim. Null without a distance and moving time,
