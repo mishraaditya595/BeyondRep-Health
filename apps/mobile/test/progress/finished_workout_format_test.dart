@@ -272,6 +272,7 @@ void main() {
           _set('k', status: WorkoutSetStatus.skipped, loadGrams: 99000),
           _set('z', loadGrams: 0),
           _set('n'),
+          _set('t', durationSeconds: 60, loadGrams: 99000),
           _set('p', status: WorkoutSetStatus.planned, loadGrams: 99000),
           _set('ok', loadGrams: 10000),
         ]),

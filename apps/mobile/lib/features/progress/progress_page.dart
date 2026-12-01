@@ -360,7 +360,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     }
   }
 
-  Widget _outsideRow(BuildContext context, OutsideWorkout w) {
+  Widget _outsideRow(BuildContext context, OutsideWorkout w, DateTime today) {
     final headline = outsideHeadline(w);
     return NsSessionRow(
       icon: outsideWorkoutIcon(w.kind),
@@ -368,10 +368,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
       title: outsideWorkoutName(w.kind),
       value: headline.value,
       unit: headline.unit,
-      trailing: formatDayLabel(
-        w.start.toLocal(),
-        today: _localToday(ref.read(progressNowProvider)),
-      ),
+      trailing: formatDayLabel(w.start.toLocal(), today: today),
       subtitle: 'From ${w.source}',
       onTap: () => openListItem(
         context,
@@ -398,7 +395,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
       while (next < outside.length &&
           (startUtc == null || outside[next].start.isAfter(startUtc))) {
         rows
-          ..add(_outsideRow(context, outside[next++]))
+          ..add(_outsideRow(context, outside[next++], today))
           ..add(const SizedBox(height: 10));
       }
     }
@@ -524,6 +521,13 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
             ),
             const SizedBox(height: 8),
             Text(
+              'Last: ${_mass(points.last.grams, displayUnit)} × '
+              '${points.last.reps} reps · '
+              '${formatDayLabel(points.last.originalLocalDay, today: today)}',
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+            const SizedBox(height: 4),
+            Text(
               'Top working-set weight per workout · actual logs, '
               'not an estimated 1-rep maximum',
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
@@ -569,15 +573,17 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     ];
     final outsideRows = [
       for (final w in outside) ...[
-        _outsideRow(context, w),
+        _outsideRow(context, w, _localToday(nowUtc)),
         const SizedBox(height: 10),
       ],
     ];
-    final fromOtherApps =
-        _period == WorkoutHistoryPeriod.all && outside.isNotEmpty
+    final platformName = showOutside
+        ? healthPlatformName(overview.platform)
+        : null;
+    final fromOtherApps = platformName != null && outside.isNotEmpty
         ? Text(
-            'Workouts from other apps go back 90 days. They are read from '
-            '${healthPlatformName(overview!.platform)} and never saved.',
+            'Workouts from other apps are read from $platformName and never '
+            'saved.${_period == WorkoutHistoryPeriod.all ? ' They go back 90 days.' : ''}',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: Theme.of(context).mutedColor),
           )

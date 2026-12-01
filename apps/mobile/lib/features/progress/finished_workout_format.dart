@@ -103,6 +103,7 @@ String? bestSetUuid(Iterable<WorkoutSetRecord> sets) {
     final load = set.loadGrams;
     if (set.kind != WorkoutSetKind.working ||
         set.status != WorkoutSetStatus.completed ||
+        set.durationSeconds != null ||
         load == null ||
         load <= 0) {
       continue;

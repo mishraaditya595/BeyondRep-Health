@@ -1,4 +1,5 @@
 import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:flutter/material.dart';
@@ -54,19 +55,30 @@ void main() {
     expect(find.text('Speed'), findsNothing);
   });
 
-  testWidgets('missing distance shows a dash and no pace', (tester) async {
+  testWidgets('missing distance shows a time headline and no pace', (
+    tester,
+  ) async {
     h.finishedActivity(minutes: 20);
     await h.show(tester, size: const Size(800, 4200));
-    expect(find.text('—'), findsWidgets);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is NsMetricValue &&
+            w.value == '20:00' &&
+            w.metric == NsMetric.time,
+      ),
+      findsOneWidget,
+    );
     expect(find.text('0.00 km'), findsNothing);
     expect(find.text('Pace'), findsNothing);
     expect(find.textContaining('/km'), findsNothing);
   });
 
-  testWidgets('a sport shows its tag and no distance', (tester) async {
+  testWidgets('a sport row shows no tag and no distance', (tester) async {
     h.finishedActivity(kind: ActivityKind.tennis, minutes: 45);
     await h.show(tester, size: const Size(800, 4200));
     expect(find.text('Tennis'), findsWidgets);
+    expect(find.widgetWithText(NsTag, 'Tennis'), findsNothing);
     expect(find.text('Distance'), findsNothing);
   });
 
@@ -82,7 +94,7 @@ void main() {
       tester
           .widget<Icon>(find.byIcon(Icons.directions_run_outlined))
           .semanticLabel,
-      'Run',
+      isNull,
     );
     // The distance is the headline and a grid fact.
     final headline = tester.widget<NsMetricValue>(
@@ -97,7 +109,13 @@ void main() {
     expect(find.bySemanticsLabel('Moving time, 30:00'), findsOneWidget);
     expect(find.bySemanticsLabel('Distance, 5.20 km'), findsOneWidget);
     expect(find.bySemanticsLabel('Pace, 5:46 /km'), findsOneWidget);
-    expect(find.bySemanticsLabel('Effort, 7 /10'), findsOneWidget);
+    expect(find.bySemanticsLabel('Effort, 7 out of 10'), findsOneWidget);
+    final handle = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(find.text(s.name)),
+      matchesSemantics(label: s.name, isHeader: true),
+    );
+    handle.dispose();
     expect(find.textContaining('xercise'), findsNothing);
     expect(find.text('Volume'), findsNothing);
     // Only how it felt can be edited, never the recorded facts (issue #126).

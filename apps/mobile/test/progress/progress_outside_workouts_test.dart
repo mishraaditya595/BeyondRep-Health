@@ -291,8 +291,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Workouts from other apps go back 90 days. They are read from '
-        'Apple Health and never saved.',
+        'Workouts from other apps are read from Apple Health and never '
+        'saved. They go back 90 days.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('30 days names the platform under the list, without the '
+      '90 day note', (tester) async {
+    await show(
+      tester,
+      sessions: [a],
+      workouts: SectionData(WorkoutsOverview(outside: [run])),
+    );
+    expect(
+      find.text(
+        'Workouts from other apps are read from Apple Health and never saved.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('go back 90 days'), findsNothing);
+  });
+
+  testWidgets('30 days names Health Connect on Android', (tester) async {
+    await show(
+      tester,
+      sessions: [a],
+      platform: HealthPlatformKind.healthConnect,
+      workouts: SectionData(WorkoutsOverview(outside: [run])),
+    );
+    expect(
+      find.text(
+        'Workouts from other apps are read from Health Connect and never '
+        'saved.',
       ),
       findsOneWidget,
     );
@@ -568,6 +600,43 @@ void main() {
       expect(find.bySemanticsLabel('Active energy, 286 kcal'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Avg heart rate')), findsNothing);
       expect(find.text('Average heart rate'), findsNothing);
+    });
+
+    testWidgets('the name is a header and the icon is not read twice', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await open(tester);
+      expect(
+        tester.getSemantics(find.text('Running').first),
+        matchesSemantics(label: 'Running', isHeader: true),
+      );
+      expect(
+        tester
+            .widget<Icon>(
+              find.byIcon(outsideWorkoutIcon(OutsideWorkoutKind.running)),
+            )
+            .semanticLabel,
+        isNull,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a workout across a clock change shows no zone suffix', (
+      tester,
+    ) async {
+      // 00:30 to 02:30 local on a clock-change night; both ends use the start
+      // offset so no "(UTC±hh:mm)" is added.
+      await open(
+        tester,
+        workout: _outside(
+          'run',
+          DateTime(2026, 11, 1, 0, 30).toUtc(),
+          minutes: 120,
+          meters: 5200,
+        ),
+      );
+      expect(find.textContaining('(UTC'), findsNothing);
     });
 
     testWidgets('Android labels energy Calories', (tester) async {

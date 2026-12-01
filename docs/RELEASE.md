@@ -807,10 +807,10 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Every row is n
 - [ ] Rating add and edit, and a conflict-blocked edit (iOS: not run; Android: not run): How it felt shows Felt n/10, the note, and the blocked reason when backup has a conflict.
 - [ ] Delete a workout (iOS: not run; Android: not run): confirmation, then it leaves Progress.
 - [ ] Outside workout page (iOS: not run; Android: not run): headline, details and source; distance with two decimals.
-- [ ] Progress with Health connected (iOS: not run; Android: not run): outside workouts in Sessions and calendar dots; "Workouts from other apps go back 90 days. They are read from Apple Health (or Health Connect) and never saved."
+- [ ] Progress with Health connected (iOS: not run; Android: not run): outside workouts in Sessions and calendar dots; "Workouts from other apps are read from Apple Health (or Health Connect) and never saved." under the list in every period, with "They go back 90 days." added in All time.
 - [ ] Progress without Health connected (iOS: not run; Android: not run): no outside rows and no such line.
-- [ ] Empty history (iOS: not run; Android: not run): one sentence and one action.
-- [ ] Period chips (iOS: not run; Android: not run): 7 days, 30 days, 90 days and All time change the Sessions list.
+- [ ] Empty history (iOS: not run; Android: not run): a card with a title and a short message, no action.
+- [ ] Period chips (iOS: not run; Android: not run): 30 days, 90 days and All time change the Sessions list.
 
 ## Exercise swap (#122, device checks, none run)
 

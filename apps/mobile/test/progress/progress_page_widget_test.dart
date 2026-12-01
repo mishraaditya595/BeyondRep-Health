@@ -339,6 +339,7 @@ void main() {
     );
     expect(find.text('8 reps'), findsNothing);
     expect(find.text('22/10'), findsOneWidget);
+    expect(find.text('Last: 62.5 kg × 8 reps · Thu 22 Oct'), findsOneWidget);
     expect(
       find.text(
         'Top working-set weight per workout · actual logs, '
@@ -578,7 +579,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('RPE, planned and skipped set rows read on the exercise card', (
+  testWidgets('planned and skipped set rows read on the exercise card', (
     tester,
   ) async {
     tallView(tester);
@@ -616,6 +617,20 @@ void main() {
       find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the workout name is a header', (tester) async {
+    tallView(tester);
+    final handle = tester.ensureSemantics();
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    router.go('/progress/workouts/wk');
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.text('Workout wk')),
+      matchesSemantics(label: 'Workout wk', isHeader: true),
+    );
+    handle.dispose();
   });
 
   testWidgets('a set with RPE shows it muted after the value', (tester) async {

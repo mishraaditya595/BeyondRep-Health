@@ -154,12 +154,14 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 activityKindIcon(activity.kind),
                 size: 28,
                 color: theme.colorScheme.onSurface,
-                semanticLabel: activity.kind.label,
               ),
               const SizedBox(width: 10),
             ],
             Expanded(
-              child: Text(session.name, style: theme.textTheme.titleLarge),
+              child: Semantics(
+                header: true,
+                child: Text(session.name, style: theme.textTheme.titleLarge),
+              ),
             ),
           ],
         ),
@@ -391,7 +393,12 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
           metric: NsMetric.distance,
         ),
       if (activity.effort != null)
-        NsFact(label: 'Effort', value: '${activity.effort}', unit: '/10'),
+        NsFact(
+          label: 'Effort',
+          value: '${activity.effort}',
+          unit: '/10',
+          semanticsLabel: 'Effort, ${activity.effort} out of 10',
+        ),
     ];
   }
 
@@ -410,10 +417,23 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     if (route == null) {
       if (activity.distanceSource != DistanceSource.gps) return const [];
       return [
-        const SizedBox(height: 24),
-        Text(
-          'No route on this phone. A route stays on the phone that recorded it.',
-          style: muted,
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const NsCardTitle('Route'),
+                const SizedBox(height: 10),
+                Text(
+                  'No route on this phone. A route stays on the phone that '
+                  'recorded it.',
+                  style: muted,
+                ),
+              ],
+            ),
+          ),
         ),
       ];
     }
@@ -574,7 +594,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         TextSpan(
           text: number,
           style: theme.textTheme.bodyMedium,
-          children: [TextSpan(text: ' ?', style: muted)],
+          children: [TextSpan(text: ' Unknown', style: muted)],
         ),
       ),
     };

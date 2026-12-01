@@ -184,6 +184,16 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.textContaining('No route on this phone'),
+          matching: find.byType(Card),
+        ),
+        matching: find.widgetWithText(NsCardTitle, 'Route'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byType(ActivityRouteMap), findsNothing);
     expect(find.widgetWithText(NsCardTitle, 'Splits'), findsNothing);
   });
