@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 final _tiles = RouteMapTiles(
   tileJsonUrl: 'https://tiles.invalid/planet',
   glyphsUrl: 'https://tiles.invalid/fonts/{fontstack}/{range}.pbf',
-  attribution: '© OpenStreetMap',
+  attribution: '© OpenMapTiles © OpenStreetMap',
   attributionUrl: Uri.parse('https://www.openstreetmap.org/copyright'),
 );
 
@@ -27,7 +27,7 @@ void main() {
       tiles.glyphsUrl,
       'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     );
-    expect(tiles.attribution, '© OpenStreetMap');
+    expect(tiles.attribution, '© OpenMapTiles © OpenStreetMap');
     expect(
       tiles.attributionUrl,
       Uri.parse('https://www.openstreetmap.org/copyright'),
@@ -200,7 +200,7 @@ Future<void> _loopbackOnly() async {
         RouteMapTiles(
           tileJsonUrl: '$origin/planet',
           glyphsUrl: '$origin/fonts/{fontstack}/{range}.pbf',
-          attribution: '© OpenStreetMap',
+          attribution: '© OpenMapTiles © OpenStreetMap',
           attributionUrl: Uri.parse('https://www.openstreetmap.org/'),
         ),
       ),

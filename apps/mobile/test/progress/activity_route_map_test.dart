@@ -15,7 +15,7 @@ import 'package:latlong2/latlong.dart';
 RouteMapTiles _tiles() => RouteMapTiles(
   tileJsonUrl: 'https://tiles.example.test/planet',
   glyphsUrl: 'https://tiles.example.test/fonts/{fontstack}/{range}.pbf',
-  attribution: '© OpenStreetMap',
+  attribution: '© OpenMapTiles © OpenStreetMap',
   attributionUrl: Uri.parse('https://www.openstreetmap.org/copyright'),
 );
 
@@ -104,7 +104,7 @@ PolylineLayer _polylineLayer(WidgetTester tester) =>
 Color? _background(WidgetTester tester) =>
     tester.widget<FlutterMap>(find.byType(FlutterMap)).options.backgroundColor;
 
-Finder _credit() => find.text('© OpenStreetMap');
+Finder _credit() => find.text('© OpenMapTiles © OpenStreetMap');
 
 void main() {
   group('background and tiles', () {

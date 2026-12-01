@@ -33,7 +33,7 @@ const _glyphsUrl = String.fromEnvironment(
 );
 const _tileAttribution = String.fromEnvironment(
   'MAP_TILE_ATTRIBUTION',
-  defaultValue: '© OpenStreetMap',
+  defaultValue: '© OpenMapTiles © OpenStreetMap',
 );
 const _tileAttributionUrl = String.fromEnvironment(
   'MAP_TILE_ATTRIBUTION_URL',
