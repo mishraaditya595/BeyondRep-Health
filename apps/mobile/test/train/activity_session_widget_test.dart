@@ -1,4 +1,6 @@
+import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/inputs.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/features/train/outdoor_route_recorder.dart';
 import 'package:beyondrep/features/workouts/data/activity_route_store.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
@@ -16,8 +18,31 @@ Future<void> _menu(WidgetTester tester, String label) async {
   await tester.tap(find.text(label));
 }
 
+/// The text of the [Text] inside the metric value keyed [key].
+Text _clockText(WidgetTester tester, String key) => tester.widget<Text>(
+  find.descendant(of: find.byKey(Key(key)), matching: find.byType(Text)),
+);
+
 String _clock(WidgetTester tester, String key) =>
-    tester.widget<Text>(find.byKey(Key(key))).data!;
+    _clockText(tester, key).textSpan!.toPlainText();
+
+/// The value span (first child) of a metric value text.
+TextSpan _valueSpan(Text text) =>
+    (text.textSpan! as TextSpan).children!.first as TextSpan;
+
+/// A metric value drawn as [value] then [unit] (thin space between).
+Finder _metric(String value, [String? unit]) => find.byWidgetPredicate(
+  (w) =>
+      w is Text &&
+      w.textSpan != null &&
+      w.textSpan!.toPlainText() == (unit == null ? value : '$value\u2009$unit'),
+);
+
+Color _metricColor(WidgetTester tester, NsMetric metric) =>
+    Theme.of(tester.element(find.byType(Scaffold).first)).metricColor(metric);
+
+Color _muted(WidgetTester tester) =>
+    Theme.of(tester.element(find.byType(Scaffold).first)).mutedColor;
 
 void main() {
   final h = ActivityHarness();
@@ -69,6 +94,35 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Unfinished workout'), findsNothing);
+  });
+
+  testWidgets('moving time and distance are large in their colours', (
+    tester,
+  ) async {
+    h.startOutdoor(startedAgo: const Duration(minutes: 10));
+    final recorder = FakeOutdoorRecorder(outdoorLive(distanceMeters: 5200));
+    h.router.go('/train/workout');
+    await h.show(tester, overrides: [recorder.asOverride]);
+    final time = _valueSpan(_clockText(tester, 'activity-moving-clock'));
+    expect(time.style!.fontSize, 34);
+    expect(time.style!.color, _metricColor(tester, NsMetric.time));
+    final elapsed = _valueSpan(_clockText(tester, 'activity-elapsed-clock'));
+    expect(elapsed.style!.fontSize, 24);
+    expect(elapsed.style!.color, _metricColor(tester, NsMetric.time));
+    final distance = tester.widget<Text>(_metric('5.20', 'km'));
+    expect(_valueSpan(distance).style!.fontSize, 34);
+    expect(
+      _valueSpan(distance).style!.color,
+      _metricColor(tester, NsMetric.distance),
+    );
+  });
+
+  testWidgets('moving time reads as one phrase with its label', (tester) async {
+    h.startActivity(startedAgo: const Duration(minutes: 3));
+    h.router.go('/train/workout');
+    await h.show(tester);
+    expect(find.bySemanticsLabel(RegExp('Moving time')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Elapsed')), findsOneWidget);
   });
 
   testWidgets('pause and resume update the time', (tester) async {
@@ -364,12 +418,12 @@ void main() {
         );
         expect(find.text('Recording your route'), findsOneWidget);
         expect(find.text('Distance'), findsOneWidget);
-        expect(find.text('2.41 km'), findsOneWidget);
+        expect(_metric('2.41', 'km'), findsOneWidget);
         expect(find.text('Pace'), findsOneWidget);
-        expect(find.text('5:12 /km'), findsOneWidget);
+        expect(_metric('5:12', '/km'), findsOneWidget);
         expect(find.text('Average pace'), findsOneWidget);
         // 2.41 km in 10 minutes of moving time.
-        expect(find.text('4:09 /km'), findsOneWidget);
+        expect(_metric('4:09', '/km'), findsOneWidget);
         expect(find.text('GPS good'), findsOneWidget);
 
         for (final (live, text) in [
@@ -403,9 +457,14 @@ void main() {
         kind: ActivityKind.cycle,
       );
       expect(find.text('Speed'), findsOneWidget);
-      expect(find.text('18.4 km/h'), findsOneWidget);
+      expect(_metric('18.4', 'km/h'), findsOneWidget);
+      final speed = tester.widget<Text>(_metric('18.4', 'km/h'));
+      expect(
+        _valueSpan(speed).style!.color,
+        _metricColor(tester, NsMetric.distance),
+      );
       expect(find.text('Average speed'), findsOneWidget);
-      expect(find.text('24.0 km/h'), findsOneWidget);
+      expect(_metric('24.0', 'km/h'), findsOneWidget);
     });
 
     testWidgets('moving clock subtracts auto-pause time', (tester) async {
@@ -429,12 +488,17 @@ void main() {
       );
       expect(find.text('Distance'), findsOneWidget);
       expect(find.text('0.00 km'), findsNothing);
-      // Distance, pace and average pace are all missing.
-      expect(find.text('—'), findsNWidgets(3));
+      expect(find.textContaining('0.00'), findsNothing);
+      // Distance, pace and average pace are all missing: muted, no unit.
+      expect(_metric('—'), findsNWidgets(3));
+      for (final dash in tester.widgetList<Text>(_metric('—'))) {
+        expect(_valueSpan(dash).style!.color, _muted(tester));
+      }
+      expect(find.textContaining('km'), findsNothing);
       recorder.emit(null);
       await tester.pump();
-      expect(find.text('0.00 km'), findsNothing);
-      expect(find.text('—'), findsNWidgets(3));
+      expect(find.textContaining('0.00'), findsNothing);
+      expect(_metric('—'), findsNWidgets(3));
     });
 
     testWidgets('finish holds the recorder and cancelling releases it', (
@@ -448,7 +512,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(recorder.holds, [h.now]);
       expect(recorder.releases, 0);
-      expect(find.text('GPS distance 2.41 km'), findsOneWidget);
+      expect(find.text('GPS distance'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: _metric('2.41', 'km'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Type the distance instead'), findsOneWidget);
 
       await tester.tapAt(const Offset(20, 20));
@@ -463,7 +534,7 @@ void main() {
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
       expect(find.text('No GPS distance'), findsOneWidget);
-      expect(find.textContaining('GPS distance '), findsNothing);
+      expect(find.text('GPS distance'), findsNothing);
     });
 
     testWidgets('a GPS distance under 1 m reads as no GPS distance', (
@@ -473,7 +544,7 @@ void main() {
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
       expect(find.text('No GPS distance'), findsOneWidget);
-      expect(find.text('GPS distance 0.00 km'), findsNothing);
+      expect(find.text('GPS distance'), findsNothing);
     });
 
     testWidgets('the sheet caps the GPS distance like the engine', (
@@ -482,7 +553,7 @@ void main() {
       await showOutdoor(tester, outdoorLive(distanceMeters: 1200000));
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
-      expect(find.text('GPS distance 1000.00 km'), findsOneWidget);
+      expect(_metric('1000.00', 'km'), findsOneWidget);
     });
 
     testWidgets('a hold that throws releases and opens no sheet', (
@@ -596,7 +667,31 @@ void main() {
             )
             .first,
       );
-      expect(find.text('GPS distance 12.35 km'), findsOneWidget);
+      expect(find.text('GPS distance'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: _metric('12.35', 'km'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('outdoor screen at 320 dp and 2x text in light', (
+      tester,
+    ) async {
+      await showOutdoor(
+        tester,
+        outdoorLive(distanceMeters: 12345, currentSpeedMps: 3),
+        name: 'Evening run with the club on the river path',
+        startedAgo: const Duration(hours: 12, minutes: 3),
+        size: const Size(320, 780),
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
   });
 

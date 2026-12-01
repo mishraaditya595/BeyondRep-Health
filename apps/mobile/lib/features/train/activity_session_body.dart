@@ -6,8 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
+import '../../core/design/metric_colors.dart';
+import '../../core/design/metric_value.dart';
+import '../../core/design/page_header.dart';
 import '../../core/design/status_line.dart';
 import '../../core/formats.dart';
+import '../progress/finished_workout_format.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/workout_models.dart';
@@ -166,7 +170,7 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
     final session = widget.session;
     final paused = session.status == WorkoutStatus.paused;
     final theme = Theme.of(context);
-    final muted = theme.extension<BeyondRepColors>()!.muted;
+    final muted = theme.mutedColor;
     final now = ref.read(workoutClockProvider)().toUtc();
     final kind = session.activity!.kind;
     final outdoor = !session.activity!.indoor;
@@ -177,21 +181,29 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
       if (moving.isNegative) moving = Duration.zero;
     }
     final elapsed = now.difference(session.startedAtUtc);
-    Widget stat(String value, String label) => MergeSemantics(
+    // One screen-reader stop per stat: the label read with its value.
+    Widget stat(String label, Widget value) => MergeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            value,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(color: muted),
           ),
-          Text(label, style: TextStyle(color: muted)),
+          const SizedBox(height: 2),
+          value,
         ],
       ),
     );
+    Widget pace(String? formatted) {
+      final parts = paceParts(formatted);
+      return NsMetricValue(
+        parts?.value,
+        unit: parts?.unit,
+        metric: NsMetric.distance,
+      );
+    }
+
     return ListView(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -210,44 +222,26 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
           ),
         ],
         const SizedBox(height: 22),
-        // One screen-reader stop per clock: the value read with its label.
-        MergeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  formatElapsedClock(moving),
-                  key: const Key('activity-moving-clock'),
-                  style: theme.textTheme.displayMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-              Text('Moving time', style: TextStyle(color: muted)),
-            ],
+        stat(
+          'Moving time',
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: NsMetricValue(
+              formatElapsedClock(moving),
+              key: const Key('activity-moving-clock'),
+              metric: NsMetric.time,
+              size: NsMetricSize.large,
+            ),
           ),
         ),
         const SizedBox(height: 14),
-        MergeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                formatElapsedClock(
-                  elapsed.isNegative ? Duration.zero : elapsed,
-                ),
-                key: const Key('activity-elapsed-clock'),
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              Text('Elapsed', style: TextStyle(color: muted)),
-            ],
+        stat(
+          'Elapsed',
+          NsMetricValue(
+            formatElapsedClock(elapsed.isNegative ? Duration.zero : elapsed),
+            key: const Key('activity-elapsed-clock'),
+            metric: NsMetric.time,
           ),
         ),
         if (outdoor) ...[
@@ -256,14 +250,24 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
             spacing: 28,
             runSpacing: 14,
             children: [
-              stat(formatDistanceKm(live?.distanceMeters), 'Distance'),
               stat(
-                formatLivePace(kind, live?.currentSpeedMps) ?? '—',
-                paceLabel(kind),
+                'Distance',
+                NsMetricValue(
+                  live?.distanceMeters == null
+                      ? null
+                      : formatDistanceValue(live!.distanceMeters!),
+                  unit: 'km',
+                  metric: NsMetric.distance,
+                  size: NsMetricSize.large,
+                ),
               ),
               stat(
-                formatAveragePace(kind, live?.distanceMeters, moving) ?? '—',
+                paceLabel(kind),
+                pace(formatLivePace(kind, live?.currentSpeedMps)),
+              ),
+              stat(
                 'Average ${paceLabel(kind).toLowerCase()}',
+                pace(formatAveragePace(kind, live?.distanceMeters, moving)),
               ),
             ],
           ),
@@ -271,23 +275,11 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
         ],
         const SizedBox(height: 22),
         if (widget.error != null)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.error!,
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                  TextButton(
-                    onPressed: widget.onReload,
-                    child: const Text('Reload latest'),
-                  ),
-                ],
-              ),
-            ),
+          InsightCard(
+            icon: Icons.error_outline,
+            text: TextSpan(text: widget.error!),
+            actionLabel: 'Reload latest',
+            onAction: widget.onReload,
           ),
         const SizedBox(height: 16),
         Text(
@@ -371,23 +363,31 @@ class _ActivityFinishSheetState extends State<ActivityFinishSheet> {
         24 + MediaQuery.viewInsetsOf(context).bottom,
       ),
       children: [
-        Text(
-          'Save activity',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+        Text('Save activity', style: theme.textTheme.titleMedium),
         if (widget.kind.takesDistance) ...[
           if (widget.outdoor) ...[
             const SizedBox(height: 12),
-            Text(
-              widget.gpsDistanceMeters == null
-                  ? 'No GPS distance'
-                  : 'GPS distance ${formatDistanceKm(widget.gpsDistanceMeters)}',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+            if (widget.gpsDistanceMeters == null)
+              Text('No GPS distance', style: theme.textTheme.titleMedium)
+            else
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                children: [
+                  Text(
+                    'GPS distance',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.mutedColor,
+                    ),
+                  ),
+                  NsMetricValue(
+                    formatDistanceValue(widget.gpsDistanceMeters!),
+                    unit: 'km',
+                    metric: NsMetric.distance,
+                    size: NsMetricSize.small,
+                  ),
+                ],
               ),
-            ),
           ],
           const SizedBox(height: 16),
           NsTextField(
