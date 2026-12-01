@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/charts/line_chart.dart';
 import '../../../core/design/metric_colors.dart';
+import '../../../core/design/metric_value.dart';
 import '../application/health_details.dart';
 import '../application/health_overview.dart';
 import '../domain/metric_explanations.dart';
@@ -16,10 +17,16 @@ import '../widgets/log_weight_sheet.dart';
 import '../widgets/metric_info_sheet.dart';
 
 /// Signed kg per week; neutral, as goals differ.
-String _rate(double perWeek) {
+({String value, String unit}) _rateParts(double perWeek) {
   final amount = perWeek.abs().toStringAsFixed(1);
-  if (amount == '0.0') return '0.0 kg a week';
-  return '${perWeek < 0 ? '−' : '+'}$amount kg a week';
+  const unit = 'kg a week';
+  if (amount == '0.0') return (value: '0.0', unit: unit);
+  return (value: '${perWeek < 0 ? '−' : '+'}$amount', unit: unit);
+}
+
+String _rate(double perWeek) {
+  final parts = _rateParts(perWeek);
+  return '${parts.value} ${parts.unit}';
 }
 
 /// Weight, its average weekly change, body fat and lean mass over 7 or 30
@@ -106,7 +113,8 @@ class _BodyView extends ConsumerWidget {
       if (fat != null)
         DetailStat(
           'Body fat',
-          '${fat.value.toStringAsFixed(1)}%',
+          fat.value.toStringAsFixed(1),
+          unit: '%',
           caption: formatHealthDate(fat.day),
           info: metricInfoButton(
             context,
@@ -126,7 +134,8 @@ class _BodyView extends ConsumerWidget {
       if (lean != null)
         DetailStat(
           'Lean mass',
-          '${lean.value.toStringAsFixed(1)} kg',
+          lean.value.toStringAsFixed(1),
+          unit: 'kg',
           caption: formatHealthDate(lean.day),
           metric: NsMetric.body,
         ),
@@ -150,6 +159,7 @@ class _BodyView extends ConsumerWidget {
         if (!d.day.isBefore(first)) d,
     ];
     final rate = weeklyChange(inRange);
+    final parts = rate == null ? null : _rateParts(rate);
     final latestText = latest?.value.toStringAsFixed(1);
     if (latest == null && body.weightGap != null) {
       return DetailGapPanel(
@@ -174,8 +184,12 @@ class _BodyView extends ConsumerWidget {
       children: [
         DetailHeadline(
           latestText,
+          label: latest == null
+              ? null
+              : 'Weighed ${formatHealthDate(latest.day)}',
           unit: 'kg',
           metric: NsMetric.body,
+          size: NsMetricSize.large,
           trend: trend == null
               ? null
               : healthTrendLabel(
@@ -184,11 +198,7 @@ class _BodyView extends ConsumerWidget {
                   since: body.weightSince,
                 ),
         ),
-        HealthCaption(
-          latest == null
-              ? 'No weight in 30 days'
-              : 'Weighed ${formatHealthDate(latest.day)}',
-        ),
+        if (latest == null) const HealthCaption('No weight in 30 days'),
         if (inRange.isEmpty)
           HealthCaption('No weigh-ins in these $days days.')
         else ...[
@@ -204,12 +214,15 @@ class _BodyView extends ConsumerWidget {
                 '${rate == null ? '' : 'Average weekly change ${_rate(rate)}.'}',
           ),
         ],
-        const SizedBox(height: 6),
-        DetailRow(
-          'Average weekly change',
-          rate == null ? '—' : _rate(rate),
-          metric: NsMetric.body,
-        ),
+        const SizedBox(height: 10),
+        DetailPairs([
+          DetailStat(
+            'Average weekly change',
+            parts?.value,
+            unit: parts?.unit,
+            metric: NsMetric.body,
+          ),
+        ]),
         if (rate == null)
           HealthCaption('Needs 4 weigh-ins in these $days days.'),
         const _LogWeightButton(),

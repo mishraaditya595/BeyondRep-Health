@@ -1,5 +1,9 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/charts/bar_series.dart';
+import 'package:beyondrep/core/design/charts/line_chart.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/page_header.dart';
+import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/health/application/health_details.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
@@ -16,6 +20,7 @@ import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/features/health/domain/trend.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_health_overview.dart';
@@ -115,6 +120,7 @@ Future<void> _pump(
   double textScale = 1,
   Brightness brightness = Brightness.light,
   List<WorkoutSessionRecord>? logged,
+  List<Override> extra = const [],
 }) async {
   tester.view.physicalSize = const Size(390, 2400);
   tester.view.devicePixelRatio = 1;
@@ -129,6 +135,7 @@ Future<void> _pump(
           workoutHistoryRepositoryProvider.overrideWithValue(_History(logged)),
         healthOwnerIdProvider.overrideWithValue(_owner),
         healthClockProvider.overrideWithValue(() => overviewReadAt),
+        ...extra,
       ],
       child: MaterialApp(
         theme: BeyondRepTheme.build(brightness),
@@ -165,8 +172,96 @@ Future<void> _scrollThrough(WidgetTester tester) async {
   }
 }
 
+/// The metric number [value] (and its [unit]) as drawn by NsMetricValue.
+Finder _metric(String value, {String? unit}) {
+  final text = unit == null ? value : '$value\u2009$unit';
+  return find.byWidgetPredicate(
+    (w) => w is Text && w.textSpan?.toPlainText() == text,
+  );
+}
+
+/// The first span of the [NsMetricValue] text: value size and colour.
+TextStyle _valueStyle(WidgetTester tester, Finder metric) =>
+    ((tester.widget<Text>(metric.first).textSpan! as TextSpan).children!.first
+            as TextSpan)
+        .style!;
+
+/// A stat's phrase; its caption or About button may follow in the same node.
+Finder _phrase(String text) =>
+    find.bySemanticsLabel(RegExp('^${RegExp.escape(text)}'));
+
+Color _color(NsMetric m) =>
+    BeyondRepTheme.build(Brightness.light).metricColor(m);
+
 void main() {
   group('Heart', () {
+    testWidgets('resting HR is the large headline in the heart colour', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const HeartDetailPage(),
+        overview(heart: SectionData(_heart())),
+      );
+      final rhr = _metric('57', unit: 'bpm');
+      expect(_valueStyle(tester, rhr).fontSize, 34);
+      expect(_valueStyle(tester, rhr).color, _color(NsMetric.heart));
+      expect(find.text('Today'), findsWidgets);
+      expect(find.textContaining('bpm today'), findsNothing);
+      final hrv = _metric('50', unit: 'ms');
+      expect(_valueStyle(tester, hrv).fontSize, 24);
+      final charts = tester.widgetList<NsLineChart>(find.byType(NsLineChart));
+      expect(charts, isNotEmpty);
+      for (final c in charts) {
+        expect(c.color, _color(NsMetric.heart));
+      }
+    });
+
+    testWidgets('a stale resting HR is labelled Latest with its date', (
+      tester,
+    ) async {
+      final stale = DateTime(2026, 11, 22);
+      final heart = HeartOverview(
+        restingHr: (day: stale, value: 57),
+        restingHrDaily: daily(30, (i) => i.isEven ? 53 : 57),
+        hrv: null,
+        hrvDaily: const [],
+        vo2Max: null,
+        vo2MaxDaily: const [],
+        restingHrVsMonth: null,
+        hrvVsNormal: null,
+        hrvIsSdnn: true,
+      );
+      await _pump(
+        tester,
+        const HeartDetailPage(),
+        overview(heart: SectionData(heart)),
+      );
+      expect(find.text('Latest · 22 Nov'), findsOneWidget);
+    });
+
+    testWidgets('VO2 max and walking HR read as one phrase with a unit', (
+      tester,
+    ) async {
+      final reader = FakeHealthReader()
+        ..series[HealthSeriesType.walkingHeartRate] = [
+          _sample(DateTime(2026, 11, 24, 7), 94),
+          _sample(DateTime(2026, 11, 24, 7, 30), 114),
+        ];
+      await _pump(
+        tester,
+        const HeartDetailPage(),
+        overview(heart: SectionData(_heart())),
+        reader: reader,
+      );
+      expect(
+        _phrase('Cardio fitness (VO₂ max), 44.1 ml/kg/min'),
+        findsOneWidget,
+      );
+      expect(_phrase('Walking heart rate, 104 bpm'), findsOneWidget);
+      expect(find.text('Average today'), findsOneWidget);
+    });
+
     testWidgets('resting HR shows the normal band and Lower is better', (
       tester,
     ) async {
@@ -191,7 +286,7 @@ void main() {
         const HeartDetailPage(),
         overview(heart: SectionData(_heart())),
       );
-      expect(find.text('44.1'), findsOneWidget);
+      expect(_metric('44.1', unit: 'ml/kg/min'), findsOneWidget);
       expect(find.text('▲ 0.8 since 12 Oct'), findsOneWidget);
     });
 
@@ -236,7 +331,7 @@ void main() {
         reader: reader,
       );
       expect(find.text('Walking heart rate'), findsOneWidget);
-      expect(find.text('96 bpm'), findsOneWidget);
+      expect(_metric('96', unit: 'bpm'), findsOneWidget);
     });
 
     testWidgets('a failed VO2 max read offers Try again, not "none"', (
@@ -306,6 +401,47 @@ void main() {
       final week = tester.widget<NsBarChart>(find.byType(NsBarChart).first);
       expect(week.bars, hasLength(7));
       expect(week.bars.last.highlight, isTrue);
+    });
+
+    testWidgets('steps headline is large with Today, best day reads aloud', (
+      tester,
+    ) async {
+      final steps = daily(30, (i) => i == 10 ? 12000 : 9000);
+      await _pump(
+        tester,
+        const ActivityDetailPage(),
+        overview(
+          activity: SectionData(
+            ActivityOverview(
+              stepsToday: 8214,
+              stepsDaily: steps,
+              activeEnergyToday: 412,
+              activeEnergyDaily: daily(30, (i) => 400),
+              stepsWeekAverage: 9000,
+            ),
+          ),
+        ),
+      );
+      final today = _metric('8,214', unit: 'steps');
+      expect(_valueStyle(tester, today).fontSize, 34);
+      expect(_valueStyle(tester, today).color, _color(NsMetric.activity));
+      expect(find.text('Today'), findsWidgets);
+      expect(_phrase('Best day, 12,000 steps'), findsOneWidget);
+      expect(_phrase('Daily average, 9,'), findsOneWidget);
+      expect(_valueStyle(tester, _metric('412', unit: 'kcal')).fontSize, 24);
+      expect(find.bySemanticsLabel('Daily average, 400 kcal'), findsOneWidget);
+    });
+
+    testWidgets('steps bars are today full and earlier days at 25%', (
+      tester,
+    ) async {
+      await _pump(tester, const ActivityDetailPage(), overview());
+      final chart = tester.widget<NsBarChart>(find.byType(NsBarChart).first);
+      final full = _color(NsMetric.activity);
+      expect(chart.bars.last.segments.single.color, full);
+      for (final b in chart.bars.take(29)) {
+        expect(b.segments.single.color, full.withValues(alpha: 0.25));
+      }
     });
 
     testWidgets('shows the best day and active calories', (tester) async {
@@ -412,7 +548,41 @@ void main() {
       expect(bars, hasLength(30));
       expect(bars.last.total, 45);
       expect(bars[28].total, 48);
+      final time = _color(NsMetric.time);
+      expect(bars.last.segments.single.color, time);
+      expect(bars[28].segments.single.color, time.withValues(alpha: 0.25));
     });
+
+    testWidgets(
+      'a failed history shows an InsightCard and Try again re-reads',
+      (tester) async {
+        var builds = 0;
+        await _pump(
+          tester,
+          const ActivityDetailPage(),
+          withWorkouts(),
+          extra: [
+            completedWorkoutHistoryProvider.overrideWith((ref) async {
+              builds++;
+              throw StateError('synthetic failure');
+            }),
+          ],
+        );
+        await tester.scrollUntilVisible(
+          find.byType(InsightCard),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(
+          find.text("Couldn't read your BeyondRep workouts."),
+          findsOneWidget,
+        );
+        final before = builds;
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+        expect(builds, greaterThan(before));
+      },
+    );
 
     testWidgets('workouts not allowed shows the gap panel and still lists '
         'BeyondRep sessions', (tester) async {
@@ -483,6 +653,41 @@ void main() {
   });
 
   group('Body', () {
+    testWidgets('weight is the large headline in the body colour', (
+      tester,
+    ) async {
+      await _pump(tester, const BodyDetailPage(), overview());
+      final w = _metric('78.4', unit: 'kg');
+      expect(_valueStyle(tester, w).fontSize, 34);
+      expect(_valueStyle(tester, w).color, _color(NsMetric.body));
+      expect(find.text('Weighed 24 Nov'), findsOneWidget);
+      expect(
+        tester.widget<NsLineChart>(find.byType(NsLineChart)).color,
+        _color(NsMetric.body),
+      );
+    });
+
+    testWidgets('a positive rate reads +0.3 kg a week', (tester) async {
+      await _pump(
+        tester,
+        const BodyDetailPage(),
+        overview(
+          body: SectionData(
+            _body([
+              (day: DateTime(2026, 11, 3), value: 78.0),
+              (day: DateTime(2026, 11, 10), value: 78.3),
+              (day: DateTime(2026, 11, 17), value: 78.6),
+              (day: DateTime(2026, 11, 24), value: 78.9),
+            ]),
+          ),
+        ),
+      );
+      expect(
+        find.bySemanticsLabel('Average weekly change, +0.3 kg a week'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('weekly change with 3 weigh-ins shows no rate', (tester) async {
       await _pump(
         tester,
@@ -498,6 +703,10 @@ void main() {
         ),
       );
       expect(find.text('Average weekly change'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Average weekly change, no data'),
+        findsOneWidget,
+      );
       expect(find.textContaining('kg a week'), findsNothing);
       expect(find.textContaining('Needs 4 weigh-ins'), findsOneWidget);
     });
@@ -519,8 +728,11 @@ void main() {
           ),
         ),
       );
-      expect(find.text('−0.5 kg a week'), findsOneWidget);
-      expect(find.text('17.2%'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Average weekly change, −0.5 kg a week'),
+        findsOneWidget,
+      );
+      expect(_phrase('Body fat, 17.2 %'), findsOneWidget);
     });
 
     testWidgets('body fat not allowed reads Not allowed', (tester) async {
@@ -560,7 +772,7 @@ void main() {
           ],
       );
       expect(find.text('Lean mass'), findsOneWidget);
-      expect(find.text('61.3 kg'), findsOneWidget);
+      expect(_phrase('Lean mass, 61.3 kg'), findsOneWidget);
     });
 
     testWidgets('no overflow at text scale 2.0 in dark mode', (tester) async {

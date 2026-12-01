@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/charts/line_chart.dart';
 import '../../../core/design/metric_colors.dart';
+import '../../../core/design/metric_value.dart';
 import '../../../core/design/charts/trend_label.dart';
 import '../application/health_details.dart';
 import '../application/health_overview.dart';
@@ -101,6 +102,9 @@ class _HeartView extends ConsumerWidget {
   String _when(DateTime day) =>
       day == _today ? 'today' : 'on ${formatHealthDate(day)}';
 
+  String _latestLabel(DateTime day) =>
+      day == _today ? 'Today' : 'Latest · ${formatHealthDate(day)}';
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return DetailPanels(
@@ -171,8 +175,10 @@ class _HeartView extends ConsumerWidget {
       children: [
         DetailHeadline(
           value?.toString(),
-          unit: latest == null ? null : 'bpm ${_when(latest.day)}',
+          label: latest == null ? null : _latestLabel(latest.day),
+          unit: latest == null ? null : 'bpm',
           metric: NsMetric.heart,
+          size: NsMetricSize.large,
           trend: trend == null
               ? null
               : healthTrendLabel(TrendMetric.restingHr, trend),
@@ -224,7 +230,8 @@ class _HeartView extends ConsumerWidget {
       children: [
         DetailHeadline(
           value?.toString(),
-          unit: latest == null ? null : 'ms ${_when(latest.day)}',
+          label: latest == null ? null : _latestLabel(latest.day),
+          unit: latest == null ? null : 'ms',
           metric: NsMetric.heart,
           trend: trend == null
               ? null
@@ -294,7 +301,8 @@ class _HeartView extends ConsumerWidget {
         DetailStat(
           _vo2Name,
           latest.value.toStringAsFixed(1),
-          caption: 'ml/kg/min · ${formatHealthDate(latest.day)}',
+          unit: 'ml/kg/min',
+          caption: formatHealthDate(latest.day),
           metric: NsMetric.heart,
         ),
         if (t != null)
@@ -323,8 +331,9 @@ class _HeartView extends ConsumerWidget {
       null => null,
       SectionData(:final value) => DetailStat(
         _walkingName,
-        '${value.value.round()} bpm',
-        caption: 'avg ${_when(value.day)}',
+        '${value.value.round()}',
+        unit: 'bpm',
+        caption: 'Average ${_when(value.day)}',
         info: metricInfoButton(
           context,
           MetricKey.walkingHeartRate,

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/design/charts/bar_series.dart';
 import '../../../core/design/metric_colors.dart';
+import '../../../core/design/metric_value.dart';
+import '../../../core/design/page_header.dart';
 import '../../progress/workout_history_state.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../application/health_overview.dart';
@@ -104,16 +106,11 @@ class _ActivityView extends StatelessWidget {
   }
 
   /// One bar per day, today highlighted; empty where a day has no data.
-  List<NsBar> _bars(BuildContext context, List<double?> slots) {
-    final color = Theme.of(context).colorScheme.primary;
-    return [
-      for (final (i, v) in slots.indexed)
-        NsBar(
-          highlight: i == slots.length - 1,
-          segments: v == null ? const [] : [(value: v, color: color)],
-        ),
-    ];
-  }
+  List<NsBar> _bars(
+    BuildContext context,
+    List<double?> slots,
+    NsMetric metric,
+  ) => _metricBars(Theme.of(context).metricColor(metric), slots);
 
   Widget _steps(BuildContext context, String range, DateTime first) {
     if (activity.stepsDaily.isEmpty && activity.stepsGap != null) {
@@ -154,19 +151,38 @@ class _ActivityView extends StatelessWidget {
         usual: dailyAverageFrom(activity.stepsDaily, _today),
       ),
       children: [
-        DetailHeadline(todayText, unit: 'today', metric: NsMetric.activity),
+        DetailHeadline(
+          todayText,
+          label: 'Today',
+          unit: 'steps',
+          metric: NsMetric.activity,
+          size: NsMetricSize.large,
+        ),
         if (today == null) const HealthCaption('No steps yet today'),
         const SizedBox(height: 10),
         NsBarChart(
-          bars: _bars(context, slots),
+          bars: _bars(context, slots, NsMetric.activity),
           semanticsLabel:
               'Steps per day, $range. '
               'Today ${todayText ?? 'no steps yet'}. '
               'Daily average $averageText. Best day $bestText.',
         ),
-        const SizedBox(height: 6),
-        DetailRow('Daily average', averageText, metric: NsMetric.activity),
-        DetailRow('Best day', bestText, metric: NsMetric.activity),
+        const SizedBox(height: 10),
+        DetailPairs([
+          DetailStat(
+            'Daily average',
+            averageText,
+            unit: 'steps',
+            metric: NsMetric.activity,
+          ),
+          DetailStat(
+            'Best day',
+            best == null ? null : formatCount(best.value),
+            unit: 'steps',
+            caption: best == null ? null : formatHealthDate(best.day),
+            metric: NsMetric.activity,
+          ),
+        ]),
       ],
     );
   }
@@ -192,7 +208,7 @@ class _ActivityView extends StatelessWidget {
     }
     final today = activity.activeEnergyToday;
     final average = _average(activity.activeEnergyDaily);
-    final averageText = average == null ? '—' : '${average.round()} kcal';
+    final averageText = average == null ? '—' : '${average.round()}';
     return DetailPanel(
       title: 'Active calories',
       trailing: range,
@@ -205,7 +221,8 @@ class _ActivityView extends StatelessWidget {
       children: [
         DetailHeadline(
           today?.round().toString(),
-          unit: 'kcal today',
+          label: 'Today',
+          unit: 'kcal',
           metric: NsMetric.activity,
         ),
         if (today == null) const HealthCaption('None yet today'),
@@ -214,18 +231,44 @@ class _ActivityView extends StatelessWidget {
           bars: _bars(
             context,
             dailySlots(activity.activeEnergyDaily, _today, days),
+            NsMetric.activity,
           ),
           semanticsLabel:
               'Active calories per day, $range. '
               'Today ${today == null ? 'none yet' : '${today.round()} kcal'}. '
-              'Daily average $averageText.',
+              'Daily average ${average == null ? '—' : '$averageText kcal'}.',
         ),
-        const SizedBox(height: 6),
-        DetailRow('Daily average', averageText, metric: NsMetric.activity),
+        const SizedBox(height: 10),
+        DetailPairs([
+          DetailStat(
+            'Daily average',
+            averageText,
+            unit: 'kcal',
+            metric: NsMetric.activity,
+          ),
+        ]),
       ],
     );
   }
 }
+
+/// One bar per slot in [color]: today's full, the rest at 25%.
+List<NsBar> _metricBars(Color color, List<double?> slots) => [
+  for (final (i, v) in slots.indexed)
+    NsBar(
+      highlight: i == slots.length - 1,
+      segments: v == null
+          ? const []
+          : [
+              (
+                value: v,
+                color: i == slots.length - 1
+                    ? color
+                    : color.withValues(alpha: 0.25),
+              ),
+            ],
+    ),
+];
 
 /// One workout in the Activity list: a BeyondRep session or an outside
 /// workout that did not merge into one.
@@ -379,7 +422,7 @@ class _WorkoutsPanel extends ConsumerWidget {
     final caption =
         '${entries.length} '
         '${entries.length == 1 ? 'workout' : 'workouts'} · $total min';
-    final color = Theme.of(context).colorScheme.primary;
+    final color = Theme.of(context).metricColor(NsMetric.time);
     return DetailPanel(
       title: 'Workouts',
       trailing: range,
@@ -389,27 +432,24 @@ class _WorkoutsPanel extends ConsumerWidget {
         platform: overview.platform,
       ),
       children: [
-        if (merge == null)
-          HealthCaption(
-            history.hasError
-                ? "Couldn't read your BeyondRep workouts."
-                : 'Reading your workouts…',
+        if (merge == null && history.hasError)
+          InsightCard(
+            icon: Icons.fitness_center,
+            text: const TextSpan(
+              text: "Couldn't read your BeyondRep workouts.",
+            ),
+            actionLabel: 'Try again',
+            onAction: () => ref.invalidate(completedWorkoutHistoryProvider),
           )
+        else if (merge == null)
+          const HealthCaption('Reading your workouts…')
         else ...[
           NsBarChart(
-            bars: [
+            bars: _metricBars(color, [
               for (var i = 0; i < days; i++)
-                () {
-                  final day = DateTime(first.year, first.month, first.day + i);
-                  final v = minutesByDay[day];
-                  return NsBar(
-                    highlight: i == days - 1,
-                    segments: v == null
-                        ? const []
-                        : [(value: v.toDouble(), color: color)],
-                  );
-                }(),
-            ],
+                minutesByDay[DateTime(first.year, first.month, first.day + i)]
+                    ?.toDouble(),
+            ]),
             semanticsLabel: 'Workout minutes per day, $range. $caption.',
           ),
           const SizedBox(height: 6),
