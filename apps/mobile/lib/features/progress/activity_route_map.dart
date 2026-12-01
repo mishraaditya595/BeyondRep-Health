@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../workouts/domain/route_tracking.dart';
 import 'route_map_tiles.dart';
@@ -51,7 +52,7 @@ class ActivityRouteMap extends ConsumerWidget {
       colorFilter: ColorFilter.matrix(
         darkRouteTileMatrix(
           low: theme.scaffoldBackgroundColor,
-          high: theme.colorScheme.outline,
+          high: theme.mutedColor,
         ),
       ),
       child: child,

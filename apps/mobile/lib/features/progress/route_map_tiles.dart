@@ -89,25 +89,26 @@ Future<void> clearRouteMapTileCache() async {
   } catch (_) {}
 }
 
-/// A colour matrix that turns light map tiles into a calm dark map.
+/// A colour matrix that turns light map tiles into a calm grey dark map.
 ///
-/// Each pixel's brightness is stretched over the top of the range, where a
-/// light tile style keeps its detail: white roads land on [high], plain land
-/// a little below, buildings and water lower, and dark labels and outlines at
-/// [low] or a little darker. Every output sits on the line through [low] and
-/// [high], so no tile colour leaks through. Alpha is kept.
+/// Each pixel's brightness is inverted and spread from [low] to [high]: the
+/// white of minor roads becomes [low], plain land stays close to it,
+/// buildings, water and coloured roads and paths come out a few steps lighter,
+/// and dark labels reach [high] or a little past it, so they stay readable.
+/// Every output sits on the line through [low] and [high], so no tile colour
+/// leaks through and nothing goes darker than [low]. Alpha is kept. It
+/// assumes a light tile style such as OpenStreetMap's standard tiles.
 List<double> darkRouteTileMatrix({required Color low, required Color high}) {
-  // Brightness 1.0 (roads) -> 1, land (0.94) -> 0.76, 0.75 or less -> 0.
-  const gain = 4.0;
-  const shift = -3.0;
+  // t = gain * (1 - brightness): white -> 0, brightness 0.29 or less -> 1.
+  const gain = 1.4;
   const weights = [0.2126, 0.7152, 0.0722];
   final lo = [low.r, low.g, low.b];
   final hi = [high.r, high.g, high.b];
   return [
     for (var c = 0; c < 3; c++) ...[
-      for (final w in weights) (hi[c] - lo[c]) * gain * w,
+      for (final w in weights) -(hi[c] - lo[c]) * gain * w,
       0,
-      (lo[c] + (hi[c] - lo[c]) * shift) * 255,
+      (lo[c] + (hi[c] - lo[c]) * gain) * 255,
     ],
     0,
     0,
