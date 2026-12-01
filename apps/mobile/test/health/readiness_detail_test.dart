@@ -395,6 +395,23 @@ void main() {
       );
     });
 
+    testWidgets('Today speaks the score once', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        _todayOverview(energy: _energy62()),
+        FakeHealthReader(),
+      );
+
+      expect(
+        find.bySemanticsLabel(RegExp(r'62.*62', dotAll: true)),
+        findsNothing,
+      );
+      expect(find.bySemanticsLabel(RegExp(r'Energy, 62 of 100')), findsWidgets);
+      expect(find.bySemanticsLabel('62'), findsNothing);
+      handle.dispose();
+    });
+
     testWidgets('Today shows energy, the change line and every item', (
       tester,
     ) async {

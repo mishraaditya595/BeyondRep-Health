@@ -184,18 +184,21 @@ class _Today extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 2,
-                    children: [
-                      NsMetricValue(
-                        '${e.value}',
-                        metric: NsMetric.energy,
-                        size: NsMetricSize.large,
-                      ),
-                      energyBandMark(theme, e.band),
-                    ],
+                  // The ring's label already speaks the score and band.
+                  ExcludeSemantics(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 2,
+                      children: [
+                        NsMetricValue(
+                          '${e.value}',
+                          metric: NsMetric.energy,
+                          size: NsMetricSize.large,
+                        ),
+                        energyBandMark(theme, e.band),
+                      ],
+                    ),
                   ),
                   Text(
                     readinessBandWords(e.band),
