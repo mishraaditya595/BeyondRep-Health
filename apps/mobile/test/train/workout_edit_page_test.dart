@@ -373,6 +373,21 @@ void main() {
     expect(names(), ['Pull', 'Legs']);
   });
 
+  testWidgets('rename asks in the input sheet and keeps the new name', (
+    tester,
+  ) async {
+    seed();
+    await pump(tester, plan: _id(2));
+    await tapTip(tester, 'Workout options');
+    await tapText(tester, 'Rename');
+    expect(find.byType(NsInputSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.enterText(find.byType(TextField).last, 'Legs');
+    await tapText(tester, 'Rename');
+    await tapText(tester, 'Save');
+    expect(names(), ['Pull', 'Legs']);
+  });
+
   testWidgets('rename is saved with Save', (tester) async {
     seed();
     await pump(tester, plan: _id(2));

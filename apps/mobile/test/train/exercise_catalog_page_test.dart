@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/dialogs.dart';
 import 'package:beyondrep/core/design/inputs.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
@@ -160,6 +161,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Archive'), findsOneWidget);
+  });
+
+  testWidgets('New exercise opens the input sheet and Save adds it', (
+    tester,
+  ) async {
+    await open(tester, ready(), size: const Size(800, 2000));
+    await tester.tap(find.text('Custom exercise'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NsInputSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Exercise name *'), findsOneWidget);
+    expect(find.text('Muscle group'), findsOneWidget);
+    expect(find.text('Equipment'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Exercise name *'),
+      'Synthetic curl',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NsInputSheet), findsNothing);
+    expect(find.text('Synthetic curl'), findsOneWidget);
+  });
+
+  testWidgets('a failed save keeps the sheet and shows the error', (
+    tester,
+  ) async {
+    await open(tester, ready(), size: const Size(800, 2000));
+    await tester.tap(find.text('Custom exercise'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NsInputSheet), findsOneWidget);
+    expect(
+      find.text('Could not save. Check the name, duplicates or an older edit.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('unavailable shows retry copy', (tester) async {

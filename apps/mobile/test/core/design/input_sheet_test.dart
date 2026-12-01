@@ -18,7 +18,7 @@ void main() {
   }) async {
     result = null;
     resolved = false;
-    Widget home = Scaffold(
+    final home = Scaffold(
       body: Builder(
         builder: (context) => TextButton(
           onPressed: () async {
