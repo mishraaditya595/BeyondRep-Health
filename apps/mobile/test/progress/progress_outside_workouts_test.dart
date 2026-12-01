@@ -877,7 +877,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.textContaining('another app'), findsNothing);
-        expect(find.textContaining('Could not'), findsNothing);
+        expect(find.textContaining("Couldn't"), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }

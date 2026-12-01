@@ -310,7 +310,7 @@ void main() {
     actions.failWith = StateError('could not start');
     await tester.tap(find.byTooltip('Start Pull day'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Could not start this workout'), findsOneWidget);
+    expect(find.textContaining("Couldn't start this workout"), findsOneWidget);
     expect(builds, greaterThan(before));
   });
 
@@ -321,7 +321,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(actions.calls, hasLength(1));
     expect(pushed, ['/train/workout']);
-    expect(find.textContaining('Could not start'), findsNothing);
+    expect(find.textContaining("Couldn't start"), findsNothing);
   });
 
   testWidgets('no program: Pick a program, Build your own, Quick workout', (

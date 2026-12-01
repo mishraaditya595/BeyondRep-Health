@@ -62,7 +62,7 @@ Future<void> startWorkoutAndOpen(
 void _showStartFailed(BuildContext context, WidgetRef ref, bool activity) {
   showNsMessage(
     context,
-    'Could not start this ${activity ? 'activity' : 'workout'}. '
+    'Couldn\'t start this ${activity ? 'activity' : 'workout'}. '
     'Check any unfinished workout.',
   );
   ref.invalidate(activeWorkoutProvider);

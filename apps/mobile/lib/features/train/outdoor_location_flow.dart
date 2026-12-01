@@ -112,12 +112,7 @@ class _ChoiceSheetState extends State<_ChoiceSheet> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        Text(
-          widget.title,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+        Text(widget.title, style: theme.textTheme.titleMedium),
         const SizedBox(height: 10),
         Text(widget.body, style: theme.textTheme.bodyLarge),
         const SizedBox(height: 20),

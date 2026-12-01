@@ -23,9 +23,7 @@ class _InstallSteps extends StatelessWidget {
       children: [
         Text(
           'Install BeyondRep on your watch',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: 16),
         for (var i = 0; i < steps.length; i++)
@@ -46,7 +44,6 @@ class _InstallSteps extends StatelessWidget {
                     '${i + 1}',
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: theme.colorScheme.onPrimary,
-                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),

@@ -8,7 +8,7 @@ import '../../watch/widgets/live_watch_auto_open.dart';
 import '../application/program_providers.dart';
 
 const _startFailedMessage =
-    'Could not start this workout. Check the program and any unfinished '
+    'Couldn\'t start this workout. Check the program and any unfinished '
     'workout.';
 
 /// Starts [planUuid] of the active program [programUuid] and opens the

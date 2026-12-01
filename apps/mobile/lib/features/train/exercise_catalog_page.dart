@@ -225,7 +225,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
     final async = ref.watch(exerciseChoicesProvider);
     final status = safeCatalogState(() => ref.watch(catalogStateProvider))
         .status;
-    final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
+    final muted = Theme.of(context).mutedColor;
     final favourites = ref.watch(favouriteExercisesProvider);
     final all = async.asData?.value ?? const <ExerciseChoice>[];
     final equipmentChoices = equipmentOptions(all);

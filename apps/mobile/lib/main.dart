@@ -146,7 +146,7 @@ class _AuthBootstrapState extends State<_AuthBootstrap> {
                           FilledButton(
                             onPressed: () =>
                                 setState(() => _opening = _initialize()),
-                            child: const Text('Retry'),
+                            child: const Text('Try again'),
                           ),
                         ],
                       )

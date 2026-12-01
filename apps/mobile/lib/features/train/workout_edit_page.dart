@@ -291,7 +291,7 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
     if (snapshot == null) {
       showNsMessage(
         context,
-        'Exercise library is unavailable. Retry when it is ready.',
+        'Couldn\'t open the exercise library. Try again in a moment.',
       );
       return;
     }
@@ -390,7 +390,7 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
       );
     }
     final workout = _workout;
-    final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
+    final muted = Theme.of(context).mutedColor;
     return PopScope(
       canPop: _canPop,
       onPopInvokedWithResult: _onPopInvoked,

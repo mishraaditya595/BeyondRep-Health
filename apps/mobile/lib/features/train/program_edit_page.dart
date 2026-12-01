@@ -463,7 +463,7 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
         ? routine?.nextPlanUuid
         : null;
     final full = _draft.workouts.length >= maxProgramWorkouts;
-    final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
+    final muted = Theme.of(context).mutedColor;
     return Scaffold(
       appBar: AppBar(
         leading: NsBackButton(onPressed: _pop),

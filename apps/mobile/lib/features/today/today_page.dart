@@ -158,9 +158,8 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         const SizedBox(height: 4),
         Text(
           longDayLabel(now),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).extension<BeyondRepColors>()!.muted,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).mutedColor),
         ),
       ],
     );
@@ -240,7 +239,7 @@ class _WeekCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (failed) {
       return InsightCard(
-        icon: Icons.warning_amber_rounded,
+        icon: Icons.warning_amber_outlined,
         text: const TextSpan(text: "Couldn't load finished workouts."),
         actionLabel: 'Try again',
         onAction: onRetry,

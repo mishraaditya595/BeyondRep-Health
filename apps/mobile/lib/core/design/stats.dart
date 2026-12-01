@@ -45,12 +45,7 @@ class StatTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+            Text(label, style: theme.textTheme.titleSmall),
             const SizedBox(height: 14),
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.end,

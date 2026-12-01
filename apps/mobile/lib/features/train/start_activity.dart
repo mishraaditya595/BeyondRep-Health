@@ -119,9 +119,7 @@ class _ActivityTypeSheetState extends State<_ActivityTypeSheet> {
       children: [
         Text(
           _sport ? 'Which sport?' : 'Start an activity',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: 14),
         Wrap(

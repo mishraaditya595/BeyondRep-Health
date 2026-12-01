@@ -78,14 +78,14 @@ class _EditReflectionSheetState extends ConsumerState<EditReflectionSheet> {
         _saving = false;
         _error = e.code == 'payload_too_large'
             ? 'This note makes the workout too large to back up.'
-            : 'Could not save. Your workout was not changed.';
+            : 'Couldn\'t save. Your workout was not changed.';
       });
       return;
     } on Object {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Could not save. Your workout was not changed.';
+        _error = 'Couldn\'t save. Your workout was not changed.';
       });
       return;
     }

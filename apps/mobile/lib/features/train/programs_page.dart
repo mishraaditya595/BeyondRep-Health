@@ -78,7 +78,7 @@ class _ProgramsPageState extends ConsumerState<ProgramsPage> {
     final notices = ref.watch(programNoticesProvider);
     final status = safeCatalogState(() => ref.watch(catalogStateProvider))
         .status;
-    final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
+    final muted = Theme.of(context).mutedColor;
     final visible = [
       for (final p in all)
         if (matchesProgram(p, filter)) p,

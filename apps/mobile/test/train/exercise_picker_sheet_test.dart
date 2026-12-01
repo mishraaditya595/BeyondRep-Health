@@ -6,7 +6,9 @@ import 'package:beyondrep/core/design/inputs.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
+import 'package:beyondrep/features/catalog/application/exercise_choices_provider.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
+import 'package:beyondrep/features/catalog/domain/exercise_choices.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
 import 'package:beyondrep/features/train/data/training_preferences.dart';
 import 'package:beyondrep/features/train/exercise_picker_sheet.dart';
@@ -15,6 +17,7 @@ import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../catalog/catalog_fixtures.dart';
@@ -59,6 +62,7 @@ void main() {
     double textScale = 1,
     Size size = const Size(800, 4000),
     bool many = false,
+    List<Override> overrides = const [],
   }) async {
     // Tall enough that the lazy list builds every row.
     tester.view.physicalSize = size;
@@ -70,6 +74,7 @@ void main() {
         overrides: [
           objectBoxStoreProvider.overrideWithValue(store),
           catalogRepositoryProvider.overrideWithValue(repository),
+          ...overrides,
         ],
         child: MaterialApp(
           theme: BeyondRepTheme.build(brightness),
@@ -113,6 +118,24 @@ void main() {
       CatalogState(snapshot: snapshot(), status: CatalogStatus.ready);
 
   int definitions() => store.box<ExerciseDefinitionEntity>().count();
+
+  testWidgets('a library that fails to load shows a Try again card', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ready(),
+      overrides: [
+        exerciseChoicesProvider.overrideWithValue(
+          AsyncError<List<ExerciseChoice>>('x', StackTrace.empty),
+        ),
+      ],
+    );
+    expect(find.text("Couldn't load the exercise library."), findsOneWidget);
+    expect(find.byType(InsightCard), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.textContaining('could not'), findsNothing);
+  });
 
   testWidgets('multi-select returns the ticked exercises in tick order', (
     tester,

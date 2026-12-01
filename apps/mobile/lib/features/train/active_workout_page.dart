@@ -92,7 +92,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
           ref.read(workoutOutboxProvider).isBlocked(completedWorkoutUuid)) {
         showNsMessage(
           context,
-          'Workout saved. It could not be prepared for backup and won\'t be '
+          'Workout saved. Couldn\'t prepare it for backup, so it won\'t be '
           'uploaded.',
         );
       }
@@ -103,23 +103,24 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
       if (mounted) {
         setState(
           () => _error =
-              'This workout changed elsewhere. Reload the latest saved '
-              'workout and reconcile your edits.',
+              "Couldn't save: this workout changed elsewhere. Reload the latest "
+              'saved workout and reconcile your edits.',
         );
       }
     } on ArgumentError {
       if (mounted) {
         setState(
           () => _error =
-              'The set contains invalid values. Correct them and try again.',
+              "Couldn't save this set: it has invalid values. Correct them and try "
+              'again.',
         );
       }
     } on StateError {
       if (mounted) {
         setState(
           () => _error =
-              'The workout or rest timer changed. Reload the saved state '
-              'before trying again.',
+              "Couldn't save: the workout or rest timer changed. Reload the saved "
+              'state before trying again.',
         );
       }
     } catch (_) {
@@ -219,7 +220,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
     if (snapshot == null) {
       showNsMessage(
         context,
-        'Exercise library is unavailable. Retry when it is ready.',
+        'Couldn\'t open the exercise library. Try again in a moment.',
       );
       return;
     }
@@ -275,7 +276,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
       if (mounted) {
         setState(
           () => _error =
-              'Exercise library is unavailable. Retry when it is ready.',
+              'Couldn\'t open the exercise library. Try again in a moment.',
         );
       }
     }
@@ -1496,7 +1497,7 @@ class _ElapsedTextState extends ConsumerState<_ElapsedText> {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: Theme.of(context).extension<BeyondRepColors>()!.muted,
+        color: Theme.of(context).mutedColor,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );

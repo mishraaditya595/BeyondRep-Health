@@ -741,9 +741,7 @@ void main() {
       await tester.tap(find.text('Start workout'));
       await tester.pumpAndSettle();
       expect(
-        find.text(
-          'Could not start this workout. Check any unfinished workout.',
-        ),
+        find.text("Couldn't start this workout. Check any unfinished workout."),
         findsOneWidget,
       );
     });

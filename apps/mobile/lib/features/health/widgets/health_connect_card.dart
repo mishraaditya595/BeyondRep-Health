@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/page_header.dart';
 import '../data/health_reader.dart';
 import '../health_format.dart';
@@ -21,7 +22,7 @@ class HealthConnectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = healthPlatformName(platform);
-    final bold = const TextStyle(fontWeight: FontWeight.w800);
+    final bold = Theme.of(context).strongSpan;
     return switch (availability) {
       HealthAvailability.available => InsightCard(
         icon: Icons.favorite_border,

@@ -407,10 +407,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Add 1'));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Exercise library is unavailable'),
-      findsNothing,
-    );
+    expect(find.textContaining('open the exercise library'), findsNothing);
     final exercises = [...repository.getSession(uuid)!.exercises]
       ..sort((a, b) => a.position.compareTo(b.position));
     expect([for (final e in exercises) e.definitionUuid], [_fly, _alt]);

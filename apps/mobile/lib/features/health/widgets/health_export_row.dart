@@ -135,9 +135,7 @@ class _AccessSheet extends StatelessWidget {
           header: true,
           child: Text(
             'Allow access in Settings',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: theme.textTheme.titleMedium,
           ),
         ),
         const SizedBox(height: 12),
@@ -180,9 +178,7 @@ class _WatchHealthSheet extends StatelessWidget {
           header: true,
           child: Text(
             'Watch heart rate and calories',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: theme.textTheme.titleMedium,
           ),
         ),
         const SizedBox(height: 12),
@@ -232,9 +228,7 @@ class _FirstUseSheet extends StatelessWidget {
           header: true,
           child: Text(
             'Save workouts to $name',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: theme.textTheme.titleMedium,
           ),
         ),
         const SizedBox(height: 12),

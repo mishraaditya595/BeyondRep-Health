@@ -6,6 +6,7 @@ import '../../../core/design/charts/bar_series.dart';
 import '../../../core/design/metric_colors.dart';
 import '../../../core/design/metric_value.dart';
 import '../../../core/design/page_header.dart';
+import '../../../core/design/session_row.dart';
 import '../../progress/workout_history_state.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../application/health_overview.dart';
@@ -277,23 +278,25 @@ class _Entry {
     required this.start,
     required this.minutes,
     required this.title,
-    required this.when,
+    required this.day,
     required this.route,
     required this.icon,
-    this.merged,
+    this.subtitle,
     this.source,
   });
 
   final DateTime start;
   final int minutes;
   final String title;
-  final String when;
+
+  /// `Today`, `Yesterday` or a date: the muted label top right.
+  final String day;
   final String route;
   final IconData icon;
 
-  /// `From Apple Watch · 131 kcal` under a BeyondRep session that absorbed
-  /// outside workouts.
-  final String? merged;
+  /// The clock time, then `From Apple Watch · 131 kcal` for a BeyondRep
+  /// session that absorbed outside workouts, or the kcal of an outside one.
+  final String? subtitle;
 
   /// The source tag of an outside workout.
   final String? source;
@@ -345,15 +348,14 @@ class _WorkoutsPanel extends ConsumerWidget {
               start: s.startedAtUtc,
               minutes: minutes,
               title: s.name,
-              when: workoutWhen(s.startedAtUtc, minutes, now, use24h: use24h),
+              day: workoutDayLabel(s.startedAtUtc.toLocal(), now),
               route: '/progress/workouts/${s.uuid}',
               icon: Icons.fitness_center,
-              merged: summary == null
-                  ? null
-                  : [
-                      'From ${summary.source}',
-                      if (summary.kcal != null) '${summary.kcal!.round()} kcal',
-                    ].join(' · '),
+              subtitle: [
+                formatClockTime(s.startedAtUtc.toLocal(), use24h: use24h),
+                if (summary != null) 'From ${summary.source}',
+                if (summary?.kcal != null) '${summary!.kcal!.round()} kcal',
+              ].join(' · '),
             );
           }(),
       for (final w in merge?.standalone ?? const <OutsideWorkout>[])
@@ -362,8 +364,9 @@ class _WorkoutsPanel extends ConsumerWidget {
             start: w.start,
             minutes: w.minutes,
             title: outsideWorkoutName(w.kind),
-            when: [
-              workoutWhen(w.start, w.minutes, now, use24h: use24h),
+            day: workoutDayLabel(w.start.toLocal(), now),
+            subtitle: [
+              formatClockTime(w.start.toLocal(), use24h: use24h),
               if (w.activeKcal != null) '${w.activeKcal!.round()} kcal',
             ].join(' · '),
             route: '/progress/health-workouts/${w.id}',
@@ -376,11 +379,15 @@ class _WorkoutsPanel extends ConsumerWidget {
       for (final e in entries.take(_maxRows))
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: WorkoutRowCard(
+          child: NsSessionRow(
             icon: e.icon,
+            metric: NsMetric.time,
             title: e.title,
-            subtitle: [e.when, ?e.merged].join('\n'),
-            source: e.source,
+            value: '${e.minutes}',
+            unit: 'min',
+            trailing: e.day,
+            subtitle: e.subtitle,
+            tags: [if (e.source != null) 'From ${e.source}'],
             onTap: () => context.push(e.route),
           ),
         ),

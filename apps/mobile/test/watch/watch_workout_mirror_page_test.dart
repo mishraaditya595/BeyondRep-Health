@@ -632,7 +632,6 @@ void main() {
     }
     expect(find.text('Not saved on your watch'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
-    expect(find.text('Retry'), findsNothing);
     await h.close();
   });
 }

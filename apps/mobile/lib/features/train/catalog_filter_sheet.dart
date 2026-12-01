@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
 import '../../core/design/page_header.dart';
@@ -70,11 +71,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         20 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        Text(
-          'Filters',
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
+        Text('Filters', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         if (widget.goals.isNotEmpty)
           _group('Goal', [
@@ -167,7 +164,8 @@ class CatalogFilterSummary extends StatelessWidget {
           Expanded(
             child: Text(
               'Filters (${filter.activeCount})',
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: Theme.of(context).mutedColor),
             ),
           ),
           TextButton(onPressed: onClear, child: const Text('Clear')),
