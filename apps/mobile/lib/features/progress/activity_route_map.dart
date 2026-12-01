@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../workouts/domain/route_tracking.dart';
 import 'route_map_tiles.dart';
@@ -41,30 +40,11 @@ class ActivityRouteMap extends ConsumerWidget {
     }
   }
 
-  /// In dark mode the whole tile layer goes through one colour filter.
-  static Widget _darkFiltered(
-    ThemeData theme, {
-    required bool enabled,
-    required Widget child,
-  }) {
-    if (!enabled) return child;
-    return ColorFiltered(
-      colorFilter: ColorFilter.matrix(
-        darkRouteTileMatrix(
-          low: theme.scaffoldBackgroundColor,
-          high: theme.mutedColor,
-        ),
-      ),
-      child: child,
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tiles = ref.watch(routeMapTilesProvider);
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    final dark = theme.brightness == Brightness.dark;
     final lines = [
       for (final s in segments)
         if (s.isNotEmpty) [for (final f in s) LatLng(f.latitude, f.longitude)],
@@ -100,21 +80,6 @@ class ActivityRouteMap extends ConsumerWidget {
                       backgroundColor: theme.colorScheme.surfaceContainer,
                     ),
                     children: [
-                      if (tiles != null)
-                        _darkFiltered(
-                          theme,
-                          enabled: dark,
-                          child: TileLayer(
-                            urlTemplate: tiles.urlTemplate,
-                            userAgentPackageName: routeMapUserAgentPackage,
-                            maxZoom: 18,
-                            panBuffer: 0,
-                            tileDisplay: MediaQuery.disableAnimationsOf(context)
-                                ? const TileDisplay.instantaneous()
-                                : const TileDisplay.fadeIn(),
-                            tileProvider: tiles.tileProvider,
-                          ),
-                        ),
                       PolylineLayer(
                         polylines: [
                           for (final l in lines)
