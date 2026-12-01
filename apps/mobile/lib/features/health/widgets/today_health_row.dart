@@ -7,7 +7,6 @@ import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/metric_colors.dart';
 import '../../../core/design/page_header.dart';
 import '../../../core/design/stats.dart';
-import '../../../core/design/status_line.dart';
 import '../../progress/workout_history_state.dart';
 import '../application/health_overview.dart';
 import '../application/health_summary_controller.dart';
@@ -15,7 +14,7 @@ import '../data/health_reader.dart';
 import '../health_format.dart';
 import 'health_actions_mixin.dart';
 import 'health_connect_card.dart';
-import 'readiness_card.dart' show readinessBandWords;
+import 'today_energy_card.dart';
 import 'today_health_tiles.dart';
 
 /// Today tab Health section: a Connect card, or one energy line and a grid
@@ -101,11 +100,10 @@ class _TodayHealthRowState extends ConsumerState<TodayHealthRow>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (energy != null)
-          NsStatusLine(
-            'Energy ${energy.value} · ${readinessBandWords(energy.band)}',
-            onTap: () => context.push('/health'),
-          ),
+        if (energy != null) ...[
+          TodayEnergyCard(energy: energy, onTap: () => context.push('/health')),
+          const SizedBox(height: 10),
+        ],
         if (narrow)
           for (final (i, t) in tiles.indexed) ...[
             if (i > 0) const SizedBox(height: 10),

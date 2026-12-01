@@ -11,6 +11,7 @@ import 'package:beyondrep/features/health/application/health_summary_controller.
 import 'package:beyondrep/features/health/data/health_reader.dart';
 import 'package:beyondrep/features/health/domain/energy.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
+import 'package:beyondrep/features/health/widgets/today_energy_card.dart';
 import 'package:beyondrep/features/health/widgets/today_health_row.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
@@ -416,10 +417,8 @@ void main() {
       ),
     );
     expect(find.text('ENERGY NOW · FAIR'), findsNothing);
-    expect(
-      find.text('Energy 55 · Train as planned, watch effort'),
-      findsOneWidget,
-    );
+    expect(find.byType(TodayEnergyCard), findsOneWidget);
+    expect(find.text('Train as planned, watch effort'), findsOneWidget);
     expect(find.bySemanticsLabel('About Energy'), findsNothing);
     // The grid keeps all four tiles under the line.
     expect(find.text('Resting HR'), findsOneWidget);
@@ -471,13 +470,11 @@ void main() {
       tester,
     ) async {
       await pumpWith(tester, withEnergy(62, 78));
-      expect(
-        find.text('Energy 62 · Train as planned, watch effort'),
-        findsOneWidget,
-      );
-      expect(find.byType(NsStatusLine), findsOneWidget);
+      expect(find.text('Train as planned, watch effort'), findsOneWidget);
+      expect(find.byType(TodayEnergyCard), findsOneWidget);
+      expect(find.byType(NsStatusLine), findsNothing);
       expect(find.textContaining('Started today at'), findsNothing);
-      expect(find.byType(NsScoreRing), findsNothing);
+      expect(find.byType(NsScoreRing), findsOneWidget);
     });
 
     testWidgets('Today shows no full energy hero and no learning line', (
@@ -510,7 +507,7 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(NsStatusLine), findsNothing);
+      expect(find.byType(TodayEnergyCard), findsNothing);
       expect(find.textContaining('Energy starts'), findsNothing);
       expect(find.byType(NsScoreRing), findsNothing);
     });
@@ -556,10 +553,8 @@ void main() {
           ),
         ),
       );
-      expect(
-        find.text('Energy 62 · Train as planned, watch effort'),
-        findsOneWidget,
-      );
+      expect(find.byType(TodayEnergyCard), findsOneWidget);
+      expect(find.text('Train as planned, watch effort'), findsOneWidget);
     });
 
     testWidgets('text scale 2.0 at 320 dp with the learning line', (
@@ -594,7 +589,7 @@ void main() {
         overview(readiness: _ready(82)),
       ),
     );
-    await tester.tap(find.text('Energy 82 · Good to train'));
+    await tester.tap(find.byType(TodayEnergyCard));
     await tester.pumpAndSettle();
     expect(pushed, ['/health']);
   });
@@ -623,7 +618,7 @@ void main() {
         overview(readiness: _ready(41)),
       ),
     );
-    expect(find.text('Energy 41 · Take it easier'), findsOneWidget);
+    expect(find.text('Take it easier'), findsOneWidget);
   });
 
   testWidgets('building baseline shows no line and no number', (tester) async {
