@@ -10,6 +10,18 @@ const double kWideWindowWidth = 840;
 bool isWideWindow(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= kWideWindowWidth;
 
+/// Bottom padding for a scrolling page so its last row clears the floating
+/// tab bar (`app/floating_nav_bar.dart`: 12 minimum bottom gap, 4 top, 6 + 6
+/// padding, 55 item, border) plus breathing room. Windows 600 dp and wider use
+/// the rail (`app/beyondrep_app.dart`), which needs only the usual margin.
+double navClearedBottomPadding(BuildContext context) {
+  final bottomInset = MediaQuery.paddingOf(context).bottom;
+  if (MediaQuery.sizeOf(context).width < 600) {
+    return math.max(bottomInset, 12) + 96;
+  }
+  return 28 + bottomInset;
+}
+
 /// Equal-width cells in rows. The column count follows the width and the text
 /// scale, so large text gets fewer, wider columns instead of overflowing.
 class NsResponsiveGrid extends StatelessWidget {

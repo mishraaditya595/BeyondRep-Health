@@ -196,7 +196,7 @@ void main() {
     await tapText(tester, 'Leg press');
     await tapText(tester, 'Add 2');
     expect(find.text('Leg press'), findsOneWidget);
-    expect(find.text('3 × 8–12 · rest 1:30'), findsNWidgets(2));
+    expect(find.text('3 sets × 8–12 reps · rest 1:30'), findsNWidgets(2));
 
     await tapText(tester, 'Save');
 
@@ -245,7 +245,7 @@ void main() {
   ) async {
     seed(workouts: [workout(1, 'Pull')]);
     await pump(tester, edit: _programId);
-    expect(find.text('3 × 8–12 · rest 1:30'), findsOneWidget);
+    expect(find.text('3 sets × 8–12 reps · rest 1:30'), findsOneWidget);
     await tapText(tester, 'Synthetic move 1');
     await tapTip(tester, 'Increase Sets');
     for (var i = 0; i < 2; i++) {
@@ -255,7 +255,7 @@ void main() {
       await tapTip(tester, 'Decrease Most reps');
     }
     await tapText(tester, 'Apply');
-    expect(find.text('4 × 6–8 · rest 1:30'), findsOneWidget);
+    expect(find.text('4 sets × 6–8 reps · rest 1:30'), findsOneWidget);
   });
 
   testWidgets('swap replaces the exercise', (tester) async {
@@ -415,7 +415,7 @@ void main() {
     await tapText(tester, 'Workout templates');
     await tapText(tester, 'Synthetic push');
     expect(find.text('1  Synthetic push'), findsOneWidget);
-    expect(find.text('4 × 6–8 · rest 2:30'), findsOneWidget);
+    expect(find.text('4 sets × 6–8 reps · rest 2:30'), findsOneWidget);
     await tapText(tester, 'Save');
     final plans = repo().programPlans(repo().listPrograms().single.uuid);
     expect(plans.single.name, 'Synthetic push');

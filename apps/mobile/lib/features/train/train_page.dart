@@ -89,7 +89,7 @@ class TrainPage extends ConsumerWidget {
             16,
             16,
             16,
-            28 + MediaQuery.paddingOf(context).bottom,
+            navClearedBottomPadding(context),
           ),
           children: [
             const _KeepEnergyFresh(),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
+import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../catalog/application/catalog_providers.dart';
 import '../catalog/application/exercise_choices_provider.dart';
@@ -143,12 +144,7 @@ class _Detail extends StatelessWidget {
     final theme = Theme.of(context);
     final names = {for (final e in snapshot.exercises) e.id: e.name};
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        8,
-        16,
-        28 + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
         Text(
           template.name,
