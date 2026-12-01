@@ -591,7 +591,7 @@ void main() {
   testWidgets('activity semantics keep the active kcal number', (tester) async {
     await pumpHealth(tester, overview());
     final label = tester.getSemantics(find.byType(ActivityCard)).label;
-    expect(label, contains('412 active kcal'));
+    expect(label, endsWith(' 412 active kcal'));
   });
 
   testWidgets('activity semantics never say null without today energy', (
