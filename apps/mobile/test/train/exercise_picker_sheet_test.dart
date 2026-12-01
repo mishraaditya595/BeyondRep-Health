@@ -398,9 +398,9 @@ void main() {
   Future<void> pickLegsAndDumbbell(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(NsChip, 'Legs'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(NsDropdown<String>));
+    await tester.tap(find.widgetWithText(NsMenuChip, 'Equipment'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Dumbbell').last);
+    await tester.tap(find.text('Dumbbell'));
     await tester.pumpAndSettle();
   }
 
