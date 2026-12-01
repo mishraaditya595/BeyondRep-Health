@@ -171,9 +171,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NsInputSheet), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('Exercise name *'), findsOneWidget);
-    expect(find.text('Muscle group'), findsOneWidget);
-    expect(find.text('Equipment'), findsOneWidget);
+    // The page behind has its own Equipment filter, so look inside the sheet.
+    Finder inSheet(String text) => find.descendant(
+      of: find.byType(NsInputSheet),
+      matching: find.text(text),
+    );
+    expect(inSheet('Exercise name *'), findsOneWidget);
+    expect(inSheet('Muscle group'), findsOneWidget);
+    expect(inSheet('Equipment'), findsOneWidget);
     await tester.enterText(
       find.widgetWithText(TextField, 'Exercise name *'),
       'Synthetic curl',
