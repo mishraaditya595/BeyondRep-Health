@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -87,6 +88,35 @@ void main() {
       await container.read(routeMapStyleProvider(Brightness.dark).future),
       isNull,
     );
+  });
+
+  testWidgets('a style load that never completes yields null after 15 s', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        routeMapTilesProvider.overrideWithValue(_tiles),
+        routeMapStyleLoaderProvider.overrideWithValue(
+          (_) => Completer<vt.Style>().future,
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final sub = container.listen(
+      routeMapStyleProvider(Brightness.light),
+      (_, _) {},
+    );
+    addTearDown(sub.close);
+    // The asset read is real I/O that fake time cannot advance: let it finish
+    // so only the loader is left waiting.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump(const Duration(seconds: 14));
+    expect(sub.read().isLoading, isTrue);
+    await tester.pump(const Duration(seconds: 2));
+    expect(sub.read().hasValue, isTrue);
+    expect(sub.read().value, isNull);
   });
 
   group('clearRouteMapTileCache', () {

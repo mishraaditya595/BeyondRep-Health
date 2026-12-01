@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show Brightness, Color;
@@ -84,6 +85,8 @@ final routeMapStyleLoaderProvider = Provider<RouteMapStyleLoader>(
   (ref) => _readStyle,
 );
 
+const _styleLoadLimit = Duration(seconds: 15);
+
 /// The loaded style for [Brightness], or null when tiles are off or loading
 /// failed. The style is disposed when no longer watched.
 final routeMapStyleProvider = FutureProvider.autoDispose
@@ -100,7 +103,11 @@ final routeMapStyleProvider = FutureProvider.autoDispose
           tileJsonUrl: tiles.tileJsonUrl,
           glyphsUrl: tiles.glyphsUrl,
         );
-        final style = await ref.read(routeMapStyleLoaderProvider)(styleJson);
+        // A load that never answers (a stalled connection) must not leave
+        // the card waiting: after the limit it falls back to the plain map.
+        final style = await ref
+            .read(routeMapStyleLoaderProvider)(styleJson)
+            .timeout(_styleLoadLimit);
         if (!ref.mounted) {
           style.dispose();
           return null;
