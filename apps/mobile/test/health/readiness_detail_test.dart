@@ -834,7 +834,7 @@ void main() {
       ]);
       final scored = bars.where((b) => b.segments.isNotEmpty);
       final avg = scored.fold(0.0, (a, b) => a + b.total) / scored.length;
-      expect(find.text('${avg.round()}'), findsOneWidget);
+      expect(find.text('${avg.round()}\u2009avg'), findsOneWidget);
       expect(find.text('Scored on 3 of 7 days'), findsOneWidget);
       expect(find.byType(NsTrendLabel), findsNothing);
     });

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/design/dialogs.dart';
 import '../../core/design/section.dart';
+import '../../core/formats.dart';
 import '../health/domain/outside_workouts.dart';
 import '../health/health_format.dart';
 import '../health/widgets/outside_workout_ui.dart';
@@ -17,6 +18,7 @@ Future<void> showTrainingDaySheet(
   required List<OutsideWorkout> outside,
   required void Function(String route) open,
 }) {
+  final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
   final rows =
       <({DateTime start, String route, Widget Function(VoidCallback tap) row})>[
         for (final s in sessions)
@@ -30,8 +32,8 @@ Future<void> showTrainingDaySheet(
                 title: s.name,
                 subtitle: [
                   formatHealthDate(start),
-                  formatClockTime(start),
-                  formatDurationShort(sessionDuration(s)),
+                  formatClockTime(start, use24h: use24h),
+                  formatElapsedClock(sessionDuration(s)),
                 ].join(' · '),
                 onTap: tap,
               );
@@ -48,7 +50,7 @@ Future<void> showTrainingDaySheet(
                 title: outsideWorkoutName(w.kind),
                 subtitle: [
                   formatHealthDate(start),
-                  formatClockTime(start),
+                  formatClockTime(start, use24h: use24h),
                   '${w.minutes} min',
                 ].join(' · '),
                 source: w.source,

@@ -7,6 +7,7 @@ import '../../core/design/inputs.dart';
 import '../../core/design/section.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/page_header.dart';
+import '../../core/formats.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,7 +18,6 @@ import '../workouts/domain/workout_library_models.dart';
 import '../workouts/domain/live_workout_engine.dart';
 import '../workouts/domain/workout_models.dart';
 import '../programs/application/program_providers.dart';
-import '../progress/domain/progress_overview.dart';
 import '../progress/workout_history_state.dart';
 import '../watch/application/phone_live_session.dart';
 import '../watch/application/watch_status_provider.dart';
@@ -708,7 +708,6 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
     }
     TextStyle? head(BuildContext c) => theme.textTheme.labelSmall?.copyWith(
       color: muted,
-      letterSpacing: 1,
       fontWeight: FontWeight.w800,
     );
     return Card(
@@ -1243,7 +1242,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
     final warm = kind == WorkoutSetKind.warmup;
     final number = widget.number ?? s.position + 1;
     final badgeColor = warm
-        ? const Color(0xFFE5A92B)
+        ? (dark ? BeyondRepPalette.amberDark : BeyondRepPalette.amberLight)
         : theme.colorScheme.onSurface;
     final previous = widget.previous;
     final hintStyle = TextStyle(
@@ -1279,8 +1278,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
                         child: Center(
                           child: Text(
                             warm ? 'W' : '$number',
-                            style: TextStyle(
-                              fontSize: 17,
+                            style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: skipped
                                   ? theme.colorScheme.onSurfaceVariant
@@ -1319,8 +1317,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
                                 _previousText(previous),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
+                                style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
@@ -1498,7 +1495,7 @@ class _ElapsedTextState extends ConsumerState<_ElapsedText> {
     return Text(
       paused
           ? 'Paused'
-          : formatDurationClock(elapsed.isNegative ? Duration.zero : elapsed),
+          : formatElapsedClock(elapsed.isNegative ? Duration.zero : elapsed),
       key: const Key('logger-elapsed'),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,

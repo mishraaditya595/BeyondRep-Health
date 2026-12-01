@@ -208,7 +208,7 @@ void main() {
     expect(find.text('Day A'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const Key('logger-elapsed'))).data,
-      matches(RegExp(r'^\d\d:\d\d:\d\d$')),
+      matches(RegExp(r'^\d+:\d\d(:\d\d)?$')),
     );
   });
 

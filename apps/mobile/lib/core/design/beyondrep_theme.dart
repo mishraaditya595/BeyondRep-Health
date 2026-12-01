@@ -10,7 +10,7 @@ class BeyondRepPalette {
   static const darkInk = Color(0xFFF5F7F6);
   static const darkMuted = Color(0xFFA5B0B8);
   static const darkBorder = Color(0xFF34404A);
-  static const lightCanvas = Color(0xFFF2F5F1);
+  static const lightCanvas = Color(0xFFF2F4F2);
   static const lightSurface = Color(0xFFFFFFFF);
   static const lightSoft = Color(0xFFEAF0EA);
   static const lightInk = Color(0xFF172B22);
@@ -34,6 +34,43 @@ class BeyondRepPalette {
   static const redLight = Color(0xFF9F3041);
   static const redSoftDark = Color(0xFF47262A);
   static const redSoftLight = Color(0xFFFBE4E6);
+
+  // Metric colours (see core/design/metric_colors.dart).
+  static const trainingDark = Color(0xFFD6FF60);
+  static const trainingLight = Color(0xFF3D7A12);
+  static const timeDark = Color(0xFFFFD54A);
+  static const timeLight = Color(0xFF8A6400);
+  static const distanceDark = Color(0xFF5CC8FF);
+  static const distanceLight = Color(0xFF0B6BA8);
+  static const heartDark = Color(0xFFFF6B6B);
+  static const heartLight = Color(0xFFC0282D);
+  static const energyDark = Color(0xFF4EE6B0);
+  static const energyLight = Color(0xFF0A7A58);
+  static const activityDark = Color(0xFFFFA24A);
+  static const activityLight = Color(0xFFA84E00);
+  static const bodyDark = Color(0xFFFF8AC2);
+  static const bodyLight = Color(0xFFA8327A);
+
+  // Floating navigation bar and navigation indicator.
+  static const navBackgroundDark = Color(0xE0161F22);
+  static const navBackgroundLight = Color(0xE3F5F9F7);
+  static const navBorderDark = Color(0x33B2C7C2);
+  static const navBorderLight = Color(0x2150645F);
+  static const navInactiveDark = Color(0xFF9DAAAA);
+  static const navIndicatorLight = Color(0xFFDBEBCD);
+  static const navActiveBackgroundLight = Color(0xFFE0EACA);
+  static const navActiveLight = Color(0xFF273C29);
+  static const navShadow = Color(0xFF000000);
+
+  // Route map (features/progress).
+  static const mapLandLight = Color(0xFFF5F4F0);
+  static const mapLandDark = Color(0xFF11151B);
+  static const mapRouteLight = Color(0xFF316946);
+  static const mapRouteDark = Color(0xFFD6FF60);
+  static const mapRouteOutlineLight = Color(0xFFFFFFFF);
+  static const mapRouteOutlineDark = Color(0xFF0B0F13);
+  static const mapMarkerInk = Color(0xFF0B0F13);
+  static const mapMarkerWhite = Color(0xFFFFFFFF);
 }
 
 class BeyondRepTheme {
@@ -81,6 +118,17 @@ class BeyondRepTheme {
       scaffoldBackgroundColor: canvas,
       colorScheme: scheme,
       textTheme: const TextTheme(
+        headlineLarge: TextStyle(
+          fontSize: 34,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.8,
+        ),
+        titleLarge: TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+        ),
+        titleMedium: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         bodyMedium: TextStyle(fontSize: 15),
         bodySmall: TextStyle(fontSize: 13),
         labelSmall: TextStyle(fontSize: 12),
@@ -91,7 +139,7 @@ class BeyondRepTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: border),
+          side: BorderSide.none,
           borderRadius: BorderRadius.circular(22),
         ),
       ),
@@ -228,14 +276,14 @@ class BeyondRepTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
         indicatorColor: dark
-            ? const Color(0xFF303F26)
-            : const Color(0xFFDBEBCD),
+            ? BeyondRepPalette.forestSoftDark
+            : BeyondRepPalette.navIndicatorLight,
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: surface,
         indicatorColor: dark
-            ? const Color(0xFF303F26)
-            : const Color(0xFFDBEBCD),
+            ? BeyondRepPalette.forestSoftDark
+            : BeyondRepPalette.navIndicatorLight,
       ),
       dividerColor: border,
       extensions: <ThemeExtension<dynamic>>[
@@ -250,6 +298,10 @@ extension BeyondRepThemeData on ThemeData {
   /// extension is not installed (plain test themes, embedded previews).
   Color get mutedColor =>
       extension<BeyondRepColors>()?.muted ?? colorScheme.onSurfaceVariant;
+
+  /// The 9 pt, muted map credit line (deliberately below the type minimums).
+  TextStyle? get mapCreditStyle =>
+      textTheme.labelSmall?.copyWith(fontSize: 9, color: mutedColor);
 }
 
 @immutable

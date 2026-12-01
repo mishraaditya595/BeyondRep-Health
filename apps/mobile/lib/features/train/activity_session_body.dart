@@ -7,7 +7,7 @@ import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
 import '../../core/design/status_line.dart';
-import '../progress/domain/progress_overview.dart';
+import '../../core/formats.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/workout_models.dart';
@@ -219,11 +219,10 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  formatDurationClock(moving),
+                  formatElapsedClock(moving),
                   key: const Key('activity-moving-clock'),
                   style: theme.textTheme.displayMedium?.copyWith(
                     fontWeight: FontWeight.w900,
-                    letterSpacing: -2,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -238,7 +237,7 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                formatDurationClock(
+                formatElapsedClock(
                   elapsed.isNegative ? Duration.zero : elapsed,
                 ),
                 key: const Key('activity-elapsed-clock'),

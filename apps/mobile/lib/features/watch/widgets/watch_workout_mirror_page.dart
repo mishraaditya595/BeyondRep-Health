@@ -266,13 +266,7 @@ class _Header extends StatelessWidget {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              workout.name,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1,
-              ),
-            ),
+            Text(workout.name, style: theme.textTheme.headlineSmall),
             const NsTag('Apple Watch'),
             if (workout.isPaused) const NsTag('Paused'),
           ],
@@ -517,13 +511,7 @@ class _ExerciseCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    exercise.name,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.8,
-                    ),
-                  ),
+                  child: Text(exercise.name, style: theme.textTheme.titleLarge),
                 ),
                 NsTag('$done/${exercise.sets.length}'),
               ],

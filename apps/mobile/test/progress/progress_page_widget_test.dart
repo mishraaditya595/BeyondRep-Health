@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -217,7 +219,7 @@ void main() {
     expect(find.text('No muscle group trained recently'), findsOneWidget);
     expect(find.text('Training summary'), findsOneWidget);
     expect(find.text('Workout wk'), findsOneWidget);
-    expect(find.text('00:30:00'), findsOneWidget);
+    expect(find.text('30:00'), findsOneWidget);
     expect(find.text('View details'), findsOneWidget);
   });
 
@@ -232,8 +234,29 @@ void main() {
     await tester.tap(find.text('View details'));
     await tester.pumpAndSettle();
     expect(find.text('Workout details'), findsOneWidget);
-    expect(find.text('started at 15:30'), findsOneWidget); // 10:00Z at +05:30
-    expect(find.text('30m'), findsOneWidget);
+    expect(find.text('started at 3:30 PM'), findsOneWidget); // 10:00Z at +05:30
+    expect(find.text('30:00'), findsOneWidget);
+    final headline = tester.widget<NsMetricValue>(
+      find.widgetWithText(NsMetricValue, '30:00'),
+    );
+    expect(headline.metric, NsMetric.time);
+    expect(headline.size, NsMetricSize.large);
+    expect(find.text('Thu 22 Oct'), findsOneWidget);
+    // Saved at +05:30; the suffix shows unless this machine is also at +05:30
+    // at that instant.
+    final machineOffset = DateTime.utc(
+      2026,
+      10,
+      22,
+      10,
+      30,
+    ).toLocal().timeZoneOffset;
+    expect(
+      find.textContaining('(UTC+05:30)'),
+      machineOffset == const Duration(hours: 5, minutes: 30)
+          ? findsNothing
+          : findsOneWidget,
+    );
     expect(find.text('1 exercise'), findsOneWidget);
     expect(find.text('Bench press'), findsOneWidget);
     expect(find.textContaining('8 reps'), findsOneWidget);

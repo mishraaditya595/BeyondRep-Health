@@ -11,9 +11,15 @@ final now = DateTime(2026, 11, 24, 18, 20);
 
 void main() {
   test('clock time, date and platform name', () {
-    expect(formatClockTime(DateTime(2026, 11, 24, 6, 52)), '6:52 AM');
-    expect(formatClockTime(now), '6:20 PM');
-    expect(formatClockTime(DateTime(2026, 11, 24, 0, 5)), '12:05 AM');
+    expect(
+      formatClockTime(DateTime(2026, 11, 24, 6, 52), use24h: false),
+      '6:52 AM',
+    );
+    expect(formatClockTime(now, use24h: false), '6:20 PM');
+    expect(
+      formatClockTime(DateTime(2026, 11, 24, 0, 5), use24h: false),
+      '12:05 AM',
+    );
     expect(formatHealthDate(DateTime(2026, 11, 22, 8)), '22 Nov');
     expect(healthPlatformName(apple), 'Apple Health');
     expect(healthPlatformName(android), 'Health Connect');
@@ -25,9 +31,9 @@ void main() {
     expect(formatCount(12), '12');
   });
 
-  test('formatDuration pads minutes after hours', () {
+  test('formatDuration does not pad minutes after hours', () {
     expect(formatDuration(const Duration(minutes: 372)), '6h 12m');
-    expect(formatDuration(const Duration(minutes: 63)), '1h 03m');
+    expect(formatDuration(const Duration(minutes: 63)), '1h 3m');
     expect(formatDuration(const Duration(minutes: 45)), '45m');
     expect(formatDuration(Duration.zero), '0m');
   });
@@ -108,12 +114,55 @@ void main() {
 
   test('overview date line names day, platform and read time', () {
     expect(
-      formatOverviewDateLine(DateTime(2026, 11, 24, 7, 42), apple),
+      formatOverviewDateLine(
+        DateTime(2026, 11, 24, 7, 42),
+        apple,
+        use24h: false,
+      ),
       'Tue 24 Nov · Apple Health · updated 7:42 AM',
     );
     expect(
-      formatOverviewDateLine(DateTime(2026, 11, 22, 19, 5), android),
+      formatOverviewDateLine(
+        DateTime(2026, 11, 22, 19, 5),
+        android,
+        use24h: false,
+      ),
       'Sun 22 Nov · Health Connect · updated 7:05 PM',
+    );
+  });
+
+  test('24-hour phones get 24-hour clock times, ranges and date line', () {
+    expect(
+      formatClockTime(DateTime(2026, 11, 24, 18, 5), use24h: true),
+      '18:05',
+    );
+    expect(
+      formatClockTime(DateTime(2026, 11, 24, 0, 5), use24h: true),
+      '00:05',
+    );
+    expect(
+      formatTimeRange(
+        DateTime(2026, 11, 23, 23, 10),
+        DateTime(2026, 11, 24, 6, 45),
+        use24h: true,
+      ),
+      '23:10 – 06:45',
+    );
+    expect(
+      formatTimeRange(
+        DateTime(2026, 11, 23, 23, 10),
+        DateTime(2026, 11, 24, 6, 45),
+        use24h: false,
+      ),
+      '11:10 PM – 6:45 AM',
+    );
+    expect(
+      formatOverviewDateLine(
+        DateTime(2026, 11, 22, 19, 5),
+        android,
+        use24h: true,
+      ),
+      'Sun 22 Nov · Health Connect · updated 19:05',
     );
   });
 }

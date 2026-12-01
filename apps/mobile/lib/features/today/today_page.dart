@@ -180,7 +180,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       16,
       16,
       16,
-      32 + MediaQuery.paddingOf(context).bottom,
+      navClearedBottomPadding(context),
     );
     if (isWideWindow(context)) {
       return ListView(

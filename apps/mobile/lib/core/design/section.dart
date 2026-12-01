@@ -20,15 +20,7 @@ class SectionHeading extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Expanded(
-            child: Text(
-              title,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-              ),
-            ),
-          ),
+          Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
           if (action != null)
             onAction == null
                 ? Text(

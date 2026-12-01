@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/charts/bar_series.dart';
+import '../../../core/design/metric_colors.dart';
 import '../../progress/workout_history_state.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../application/health_overview.dart';
@@ -153,7 +154,7 @@ class _ActivityView extends StatelessWidget {
         usual: dailyAverageFrom(activity.stepsDaily, _today),
       ),
       children: [
-        DetailHeadline(todayText, unit: 'today'),
+        DetailHeadline(todayText, unit: 'today', metric: NsMetric.activity),
         if (today == null) const HealthCaption('No steps yet today'),
         const SizedBox(height: 10),
         NsBarChart(
@@ -164,8 +165,8 @@ class _ActivityView extends StatelessWidget {
               'Daily average $averageText. Best day $bestText.',
         ),
         const SizedBox(height: 6),
-        DetailRow('Daily average', averageText),
-        DetailRow('Best day', bestText),
+        DetailRow('Daily average', averageText, metric: NsMetric.activity),
+        DetailRow('Best day', bestText, metric: NsMetric.activity),
       ],
     );
   }
@@ -202,7 +203,11 @@ class _ActivityView extends StatelessWidget {
         usual: dailyAverageFrom(activity.activeEnergyDaily, _today),
       ),
       children: [
-        DetailHeadline(today?.round().toString(), unit: 'kcal today'),
+        DetailHeadline(
+          today?.round().toString(),
+          unit: 'kcal today',
+          metric: NsMetric.activity,
+        ),
         if (today == null) const HealthCaption('None yet today'),
         const SizedBox(height: 10),
         NsBarChart(
@@ -216,7 +221,7 @@ class _ActivityView extends StatelessWidget {
               'Daily average $averageText.',
         ),
         const SizedBox(height: 6),
-        DetailRow('Daily average', averageText),
+        DetailRow('Daily average', averageText, metric: NsMetric.activity),
       ],
     );
   }
@@ -271,6 +276,7 @@ class _WorkoutsPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(completedWorkoutHistoryProvider);
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final merge = ref.watch(workoutMergeProvider);
     final gap = switch (overview.workouts) {
       SectionGap(:final gap) => gap,
@@ -296,7 +302,7 @@ class _WorkoutsPanel extends ConsumerWidget {
               start: s.startedAtUtc,
               minutes: minutes,
               title: s.name,
-              when: workoutWhen(s.startedAtUtc, minutes, now),
+              when: workoutWhen(s.startedAtUtc, minutes, now, use24h: use24h),
               route: '/progress/workouts/${s.uuid}',
               icon: Icons.fitness_center,
               merged: summary == null
@@ -314,7 +320,7 @@ class _WorkoutsPanel extends ConsumerWidget {
             minutes: w.minutes,
             title: outsideWorkoutName(w.kind),
             when: [
-              workoutWhen(w.start, w.minutes, now),
+              workoutWhen(w.start, w.minutes, now, use24h: use24h),
               if (w.activeKcal != null) '${w.activeKcal!.round()} kcal',
             ].join(' · '),
             route: '/progress/health-workouts/${w.id}',

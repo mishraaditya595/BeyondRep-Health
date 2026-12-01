@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'beyondrep_theme.dart';
+import 'charts/trend_label.dart';
 import 'info_button.dart';
+import 'metric_colors.dart';
+import 'metric_value.dart';
 
 /// Direction of a [StatTile] trend; colours come from the theme, not the call.
 enum NsTrend { up, down, flat }
@@ -12,6 +15,7 @@ class StatTile extends StatelessWidget {
     required this.label,
     required this.value,
     this.unit,
+    this.metric,
     this.trend,
     this.trendLabel,
     this.caption,
@@ -30,6 +34,9 @@ class StatTile extends StatelessWidget {
   final String label;
   final String value;
   final String? unit;
+
+  /// Colours the value; null keeps it in ink.
+  final NsMetric? metric;
   final NsTrend? trend;
   final String? trendLabel;
   final String? caption;
@@ -52,16 +59,6 @@ class StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.mutedColor;
-    final trendColor = switch (trend) {
-      NsTrend.up => const Color(0xFF3F9D5E),
-      NsTrend.down => const Color(0xFFC0563A),
-      _ => muted,
-    };
-    final trendIcon = switch (trend) {
-      NsTrend.up => Icons.trending_up,
-      NsTrend.down => Icons.trending_down,
-      _ => Icons.trending_flat,
-    };
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -102,40 +99,22 @@ class StatTile extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.end,
                   spacing: 6,
                   children: [
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(text: value),
-                          if (unit != null)
-                            TextSpan(
-                              text: ' $unit',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                        ],
-                      ),
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1,
-                      ),
+                    NsMetricValue(
+                      value == '—' ? null : value,
+                      unit: unit,
+                      metric: metric,
                     ),
                     if (trend != null && trendLabel != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 3),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(trendIcon, size: 16, color: trendColor),
-                            const SizedBox(width: 3),
-                            Text(
-                              trendLabel!,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: trendColor,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
+                        child: NsTrendLabel(
+                          direction: trend!,
+                          tone: switch (trend!) {
+                            NsTrend.up => NsTrendTone.better,
+                            NsTrend.down => NsTrendTone.worse,
+                            NsTrend.flat => NsTrendTone.same,
+                          },
+                          text: trendLabel!,
                         ),
                       ),
                   ],

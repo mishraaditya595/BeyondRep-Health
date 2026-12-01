@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/dialogs.dart';
+import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../account/account_auth_provider.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/activity_format.dart';
-import '../progress/domain/progress_overview.dart';
+import '../../core/formats.dart';
 import 'objectbox_workout_restore_importer.dart';
 import 'workout_conflict_resolution.dart';
 import 'workout_restore_feed.dart';
@@ -176,7 +177,9 @@ class _WorkoutConflictReviewPageState
                         final cursor = ref.watch(workoutRestoreCursorProvider);
                         final block = cursor?.blockedCode;
                         return ListView(
-                          padding: const EdgeInsets.all(16),
+                          padding: EdgeInsets.all(
+                            16,
+                          ).copyWith(bottom: navClearedBottomPadding(context)),
                           children: [
                             const PageHeader(title: 'Workout review'),
                             const SizedBox(height: 12),
@@ -301,7 +304,7 @@ String activityConflictSummary(String name, ActivitySummary activity) {
   final seconds = activity.movingSeconds;
   final time = seconds == null
       ? '—'
-      : formatDurationClock(Duration(seconds: seconds));
+      : formatElapsedClock(Duration(seconds: seconds));
   return '$name (${activity.kind.label}, '
       '${formatDistanceKm(activity.distanceMeters)}, $time)';
 }

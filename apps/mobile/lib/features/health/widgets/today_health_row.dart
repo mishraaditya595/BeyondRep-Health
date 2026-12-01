@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/design/beyondrep_theme.dart';
+import '../../../core/design/metric_colors.dart';
 import '../../../core/design/page_header.dart';
 import '../../../core/design/stats.dart';
 import '../../../core/design/status_line.dart';
@@ -77,12 +78,13 @@ class _TodayHealthRowState extends ConsumerState<TodayHealthRow>
       }
       return const _Loading();
     }
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final now = ref.watch(localNowProvider);
     final today = currentEnergy(overview, now);
     final sessions = ref.watch(completedWorkoutHistoryProvider).value?.sessions;
     final tiles = [
-      sleepTile(overview),
-      stepsTile(overview),
+      sleepTile(overview, use24h: use24h),
+      stepsTile(overview, use24h: use24h),
       restingHrTile(overview),
       workoutsTile(
         sessions,
@@ -139,6 +141,12 @@ class _TodayHealthRowState extends ConsumerState<TodayHealthRow>
       label: t.label,
       value: t.value ?? '—',
       unit: t.value == null ? null : t.unit,
+      metric: switch (t.label) {
+        'Sleep' => NsMetric.sleep,
+        'Steps' => NsMetric.activity,
+        'Resting HR' => NsMetric.heart,
+        _ => null,
+      },
       caption: t.caption,
       icon: t.icon,
       iconColor: t.sleepTint

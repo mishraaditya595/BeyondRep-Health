@@ -600,21 +600,20 @@ void main() {
       expect(find.byType(ProgressPage), findsOneWidget);
     });
 
-    String fact(WidgetTester tester, String label) => tester
-        .widget<Text>(
-          find
-              .descendant(
-                of: find
-                    .ancestor(
-                      of: find.text(label),
-                      matching: find.byType(Column),
-                    )
-                    .first,
-                matching: find.byType(Text),
-              )
-              .first,
-        )
-        .data!;
+    String textOf(Text t) => t.data ?? t.textSpan!.toPlainText();
+
+    String fact(WidgetTester tester, String label) => textOf(
+      tester.widget<Text>(
+        find
+            .descendant(
+              of: find
+                  .ancestor(of: find.text(label), matching: find.byType(Column))
+                  .first,
+              matching: find.byType(Text),
+            )
+            .first,
+      ),
+    );
 
     Future<Map<String, String>> baseline(WidgetTester tester) async {
       await show(tester, sessions: [a, b], connected: false);
@@ -686,7 +685,8 @@ void main() {
                   )
                   .first,
             )
-            .data,
+            .textSpan!
+            .toPlainText(),
         '2',
       );
     });

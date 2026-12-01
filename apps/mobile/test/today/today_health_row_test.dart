@@ -180,7 +180,7 @@ void main() {
     expect(find.text('Weight'), findsNothing);
     expect(find.text('6h 12m'), findsOneWidget);
     expect(find.text('8,214'), findsOneWidget);
-    expect(find.text('54 bpm'), findsOneWidget);
+    expect(find.text('54\u2009bpm'), findsOneWidget);
     expect(find.text('Ended 6:31 AM'), findsOneWidget);
     expect(find.text('As of 7:42 AM'), findsOneWidget);
     expect(find.text('None yet today'), findsOneWidget);
@@ -325,7 +325,7 @@ void main() {
       ),
     );
     expect(find.text('No sleep recorded last night'), findsOneWidget);
-    expect(find.text('58 bpm'), findsOneWidget);
+    expect(find.text('58\u2009bpm'), findsOneWidget);
     expect(find.text('21 Nov'), findsOneWidget);
     expect(find.text('Not available on this device'), findsOneWidget);
   });

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
+import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/program_notice_repository.dart';
@@ -207,7 +208,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                 16,
                 16,
                 16,
-                32 + MediaQuery.paddingOf(context).bottom,
+                navClearedBottomPadding(context),
               ),
               children: [
                 const WatchAccountSection(),

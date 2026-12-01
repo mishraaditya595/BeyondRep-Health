@@ -49,7 +49,7 @@ const _noRestingHr = 'None in the last 30 days';
 
 DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
 
-TodayTile sleepTile(HealthOverview o) {
+TodayTile sleepTile(HealthOverview o, {required bool use24h}) {
   TodayTile gapOf(MetricGap g) =>
       _gapTile('Sleep', Icons.bedtime_outlined, g, _noSleep, sleepTint: true);
   return switch (o.sleep) {
@@ -61,7 +61,8 @@ TodayTile sleepTile(HealthOverview o) {
               icon: Icons.bedtime_outlined,
               value: formatDuration(value.lastNight.asleep),
               unit: null,
-              caption: 'Ended ${formatClockTime(value.lastNight.end)}',
+              caption:
+                  'Ended ${formatClockTime(value.lastNight.end, use24h: use24h)}',
               gap: null,
               route: '/health/sleep',
               usual: null,
@@ -71,7 +72,7 @@ TodayTile sleepTile(HealthOverview o) {
   };
 }
 
-TodayTile stepsTile(HealthOverview o) {
+TodayTile stepsTile(HealthOverview o, {required bool use24h}) {
   TodayTile gap(MetricGap g) =>
       _gapTile('Steps', Icons.directions_walk, g, _noSteps);
   return switch (o.activity) {
@@ -81,7 +82,7 @@ TodayTile stepsTile(HealthOverview o) {
       icon: Icons.directions_walk,
       value: formatCount(value.stepsToday!),
       unit: null,
-      caption: 'As of ${formatClockTime(o.readAt)}',
+      caption: 'As of ${formatClockTime(o.readAt, use24h: use24h)}',
       gap: null,
       route: '/health/activity',
       usual: dailyAverageFrom(value.stepsDaily, o.readAt),

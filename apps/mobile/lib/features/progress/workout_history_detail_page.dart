@@ -7,7 +7,10 @@ import '../../core/design/dialogs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/layout.dart';
+import '../../core/design/metric_colors.dart';
+import '../../core/design/metric_value.dart';
 import '../../core/design/stats.dart';
+import '../../core/formats.dart';
 import '../../core/design/section.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../watch/domain/watch_platform.dart';
@@ -19,7 +22,6 @@ import 'activity_route_map.dart';
 import 'edit_reflection_sheet.dart';
 import 'activity_route_state.dart';
 import 'activity_splits_card.dart';
-import 'domain/progress_overview.dart';
 import '../../core/units/load_units.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
 import '../sync/workout_upload_coordinator.dart';
@@ -112,6 +114,9 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     final started = session.startedAtUtc.toUtc().add(
       Duration(minutes: session.originalOffsetMinutes),
     );
+    final nowLocal = ref.watch(progressNowProvider).toLocal();
+    final today = DateTime.utc(nowLocal.year, nowLocal.month, nowLocal.day);
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final lb = sets.any(
       (s) => s.loadGrams != null && s.inputUnit == LoadUnit.lb,
     );
@@ -120,22 +125,13 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         ? null
         : formatLoadAmount(summary.loadedVolumeGramReps, unit);
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        8,
-        16,
-        42 + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            NsTag(
-              'started at '
-              '${started.hour.toString().padLeft(2, '0')}:'
-              '${started.minute.toString().padLeft(2, '0')}',
-            ),
+            NsTag('started at ${formatTimeOfDay(started, use24h: use24h)}'),
             if (session.activity != null) NsTag(session.activity!.kind.label),
             if (session.origin == WorkoutOrigin.watch)
               NsTag(watchName(defaultTargetPlatform)),
@@ -143,12 +139,10 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Text(
-          formatDurationShort(duration.isNegative ? Duration.zero : duration),
-          style: theme.textTheme.displaySmall?.copyWith(
-            fontWeight: FontWeight.w900,
-            letterSpacing: -2,
-          ),
+        NsMetricValue(
+          formatElapsedClock(duration.isNegative ? Duration.zero : duration),
+          size: NsMetricSize.large,
+          metric: NsMetric.time,
         ),
         const SizedBox(height: 4),
         Text(
@@ -159,12 +153,17 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          formatWorkoutDay(day),
+          formatDayLabel(day, today: today),
           style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
         ),
         const SizedBox(height: 2),
         Text(
-          _friendlyFinish(finished, session.originalOffsetMinutes),
+          _friendlyFinish(
+            finished,
+            session.originalOffsetMinutes,
+            use24h: use24h,
+            phoneOffset: finished.toLocal().timeZoneOffset,
+          ),
           style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
         ),
         const SizedBox(height: 18),
@@ -179,12 +178,17 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                   label: 'Volume',
                   value: volume ?? '—',
                   unit: volume == null ? null : (lb ? 'lb' : 'kg'),
+                  metric: NsMetric.training,
                   caption: volume == null ? 'No loaded sets' : null,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: StatTile(label: 'Sets', value: '${sets.length}'),
+                child: StatTile(
+                  label: 'Sets',
+                  value: '${sets.length}',
+                  metric: NsMetric.training,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -284,7 +288,9 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: set.kind == WorkoutSetKind.warmup
-                                      ? const Color(0xFFE5A92B)
+                                      ? (theme.brightness == Brightness.dark
+                                            ? BeyondRepPalette.amberDark
+                                            : BeyondRepPalette.amberLight)
                                       : theme.colorScheme.onSurface,
                                 ),
                               ),
@@ -416,14 +422,19 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         StatTile(
           label: 'Distance',
           value: formatDistanceKm(activity.distanceMeters),
+          metric: NsMetric.distance,
         ),
-      if (pace != null) StatTile(label: paceLabel(activity.kind), value: pace),
+      if (pace != null)
+        StatTile(
+          label: paceLabel(activity.kind),
+          value: pace,
+          metric: NsMetric.distance,
+        ),
       if (activity.movingSeconds != null)
         StatTile(
           label: 'Moving time',
-          value: formatDurationClock(
-            Duration(seconds: activity.movingSeconds!),
-          ),
+          value: formatElapsedClock(Duration(seconds: activity.movingSeconds!)),
+          metric: NsMetric.time,
         ),
       if (activity.effort != null)
         StatTile(label: 'Effort', value: '${activity.effort} / 10'),
@@ -596,22 +607,24 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
 
   TextStyle? _head(ThemeData theme) => theme.textTheme.labelSmall?.copyWith(
     color: theme.mutedColor,
-    letterSpacing: 1,
     fontWeight: FontWeight.w800,
   );
 
-  String _friendlyFinish(DateTime finished, int offsetMinutes) {
+  /// "Finished at 6:05 PM"; the "(UTC±hh:mm)" suffix only when the workout was
+  /// saved in a different offset than the phone's at that moment.
+  String _friendlyFinish(
+    DateTime finished,
+    int offsetMinutes, {
+    required bool use24h,
+    required Duration phoneOffset,
+  }) {
     final local = finished.toUtc().add(Duration(minutes: offsetMinutes));
-    final time =
-        '${local.hour.toString().padLeft(2, '0')}:'
-        '${local.minute.toString().padLeft(2, '0')}';
-    final hours = offsetMinutes.abs() ~/ 60;
-    final minutes = offsetMinutes.abs() % 60;
-    final offset =
-        '${offsetMinutes >= 0 ? '+' : '-'}'
-        '${hours.toString().padLeft(2, '0')}:'
-        '${minutes.toString().padLeft(2, '0')}';
-    return 'Finished at $time (UTC$offset)';
+    final time = formatTimeOfDay(local, use24h: use24h);
+    final suffix = timeZoneSuffix(
+      recordedOffset: Duration(minutes: offsetMinutes),
+      phoneOffsetAtThatTime: phoneOffset,
+    );
+    return suffix == null ? 'Finished at $time' : 'Finished at $time $suffix';
   }
 
   String _label(WorkoutSetRecord set) {

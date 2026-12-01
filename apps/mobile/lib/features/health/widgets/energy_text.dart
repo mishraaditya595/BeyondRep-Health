@@ -37,8 +37,8 @@ String? energyLearningText(EnergyLearning l) {
 
 /// `Workout at 7:10 AM`, `Active day so far`, `Awake 10 hours`,
 /// `Nap at 2:40 PM (capped)`.
-String energyItemLabel(EnergyItem i) {
-  String time() => formatClockTime(i.at!.toLocal());
+String energyItemLabel(EnergyItem i, {required bool use24h}) {
+  String time() => formatClockTime(i.at!.toLocal(), use24h: use24h);
   return switch (i.kind) {
     EnergyItemKind.workout => 'Workout at ${time()}',
     EnergyItemKind.activeDay => 'Active day so far',

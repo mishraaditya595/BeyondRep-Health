@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/layout.dart';
 import '../../../core/design/page_header.dart';
 import '../application/health_summary_controller.dart';
 import '../data/health_reader.dart';
@@ -44,7 +45,7 @@ class HealthTermsPage extends ConsumerWidget {
           16,
           8,
           16,
-          32 + MediaQuery.paddingOf(context).bottom,
+          navClearedBottomPadding(context),
         ),
         children: [
           for (final t in terms) ...[

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/charts/bar_series.dart';
 import '../../../core/design/charts/line_chart.dart';
+import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/score_ring.dart';
 import '../../../core/design/charts/sleep_stages.dart';
 import '../../../core/design/charts/trend_label.dart';
@@ -140,6 +141,7 @@ class _LastNight extends ConsumerWidget {
 
   Widget _summary(BuildContext context, SleepNight night, SleepScore? score) {
     final theme = Theme.of(context);
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final inBed = night.inBed ?? night.span;
     final inBedName = night.inBed == null ? 'Sleep span' : 'In bed';
     return DetailPanel(
@@ -173,7 +175,7 @@ class _LastNight extends ConsumerWidget {
                               '${_efficiency(night)} efficient',
                   ),
                   HealthCaption(
-                    '${formatTimeRange(night.start, night.end)} · '
+                    '${formatTimeRange(night.start, night.end, use24h: use24h)} · '
                     '${night.source}',
                   ),
                 ],
@@ -199,11 +201,12 @@ class _LastNight extends ConsumerWidget {
       );
     }
     final light = lightStageName(overview.platform);
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final awakeTimes = night.segments
         .where((s) => s.stage == SleepStage.awake)
         .length;
-    final start = formatClockTime(night.start);
-    final end = formatClockTime(night.end);
+    final start = formatClockTime(night.start, use24h: use24h);
+    final end = formatClockTime(night.end, use24h: use24h);
     return DetailPanel(
       title: 'Stages',
       children: [
@@ -228,30 +231,30 @@ class _LastNight extends ConsumerWidget {
           DetailStat(
             'Deep',
             formatDuration(night.deep),
-            '${_percent(night.deep, night.asleep)} · normal 15–25%',
-            null,
-            _about(context, MetricKey.deepSleep, overview.platform),
+            caption: '${_percent(night.deep, night.asleep)} · normal 15–25%',
+            info: _about(context, MetricKey.deepSleep, overview.platform),
+            metric: NsMetric.sleep,
           ),
           DetailStat(
             'REM',
             formatDuration(night.rem),
-            '${_percent(night.rem, night.asleep)} · normal 20–25%',
-            null,
-            _about(context, MetricKey.remSleep, overview.platform),
+            caption: '${_percent(night.rem, night.asleep)} · normal 20–25%',
+            info: _about(context, MetricKey.remSleep, overview.platform),
+            metric: NsMetric.sleep,
           ),
           DetailStat(
             light,
             formatDuration(night.light),
-            _percent(night.light, night.asleep),
-            null,
-            _about(context, MetricKey.lightSleep, overview.platform),
+            caption: _percent(night.light, night.asleep),
+            info: _about(context, MetricKey.lightSleep, overview.platform),
+            metric: NsMetric.sleep,
           ),
           DetailStat(
             'Awake',
             formatDuration(night.awake),
-            awakeTimes == 1 ? '1 time' : '$awakeTimes times',
-            null,
-            _about(context, MetricKey.awake, overview.platform),
+            caption: awakeTimes == 1 ? '1 time' : '$awakeTimes times',
+            info: _about(context, MetricKey.awake, overview.platform),
+            metric: NsMetric.sleep,
           ),
         ]),
       ],
@@ -273,6 +276,7 @@ class _LastNight extends ConsumerWidget {
     SleepNightExtras? extras,
   ) {
     const title = 'Heart rate while asleep';
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final samples = extras?.heartRate ?? const <HealthSample>[];
     if (loading) {
       return const DetailPanel(title: title, children: [DetailLoading()]);
@@ -303,7 +307,7 @@ class _LastNight extends ConsumerWidget {
     final lowest = samples.reduce((a, b) => b.value < a.value ? b : a);
     final text =
         'Avg ${avg.round()} · lowest ${lowest.value.round()} bpm at '
-        '${formatClockTime(lowest.from)}';
+        '${formatClockTime(lowest.from, use24h: use24h)}';
     return DetailPanel(
       title: title,
       info: _about(context, MetricKey.sleepHeartRate, overview.platform),
@@ -384,41 +388,33 @@ class _LastNight extends ConsumerWidget {
         DetailStat(
           'Breathing',
           '${v.toStringAsFixed(1)} /min',
-          null,
-          null,
-          about(MetricKey.respiratoryRate),
+          info: about(MetricKey.respiratoryRate),
         ),
       if (extras.bloodOxygen case final v?)
         DetailStat(
           'Blood oxygen',
           '${v.round()}%',
-          null,
-          null,
-          about(MetricKey.bloodOxygen),
+          info: about(MetricKey.bloodOxygen),
         ),
       if (temp != null)
         deviation == null
             ? DetailStat(
                 'Wrist temp',
                 '${temp.toStringAsFixed(1)} °C',
-                null,
-                null,
-                about(MetricKey.wristTemperature),
+                info: about(MetricKey.wristTemperature),
               )
             : DetailStat(
                 'Wrist temp',
                 signed(deviation),
-                'vs your usual',
-                null,
-                about(MetricKey.wristTemperature),
+                caption: 'vs your usual',
+                info: about(MetricKey.wristTemperature),
               ),
       if (extras.skinTempDelta case final d?)
         DetailStat(
           'Skin temp',
           signed(d),
-          'vs baseline',
-          null,
-          about(MetricKey.wristTemperature),
+          caption: 'vs baseline',
+          info: about(MetricKey.wristTemperature),
         ),
     ];
     if (tiles.isEmpty) return null;
@@ -523,7 +519,7 @@ class _RangeView extends ConsumerWidget {
           spacing: 8,
           runSpacing: 2,
           children: [
-            HealthValue(avgText, unit: 'avg'),
+            HealthValue(avgText, unit: 'avg', metric: NsMetric.sleep),
             if (trend != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
@@ -579,6 +575,7 @@ class _RangeView extends ConsumerWidget {
   ) {
     String minutes(double? m) =>
         m == null ? '—' : formatDuration(Duration(minutes: m.round()));
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final bedtime = stats.bedtime;
     final staged = stats.slots.any((n) => n?.hasStages ?? false);
     return DetailPanel(
@@ -587,28 +584,32 @@ class _RangeView extends ConsumerWidget {
         DetailRow(
           'Sleep score',
           stats.score == null ? '—' : '${stats.score!.round()}',
+          metric: NsMetric.sleep,
           info: _about(context, MetricKey.sleepScore, overview.platform),
         ),
         DetailRow(
           'Deep',
           minutes(stats.deep),
+          metric: NsMetric.sleep,
           info: _about(context, MetricKey.deepSleep, overview.platform),
         ),
         DetailRow(
           'REM',
           minutes(stats.rem),
+          metric: NsMetric.sleep,
           info: _about(context, MetricKey.remSleep, overview.platform),
         ),
         DetailRow(
           'Sleep heart rate',
           stats.sleepHr == null ? '—' : '${stats.sleepHr!.round()} bpm',
+          metric: NsMetric.heart,
           info: _about(context, MetricKey.sleepHeartRate, overview.platform),
         ),
         DetailRow(
           'Usual bedtime',
           bedtime == null
               ? '—'
-              : '${formatClockTime(DateTime(2000, 1, 1, 0, bedtime.minutes))}'
+              : '${formatClockTime(DateTime(2000, 1, 1, 0, bedtime.minutes), use24h: use24h)}'
                     ' ± ${bedtime.spread} min',
         ),
         if (!staged) ...[

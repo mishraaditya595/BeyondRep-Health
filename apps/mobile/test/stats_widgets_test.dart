@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/charts/trend_label.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/core/design/stats.dart';
 
 void main() {
@@ -20,9 +24,62 @@ void main() {
     );
     expect(find.text('Volume'), findsOneWidget);
     expect(find.textContaining('12,400'), findsOneWidget);
-    expect(find.text('8%'), findsOneWidget);
+    expect(find.text('▲ 8%'), findsOneWidget);
     expect(find.text('This week'), findsOneWidget);
     expect(find.byIcon(Icons.chevron_right), findsNothing);
+  });
+
+  testWidgets('StatTile value uses its metric colour', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BeyondRepTheme.build(Brightness.dark),
+        home: const Scaffold(
+          body: StatTile(
+            label: 'Volume',
+            value: '500',
+            unit: 'kg',
+            metric: NsMetric.training,
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(NsMetricValue), findsOneWidget);
+    final rich = tester.widget<RichText>(
+      find.descendant(
+        of: find.byType(NsMetricValue),
+        matching: find.byType(RichText),
+      ),
+    );
+    TextSpan? first;
+    (rich.text as TextSpan).visitChildren((s) {
+      if (s is TextSpan && s.text != null) {
+        first = s;
+        return false;
+      }
+      return true;
+    });
+    expect(first!.text, '500');
+    expect(first!.style!.color, const Color(0xFFD6FF60));
+  });
+
+  testWidgets('StatTile trend uses NsTrendLabel', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: StatTile(
+            label: 'Volume',
+            value: '1',
+            trend: NsTrend.up,
+            trendLabel: '8%',
+          ),
+        ),
+      ),
+    );
+    final label = tester.widget<NsTrendLabel>(find.byType(NsTrendLabel));
+    expect(label.tone, NsTrendTone.better);
+    expect(label.text, '8%');
+    expect(find.text('▲ 8%'), findsOneWidget);
+    expect(find.byIcon(Icons.trending_up), findsNothing);
   });
 
   testWidgets('StatTile is tappable only when given a handler', (tester) async {

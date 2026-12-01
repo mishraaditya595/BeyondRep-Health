@@ -34,9 +34,14 @@ String workoutDayLabel(DateTime at, DateTime now) {
 }
 
 /// `Today 10:02 AM · 48 min`, local time.
-String workoutWhen(DateTime startUtc, int minutes, DateTime now) {
+String workoutWhen(
+  DateTime startUtc,
+  int minutes,
+  DateTime now, {
+  required bool use24h,
+}) {
   final local = startUtc.toLocal();
-  return '${workoutDayLabel(local, now)} ${formatClockTime(local)} · $minutes min';
+  return '${workoutDayLabel(local, now)} ${formatClockTime(local, use24h: use24h)} · $minutes min';
 }
 
 /// A workout row: a kit [NsListCard] and, for a workout from another app, its
