@@ -39,11 +39,13 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Text input (forms, sheets, search). With `maxLength` the counter stays hidden until 20 or fewer characters remain; `clearable` (needs a controller) adds a 48 dp Clear button | `NsTextField` | `inputs.dart` |
 | Single choice select | `NsDropdown<T>` + `NsOption` | `inputs.dart` |
 | Selectable pill / filter / unit toggle | `NsChip` | `inputs.dart` |
+| Menu chip that opens a choice list, shows the chosen value (button and selected semantics) | `NsMenuChip` | `inputs.dart` |
 | Text input pop-up (one field) | `showNsTextInput` | `dialogs.dart` |
 | Text input pop-up (several fields) | `showNsInputSheet` + `NsInputSheet` | `dialogs.dart` |
 | Form dialog without text input (e.g. conflict review) | `showNsDialog` + `NsDialog` | `dialogs.dart` |
 | Yes/no question (dismiss = no) | `showNsConfirm` | `dialogs.dart` |
-| Picker sheet (`enableDrag: false` while a save is running) | `showNsSheet` | `dialogs.dart` |
+| Other pickers as a bottom sheet (`enableDrag: false` while a save is running); not the exercise picker | `showNsSheet` | `dialogs.dart` |
+| Full-screen page for long pick lists (root navigator, normal push with swipe back); the exercise picker uses it | `pushNsFullPage` | `dialogs.dart` |
 | Small menu as a bottom sheet (`NsAction` rows, destructive in the error colour) and the three-dots button that opens it (`NsMoreButton`, 48 dp) | `showNsActionSheet`, `NsMoreButton` | `dialogs.dart` |
 | Short message (optional one action) | `showNsMessage` | `dialogs.dart` |
 | Short message on a messenger captured earlier (survives a closing sheet) | `showNsMessageOn(messenger, ...)` | `dialogs.dart` |
@@ -51,6 +53,7 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Tab/page title, theme switch, avatar | `PageHeader` | `page_header.dart` |
 | Sub-page back control | `NsBackButton` (in `AppBar`) | `page_header.dart` |
 | Row with glyph, title, subtitle | `NsListCard` | `page_header.dart` |
+| Slim pick-list row (glyph, title, subtitle, trailing; min 56 dp, button semantics, optional `selected` state) | `NsListRow` | `page_header.dart` |
 | Status pill (`warning: true` for attention states, prototype amber) | `NsTag` | `page_header.dart` |
 | Tinted note or hint (optional second, quieter action under the text, optional whole-card tap with ink) | `InsightCard` | `page_header.dart` |
 | Quiet one-line status with a dot, optional 48 dp tap | `NsStatusLine` | `status_line.dart` |

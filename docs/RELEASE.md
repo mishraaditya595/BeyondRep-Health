@@ -763,6 +763,20 @@ Owner actions on a physical iPhone and an Android phone. Nothing here has run.
 - [ ] Swap in the workout editor keeps sets, reps, rest and note.
 - [ ] Large text (200%) keeps the swap sheet and the Finish sheet readable and usable, in light and dark mode.
 
+## Exercise picker page (device checks, none run)
+
+Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run. UI only, no storage, sync or contract change.
+
+- [ ] iPhone with the keyboard up: at least 5 exercise rows are visible in the picker.
+- [ ] Workout page: tick 3 exercises, tap Add 3, and they are added in the order ticked.
+- [ ] Live workout: Add exercise, tick 3, tap Add 3, and they are added after the last exercise in the order ticked.
+- [ ] Back from the picker without Add discards the ticks and adds nothing.
+- [ ] The equipment chip sits in the one filter row (also on Exercise library) and filters the list.
+- [ ] Swap, then "Pick any exercise": one tap picks the exercise, with no Add button.
+- [ ] Android back gesture leaves the picker without adding.
+- [ ] iPhone edge swipe back leaves the picker without adding.
+- [ ] Tablet width and dark mode: the page is readable and the Add N button stays in the top bar.
+
 ## Input sheet device QA (owner actions, none done)
 
 The text input sheet (Start an empty workout, Rename workout, Rename program, Description, New and Edit exercise) is implemented in source, **not released or device-verified**. Every row is not run.

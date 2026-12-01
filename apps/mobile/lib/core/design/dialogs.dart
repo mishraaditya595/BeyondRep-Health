@@ -77,6 +77,17 @@ Future<T?> showNsSheet<T>(
   ),
 );
 
+/// Full-screen page for long pick lists. Pushed on the root navigator so it
+/// covers the tab shell; a sheet is too small for long lists. A normal pushed
+/// page, so iOS edge-swipe back works like the back arrow.
+Future<T?> pushNsFullPage<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push(MaterialPageRoute<T>(builder: builder));
+
 /// Body of a text input sheet: bold title with a close button, the [children]
 /// (fields), an optional [error] line and one full-width confirm button that
 /// is disabled while [onConfirm] is null. Open it with [showNsInputSheet].
