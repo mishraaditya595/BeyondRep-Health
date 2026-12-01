@@ -3,7 +3,10 @@ import 'dart:io';
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/charts/bar_series.dart';
+import 'package:beyondrep/core/design/charts/score_ring.dart';
 import 'package:beyondrep/core/design/charts/trend_label.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/features/health/application/health_details.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
@@ -311,6 +314,19 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+/// The first span of the [NsMetricValue] text [value]: size and colour.
+TextStyle _valueStyle(WidgetTester tester, String value) {
+  final text = tester.widget<Text>(
+    find.byWidgetPredicate(
+      (w) => w is Text && w.textSpan?.toPlainText() == value,
+    ),
+  );
+  return ((text.textSpan! as TextSpan).children!.first as TextSpan).style!;
+}
+
+Color _mint(Brightness b) =>
+    BeyondRepTheme.build(b).metricColor(NsMetric.energy);
+
 Future<void> _selectRange(WidgetTester tester, String label) async {
   await tester.tap(find.text(label));
   await tester.pumpAndSettle();
@@ -389,7 +405,8 @@ void main() {
       );
 
       expect(find.text('Energy'), findsWidgets);
-      expect(find.text('62'), findsOneWidget);
+      // The ring's own number and the large score beside it.
+      expect(find.text('62'), findsNWidgets(2));
       expect(
         find.text('Started today at 78 · down 16 since morning'),
         findsOneWidget,
@@ -415,6 +432,37 @@ void main() {
       expect(find.textContaining('Naps add back'), findsNothing);
       expect(find.textContaining('Still learning'), findsNothing);
     });
+
+    for (final brightness in Brightness.values) {
+      testWidgets('a low energy is mint with a Low tag in ${brightness.name}', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          _todayOverview(
+            energy: const Energy(
+              value: 45,
+              band: ReadinessBand.low,
+              start: 78,
+              items: [],
+            ),
+          ),
+          FakeHealthReader(),
+          brightness: brightness,
+        );
+
+        final mint = _mint(brightness);
+        expect(
+          tester.widget<NsScoreRing>(find.byType(NsScoreRing)).color,
+          mint,
+        );
+        expect(_valueStyle(tester, '45').color, mint);
+        expect(_valueStyle(tester, '45').fontSize, 34);
+        expect(find.byType(NsTag), findsOneWidget);
+        expect(find.text('Low'), findsOneWidget);
+        expect(find.text('Take it easier'), findsOneWidget);
+      });
+    }
 
     testWidgets('a capped nap explains the cap', (tester) async {
       await _pump(
@@ -834,7 +882,12 @@ void main() {
       ]);
       final scored = bars.where((b) => b.segments.isNotEmpty);
       final avg = scored.fold(0.0, (a, b) => a + b.total) / scored.length;
-      expect(find.text('${avg.round()}\u2009avg'), findsOneWidget);
+      expect(find.text('avg'), findsNothing);
+      expect(find.textContaining('avg'), findsNothing);
+      expect(find.text('Average'), findsOneWidget);
+      final shown = '${avg.round()}';
+      expect(_valueStyle(tester, shown).fontSize, 34);
+      expect(_valueStyle(tester, shown).color, _mint(Brightness.light));
       expect(find.text('Scored on 3 of 7 days'), findsOneWidget);
       expect(find.byType(NsTrendLabel), findsNothing);
     });
@@ -871,6 +924,23 @@ void main() {
 
       expect(find.text('Scored on 7 of 7 days'), findsOneWidget);
       expect(find.byType(NsTrendLabel), findsNothing);
+    });
+
+    testWidgets('every bar is mint, today full and the rest at 25%', (
+      tester,
+    ) async {
+      final reader = FakeHealthReader()..sleep = _nights(-40);
+      _heartFrom(reader, -40);
+      await _pump(tester, _overview(_nights(-40), reader), reader);
+      await _selectRange(tester, '7 days');
+
+      final bars = tester.widget<NsBarChart>(find.byType(NsBarChart)).bars;
+      final mint = _mint(Brightness.light);
+      expect(bars, hasLength(7));
+      expect(bars.last.segments.single.color, mint);
+      for (final b in bars.take(6)) {
+        expect(b.segments.single.color, mint.withValues(alpha: 0.25));
+      }
     });
 
     testWidgets('30 days has a bar slot per day and the 70 line', (

@@ -18,19 +18,6 @@ import 'health_card_frame.dart';
 import 'metric_info_sheet.dart';
 import 'metric_unavailable.dart';
 
-/// Ring, score and bar colour for [band]: primary when good, amber when
-/// fair, red when low.
-Color readinessBandColor(ThemeData theme, ReadinessBand band) {
-  final dark = theme.brightness == Brightness.dark;
-  return switch (band) {
-    ReadinessBand.good => theme.colorScheme.primary,
-    ReadinessBand.fair =>
-      dark ? BeyondRepPalette.amberDark : BeyondRepPalette.amberLight,
-    ReadinessBand.low =>
-      dark ? BeyondRepPalette.redDark : BeyondRepPalette.redLight,
-  };
-}
-
 String readinessBandWords(ReadinessBand band) => switch (band) {
   ReadinessBand.good => 'Good to train',
   ReadinessBand.fair => 'Train as planned, watch effort',
