@@ -114,6 +114,9 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Section title with right label, optional 48 dp action | `SectionHeading` | `section.dart` |
 | Card title (17, w700) with optional leading and a muted chevron when the card is tappable; the card owns the tap | `NsCardTitle` | `card_title.dart` |
 | One workout or next step: metric-coloured icon circle, tag, title, subtitle, a round 48 dp primary (full-width labelled button from 1.6x text) and optional outlined secondary buttons | `NsActionCard`, `NsActionCardButton` | `action_card.dart` |
+| Label over a medium value, two columns, one at large text | `NsFact`, `NsFactGrid` | `fact_grid.dart` |
+| One finished session in a list: icon, name, one value, day | `NsSessionRow` | `session_row.dart` |
+| Loading placeholder on tab pages (static, no shimmer) | `NsSkeletonCard` | `skeleton.dart` |
 | Headline number card with optional trend (drawn with `NsTrendLabel`), icon, info button and `metric` colour | `StatTile` + `NsTrend` | `stats.dart` |
 | Headline number with unit in a metric colour (34, 24 or 17 dp, tabular figures, unit at 0.55, muted "—" when missing, one spoken phrase) | `NsMetricValue` | `metric_value.dart` |
 | Metric colour for a kind of number (`NsMetric`: training, time, distance, heart, energy, sleep, activity, body), read with `Theme.of(context).metricColor(metric)`. `HealthValue`, `DetailStat` and `DetailRow` take `metric` (`DetailStat` and `DetailRow` also a separate `unit`) and draw through `NsMetricValue` | `NsMetric`, `ThemeData.metricColor` | `metric_colors.dart` |
