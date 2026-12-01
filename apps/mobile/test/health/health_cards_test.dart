@@ -594,6 +594,29 @@ void main() {
     expect(label, contains('412 active kcal'));
   });
 
+  testWidgets('activity semantics never say null without today energy', (
+    tester,
+  ) async {
+    await pumpHealth(
+      tester,
+      overview(
+        activity: SectionData(
+          ActivityOverview(
+            stepsToday: 8214,
+            stepsDaily: fullActivity.stepsDaily,
+            activeEnergyToday: null,
+            activeEnergyDaily: fullActivity.activeEnergyDaily,
+            stepsWeekAverage: 9480,
+            stepsSource: 'Apple Watch',
+          ),
+        ),
+      ),
+    );
+    final label = tester.getSemantics(find.byType(ActivityCard)).label;
+    expect(label, startsWith('Activity: 8,214 steps today'));
+    expect(label, isNot(contains('null')));
+  });
+
   testWidgets('a null sleep heart rate is a muted dash with no unit', (
     tester,
   ) async {

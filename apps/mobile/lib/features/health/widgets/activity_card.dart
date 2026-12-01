@@ -84,7 +84,7 @@ class ActivityCard extends StatelessWidget {
       else
         'Activity: ${stepsText == null ? 'no steps yet' : '$stepsText steps'} '
             'today${average == null ? '' : ', 7-day average ${formatCount(average)}'}.',
-      energy != null ? '${energy.round()} active kcal.' : energyText,
+      if (energy != null) '${energy.round()} active kcal.' else ?energyText,
     ].join(' ');
     return HealthCardFrame(
       title: _title,
