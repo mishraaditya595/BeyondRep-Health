@@ -46,37 +46,60 @@ class NsActionCard extends StatelessWidget {
     final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
     final primary = this.primary;
 
+    Widget labelled(Widget child) => semanticsLabel == null
+        ? child
+        : Semantics(
+            container: true,
+            label: semanticsLabel,
+            excludeSemantics: true,
+            button: onTap != null,
+            onTap: onTap,
+            child: child,
+          );
+
     Widget body = Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color.withValues(alpha: 0.16),
-            ),
-            child: Icon(icon, size: 22, color: color),
-          ),
-          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (tag != null) ...[NsTag(tag!), const SizedBox(height: 6)],
-                Text(title, style: theme.textTheme.titleMedium),
-                if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.mutedColor,
+            child: labelled(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: color.withValues(alpha: 0.16),
+                    ),
+                    child: Icon(icon, size: 22, color: color),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (tag != null) ...[
+                          NsTag(tag!),
+                          const SizedBox(height: 6),
+                        ],
+                        Text(title, style: theme.textTheme.titleMedium),
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.mutedColor,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
           if (primary != null && !large) ...[
@@ -137,43 +160,28 @@ class NsActionCard extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final button in secondary)
-              OutlinedButton(
-                onPressed: button.onPressed,
-                child: button.icon == null
-                    ? Text(button.label)
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(button.icon, size: 18),
-                          const SizedBox(width: 6),
-                          Flexible(child: Text(button.label)),
-                        ],
-                      ),
-              ),
+              button.icon == null
+                  ? OutlinedButton(
+                      onPressed: button.onPressed,
+                      child: Text(button.label),
+                    )
+                  : OutlinedButton.icon(
+                      onPressed: button.onPressed,
+                      icon: Icon(button.icon, size: 18),
+                      label: Text(button.label),
+                    ),
           ],
         ),
     ];
 
-    Widget content = body;
-    if (semanticsLabel != null) {
-      content = Semantics(
-        container: true,
-        label: semanticsLabel,
-        excludeSemantics: true,
-        button: onTap != null,
-        onTap: onTap,
-        child: body,
-      );
-    }
-
     return Card(
       clipBehavior: Clip.antiAlias,
       child: extras.isEmpty
-          ? content
+          ? body
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                content,
+                body,
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: Column(

@@ -141,4 +141,25 @@ void main() {
     expect(find.text('Next'), findsOneWidget);
     expect(find.text('5 exercises'), findsOneWidget);
   });
+
+  testWidgets('semanticsLabel keeps the primary separately announced', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day',
+          semanticsLabel: 'Next, Pull day',
+          onTap: () {},
+          primary: NsActionCardButton('Start', () {}),
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('Start Pull day'), findsOneWidget);
+    expect(find.bySemanticsLabel('Next, Pull day'), findsOneWidget);
+    handle.dispose();
+  });
 }
