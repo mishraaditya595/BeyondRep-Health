@@ -56,23 +56,26 @@ Future<void> _pumpDetail(
 }
 
 void main() {
-  testWidgets('wide Health lays the five cards in three columns', (
+  testWidgets('wide Health: energy full width, four cards in two columns', (
     tester,
   ) async {
-    await pumpHealth(tester, overview(), width: 1194, height: 834);
+    await pumpHealth(tester, overview(), width: 1200, height: 834);
     Offset at(Type t) => tester.getTopLeft(find.byType(t));
-    final readiness = at(ReadinessCard);
+    final energy = at(ReadinessCard);
     final sleep = at(SleepCard);
     final heart = at(HeartCard);
     final activity = at(ActivityCard);
     final body = at(BodyCard);
-    expect(sleep.dy, readiness.dy);
-    expect(heart.dy, readiness.dy);
-    expect(sleep.dx, greaterThan(readiness.dx));
+    expect(
+      tester.getSize(find.byType(ReadinessCard)).width,
+      greaterThan(1200 - 40),
+    );
+    expect(sleep.dy, greaterThan(energy.dy));
+    expect(heart.dy, sleep.dy);
     expect(heart.dx, greaterThan(sleep.dx));
+    expect(activity.dy, greaterThan(sleep.dy));
+    expect(activity.dx, sleep.dx);
     expect(body.dy, activity.dy);
-    expect(activity.dy, greaterThan(readiness.dy));
-    expect(activity.dx, readiness.dx);
   });
 
   testWidgets('narrow Health keeps readiness full width', (tester) async {

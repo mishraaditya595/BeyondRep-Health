@@ -4,10 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/clock.dart';
 import '../../core/design/beyondrep_theme.dart';
-import '../../core/design/metric_colors.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
+import '../../core/design/skeleton.dart';
 import 'application/health_overview.dart';
 import 'application/health_summary_controller.dart';
 import 'application/training_insights.dart';
@@ -16,7 +16,6 @@ import 'health_format.dart';
 import 'widgets/activity_card.dart';
 import 'widgets/body_card.dart';
 import 'widgets/health_actions_mixin.dart';
-import 'widgets/health_card_frame.dart';
 import 'widgets/health_connect_card.dart';
 import 'widgets/health_export_row.dart';
 import 'widgets/heart_card.dart';
@@ -109,10 +108,16 @@ class _HealthPageState extends ConsumerState<HealthPage>
               onAction: guarded(loading, (c) => c.refresh()),
             )
           else if (state == null)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: CircularProgressIndicator(),
+            Semantics(
+              label: 'Loading health',
+              child: Column(
+                children: [
+                  NsSkeletonCard(height: 180),
+                  SizedBox(height: 10),
+                  NsSkeletonCard(height: 150),
+                  SizedBox(height: 10),
+                  NsSkeletonCard(height: 150),
+                ],
               ),
             )
           else if (state is HealthNotConnected)
@@ -225,18 +230,16 @@ class _HealthPageState extends ConsumerState<HealthPage>
         ),
       ];
     } else {
-      cards = const [
-        HealthCardPlaceholder(
-          title: 'Sleep',
-          icon: Icons.bedtime_outlined,
-          metric: NsMetric.sleep,
-        ),
-        HealthCardPlaceholder(title: 'Heart', icon: Icons.favorite_border),
-        HealthCardPlaceholder(title: 'Activity', icon: Icons.directions_walk),
-        HealthCardPlaceholder(
-          title: 'Body',
-          icon: Icons.monitor_weight_outlined,
-        ),
+      Widget skeleton(String title) => Semantics(
+        container: true,
+        label: '$title loading',
+        child: const NsSkeletonCard(height: 150),
+      );
+      cards = [
+        skeleton('Sleep'),
+        skeleton('Heart'),
+        skeleton('Activity'),
+        skeleton('Body'),
       ];
     }
 
@@ -287,15 +290,16 @@ class _HealthPageState extends ConsumerState<HealthPage>
         const SizedBox(height: 14),
       ],
       if (overview != null || !async.hasError) ...[
+        readinessCard,
+        const SizedBox(height: 10),
         if (isWideWindow(context))
           NsResponsiveGrid(
             minItemWidth: 320,
+            maxColumns: 2,
             spacing: 10,
-            children: [readinessCard, ...cards],
+            children: cards,
           )
-        else ...[
-          readinessCard,
-          const SizedBox(height: 10),
+        else
           LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= 560;
@@ -322,7 +326,6 @@ class _HealthPageState extends ConsumerState<HealthPage>
               );
             },
           ),
-        ],
       ],
       if (insightLine != null) ...[
         const SizedBox(height: 24),

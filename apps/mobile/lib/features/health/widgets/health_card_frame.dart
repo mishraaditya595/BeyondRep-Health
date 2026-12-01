@@ -213,42 +213,6 @@ class HealthInfoAnchor extends StatelessWidget {
   }
 }
 
-/// Muted stand-in while the overview loads; never shows a value.
-class HealthCardPlaceholder extends StatelessWidget {
-  const HealthCardPlaceholder({
-    required this.title,
-    required this.icon,
-    this.metric,
-    super.key,
-  });
-
-  final String title;
-  final IconData icon;
-  final NsMetric? metric;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return HealthCardFrame(
-      title: title,
-      icon: icon,
-      metric: metric,
-      semanticsLabel: '$title loading',
-      children: [
-        Container(
-          height: 56,
-          decoration: BoxDecoration(
-            color: theme.extension<BeyondRepColors>()!.border.withValues(
-              alpha: 0.5,
-            ),
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Big value line: `—` in muted colour when missing, never `0`.
 class HealthValue extends StatelessWidget {
   const HealthValue(this.value, {this.unit, this.metric, super.key});
