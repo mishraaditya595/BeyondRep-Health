@@ -625,11 +625,16 @@ void main() {
       seed('prog.three');
       await open(tester, '/train');
       expect(find.byType(FilledButton), findsOneWidget);
+      final next = find.ancestor(
+        of: find.text('Next'),
+        matching: find.byType(Card),
+      );
       expect(
-        find.descendant(
-          of: find.byType(FilledButton),
-          matching: find.byIcon(Icons.play_arrow),
-        ),
+        find.descendant(of: next, matching: find.byType(FilledButton)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: next, matching: find.byTooltip(RegExp('^Start '))),
         findsOneWidget,
       );
     });

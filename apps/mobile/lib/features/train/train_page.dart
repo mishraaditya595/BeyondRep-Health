@@ -47,7 +47,7 @@ class TrainPage extends ConsumerWidget {
           onOpen: (route) => _open(context, ref, route),
         ),
         const SizedBox(height: 10),
-        ?_betterFit(context, ref, data.program.uuid),
+        ?_betterFit(context, ref, data.program.uuid, resumeShown),
         if (data.cards.isEmpty)
           EmptyProgramCard(
             programName: data.program.name,
@@ -172,7 +172,12 @@ class TrainPage extends ConsumerWidget {
 
   /// The program workout that fits today better than Next, with its Start.
   /// Null without a suggestion or when it is the Next workout itself.
-  Widget? _betterFit(BuildContext context, WidgetRef ref, String programUuid) {
+  Widget? _betterFit(
+    BuildContext context,
+    WidgetRef ref,
+    String programUuid,
+    bool resumeShown,
+  ) {
     final routine = ref.watch(programRoutineProvider);
     final suggestion = ref.watch(planFitProvider)?.suggestion;
     if (routine == null || suggestion == null) return null;
@@ -183,6 +188,7 @@ class TrainPage extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: BetterFitCard(
+        workoutOpen: resumeShown,
         name: plan.name,
         suggestion: suggestion,
         onStart: () => startProgramWorkoutFlow(

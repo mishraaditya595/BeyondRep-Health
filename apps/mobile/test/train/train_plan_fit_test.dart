@@ -13,6 +13,7 @@ import 'package:beyondrep/features/programs/domain/program_models.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
+import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -177,6 +178,7 @@ Future<void> _pump(
   double textScale = 1,
   Brightness brightness = Brightness.light,
   void Function()? afterSeed,
+  bool workoutOpen = false,
 }) async {
   _actions = _Actions();
   ObjectBoxProgramRepository(_store).createProgram(
@@ -205,7 +207,24 @@ Future<void> _pump(
         throw StateError('history failed');
       }),
       activeWorkoutProvider.overrideWith(
-        (ref) => const AsyncData<ActiveWorkoutView?>(null),
+        (ref) => AsyncData<ActiveWorkoutView?>(
+          workoutOpen
+              ? ActiveWorkoutView(
+                  WorkoutSessionRecord(
+                    uuid: 'open',
+                    name: 'Morning lift',
+                    status: WorkoutStatus.paused,
+                    startedAtUtc: DateTime.utc(2026, 11, 24, 7),
+                    originalOffsetMinutes: 0,
+                    revision: 2,
+                  ),
+                  const WorkoutRecoveryCheckpoint(
+                    sessionUuid: 'open',
+                    checkpointRevision: 1,
+                  ),
+                )
+              : null,
+        ),
       ),
       if (recovery != null) muscleRecoveryProvider.overrideWithValue(recovery),
     ],
@@ -264,6 +283,26 @@ void main() {
     expect(
       find.bySemanticsLabel(RegExp('Chest still recovering · this workout')),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('with a workout open the better-fit card has no Start', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      workouts: [_push, _legs],
+      history: _chestDone(),
+      workoutOpen: true,
+    );
+    expect(find.text('Better fit today'), findsOneWidget);
+    expect(_cardStart, findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(BetterFitCard),
+        matching: find.byType(OutlinedButton),
+      ),
+      findsNothing,
     );
   });
 

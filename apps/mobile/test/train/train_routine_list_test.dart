@@ -351,7 +351,7 @@ void main() {
         matching: find.byType(NsMoreButton),
       );
       await tester.ensureVisible(more);
-      await tester.longPress(find.text('Synthetic pull'));
+      await tester.tap(more);
       await tester.pumpAndSettle();
       expect(find.text('Remove from program'), findsOneWidget);
       await tester.tap(find.text('Remove from program'));

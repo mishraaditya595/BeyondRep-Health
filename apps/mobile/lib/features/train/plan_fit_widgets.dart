@@ -26,12 +26,16 @@ class BetterFitCard extends StatelessWidget {
     required this.name,
     required this.suggestion,
     required this.onStart,
+    this.workoutOpen = false,
     super.key,
   });
 
   final String name;
   final PlanSuggestion suggestion;
   final VoidCallback onStart;
+
+  /// With a workout open no card offers Start; Resume is the one action.
+  final bool workoutOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +52,9 @@ class BetterFitCard extends StatelessWidget {
       tag: 'Better fit today',
       title: name,
       subtitle: reason,
-      primary: NsActionCardButton('Start', onStart, filled: false),
+      primary: workoutOpen
+          ? null
+          : NsActionCardButton('Start', onStart, filled: false),
     );
   }
 }
