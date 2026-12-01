@@ -331,6 +331,7 @@ class _WeekCard extends StatelessWidget {
                     NsMetricValue(
                       counts == null ? null : '$total',
                       metric: NsMetric.training,
+                      semanticsLabel: counts == null ? 'Loading' : null,
                     ),
                   ),
                   stat(
@@ -338,6 +339,7 @@ class _WeekCard extends StatelessWidget {
                     NsMetricValue(
                       time == null ? null : formatTotalDuration(time!),
                       metric: NsMetric.time,
+                      semanticsLabel: time == null ? 'Loading' : null,
                     ),
                   ),
                 ],

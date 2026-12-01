@@ -6,7 +6,6 @@ import 'package:beyondrep/core/design/charts/line_chart.dart';
 import 'package:beyondrep/core/design/charts/score_ring.dart';
 import 'package:beyondrep/core/design/charts/sleep_stages.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
-import 'package:beyondrep/core/design/status_line.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/data/health_reader.dart';
@@ -14,10 +13,8 @@ import 'package:beyondrep/features/health/domain/energy.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/features/health/widgets/today_energy_card.dart';
 import 'package:beyondrep/features/health/widgets/today_health_row.dart';
-import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
-import 'package:beyondrep/features/progress/workout_history_state.dart';
-import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -38,8 +35,6 @@ Future<void> pumpRow(
   List<String>? pushed,
   double width = 390,
   Brightness brightness = Brightness.dark,
-  List<WorkoutSessionRecord> sessions = const [],
-  Future<WorkoutHistorySnapshot> Function()? history,
   String? owner,
   DateTime? clock,
 }) async {
@@ -57,7 +52,6 @@ Future<void> pumpRow(
         '/health/activity',
         '/health/heart',
         '/health/body',
-        '/progress',
       ])
         GoRoute(
           path: path,
@@ -84,11 +78,6 @@ Future<void> pumpRow(
         if (owner != null) healthOwnerIdProvider.overrideWithValue(owner),
         healthClockProvider.overrideWithValue(() => clock ?? now),
         localNowProvider.overrideWithValue(clock ?? now),
-        completedWorkoutHistoryProvider.overrideWith(
-          (ref) =>
-              history?.call() ??
-              Future.value(WorkoutHistorySnapshot(sessions: sessions)),
-        ),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -130,6 +119,53 @@ Section<ReadinessOverview> _ready(int value) => SectionData(
 );
 
 void main() {
+  group('tile screen reader node', () {
+    testWidgets('a data tile is one node with the tap and the spoken text', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final pushed = <String>[];
+      await pumpRow(
+        tester,
+        FakeHealthSummaryController(connectedAt(now)),
+        pushed: pushed,
+      );
+      final node = tester.getSemantics(
+        find.bySemanticsLabel(RegExp(r'^Weight, Today, 78\.4 kg')),
+      );
+      expect(node.label, contains('78.4 kg'));
+      expect(node.label, contains('Down 0.9 kg in 30 days'));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      tester.semantics.tap(
+        find.semantics.byLabel(RegExp(r'^Weight, Today, 78\.4 kg')),
+      );
+      await tester.pumpAndSettle();
+      expect(pushed, contains('/health/body'));
+      handle.dispose();
+    });
+
+    testWidgets('a gap tile is one node with the tap and its caption', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final summary = FakeHealthSummaryController(connectedAt(now));
+      await pumpRow(
+        tester,
+        summary,
+        overviewController: FakeHealthOverviewController(
+          overview(heart: const SectionGap(MetricGap.notAllowed)),
+        ),
+      );
+      final label = RegExp(r'^Resting HR.*Not allowed · Manage');
+      final node = tester.getSemantics(find.bySemanticsLabel(label));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      tester.semantics.tap(find.semantics.byLabel(label));
+      await tester.pumpAndSettle();
+      expect(summary.manageCalls, 1);
+      handle.dispose();
+    });
+  });
+
   testWidgets('a stale reading is re-read when the row is shown', (
     tester,
   ) async {
@@ -450,7 +486,6 @@ void main() {
       await pumpWith(tester, withEnergy(62, 78));
       expect(find.text('Train as planned, watch effort'), findsOneWidget);
       expect(find.byType(TodayEnergyCard), findsOneWidget);
-      expect(find.byType(NsStatusLine), findsNothing);
       expect(find.textContaining('Started today at'), findsNothing);
       expect(find.byType(NsScoreRing), findsOneWidget);
     });

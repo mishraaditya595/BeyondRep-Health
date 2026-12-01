@@ -83,6 +83,7 @@ void main() {
   testWidgets('at 2x text puts a full-width labelled primary under the text', (
     tester,
   ) async {
+    final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       _host(
         NsActionCard(
@@ -96,11 +97,16 @@ void main() {
       ),
     );
     expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Start Pull day with a long name'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     final button = tester.getSize(find.byType(FilledButton));
     final card = tester.getSize(find.byType(Card));
     expect(button.width, greaterThan(card.width - 40));
     expect(button.height, greaterThanOrEqualTo(48));
+    handle.dispose();
   });
 
   testWidgets('secondary buttons render as outlined buttons in order', (

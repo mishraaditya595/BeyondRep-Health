@@ -155,13 +155,20 @@ class NsActionCard extends StatelessWidget {
       if (primary != null && large)
         SizedBox(
           width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: primary.onPressed,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
+          child: Semantics(
+            container: true,
+            button: true,
+            label: primaryName,
+            excludeSemantics: true,
+            onTap: primary.onPressed,
+            child: FilledButton.icon(
+              onPressed: primary.onPressed,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              icon: Icon(primary.icon ?? Icons.play_arrow),
+              label: Text(primary.label),
             ),
-            icon: Icon(primary.icon ?? Icons.play_arrow),
-            label: Text(primary.label),
           ),
         ),
       if (secondary.isNotEmpty)

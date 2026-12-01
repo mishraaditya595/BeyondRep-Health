@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -576,6 +578,21 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('while history loads the week values read Loading', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await show(
+      tester,
+      sessions: Completer<List<WorkoutSessionRecord>>().future,
+      settle: false,
+    );
+    await tester.pump();
+    expect(find.bySemanticsLabel(RegExp('Loading')), findsWidgets);
+    expect(find.bySemanticsLabel('No data'), findsNothing);
+    handle.dispose();
   });
 
   testWidgets('week values use the training and time colours', (tester) async {

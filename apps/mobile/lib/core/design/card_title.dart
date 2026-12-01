@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'beyondrep_theme.dart';
 
-/// Card title with an optional leading widget and, for tappable cards, a
-/// quiet chevron. The card owns the tap; [onTap] only decides the chevron.
+/// Card title with, for tappable cards, a quiet chevron. The card owns the tap; [onTap] only decides the chevron.
 class NsCardTitle extends StatelessWidget {
-  const NsCardTitle(this.title, {this.onTap, this.leading, super.key});
+  const NsCardTitle(this.title, {this.onTap, super.key});
 
   final String title;
   final VoidCallback? onTap;
-  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +15,6 @@ class NsCardTitle extends StatelessWidget {
     final muted = theme.mutedColor;
     return Row(
       children: [
-        if (leading != null) ...[leading!, const SizedBox(width: 8)],
         Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
         if (onTap != null) ...[
           const SizedBox(width: 8),

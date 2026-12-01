@@ -29,64 +29,61 @@ class TodayHealthTile extends StatelessWidget {
       if (tile.value != null)
         tile.unit == null ? tile.value! : '${tile.value} ${tile.unit}',
       if (tile.caption.isNotEmpty) tile.caption,
+      ?(picture == null ? null : _pictureLabel(picture)),
     ].join(', ');
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                container: true,
-                label: spoken,
-                excludeSemantics: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    NsCardTitle(
-                      tile.label,
-                      onTap: tile.route != null ? onTap : null,
-                    ),
-                    if (when != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        when,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: muted,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 2),
-                    NsMetricValue(
-                      tile.value,
-                      unit: tile.unit,
-                      metric: tile.metric,
-                    ),
-                    if (tile.caption.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        tile.caption,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: muted,
-                        ),
-                      ),
-                    ],
-                  ],
+    // One node: the words, the picture's description and the tap together.
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      label: spoken,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                NsCardTitle(
+                  tile.label,
+                  onTap: tile.route != null ? onTap : null,
                 ),
-              ),
-              if (picture != null) ...[
-                const SizedBox(height: 8),
-                _picture(context, picture),
+                if (when != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    when,
+                    style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                  ),
+                ],
+                const SizedBox(height: 2),
+                NsMetricValue(tile.value, unit: tile.unit, metric: tile.metric),
+                if (tile.caption.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    tile.caption,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                ],
+                if (picture != null) ...[
+                  const SizedBox(height: 8),
+                  _picture(context, picture),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  static String _pictureLabel(TodayPicture picture) => switch (picture) {
+    TodaySleepStages() => 'sleep stages last night',
+    TodayBars() => 'steps, last 7 days',
+    TodayLine() => 'resting heart rate, last 30 days',
+  };
 
   Widget _picture(BuildContext context, TodayPicture picture) {
     final color = Theme.of(context).metricColor(tile.metric);

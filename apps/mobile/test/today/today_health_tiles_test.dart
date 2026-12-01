@@ -1,6 +1,5 @@
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/domain/trend.dart';
-import 'package:beyondrep/features/health/health_format.dart';
 import 'package:flutter/material.dart';
 import 'package:beyondrep/core/design/charts/sleep_stages.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
@@ -196,12 +195,26 @@ void main() {
     expect(tile.value, '78.4');
     expect(tile.unit, 'kg');
     expect(tile.when, 'Today');
-    expect(
-      tile.caption,
-      formatTrend(TrendMetric.weight, fullBody.weightVsMonth!),
-    );
+    expect(tile.caption, 'Down 0.9 kg in 30 days');
     expect(tile.route, '/health/body');
     expect(tile.picture, isNull);
+  });
+
+  test('weightTile names an increase in words', () {
+    final up = BodyOverview(
+      weight: fullBody.weight,
+      weightDaily: fullBody.weightDaily,
+      bodyFat: null,
+      weightVsMonth: const TrendResult(
+        direction: TrendDirection.up,
+        tone: TrendTone.neutral,
+        delta: 0.9,
+      ),
+    );
+    expect(
+      weightTile(overview(body: SectionData(up))).caption,
+      'Up 0.9 kg in 30 days',
+    );
   });
 
   test('weightTile from an earlier day names the date', () {

@@ -17,11 +17,4 @@ void main() {
     await tester.pumpWidget(_host(const NsCardTitle('Pull day')));
     expect(find.byIcon(Icons.chevron_right), findsNothing);
   });
-
-  testWidgets('NsCardTitle shows leading widget', (tester) async {
-    await tester.pumpWidget(
-      _host(const NsCardTitle('Sleep', leading: Icon(Icons.bedtime))),
-    );
-    expect(find.byIcon(Icons.bedtime), findsOneWidget);
-  });
 }

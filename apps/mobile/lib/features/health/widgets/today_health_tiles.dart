@@ -207,10 +207,8 @@ TodayTile weightTile(HealthOverview o) {
       value: weight.value.toStringAsFixed(1),
       unit: 'kg',
       caption: switch (body.weightVsMonth) {
-        final trend? => formatTrend(
-          TrendMetric.weight,
-          trend,
-          since: body.weightSince,
+        final trend? => _sentence(
+          formatTrendSpoken(TrendMetric.weight, trend, since: body.weightSince),
         ),
         null => 'No change data yet',
       },
@@ -222,4 +220,11 @@ TodayTile weightTile(HealthOverview o) {
     SectionData(value: BodyOverview(weightGap: final g?)) => gap(g),
     SectionData() => gap(MetricGap.noData),
   };
+}
+
+String _sentence(String text) {
+  // Flat trends read "no change, steady over 30 days"; the caption keeps the
+  // second half.
+  final shown = text.startsWith('no change, ') ? text.substring(11) : text;
+  return shown[0].toUpperCase() + shown.substring(1);
 }
