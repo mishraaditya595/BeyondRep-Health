@@ -4,6 +4,11 @@ import 'dart:io';
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/dialogs.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
+import 'package:beyondrep/core/design/page_header.dart';
+import 'package:beyondrep/features/train/active_workout_page.dart'
+    show AddSetButton;
 import 'package:beyondrep/core/ids/uuid_factory.dart';
 import 'package:beyondrep/features/account/account_auth_controller.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
@@ -117,6 +122,7 @@ class _Harness {
     String initial = '/train/watch-workout',
     double width = 400,
     double textScale = 1,
+    Brightness brightness = Brightness.light,
     Widget? home,
   }) async {
     await auth.restore();
@@ -172,7 +178,7 @@ class _Harness {
         container: container,
         child: MaterialApp.router(
           routerConfig: router,
-          theme: BeyondRepTheme.build(Brightness.light),
+          theme: BeyondRepTheme.build(brightness),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(textScale)),
@@ -501,6 +507,132 @@ void main() {
     await h.pump(textScale: 2);
     await h.receive(_state());
     expect(tester.takeException(), isNull);
+    await h.close();
+  });
+
+  testWidgets('Add set matches the phone logger', (tester) async {
+    final h = _Harness(tester);
+    await h.pump();
+    await h.receive(_state());
+    expect(find.byType(AddSetButton), findsOneWidget);
+    expect(find.byType(FilledButton), findsWidgets);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is FilledButton &&
+            w.child is Row &&
+            w.onPressed != null &&
+            (w.child! as Row).children.any(
+              (c) => c is Text && c.data == 'Add set',
+            ),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AddSetButton),
+        matching: find.byType(OutlinedButton),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(AddSetButton));
+    await tester.pump();
+    expect(h.commands.where((c) => c.command == 'add_set'), hasLength(1));
+    await h.close();
+  });
+
+  testWidgets('the current set is tagged, not bordered', (tester) async {
+    final h = _Harness(tester);
+    await h.pump();
+    await h.receive(_state());
+    expect(find.text('On your watch'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('live-current-set')),
+        matching: find.byType(NsTag),
+      ),
+      findsOneWidget,
+    );
+    final borders = find.descendant(
+      of: find.byKey(const ValueKey('live-current-set')),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).border != null,
+      ),
+    );
+    expect(borders, findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('Current set on your Apple Watch')),
+      findsOneWidget,
+    );
+    await h.close();
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('rest and elapsed use the time colour in $brightness', (
+      tester,
+    ) async {
+      final h = _Harness(tester);
+      await h.pump(brightness: brightness);
+      await h.receive(_state());
+      final time = BeyondRepTheme.build(brightness).metricColor(NsMetric.time);
+      final values = tester
+          .widgetList<NsMetricValue>(find.byType(NsMetricValue))
+          .toList();
+      expect(values, hasLength(1));
+      expect(values.single.metric, NsMetric.time);
+      expect(values.single.size, NsMetricSize.small);
+      expect(find.text('Elapsed'), findsOneWidget);
+      expect(find.text('No rest running'), findsOneWidget);
+      await h.receive(_state(at: 1));
+      await tester.tap(find.text('Start 90 s rest'));
+      await tester.pump();
+      await h.receive(
+        _state(at: 2).replaceFirst(
+          '"body":{',
+          '"body":{"rest_deadline_utc":"${_t0.add(const Duration(seconds: 92)).toIso8601String()}",',
+        ),
+      );
+      expect(find.text('Rest'), findsOneWidget);
+      final rich = tester.widgetList<RichText>(
+        find.descendant(
+          of: find.byType(NsMetricValue),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(rich, hasLength(2));
+      for (final r in rich) {
+        expect(r.text.toPlainText(), isNotEmpty);
+        final colours = <Color?>[];
+        r.text.visitChildren((span) {
+          if (span is TextSpan && (span.text ?? '').isNotEmpty) {
+            colours.add(span.style?.color);
+          }
+          return true;
+        });
+        expect(colours, isNotEmpty);
+        expect(colours.every((c) => c == time), isTrue);
+      }
+      await h.close();
+    });
+  }
+
+  testWidgets('a failed command offers Try again', (tester) async {
+    final h = _Harness(tester);
+    await h.pump();
+    await h.receive(_state());
+    await tester.tap(find.text('Start 90 s rest'));
+    await tester.pump();
+    for (var s = 5; s <= 40; s += 5) {
+      h.elapsed = Duration(seconds: s);
+      await tester.pump(const Duration(seconds: 5));
+      await h.receive(_state(at: s));
+    }
+    expect(find.text('Not saved on your watch'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
     await h.close();
   });
 }
