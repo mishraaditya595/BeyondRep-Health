@@ -179,6 +179,8 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                     equipmentChoices: equipmentChoices,
                     onGroup: (value) => setState(() => group = value),
                     onEquipment: (value) => setState(() => equipment = value),
+                    favouritesOnly: false,
+                    onFavourites: (_) {}, // wired in Task 4
                   ),
                 ),
                 Expanded(

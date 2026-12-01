@@ -261,6 +261,8 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
         equipmentChoices: equipmentChoices,
         onGroup: (value) => setState(() => group = value),
         onEquipment: (value) => setState(() => equipment = value),
+        favouritesOnly: false,
+        onFavourites: (_) {}, // wired in Task 4
       ),
       const SizedBox(height: 8),
       Align(

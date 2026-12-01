@@ -126,4 +126,73 @@ void main() {
     expect(data.flagsCollection.isSelected, Tristate.none);
     handle.dispose();
   });
+
+  testWidgets('action tap does not trigger onTap', (tester) async {
+    var taps = 0;
+    var actions = 0;
+    await tester.pumpWidget(
+      _host(
+        NsListRow(
+          icon: Icons.fitness_center,
+          title: 'Bench press',
+          subtitle: 'Chest',
+          action: GestureDetector(
+            onTap: () => actions++,
+            child: const Icon(Icons.star_border),
+          ),
+          trailing: const Icon(Icons.check_circle),
+          onTap: () => taps++,
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.star_border));
+    expect(actions, 1);
+    expect(taps, 0);
+    await tester.tap(find.text('Bench press'));
+    expect(taps, 1);
+    expect(actions, 1);
+    // The action sits before the trailing widget.
+    expect(
+      tester.getCenter(find.byIcon(Icons.star_border)).dx,
+      lessThan(tester.getCenter(find.byIcon(Icons.check_circle)).dx),
+    );
+  });
+
+  testWidgets('action has a 48 dp target', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        NsListRow(
+          icon: Icons.fitness_center,
+          title: 'Bench press',
+          subtitle: 'Chest',
+          action: const Icon(Icons.star_border, size: 18),
+          onTap: () {},
+        ),
+      ),
+    );
+    final size = tester.getSize(find.byKey(NsListRow.actionSlotKey));
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('row without action is unchanged', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        ListView(
+          shrinkWrap: true,
+          children: [
+            NsListRow(
+              icon: Icons.fitness_center,
+              title: 'Bench press',
+              subtitle: 'Chest',
+              onTap: () {},
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.byKey(NsListRow.actionSlotKey), findsNothing);
+    expect(tester.getSize(find.byType(NsListRow)).height, 56);
+    expect(tester.getTopLeft(find.byIcon(Icons.fitness_center)).dx, 16);
+  });
 }

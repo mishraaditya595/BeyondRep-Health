@@ -181,15 +181,24 @@ class NsListRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.action,
     this.trailing,
     this.onTap,
     this.selected,
     super.key,
   });
 
+  /// Key of the 48 dp slot that holds [action].
+  @visibleForTesting
+  static const actionSlotKey = ValueKey('nsListRowActionSlot');
+
   final IconData icon;
   final String title;
   final String subtitle;
+
+  /// A control (for example a star button) shown before [trailing], outside
+  /// the row's tap target and with its own semantics. It gets a 48 dp slot.
+  final Widget? action;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -205,62 +214,93 @@ class NsListRow extends StatelessWidget {
       container: true,
       button: onTap != null,
       selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: theme.colorScheme.outline.withValues(alpha: .5),
-              ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: theme.colorScheme.outline.withValues(alpha: .5),
             ),
           ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: dark
-                          ? BeyondRepPalette.forestSoftDark
-                          : BeyondRepPalette.forestSoftLight,
-                      borderRadius: BorderRadius.circular(10),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: onTap,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      8,
+                      action == null ? 16 : 0,
+                      8,
                     ),
-                    child: Icon(
-                      icon,
-                      size: 18,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        Text(
-                          title,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? BeyondRepPalette.forestSoftDark
+                                : BeyondRepPalette.forestSoftLight,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 18,
+                            color: theme.colorScheme.primary,
                           ),
                         ),
-                        if (subtitle.isNotEmpty)
-                          Text(
-                            subtitle,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.mutedColor,
-                            ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              if (subtitle.isNotEmpty)
+                                Text(
+                                  subtitle,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.mutedColor,
+                                  ),
+                                ),
+                            ],
                           ),
+                        ),
+                        if (action == null) ?trailing,
                       ],
                     ),
                   ),
-                  ?trailing,
-                ],
+                ),
               ),
-            ),
+              if (action != null)
+                Semantics(
+                  container: true,
+                  child: ConstrainedBox(
+                    key: actionSlotKey,
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    child: Center(child: action),
+                  ),
+                ),
+              if (action != null && trailing != null)
+                InkWell(
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                    child: trailing,
+                  ),
+                ),
+            ],
           ),
         ),
       ),
