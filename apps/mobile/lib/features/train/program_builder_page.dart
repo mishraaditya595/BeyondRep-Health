@@ -24,15 +24,12 @@ import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/domain/workout_library_models.dart';
 import 'exercise_picker_sheet.dart';
 import 'program_builder_state.dart';
+import 'program_edit_support.dart';
 import 'exercise_sheet.dart';
 import 'row_targets_sheet.dart';
 import 'swap_exercise_sheet.dart';
 import 'train_library_state.dart';
 import 'workout_source_sheet.dart';
-
-const _limitText = 'Up to $maxProgramWorkouts workouts';
-const _changedText =
-    'This program changed on another phone. Reopen it to edit.';
 
 /// Builds or edits a program on one screen: a name and an ordered list of
 /// workouts with their exercises. Nothing is written until Save, which is one
@@ -193,9 +190,9 @@ class _ProgramBuilderPageState extends ConsumerState<ProgramBuilderPage> {
       _pop();
       return;
     } on ProgramChanged {
-      showNsMessage(context, _changedText);
+      showNsMessage(context, programChangedText);
     } on ProgramWorkoutLimit {
-      showNsMessage(context, _limitText);
+      showNsMessage(context, programLimitText);
     } on ProgramTooLargeToBackUp {
       showNsMessage(context, programTooBigMessage);
     } on Object {
@@ -809,7 +806,7 @@ class _ProgramBuilderPageState extends ConsumerState<ProgramBuilderPage> {
                     TextButton.icon(
                       onPressed: full ? null : _addWorkout,
                       icon: const Icon(Icons.add),
-                      label: Text(full ? _limitText : 'Add workout'),
+                      label: Text(full ? programLimitText : 'Add workout'),
                     ),
                     TextButton.icon(
                       onPressed: full ? null : _addReadyMade,
