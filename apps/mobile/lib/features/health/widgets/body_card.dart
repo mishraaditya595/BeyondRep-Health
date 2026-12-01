@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/line_chart.dart';
+import '../../../core/design/metric_value.dart';
 import '../application/health_overview.dart';
 import '../data/health_reader.dart';
 import '../domain/metric_explanations.dart';
@@ -54,6 +55,7 @@ class BodyCard extends StatelessWidget {
       return HealthCardFrame(
         title: _title,
         icon: _icon,
+        metric: NsMetric.body,
         onTap: onTap,
         footer: _logWeight,
         children: [
@@ -78,8 +80,9 @@ class BodyCard extends StatelessWidget {
       final text? => 'Weight: $text',
       null => 'No weight in 30 days',
     };
+    final fatValue = fat?.value.toStringAsFixed(1);
     final fatText = fat != null
-        ? 'Body fat ${fat.value.toStringAsFixed(1)}%'
+        ? 'Body fat $fatValue%'
         : switch (why(value.bodyFatGap)) {
             final text? => 'Body fat: $text',
             null => null,
@@ -95,6 +98,7 @@ class BodyCard extends StatelessWidget {
     return HealthCardFrame(
       title: _title,
       icon: _icon,
+      metric: NsMetric.body,
       onTap: onTap,
       footer: _logWeight,
       semanticsLabel: label,
@@ -110,6 +114,13 @@ class BodyCard extends StatelessWidget {
           metricInfoButton(context, MetricKey.bodyFat, platform: platform),
       ],
       children: [
+        if (weight != null)
+          Text(
+            'Weighed ${formatHealthDate(weight.day)}',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.mutedColor,
+            ),
+          ),
         Row(
           children: [
             Flexible(
@@ -118,11 +129,7 @@ class BodyCard extends StatelessWidget {
             const HealthInfoAnchor(index: 0),
           ],
         ),
-        HealthCaption(
-          weight == null
-              ? weightNone
-              : 'Weighed ${formatHealthDate(weight.day)}',
-        ),
+        if (weight == null) HealthCaption(weightNone),
         if (trend != null)
           healthTrendLabel(TrendMetric.weight, trend, since: value.weightSince),
         if (value.weightDaily.length > 1) ...[
@@ -130,7 +137,7 @@ class BodyCard extends StatelessWidget {
           LayoutBuilder(
             builder: (context, box) => NsSparkline(
               values: dailySlots(value.weightDaily, today, 30),
-              color: theme.mutedColor,
+              color: theme.metricColor(NsMetric.body),
               semanticsLabel: 'Weight, last 30 days',
               width: box.maxWidth,
               height: 36,
@@ -141,7 +148,24 @@ class BodyCard extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              Flexible(child: HealthCaption(fatText)),
+              if (fat != null) ...[
+                Flexible(
+                  child: Text(
+                    'Body fat',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.mutedColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                NsMetricValue(
+                  fatValue,
+                  unit: '%',
+                  metric: NsMetric.body,
+                  size: NsMetricSize.small,
+                ),
+              ] else
+                Flexible(child: HealthCaption(fatText)),
               const HealthInfoAnchor(index: 1),
             ],
           ),

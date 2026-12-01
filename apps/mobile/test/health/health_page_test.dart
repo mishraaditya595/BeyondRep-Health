@@ -109,6 +109,10 @@ void main() {
       FakeHealthSummaryController(connected()),
       exportRow: true,
     );
+    await tester.scrollUntilVisible(
+      find.text('Save workouts to Apple Health'),
+      200,
+    );
     final disconnect = tester.getTopLeft(find.text('Disconnect')).dy;
     final row = tester
         .getTopLeft(find.text('Save workouts to Apple Health'))
@@ -266,8 +270,10 @@ void main() {
   ) async {
     final c = FakeHealthSummaryController(mixed);
     await pumpPage(tester, c);
-    expect(find.text(disconnectHint), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Disconnect'), 200);
     await tester.ensureVisible(find.text('Disconnect'));
+    await tester.pumpAndSettle();
+    expect(find.text(disconnectHint), findsOneWidget);
     await tester.tap(find.text('Disconnect'));
     await tester.pumpAndSettle();
     expect(c.disconnectCalls, 1);

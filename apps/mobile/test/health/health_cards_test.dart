@@ -4,6 +4,8 @@ import 'package:beyondrep/app/beyondrep_app.dart';
 import 'package:beyondrep/app/floating_nav_bar.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/charts/bar_series.dart';
+import 'package:beyondrep/core/design/charts/line_chart.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/features/health/widgets/health_card_frame.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
@@ -26,6 +28,24 @@ import '../support/fake_health_summary.dart';
 import '../support/health_overview_fixtures.dart';
 
 final clock = DateTime(2026, 11, 24, 7, 45);
+
+/// A metric value (value and unit are separate spans of one Text).
+Finder metricText(String plain) => find.descendant(
+  of: find.byType(NsMetricValue),
+  matching: find.byWidgetPredicate(
+    (w) => w is Text && w.textSpan?.toPlainText() == plain,
+  ),
+);
+
+Color? valueColor(WidgetTester tester, String plain) {
+  final text = tester.widget<Text>(metricText(plain).first);
+  return (text.textSpan! as TextSpan).children!.first.style!.color;
+}
+
+Color? unitColor(WidgetTester tester, String plain) {
+  final text = tester.widget<Text>(metricText(plain).first);
+  return (text.textSpan! as TextSpan).children!.last.style!.color;
+}
 
 HealthConnected summary(HealthPlatformKind platform) =>
     HealthConnected(readAt: clock, platform: platform);
@@ -105,25 +125,30 @@ void main() {
       find.text('Tue 24 Nov · Apple Health · updated 7:42 AM'),
       findsOneWidget,
     );
-    expect(find.text('74'), findsOneWidget);
-    expect(find.text('6h 12m'), findsOneWidget);
+    expect(metricText('74'), findsOneWidget);
+    expect(metricText('6h 12m'), findsOneWidget);
     expect(find.text('Deep'), findsOneWidget);
     expect(find.text('Core'), findsOneWidget);
     expect(find.text('REM'), findsOneWidget);
     expect(find.text('Sleep HR'), findsOneWidget);
-    expect(find.text('51 bpm'), findsOneWidget);
+    expect(metricText('51\u2009bpm'), findsOneWidget);
     expect(find.text('▼ 36m vs 7-day avg'), findsOneWidget);
     expect(find.text('Apple Watch · 11:48 PM – 6:31 AM'), findsOneWidget);
     // Heart, Activity, Body.
     expect(find.text('HRV (SDNN)'), findsOneWidget);
     expect(find.text('▼ 3 bpm this month · better'), findsOneWidget);
     expect(find.text('▲ 6 ms vs normal'), findsOneWidget);
-    expect(find.text('VO₂ max 44.1'), findsOneWidget);
-    expect(find.text('8,214'), findsOneWidget);
-    expect(find.text('steps · avg 9,480'), findsOneWidget);
-    expect(find.text('412 active kcal'), findsOneWidget);
+    expect(find.text('VO₂ max'), findsOneWidget);
+    expect(metricText('44.1'), findsOneWidget);
+    expect(metricText('8,214\u2009steps'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Average 9,480'), findsOneWidget);
+    expect(metricText('412\u2009kcal'), findsOneWidget);
+    expect(find.text('Active calories'), findsOneWidget);
     expect(find.text('▼ 0.9 kg in 30 days'), findsOneWidget);
-    expect(find.text('Body fat 17.2%'), findsOneWidget);
+    expect(find.text('Body fat'), findsOneWidget);
+    expect(metricText('17.2\u2009%'), findsOneWidget);
+    expect(find.text('Last night'), findsOneWidget);
   });
 
   testWidgets('a 24-hour phone sees 24-hour times on the overview', (
@@ -139,36 +164,102 @@ void main() {
     expect(find.textContaining('PM'), findsNothing);
   });
 
-  testWidgets('card values use their metric colours in dark', (tester) async {
-    await pumpHealth(tester, overview(), brightness: Brightness.dark);
-    Color? colorOf(String start) {
-      final rich = tester.widget<RichText>(
-        find
-            .descendant(
-              of: find.byType(NsMetricValue),
-              matching: find.byWidgetPredicate(
-                (w) =>
-                    w is RichText &&
-                    (w.text as TextSpan).toPlainText().startsWith(start),
-              ),
-            )
-            .first,
+  for (final brightness in Brightness.values) {
+    testWidgets('card values use their metric colours in ${brightness.name}', (
+      tester,
+    ) async {
+      await pumpHealth(tester, overview(), brightness: brightness);
+      final theme = BeyondRepTheme.build(brightness);
+      final heart = theme.metricColor(NsMetric.heart);
+      final sleep = theme.metricColor(NsMetric.sleep);
+      final activity = theme.metricColor(NsMetric.activity);
+      final body = theme.metricColor(NsMetric.body);
+      expect(valueColor(tester, '74'), sleep);
+      expect(valueColor(tester, '6h 12m'), sleep);
+      expect(valueColor(tester, '51\u2009bpm'), heart);
+      expect(unitColor(tester, '51\u2009bpm'), heart);
+      expect(valueColor(tester, '54\u2009bpm'), heart);
+      expect(valueColor(tester, '44.1'), heart);
+      expect(valueColor(tester, '8,214\u2009steps'), activity);
+      expect(valueColor(tester, '412\u2009kcal'), activity);
+      expect(valueColor(tester, '78.4\u2009kg'), body);
+      expect(valueColor(tester, '17.2\u2009%'), body);
+      // The stage values and HRV are metric values too.
+      final colours = {
+        for (final t in tester.widgetList<NsMetricValue>(
+          find.byType(NsMetricValue),
+        ))
+          t.metric,
+      };
+      expect(
+        colours,
+        containsAll([
+          NsMetric.sleep,
+          NsMetric.heart,
+          NsMetric.activity,
+          NsMetric.body,
+        ]),
       );
-      Color? color;
-      (rich.text as TextSpan).visitChildren((s) {
-        if (s is TextSpan && s.text != null) {
-          color = s.style?.color;
-          return false;
-        }
-        return true;
-      });
-      return color;
-    }
+    });
+  }
 
-    expect(colorOf('54'), const Color(0xFFFF6B6B));
-    expect(colorOf('6h 12m'), const Color(0xFFC1A9FF));
-    expect(colorOf('8,214'), const Color(0xFFFFA24A));
-    expect(colorOf('78.4'), const Color(0xFFFF8AC2));
+  testWidgets('charts use the metric colour', (tester) async {
+    await pumpHealth(tester, overview(), brightness: Brightness.dark);
+    final theme = BeyondRepTheme.build(Brightness.dark);
+    final sparks = tester
+        .widgetList<NsSparkline>(find.byType(NsSparkline))
+        .toList();
+    expect(sparks.length, greaterThanOrEqualTo(3));
+    final colours = sparks.map((s) => s.color).toList();
+    expect(
+      colours.where((c) => c == theme.metricColor(NsMetric.heart)),
+      hasLength(2),
+    );
+    expect(
+      colours.where((c) => c == theme.metricColor(NsMetric.body)),
+      hasLength(1),
+    );
+    final bars = tester.widget<NsBarChart>(find.byType(NsBarChart)).bars;
+    final activity = theme.metricColor(NsMetric.activity);
+    expect(bars.last.segments.single.color, activity);
+    for (final bar in bars.take(bars.length - 1)) {
+      for (final seg in bar.segments) {
+        expect(seg.color, activity.withValues(alpha: 0.25));
+      }
+    }
+  });
+
+  testWidgets('units are split from values', (tester) async {
+    await pumpHealth(tester, overview());
+    final text = tester.widget<Text>(metricText('8,214\u2009steps'));
+    final spans = (text.textSpan! as TextSpan).children!.cast<TextSpan>();
+    expect(spans.first.text, '8,214');
+    expect(spans.last.text, '\u2009steps');
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.textContaining('steps · avg'), findsNothing);
+    expect(find.textContaining('active kcal'), findsNothing);
+    expect(find.textContaining('Body fat 1'), findsNothing);
+  });
+
+  testWidgets('card icons and titles follow the metric', (tester) async {
+    await pumpHealth(tester, overview(), brightness: Brightness.dark);
+    final theme = BeyondRepTheme.build(Brightness.dark);
+    for (final (icon, metric) in [
+      (Icons.bedtime_outlined, NsMetric.sleep),
+      (Icons.favorite_border, NsMetric.heart),
+      (Icons.directions_walk, NsMetric.activity),
+      (Icons.monitor_weight_outlined, NsMetric.body),
+    ]) {
+      expect(
+        tester.widget<Icon>(find.byIcon(icon)).color,
+        theme.metricColor(metric),
+        reason: '$metric',
+      );
+    }
+    for (final title in ['Sleep', 'Heart', 'Activity', 'Body']) {
+      final style = tester.widget<Text>(find.text(title).first).style;
+      expect(style?.color, isNot(theme.colorScheme.primary), reason: title);
+    }
   });
 
   testWidgets('a missing HealthValue stays muted', (tester) async {
@@ -210,7 +301,7 @@ void main() {
     expect(find.text('—'), findsNWidgets(2));
     expect(find.textContaining('0 bpm'), findsNothing);
     expect(find.text('0'), findsNothing);
-    expect(find.text('6,930'), findsOneWidget);
+    expect(metricText('6,930\u2009steps'), findsOneWidget);
     expect(find.text('Active calories need a watch'), findsOneWidget);
     expect(find.text('81.0\u2009kg'), findsOneWidget);
   });

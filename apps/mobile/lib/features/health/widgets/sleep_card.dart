@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/metric_colors.dart';
+import '../../../core/design/metric_value.dart';
 import '../../../core/design/charts/sleep_stages.dart';
 import '../application/health_overview.dart';
 import '../data/health_reader.dart';
@@ -80,7 +81,6 @@ class SleepCard extends StatelessWidget {
   Widget _lastNight(BuildContext context, SleepOverview value) {
     final theme = Theme.of(context);
     final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
-    final dark = theme.brightness == Brightness.dark;
     final night = value.lastNight;
     final asleep = formatDuration(night.asleep);
     final score = value.score?.value;
@@ -95,10 +95,9 @@ class SleepCard extends StatelessWidget {
         '${night.source} · ${formatTimeRange(night.start, night.end, use24h: use24h)}';
     final lightName = lightStageName(platform);
     final stats = [
-      ('Deep', formatDuration(night.deep)),
-      (lightName, formatDuration(night.light)),
-      ('REM', formatDuration(night.rem)),
-      ('Sleep HR', hrText),
+      ('Deep', formatDuration(night.deep), NsMetric.sleep),
+      (lightName, formatDuration(night.light), NsMetric.sleep),
+      ('REM', formatDuration(night.rem), NsMetric.sleep),
     ];
     final label = [
       'Sleep: $asleep asleep${score == null ? '' : ', score $score'}.',
@@ -144,18 +143,18 @@ class SleepCard extends StatelessWidget {
                   'Score',
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
-                Text(
+                NsMetricValue(
                   '$score',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: dark
-                        ? BeyondRepPalette.sleepDark
-                        : BeyondRepPalette.sleepLight,
-                  ),
+                  metric: NsMetric.sleep,
+                  size: NsMetricSize.small,
                 ),
               ],
             ),
       children: [
+        Text(
+          'Last night',
+          style: theme.textTheme.labelMedium?.copyWith(color: muted),
+        ),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.end,
           spacing: 8,
@@ -184,7 +183,7 @@ class SleepCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final (name, v) in stats)
+              for (final (name, v, metric) in stats)
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,7 +193,7 @@ class SleepCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               name,
-                              style: theme.textTheme.labelSmall?.copyWith(
+                              style: theme.textTheme.labelMedium?.copyWith(
                                 color: muted,
                               ),
                             ),
@@ -205,15 +204,33 @@ class SleepCard extends StatelessWidget {
                             const HealthInfoAnchor(index: 1),
                         ],
                       ),
-                      Text(
+                      NsMetricValue(
                         v,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        size: NsMetricSize.small,
+                        metric: metric,
                       ),
                     ],
                   ),
                 ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Sleep HR',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: muted,
+                      ),
+                    ),
+                    NsMetricValue(
+                      hr == null ? null : '${hr.round()}',
+                      unit: 'bpm',
+                      size: NsMetricSize.small,
+                      metric: NsMetric.heart,
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
           if (hrWhy != null) ...[

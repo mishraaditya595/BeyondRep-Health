@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/line_chart.dart';
+import '../../../core/design/metric_value.dart';
 import '../application/health_overview.dart';
 import '../domain/health_types.dart';
 import '../domain/metric_explanations.dart';
@@ -43,6 +44,7 @@ class HeartCard extends StatelessWidget {
       return HealthCardFrame(
         title: _title,
         icon: _icon,
+        metric: NsMetric.heart,
         onTap: onTap,
         children: [
           MetricUnavailable(
@@ -76,6 +78,7 @@ class HeartCard extends StatelessWidget {
     return HealthCardFrame(
       title: _title,
       icon: _icon,
+      metric: NsMetric.heart,
       onTap: onTap,
       semanticsLabel: label,
       bodyInfos: [
@@ -141,7 +144,19 @@ class HeartCard extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              Flexible(child: HealthCaption('VO₂ max $vo2')),
+              Flexible(
+                child: Text(
+                  'VO₂ max',
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: Theme.of(context).mutedColor),
+                ),
+              ),
+              const SizedBox(width: 6),
+              NsMetricValue(
+                vo2,
+                metric: NsMetric.heart,
+                size: NsMetricSize.small,
+              ),
               const HealthInfoAnchor(index: 2),
             ],
           ),
@@ -190,7 +205,7 @@ class _Metric extends StatelessWidget {
             Flexible(
               child: Text(
                 name,
-                style: theme.textTheme.labelSmall?.copyWith(
+                style: theme.textTheme.labelMedium?.copyWith(
                   color: theme.mutedColor,
                 ),
               ),
@@ -208,7 +223,7 @@ class _Metric extends StatelessWidget {
           LayoutBuilder(
             builder: (context, box) => NsSparkline(
               values: dailySlots(daily, today, 30),
-              color: theme.colorScheme.primary,
+              color: theme.metricColor(NsMetric.heart),
               semanticsLabel: '$name, last 30 days',
               width: box.maxWidth,
             ),
