@@ -148,7 +148,7 @@
    "type": "fill",
    "source": "openmaptiles",
    "source-layer": "building",
-   "minzoom": 14,
+   "minzoom": 13,
    "paint": {
     "fill-color": "#E8E5DE",
     "fill-outline-color": "#DCD8CF",
@@ -160,9 +160,9 @@
      [
       "zoom"
      ],
-     14,
+     13,
      0,
-     15,
+     14,
      1
     ]
    }
@@ -698,7 +698,7 @@
    "type": "symbol",
    "source": "openmaptiles",
    "source-layer": "transportation_name",
-   "minzoom": 14,
+   "minzoom": 13,
    "filter": [
     "in",
     [
@@ -749,7 +749,7 @@
    "type": "symbol",
    "source": "openmaptiles",
    "source-layer": "water_name",
-   "minzoom": 14,
+   "minzoom": 13,
    "layout": {
     "text-field": [
      "coalesce",
@@ -780,7 +780,7 @@
    "type": "symbol",
    "source": "openmaptiles",
    "source-layer": "poi",
-   "minzoom": 14,
+   "minzoom": 13,
    "filter": [
     "in",
     [

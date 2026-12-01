@@ -69,6 +69,20 @@ class MapStylesTest(unittest.TestCase):
                             item["id"],
                         )
 
+    def test_labels_and_buildings_start_at_zoom_13(self):
+        built = map_styles.build_styles()
+        for name in NAMES:
+            with self.subTest(name=name):
+                style = built[name]
+                building = layer(style, "building")
+                self.assertEqual(building["minzoom"], 13)
+                self.assertEqual(
+                    building["paint"]["fill-opacity"],
+                    ["interpolate", ["linear"], ["zoom"], 13, 0, 14, 1],
+                )
+                for layer_id in ("road-label", "water-label", "park-label"):
+                    self.assertEqual(layer(style, layer_id)["minzoom"], 13, layer_id)
+
     def test_palette(self):
         expected = {
             "route_light": ("#F5F4F0", "#A8D4F2", "#D9ECCB"),

@@ -277,11 +277,11 @@ stop list for `Polyline.gradientColors` / `colorsStop`.
 Layers, from bottom to top: background; landuse (residential, commercial,
 retail, industrial, school, university, hospital); landcover (grass, wood,
 farmland, wetland); park; pitch, stadium and playground; water and waterway;
-buildings (from zoom 14, fading in to 15); rail; roads by class: paths and
+buildings (from zoom 13, fading in to 14); rail; roads by class: paths and
 tracks, then service and minor, tertiary and secondary, primary and trunk,
 and motorway. Each road class except paths has a casing under its fill,
 with widths growing exponentially with zoom. On top are road names (from
-zoom 14, along the line, Noto Sans Regular 11), water names (Regular 11),
+zoom 13, along the line, Noto Sans Regular 11), water names (Regular 11),
 park names (Bold 11) and neighbourhood names (Bold 10, uppercase, letter
 spacing 0.18). Labels have a halo in the land colour.
 
