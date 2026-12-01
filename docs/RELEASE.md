@@ -624,6 +624,7 @@ Needs the migration `20261129120000_workout_activity.sql` deployed to the target
 - [ ] A distance below 0.01 km or above 1000 km is refused with a message.
 - [ ] Starting an activity does not offer an Apple Watch or Wear OS follow; no program day is marked done by one.
 - [ ] Light/dark, 200% text and a tablet width for the Start activity sheet, the running page and history detail.
+- [ ] Today's Start activity (under the Next card) opens the same sheet as Train and starts an outdoor walk; it is hidden while a workout is unfinished. Check light/dark, 200% text and a tablet width.
 
 ## Phone activities, stage 2 (outdoor GPS, ADR-0018, device checks, none run)
 
