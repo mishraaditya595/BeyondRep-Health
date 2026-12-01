@@ -98,6 +98,19 @@ heart rate is ever part of it. Deploy order: migration
 any build that uploads an activity; older builds reject the unknown key when
 restoring.
 
+Rating and note (optional, ADR-0020): a completed workout may carry `feel`, an
+integer 1 to 10, and `note`, a string of 1 to 500 characters after trimming
+space, tab, newline, carriage return, form feed and vertical tab. `feel` is
+never allowed with `activity` (an activity uses `activity.effort`), even as
+`null`; a `note` is allowed on both. The phone omits unset keys and never sends
+`null`. Bad values raise SQLSTATE 22023. `schema_version` stays 1 and `origin`
+is unchanged. An edit is a new revision of the same `workout_id` and goes
+through the normal expected-revision compare-and-set. Restore and the export
+pass both keys through as stored; the progress RPC exposes neither. Deploy
+order: migration `20261201100000_workout_feel_note.sql` (manual
+`supabase-database` job) before any build that uploads `feel` or `note`; older
+builds reject the unknown keys when restoring.
+
 Set: `id`, `position`, `kind` (`working|warmup`), `status`
 (`planned|completed|skipped`), `input_unit` (`kg|lb`) are required; optional
 `reps`, `duration_seconds`, `load_grams`, `rpe`, `completed_at_utc`. A
