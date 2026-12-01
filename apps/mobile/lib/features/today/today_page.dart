@@ -13,6 +13,7 @@ import '../../core/design/section.dart';
 import '../account/account_auth_provider.dart';
 import '../health/widgets/today_health_row.dart';
 import '../programs/application/program_providers.dart';
+import '../train/routine_cards.dart';
 import '../train/quick_workout.dart';
 import '../programs/presentation/start_program_workout.dart';
 import '../progress/domain/progress_overview.dart';
@@ -67,6 +68,14 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   Widget build(BuildContext context) {
     final now = ref.watch(localNowProvider);
     final routine = ref.watch(programRoutineProvider);
+    final nextCount =
+        ref
+            .watch(routineCardsProvider)
+            ?.cards
+            .where((c) => c.isNext)
+            .firstOrNull
+            ?.exerciseCount ??
+        0;
     final today = DateTime.utc(now.year, now.month, now.day);
     final history = ref.watch(completedWorkoutHistoryProvider);
     final active = ref.watch(activeWorkoutProvider);
@@ -91,7 +100,9 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         : routine != null
         ? TodayProgramHero(
             routine: routine,
+            exerciseCount: nextCount,
             onStart: (planUuid) => _startNext(routine.program.uuid, planUuid),
+            onOpenTrain: () => context.go('/train'),
             onOpenProgram: () async {
               await context.push<void>(
                 '/train/programs/${routine.program.uuid}/edit',
@@ -109,6 +120,11 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             onOpen: (route) => context.push<void>(route),
             onQuick: () => startQuickWorkout(context, ref),
           );
+    final healthHeading = SectionHeading(
+      'Health',
+      action: 'Open',
+      onAction: () => context.push('/health'),
+    );
     final weekCard = _WeekCard(
       today: today,
       perDay: history.hasValue ? sessionsPerDay(history.value!, today) : null,
@@ -169,7 +185,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               const SectionHeading('This week'),
               weekCard,
             ],
-            side: const [SectionHeading('Recent health'), TodayHealthRow()],
+            side: [healthHeading, const TodayHealthRow()],
           ),
           const WatchStatusFooter(),
         ],
@@ -185,7 +201,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         const LiveWatchWorkoutCard(),
         hero,
         const SizedBox(height: 27),
-        const SectionHeading('Recent health'),
+        healthHeading,
         const TodayHealthRow(),
         const SizedBox(height: 27),
         const SectionHeading('This week'),
@@ -275,12 +291,11 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NsHeroFrame(
-      title: 'No program yet',
-      subtitle:
-          'Pick a program to get a workout each day, or start a quick '
-          'workout and add exercises as you go.',
+      title: 'Start with a program',
+      subtitle: 'A program gives you a workout each time you train.',
       actions: [
         NsHeroAction('Pick a program', () => onOpen('/train/programs')),
+        NsHeroAction('Build your own', () => onOpen('/train/programs/new')),
         NsHeroAction('Quick workout', onQuick),
       ],
     );

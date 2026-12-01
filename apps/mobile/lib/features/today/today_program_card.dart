@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/design/hero_frame.dart';
+import '../../core/design/start_card.dart';
 import '../programs/application/program_providers.dart';
+import '../train/routine_cards.dart';
 import '../workouts/domain/workout_library_models.dart';
 
 /// Rough length of a plan: each set takes its timed target or 40 s, plus the
@@ -17,19 +19,25 @@ int estimatedPlanMinutes(WorkoutPlanRecord plan) {
   return rounded < 5 ? 5 : rounded;
 }
 
-/// Today's hero for the active program: the Next workout with Start, or a
-/// prompt to add a workout to an empty program.
+/// Today's card for the active program: the Next workout with its Start and
+/// a tap to open Train, or a prompt to add a workout to an empty program.
 class TodayProgramHero extends StatelessWidget {
   const TodayProgramHero({
     required this.routine,
+    required this.exerciseCount,
     required this.onStart,
     required this.onOpenProgram,
+    required this.onOpenTrain,
     super.key,
   });
 
   final ProgramRoutineView routine;
+
+  /// Exercises of the Next workout, counted as Train counts them.
+  final int exerciseCount;
   final void Function(String planUuid) onStart;
   final VoidCallback onOpenProgram;
+  final VoidCallback onOpenTrain;
 
   @override
   Widget build(BuildContext context) {
@@ -41,13 +49,13 @@ class TodayProgramHero extends StatelessWidget {
         actions: [NsHeroAction('Add a workout', onOpenProgram)],
       );
     }
-    return NsHeroFrame(
+    return NsStartCard(
       title: 'Next: ${next.name}',
-      subtitle: name,
-      actions: [
-        NsHeroAction('Start', () => onStart(next.uuid)),
-        NsHeroAction('Open program', onOpenProgram),
-      ],
+      preview: '$name · ${routineCountLabel(exerciseCount)}',
+      primary: true,
+      startLabel: 'Start',
+      onStart: () => onStart(next.uuid),
+      onTap: onOpenTrain,
     );
   }
 }

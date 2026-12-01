@@ -166,7 +166,7 @@ void main() {
             shell: true,
           );
           expect(tester.takeException(), isNull);
-          await reachable(tester, find.text('Open program'));
+          await reachable(tester, find.text('Next: Pull day'));
           expect(tester.takeException(), isNull);
           await tester.scrollUntilVisible(
             find.text('Start'),
@@ -217,7 +217,7 @@ void main() {
           textScale: 2,
           shell: true,
         );
-        await reachable(tester, find.text('Open program'));
+        await reachable(tester, find.text('Next: Pull day'));
         expect(tester.takeException(), isNull);
       });
     });

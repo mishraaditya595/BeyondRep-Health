@@ -109,28 +109,6 @@ final programDeletedElsewhereProvider = Provider.autoDispose
       }
     });
 
-/// What the Train card for the active program shows.
-class ActiveProgramCard {
-  const ActiveProgramCard(this.program, this.nextWorkout);
-  final TrainingProgramRecord program;
-
-  /// Name of the Next workout, or null for an empty routine.
-  final String? nextWorkout;
-}
-
-final activeProgramCardProvider = Provider.autoDispose<ActiveProgramCard?>((
-  ref,
-) {
-  final active = ref
-      .watch(localProgramsProvider)
-      .where((p) => p.isActive)
-      .firstOrNull;
-  if (active == null) return null;
-  final routine = ref.watch(programRoutineProvider);
-  final next = routine?.nextPlan;
-  return ActiveProgramCard(active, next?.name);
-});
-
 /// The active program as an ordered routine with its Next workout (ADR-0019),
 /// computed fresh from the program, its plans and this phone's finished
 /// sessions. Never stored.
@@ -203,7 +181,6 @@ final programsLoadFailedProvider = Provider.autoDispose<bool>((ref) {
 void invalidateProgramsFrom(Ref ref) {
   ref.invalidate(localProgramsProvider);
   ref.invalidate(localProgramProvider);
-  ref.invalidate(activeProgramCardProvider);
   ref.invalidate(programRoutineProvider);
   ref.invalidate(programsLoadFailedProvider);
   ref.invalidate(trainLibraryProvider);
@@ -216,7 +193,6 @@ void invalidateProgramsFrom(Ref ref) {
 void invalidatePrograms(WidgetRef ref) {
   ref.invalidate(localProgramsProvider);
   ref.invalidate(localProgramProvider);
-  ref.invalidate(activeProgramCardProvider);
   ref.invalidate(programRoutineProvider);
   ref.invalidate(programsLoadFailedProvider);
   ref.invalidate(trainLibraryProvider);

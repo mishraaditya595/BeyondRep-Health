@@ -77,10 +77,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Train offers the ready-made Workouts entry', (tester) async {
+  testWidgets('Train without a program offers Pick a program', (tester) async {
     await showApp(tester);
-    await tester.scrollUntilVisible(find.text('Workouts'), 200);
-    expect(find.text('Ready-made sessions to start'), findsOneWidget);
+    expect(find.text('Pick a program'), findsOneWidget);
   });
 
   testWidgets('picking a catalogue-only exercise adds it to the workout', (

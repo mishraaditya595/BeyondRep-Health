@@ -22,7 +22,7 @@ import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import '../support/fake_account_auth.dart';
 import '../support/fake_health_summary.dart';
 import 'today_program_test_support.dart'
-    show programRoutineFixture, programWednesday;
+    show programRoutineFixture, programWednesday, squatOnlyLibraryOverride;
 
 WorkoutPlanRecord _plan(String id, String name, int exercises) =>
     WorkoutPlanRecord(
@@ -137,6 +137,7 @@ void main() {
           activeWorkoutProvider.overrideWithValue(unfinished),
           workoutActionsProvider.overrideWithValue(actions),
           programsLoadFailedProvider.overrideWithValue(false),
+          squatOnlyLibraryOverride,
           programRoutineProvider.overrideWith((ref) {
             onRoutineBuilt?.call();
             return routine;
@@ -187,7 +188,7 @@ void main() {
     (tester) async {
       await show(tester, routine: _routine());
       expect(find.text('Next: Pull day'), findsOneWidget);
-      expect(find.text('Synthetic program'), findsOneWidget);
+      expect(find.text('Synthetic program · 2 exercises'), findsOneWidget);
       expect(find.text('Start workout'), findsNothing); // the old hero
       await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
@@ -197,6 +198,41 @@ void main() {
       expect(pushed, ['/train/workout']);
     },
   );
+
+  testWidgets('Today counts exercises like Train, skipping unknown ones', (
+    tester,
+  ) async {
+    final base = _routine();
+    final pull = WorkoutPlanRecord(
+      uuid: 'pull',
+      name: 'Pull day',
+      description: '',
+      updatedAtMs: 1,
+      exercises: [
+        PlanExerciseRecord(
+          uuid: 'p0',
+          exerciseUuid: 'squat',
+          position: 0,
+          targetSets: 3,
+        ),
+        PlanExerciseRecord(
+          uuid: 'p1',
+          exerciseUuid: 'removed-exercise',
+          position: 1,
+          targetSets: 3,
+        ),
+      ],
+    );
+    await show(
+      tester,
+      routine: ProgramRoutineView(
+        program: base.program,
+        plans: [pull],
+        nextPlanUuid: 'pull',
+      ),
+    );
+    expect(find.text('Synthetic program · 1 exercise'), findsOneWidget);
+  });
 
   testWidgets('Start is the only filled button of the hero', (tester) async {
     await show(tester, routine: _routine());
@@ -211,11 +247,12 @@ void main() {
     );
   });
 
-  testWidgets('Open program goes to the program builder', (tester) async {
+  testWidgets('tapping the Next card body opens Train', (tester) async {
     await show(tester, routine: _routine());
-    await tester.tap(find.text('Open program'));
+    expect(find.text('Open program'), findsNothing);
+    await tester.tap(find.text('Next: Pull day'));
     await tester.pumpAndSettle();
-    expect(pushed, ['/train/programs/prog/edit']);
+    expect(pushed, ['/train']);
   });
 
   testWidgets('there is no rest, done, weekday or missed text', (tester) async {
@@ -275,12 +312,17 @@ void main() {
     expect(find.textContaining('Could not start'), findsNothing);
   });
 
-  testWidgets('without an active program the hero says No program yet', (
+  testWidgets('no program: Pick a program, Build your own, Quick workout', (
     tester,
   ) async {
     await show(tester, libraryPlans: [_plan('a', 'Own plan', 2)]);
     expect(find.text('GET STARTED'), findsNothing);
-    expect(find.text('No program yet'), findsOneWidget);
+    expect(find.text('Start with a program'), findsOneWidget);
+    expect(find.text('No program yet'), findsNothing);
+    expect(find.byType(FilledButton), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Pick a program'), findsOneWidget);
+    expect(find.text('Build your own'), findsOneWidget);
+    expect(find.text('Quick workout'), findsOneWidget);
     expect(find.text('Own plan'), findsNothing);
     expect(find.textContaining('TODAY ·'), findsNothing);
     expect(find.text('Start workout'), findsNothing);
@@ -324,7 +366,7 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets(
-      'text scale 2.0 shows Next and Open program (${brightness.name})',
+      'text scale 2.0 shows Next and a visible Start (${brightness.name})',
       (tester) async {
         await show(
           tester,
@@ -333,12 +375,12 @@ void main() {
           brightness: brightness,
         );
         expect(tester.takeException(), isNull);
-        await tester.scrollUntilVisible(
-          find.text('Open program'),
-          100,
-          scrollable: find.byType(Scrollable).first,
-        );
         expect(find.text('Next: Pull day'), findsOneWidget);
+        final start = tester.getRect(
+          find.widgetWithText(FilledButton, 'Start'),
+        );
+        expect(start.height, greaterThanOrEqualTo(48));
+        expect(start.right, lessThanOrEqualTo(390));
         expect(tester.takeException(), isNull);
       },
     );
