@@ -144,7 +144,8 @@ Same place and size as today: 220 dp, or 320 dp from the wide breakpoint, with
   ring. They replace the current dot and flag icon.
 - **Credit:** one line of very small text, about 9 sp and capped so it never
   wraps past one line at 200% text size, muted colour, no background box, in
-  the bottom-right corner, reading "© OpenStreetMap". It is wrapped in a
+  the bottom-right corner, reading "© OpenMapTiles © OpenStreetMap" (licence
+  check outcome below). It is wrapped in a
   48 dp tap target that opens a small credits sheet from the kit, which lists
   "OpenFreeMap", "© OpenMapTiles" and "© OpenStreetMap contributors", each
   linking to its page. **Licence check (builder, before merge):** confirm
@@ -152,6 +153,11 @@ Same place and size as today: 220 dp, or 320 dp from the wide breakpoint, with
   visible short credit plus a tap-for-more sheet is acceptable. If it isn't,
   show the full "OpenFreeMap © OpenMapTiles © OpenStreetMap" line at the
   same small size, still with no box and on one line.
+  **Outcome (2026-12-01, ADR-0020):** not acceptable. OpenFreeMap requires
+  "© OpenMapTiles" and OpenStreetMap to stay visible, and the OSMF guidelines
+  say the credit must not need an interaction to be seen. The default is
+  "© OpenMapTiles © OpenStreetMap" (OpenFreeMap itself is optional and stays in
+  the credits sheet), same tiny size, no box, one line, tap opens the sheet.
 - **Pace legend:** a short line under the map in muted text, "Green is your
   faster pace, orange your slower", so colour isn't the only signal.
   Screen-reader label for the map: "Route map, coloured by pace. Tap to open

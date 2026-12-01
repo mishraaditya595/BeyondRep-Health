@@ -655,7 +655,22 @@ Owner actions on a physical iPhone and an Android phone. Nothing here has run.
 - [ ] An activity restored on a second phone shows "No route on this phone. A route stays on the phone that recorded it."
 - [ ] Deleting the account removes the tile cache.
 
-Owner tasks: the website privacy page lists OpenStreetMap as a provider (updated 2026-11-30, live when this merges); enter the store answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 and 6.2 in App Store Connect and Play Console; check the tile volume against OpenStreetMap's tile usage policy before a public release, or move to a paid provider through the `MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION` and `MAP_TILE_ATTRIBUTION_URL` build defines.
+Owner tasks: enter the store answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 and 6.2 in App Store Connect and Play Console. The tile source, the credit and the checks above that name OpenStreetMap tiles or the dark grey filter are superseded by the next section.
+
+## Vector route map, stage 1 (OpenFreeMap vector tiles, ADR-0020, device checks, none run)
+
+Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone and an Android phone. Nothing here has run. No backend change and no deploy order.
+
+- [ ] Light mode: the 5 km run card shows the calm Daylight map (soft land, water, parks, roads, park names only) with the route in green core and white outline, start and finish markers in the right places.
+- [ ] Dark mode: the dark style with the lime route, its outline and a soft glow; no grey filter look, no light tiles; switching the system theme while the page is open swaps the map without a stale layer.
+- [ ] Offline first open (airplane mode, never opened a map on this phone): the route is drawn on the plain land colour within about 15 s at most, no error shown. Opening it again online afterwards shows the map.
+- [ ] After one online open, airplane mode still shows the map for that area from the cache.
+- [ ] The tiny credit "© OpenMapTiles © OpenStreetMap" is on one line at the bottom right, no box; at 200% text it stays on one line. Tapping it opens the credits sheet, and its OpenFreeMap, OpenMapTiles and OpenStreetMap links open the right pages.
+- [ ] Deleting the account removes the `route_map_tiles` cache folder (tiles and the style folder) and a new account's first map works.
+- [ ] Low-end Android: scrolling the activity detail page with the map card is smooth and the card does not jank while tiles load.
+- [ ] Tablet (card 320 dp from the wide breakpoint) and VoiceOver and TalkBack: the card is read as a route map, the credit is a button.
+
+Owner tasks: the website privacy page lists OpenFreeMap (live when this merges); enter the store answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 and 6.2 again (unchanged answers, rechecked); before a public release self-host the tiles (Cloudflare R2 plus PMTiles, set `MAP_VECTOR_TILEJSON_URL` and `MAP_GLYPHS_URL`) or accept OpenFreeMap's public service and its volume limits, then update the privacy page.
 
 ## UX simplify, stage 1 (calm and copy, device checks, none run)
 
