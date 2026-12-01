@@ -333,47 +333,45 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
     final i = _index;
     final last = _workout.rows.length - 1;
     final scheme = Theme.of(context).colorScheme;
-    return Semantics(
+    return ReorderableDelayedDragStartListener(
       key: ValueKey(row.uuid),
-      customSemanticsActions: {
-        if (position > 0)
-          const CustomSemanticsAction(label: 'Move up'): () =>
-              _update(_draft.moveExercise(i, position, position - 1)),
-        if (position < last)
-          const CustomSemanticsAction(label: 'Move down'): () =>
-              _update(_draft.moveExercise(i, position, position + 1)),
-      },
-      child: ReorderableDelayedDragStartListener(
-        index: position,
-        child: NsListRow(
-          leading: ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: MediaQuery.textScalerOf(context).scale(28),
-              minHeight: MediaQuery.textScalerOf(context).scale(28),
+      index: position,
+      child: NsListRow(
+        leading: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: MediaQuery.textScalerOf(context).scale(28),
+            minHeight: MediaQuery.textScalerOf(context).scale(28),
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              shape: BoxShape.circle,
             ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                shape: BoxShape.circle,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    '${position + 1}',
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: scheme.onSurface),
-                  ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  '${position + 1}',
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: scheme.onSurface),
                 ),
               ),
             ),
           ),
-          title: _exerciseName(row),
-          subtitle: rowTargetsLabel(row),
-          onTap: () => _openRow(row),
         ),
+        title: _exerciseName(row),
+        subtitle: rowTargetsLabel(row),
+        customSemanticsActions: {
+          if (position > 0)
+            const CustomSemanticsAction(label: 'Move up'): () =>
+                _update(_draft.moveExercise(i, position, position - 1)),
+          if (position < last)
+            const CustomSemanticsAction(label: 'Move down'): () =>
+                _update(_draft.moveExercise(i, position, position + 1)),
+        },
+        onTap: () => _openRow(row),
       ),
     );
   }

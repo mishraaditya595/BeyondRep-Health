@@ -339,21 +339,17 @@ void main() {
     final semantics = tester.ensureSemantics();
     seed(workouts: [workout(1, 'Pull'), workout(2, 'Legs', two: true)]);
     await pump(tester, plan: _id(2));
-    final labels = <String>{};
-    for (final text in ['Synthetic move 1', 'Synthetic move 2']) {
-      var node = tester.getSemantics(find.text(text));
-      for (;;) {
-        for (final id
-            in node.getSemanticsData().customSemanticsActionIds ??
-                const <int>[]) {
-          labels.add(CustomSemanticsAction.getAction(id)!.label ?? '');
-        }
-        final parent = node.parent;
-        if (parent == null) break;
-        node = parent;
-      }
-    }
-    expect(labels, containsAll(['Move up', 'Move down']));
+    Set<String> actionsOf(String text) => {
+      for (final id
+          in tester
+                  .getSemantics(find.text(text))
+                  .getSemanticsData()
+                  .customSemanticsActionIds ??
+              const <int>[])
+        CustomSemanticsAction.getAction(id)!.label ?? '',
+    };
+    expect(actionsOf('Synthetic move 1'), {'Move down'});
+    expect(actionsOf('Synthetic move 2'), {'Move up'});
     semantics.dispose();
   });
 

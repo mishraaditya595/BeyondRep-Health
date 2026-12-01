@@ -307,21 +307,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(chosen, ['edit', 'remove']);
 
-    final semantics = tester.getSemantics(find.text('Pull day'));
-    final actions = <String>[];
-    SemanticsNode? cursor = semantics;
-    while (cursor != null) {
-      actions.addAll(
-        cursor
-                .getSemanticsData()
-                .customSemanticsActionIds
-                ?.map((id) => CustomSemanticsAction.getAction(id)?.label)
-                .whereType<String>() ??
-            const [],
-      );
-      cursor = cursor.parent;
-    }
+    final node = tester.getSemantics(find.text('Pull day'));
+    expect(node.label, contains('Pull day'));
+    final actions = node.getSemanticsData().customSemanticsActionIds?.map(
+      (id) => CustomSemanticsAction.getAction(id)?.label,
+    );
     expect(actions, contains('Remove from program'));
+    handle.dispose();
+  });
+
+  testWidgets('custom actions sit on the labelled node itself', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day',
+          semanticsLabel: 'Pull day, 5 exercises',
+          tapHint: 'Opens the workout',
+          onTap: () {},
+          moreActions: const [NsAction(value: 'remove', label: 'Remove')],
+          onMore: (_) {},
+        ),
+      ),
+    );
+    final node = tester.getSemantics(
+      find.bySemanticsLabel('Pull day, 5 exercises'),
+    );
+    expect(node.hint, 'Opens the workout');
+    final actions = node.getSemanticsData().customSemanticsActionIds?.map(
+      (id) => CustomSemanticsAction.getAction(id)?.label,
+    );
+    expect(actions, contains('Remove'));
     handle.dispose();
   });
 

@@ -200,7 +200,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                           text: "Couldn't load the exercise library.",
                         ),
                         actionLabel: 'Try again',
-                        onAction: () => ref.invalidate(exerciseChoicesProvider),
+                        onAction: () => ref.invalidate(trainLibraryProvider),
                       ),
                     ),
                     data: (all) {

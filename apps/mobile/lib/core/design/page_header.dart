@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -200,6 +201,7 @@ class NsListRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.selected,
+    this.customSemanticsActions,
     super.key,
   }) : assert(
          (icon == null) != (leading == null),
@@ -227,6 +229,10 @@ class NsListRow extends StatelessWidget {
   /// Null for a row that is not selectable; otherwise the tick state that
   /// screen readers announce.
   final bool? selected;
+
+  /// Screen reader actions (for example Move up) carried by the row's own
+  /// node, next to its label.
+  final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions;
 
   @override
   Widget build(BuildContext context) {
@@ -265,6 +271,7 @@ class NsListRow extends StatelessWidget {
         container: true,
         button: onTap != null,
         selected: selected,
+        customSemanticsActions: customSemanticsActions,
         child: InkWell(
           onTap: onTap,
           child: DecoratedBox(
@@ -312,6 +319,7 @@ class NsListRow extends StatelessWidget {
       container: true,
       button: onTap != null,
       selected: selected,
+      customSemanticsActions: customSemanticsActions,
       child: DecoratedBox(
         decoration: border,
         child: Row(

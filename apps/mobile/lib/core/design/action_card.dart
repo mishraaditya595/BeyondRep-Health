@@ -85,25 +85,25 @@ class NsActionCard extends StatelessWidget {
     final primaryName = primary?.semanticsLabel ?? '${primary?.label} $title';
 
     Widget labelled(Widget child) {
-      final named = semanticsLabel == null && tapHint == null
-          ? child
-          : Semantics(
-              container: true,
-              label: semanticsLabel,
-              hint: tapHint,
-              excludeSemantics: semanticsLabel != null,
-              button: onTap != null,
-              onTap: onTap,
-              child: child,
-            );
-      if (!hasMore) return named;
+      if (semanticsLabel == null && tapHint == null && !hasMore) return child;
+      // Custom actions and the long press live on the node that carries the
+      // label, so a screen reader finds them on the thing it reads out.
       return Semantics(
-        customSemanticsActions: {
-          for (final action in moreActions)
-            CustomSemanticsAction(label: action.label): () =>
-                onMore!(action.value),
-        },
-        child: named,
+        container: true,
+        label: semanticsLabel,
+        hint: tapHint,
+        excludeSemantics: semanticsLabel != null,
+        button: onTap != null,
+        onTap: onTap,
+        onLongPress: hasMore ? () => _openMore(context) : null,
+        customSemanticsActions: hasMore
+            ? {
+                for (final action in moreActions)
+                  CustomSemanticsAction(label: action.label): () =>
+                      onMore!(action.value),
+              }
+            : null,
+        child: child,
       );
     }
 

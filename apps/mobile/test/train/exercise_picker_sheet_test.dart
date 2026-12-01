@@ -12,6 +12,7 @@ import 'package:beyondrep/features/catalog/domain/exercise_choices.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
 import 'package:beyondrep/features/train/data/training_preferences.dart';
 import 'package:beyondrep/features/train/exercise_picker_sheet.dart';
+import 'package:beyondrep/features/train/train_library_state.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
@@ -135,6 +136,29 @@ void main() {
     expect(find.byType(InsightCard), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     expect(find.textContaining('could not'), findsNothing);
+  });
+
+  testWidgets('Try again on a library error reloads the library', (
+    tester,
+  ) async {
+    var reads = 0;
+    await open(
+      tester,
+      ready(),
+      overrides: [
+        trainLibraryProvider.overrideWith((ref) async {
+          reads++;
+          if (reads == 1) throw StateError('synthetic');
+          return const WorkoutLibrarySnapshot(exercises: [], plans: []);
+        }),
+      ],
+    );
+    expect(find.text("Couldn't load the exercise library."), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(reads, 2);
+    expect(find.text("Couldn't load the exercise library."), findsNothing);
+    expect(find.text('Back squat'), findsOneWidget);
   });
 
   testWidgets('multi-select returns the ticked exercises in tick order', (

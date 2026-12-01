@@ -318,21 +318,17 @@ void main() {
     final semantics = tester.ensureSemantics();
     seed();
     await pump(tester, edit: _programId);
-    final labels = <String>{};
-    for (final text in ['Pull', 'Legs']) {
-      var node = tester.getSemantics(find.text(text));
-      for (;;) {
-        for (final id
-            in node.getSemanticsData().customSemanticsActionIds ??
-                const <int>[]) {
-          labels.add(CustomSemanticsAction.getAction(id)!.label ?? '');
-        }
-        final parent = node.parent;
-        if (parent == null) break;
-        node = parent;
-      }
-    }
-    expect(labels, containsAll(['Move up', 'Move down']));
+    Set<String> actionsOf(String text) => {
+      for (final id
+          in tester
+                  .getSemantics(find.text(text))
+                  .getSemanticsData()
+                  .customSemanticsActionIds ??
+              const <int>[])
+        CustomSemanticsAction.getAction(id)!.label ?? '',
+    };
+    expect(actionsOf('Pull'), {'Move down'});
+    expect(actionsOf('Legs'), {'Move up'});
     semantics.dispose();
   });
 

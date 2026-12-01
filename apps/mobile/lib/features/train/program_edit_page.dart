@@ -363,7 +363,17 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
     final workout = _draft.workouts[i];
     final last = _draft.workouts.length - 1;
     final isNext = workout.planUuid == nextPlanUuid;
-    return Semantics(
+    return NsListRow(
+      icon: Icons.fitness_center,
+      title: workout.name,
+      subtitle: routineCountLabel(workout.rows.length),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isNext) const NsTag('Next'),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
       customSemanticsActions: {
         if (i > 0)
           const CustomSemanticsAction(label: 'Move up'): () =>
@@ -372,20 +382,8 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
           const CustomSemanticsAction(label: 'Move down'): () =>
               _commit(_draft.moveWorkout(i, i + 1)),
       },
-      child: NsListRow(
-        icon: Icons.fitness_center,
-        title: workout.name,
-        subtitle: routineCountLabel(workout.rows.length),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isNext) const NsTag('Next'),
-            const Icon(Icons.chevron_right),
-          ],
-        ),
-        onTap: () => _openWorkout(
-          '/train/programs/${widget.programUuid}/workouts/${workout.planUuid}',
-        ),
+      onTap: () => _openWorkout(
+        '/train/programs/${widget.programUuid}/workouts/${workout.planUuid}',
       ),
     );
   }
