@@ -64,8 +64,23 @@ class NsLineChart extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(startLabel ?? '', style: labelStyle),
-                  Text(endLabel ?? '', style: labelStyle),
+                  Flexible(
+                    child: Text(
+                      startLabel ?? '',
+                      style: labelStyle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      endLabel ?? '',
+                      style: labelStyle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ],
               ),
             ),

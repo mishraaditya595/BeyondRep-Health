@@ -427,7 +427,10 @@ void main() {
       expect(_valueStyle(tester, today).color, _color(NsMetric.activity));
       expect(find.text('Today'), findsWidgets);
       expect(_phrase('Best day, 12,000 steps'), findsOneWidget);
-      expect(_phrase('Daily average, 9,'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Daily average, 9,103 steps'),
+        findsOneWidget,
+      );
       expect(_valueStyle(tester, _metric('412', unit: 'kcal')).fontSize, 24);
       expect(find.bySemanticsLabel('Daily average, 400 kcal'), findsOneWidget);
     });
@@ -887,6 +890,8 @@ void main() {
         const HeartDetailPage(),
         overview(heart: SectionData(heart)),
       );
+      // Resting HR and HRV each label their stale reading with its date.
+      expect(find.text('Latest · 22 Nov'), findsNWidgets(2));
       for (final title in [
         'Resting heart rate',
         'Heart rate variability (HRV)',

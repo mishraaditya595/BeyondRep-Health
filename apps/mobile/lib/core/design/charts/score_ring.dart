@@ -13,12 +13,17 @@ class NsScoreRing extends StatelessWidget {
     required this.size,
     required this.color,
     this.caption = '',
+    this.showValue = true,
   });
 
   final int? value;
   final double size;
   final Color color;
   final String caption;
+
+  /// False when a headline beside the ring already shows the number; the
+  /// ring keeps its spoken label.
+  final bool showValue;
 
   String _label(int? v) {
     final text = v == null ? 'no score' : '$v of 100';
@@ -44,20 +49,22 @@ class NsScoreRing extends StatelessWidget {
             color: color,
             track: track,
           ),
-          child: Center(
-            child: Padding(
-              padding: EdgeInsets.all(size * 0.16),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  v == null ? '—' : '$v',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+          child: !showValue
+              ? null
+              : Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(size * 0.16),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        v == null ? '—' : '$v',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ),
         ),
       ),
     );

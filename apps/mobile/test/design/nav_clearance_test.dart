@@ -130,6 +130,7 @@ void main() {
             if (bottom > lowest) lowest = bottom;
           });
       expect(lowest, lessThanOrEqualTo(navTop));
+      expect(navTop - lowest, lessThan(60));
     },
   );
 }

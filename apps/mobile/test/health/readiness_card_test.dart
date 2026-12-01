@@ -208,6 +208,7 @@ void main() {
     (tester) async {
       await pump(tester, overview(readiness: ready()));
       expect(tester.widget<NsScoreRing>(find.byType(NsScoreRing)).size, 88);
+      expect(find.text('77'), findsOneWidget);
       final score = tester.widget<Text>(
         find.descendant(
           of: find.byType(NsMetricValue),

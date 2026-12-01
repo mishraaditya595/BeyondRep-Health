@@ -405,8 +405,8 @@ void main() {
       );
 
       expect(find.text('Energy'), findsWidgets);
-      // The ring's own number and the large score beside it.
-      expect(find.text('62'), findsNWidgets(2));
+      // The score shows once: the ring keeps only its spoken label.
+      expect(find.text('62'), findsOneWidget);
       expect(
         find.text('Started today at 78 · down 16 since morning'),
         findsOneWidget,

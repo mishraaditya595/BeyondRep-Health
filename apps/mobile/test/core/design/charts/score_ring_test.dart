@@ -39,6 +39,24 @@ void main() {
     expect(find.bySemanticsLabel('Sleep score 74 of 100'), findsOneWidget);
   });
 
+  testWidgets('NsScoreRing showValue false hides the number, keeps label', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const NsScoreRing(
+          value: 74,
+          size: 80,
+          color: Colors.purple,
+          caption: 'Energy',
+          showValue: false,
+        ),
+      ),
+    );
+    expect(find.text('74'), findsNothing);
+    expect(find.bySemanticsLabel('Energy 74 of 100'), findsOneWidget);
+  });
+
   testWidgets('NsScoreRing 100 fits at text scale 2.0', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

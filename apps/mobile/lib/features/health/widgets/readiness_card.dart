@@ -315,6 +315,7 @@ class ReadinessCard extends StatelessWidget {
               size: 88,
               color: theme.metricColor(NsMetric.energy),
               caption: 'Energy',
+              showValue: false,
             ),
             const SizedBox(width: 16),
             Expanded(
