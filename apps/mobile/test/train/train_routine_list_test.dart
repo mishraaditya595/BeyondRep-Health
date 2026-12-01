@@ -10,6 +10,7 @@ import 'package:beyondrep/features/programs/domain/program_models.dart';
 import 'package:beyondrep/core/design/dialogs.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/program_edit_page.dart';
+import 'package:beyondrep/features/train/workout_edit_page.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/train/programs_page.dart';
 import 'package:beyondrep/features/train/train_page.dart';
@@ -67,6 +68,9 @@ ActiveWorkoutView _unfinished() => ActiveWorkoutView(
   ),
   const WorkoutRecoveryCheckpoint(sessionUuid: 'open', checkpointRevision: 1),
 );
+
+String location(WidgetTester tester) =>
+    GoRouterState.of(tester.element(find.byType(Scaffold).last)).uri.path;
 
 void main() {
   late Directory directory;
@@ -359,14 +363,25 @@ void main() {
       expect(find.text('Synthetic hidden'), findsOneWidget);
     });
 
-    testWidgets('Edit in the card menu and a body tap open the builder', (
-      tester,
-    ) async {
+    testWidgets('tapping a workout card opens that workout', (tester) async {
       seedProgram();
       await open(tester, health: _today(_ready(82)));
       await tester.tap(find.text('Synthetic push'));
       await tester.pumpAndSettle();
-      expect(find.byType(ProgramEditPage), findsOneWidget);
+      expect(location(tester), contains('/train/programs/'));
+      expect(location(tester), matches(RegExp(r'/workouts/[^/]+$')));
+      expect(find.byType(WorkoutEditPage), findsOneWidget);
+    });
+
+    testWidgets("the card's Edit opens that workout", (tester) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)));
+      await tester.tap(find.byTooltip('More for Synthetic push'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit').last);
+      await tester.pumpAndSettle();
+      expect(location(tester), matches(RegExp(r'/workouts/[^/]+$')));
+      expect(find.byType(WorkoutEditPage), findsOneWidget);
     });
 
     testWidgets('one workout: Remove leaves the empty-routine card', (
@@ -468,6 +483,7 @@ void main() {
       await tester.tap(find.text('Edit program'));
       await tester.pumpAndSettle();
       expect(find.byType(ProgramEditPage), findsOneWidget);
+      expect(location(tester), endsWith('/edit'));
     });
 
     testWidgets('Resume shows above the program when a workout is open', (

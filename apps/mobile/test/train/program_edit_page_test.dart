@@ -347,6 +347,13 @@ void main() {
     await pump(tester, edit: _programId, size: const Size(390, 20000));
     expect(find.text('Up to 30 workouts'), findsOneWidget);
     expect(find.text('Add workout'), findsNothing);
+    final add = tester.widget<ButtonStyleButton>(
+      find.ancestor(
+        of: find.text('Up to 30 workouts'),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      ),
+    );
+    expect(add.onPressed, isNull);
   });
 
   testWidgets('rename saves straight away and changes the title', (
@@ -400,6 +407,14 @@ void main() {
         ),
       ],
     );
+    repo().saveRoutine(
+      programUuid: _programId,
+      isNew: false,
+      name: 'Renamed elsewhere',
+      description: '',
+      workouts: [workout(1, 'Pull', two: true), workout(2, 'Legs')],
+      localToday: DateTime(2026, 11, 30),
+    );
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Legs')),
     );
@@ -415,6 +430,7 @@ void main() {
       findsOneWidget,
     );
     expect(names(), ['Pull', 'Legs']);
+    expect(find.text('Renamed elsewhere'), findsOneWidget);
     final pull = tester.getTopLeft(find.text('Pull')).dy;
     final legs = tester.getTopLeft(find.text('Legs')).dy;
     expect(pull, lessThan(legs), reason: 'reloaded from the store');

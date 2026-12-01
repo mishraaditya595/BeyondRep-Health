@@ -10,6 +10,7 @@ import 'package:beyondrep/features/programs/data/objectbox_program_repository.da
 import 'package:beyondrep/features/programs/domain/program_repository.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/program_edit_page.dart';
+import 'package:beyondrep/features/train/workout_edit_page.dart';
 import 'package:beyondrep/features/train/program_detail_page.dart';
 import 'package:beyondrep/features/train/programs_page.dart';
 import 'package:beyondrep/features/train/train_page.dart';
@@ -124,6 +125,13 @@ Future<List<String>> pumpPrograms(
         path: '/train/programs/:uuid/edit',
         builder: (_, s) =>
             ProgramEditPage(programUuid: s.pathParameters['uuid']),
+      ),
+      GoRoute(
+        path: '/train/programs/:uuid/workouts/:planUuid',
+        builder: (_, s) => WorkoutEditPage(
+          programUuid: s.pathParameters['uuid']!,
+          planUuid: s.pathParameters['planUuid'],
+        ),
       ),
       GoRoute(
         path: '/train/workout',

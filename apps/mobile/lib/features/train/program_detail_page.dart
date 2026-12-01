@@ -79,7 +79,7 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
       showNsMessage(
         context,
         hadActive
-            ? 'Added ${created.name}. Make it active from Edit program.'
+            ? 'Added ${created.name}. Make it active from Program options.'
             : 'Added ${created.name}',
       );
       final route = '/train/programs/${created.uuid}/edit';

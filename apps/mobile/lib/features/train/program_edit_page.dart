@@ -180,6 +180,7 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
           label: 'Name',
           initial: _draft.name,
           maxLength: 100,
+          capitalization: TextCapitalization.words,
           confirm: 'Rename',
         );
         if (text == null || text.trim().isEmpty || !mounted) return;
@@ -238,6 +239,7 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
     required String initial,
     required int maxLength,
     bool multiline = false,
+    TextCapitalization capitalization = TextCapitalization.sentences,
     String confirm = 'Save',
   }) async {
     final controller = TextEditingController(text: initial);
@@ -252,7 +254,7 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
             maxLength: maxLength,
             minLines: multiline ? 3 : 1,
             maxLines: multiline ? 3 : 1,
-            textCapitalization: TextCapitalization.sentences,
+            textCapitalization: capitalization,
           ),
           actions: [
             TextButton(

@@ -116,7 +116,11 @@ class TrainPage extends ConsumerWidget {
     RoutineCardData card,
     bool resumeShown,
   ) {
-    void edit() => _open(context, ref, '/train/programs/${program.uuid}/edit');
+    void edit() => _open(
+      context,
+      ref,
+      '/train/programs/${program.uuid}/workouts/${card.planUuid}',
+    );
     return NsStartCard(
       title: card.name,
       preview: card.preview,
