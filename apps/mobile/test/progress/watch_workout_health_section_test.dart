@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/application/own_workout_health.dart';
 import 'package:beyondrep/features/health/data/health_connection_repository.dart';
@@ -111,21 +113,31 @@ void main() {
     );
     await show(tester);
     expect(find.text('From Apple Health'), findsOneWidget);
-    expect(find.text('Average heart rate'), findsOneWidget);
-    expect(find.text('128 bpm'), findsOneWidget);
-    expect(find.text('Max heart rate'), findsOneWidget);
-    expect(find.text('161 bpm'), findsOneWidget);
-    expect(find.text('Active energy'), findsOneWidget);
-    expect(find.text('213 kcal'), findsOneWidget);
+    expect(find.text('Workout details'), findsOneWidget);
+    expect(find.bySemanticsLabel('Avg heart rate, 128 bpm'), findsOneWidget);
+    expect(find.bySemanticsLabel('Max heart rate, 161 bpm'), findsOneWidget);
+    expect(find.bySemanticsLabel('Active energy, 213 kcal'), findsOneWidget);
+    final avg = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '128'),
+    );
+    expect(avg.metric, NsMetric.heart);
+    expect(avg.unit, 'bpm');
+    final energy = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '213'),
+    );
+    expect(energy.metric, NsMetric.activity);
+    // The watch is the tag; the line names no source.
+    expect(find.text('Watch'), findsOneWidget);
+    expect(find.textContaining('· iPhone'), findsNothing);
   });
 
   testWidgets('hides rows that are missing', (tester) async {
     fake.ownWorkout = const SeriesData(OwnWorkoutHealth(activeKcal: 90));
     await show(tester);
     expect(find.text('From Apple Health'), findsOneWidget);
-    expect(find.text('Average heart rate'), findsNothing);
-    expect(find.text('Max heart rate'), findsNothing);
-    expect(find.text('90 kcal'), findsOneWidget);
+    expect(find.textContaining('Avg heart rate'), findsNothing);
+    expect(find.textContaining('Max heart rate'), findsNothing);
+    expect(find.bySemanticsLabel('Active energy, 90 kcal'), findsOneWidget);
     expect(find.textContaining(' 0 '), findsNothing);
   });
 
@@ -135,7 +147,7 @@ void main() {
     fake.ownWorkout = const SeriesData(OwnWorkoutHealth(averageBpm: 128));
     await show(tester, origin: WorkoutOrigin.phone);
     expect(find.text('From Apple Health'), findsOneWidget);
-    expect(find.text('128 bpm'), findsOneWidget);
+    expect(find.bySemanticsLabel('Avg heart rate, 128 bpm'), findsOneWidget);
   });
 
   testWidgets('shows no section for a phone workout without a receipt', (
@@ -155,7 +167,7 @@ void main() {
       await show(tester, receipt: false, ios: false);
       expect(find.text('Watch'), findsOneWidget);
       expect(find.text('Apple Watch'), findsNothing);
-      expect(find.text('Average heart rate'), findsNothing);
+      expect(find.textContaining('Avg heart rate'), findsNothing);
       expect(find.text('From Health Connect'), findsNothing);
       expect(fake.ownWorkoutCalls, isEmpty);
     },
@@ -168,13 +180,10 @@ void main() {
     await show(tester, ios: false);
     expect(find.text('From Health Connect'), findsOneWidget);
     expect(find.text('From Apple Health'), findsNothing);
-    expect(find.text('Average heart rate'), findsOneWidget);
-    expect(find.text('128 bpm'), findsOneWidget);
-    expect(find.text('Max heart rate'), findsOneWidget);
-    expect(find.text('161 bpm'), findsOneWidget);
-    expect(find.text('Calories'), findsOneWidget);
-    expect(find.text('Active energy'), findsNothing);
-    expect(find.text('213 kcal'), findsOneWidget);
+    expect(find.bySemanticsLabel('Avg heart rate, 128 bpm'), findsOneWidget);
+    expect(find.bySemanticsLabel('Max heart rate, 161 bpm'), findsOneWidget);
+    expect(find.bySemanticsLabel('Calories, 213 kcal'), findsOneWidget);
+    expect(find.textContaining('Active energy'), findsNothing);
   });
 
   testWidgets(
@@ -186,7 +195,8 @@ void main() {
       );
       await show(tester, origin: WorkoutOrigin.phone, ios: false);
       expect(find.text('From Health Connect'), findsNothing);
-      expect(find.text('Average heart rate'), findsNothing);
+      expect(find.textContaining('Avg heart rate'), findsNothing);
+      expect(find.textContaining('Calories'), findsNothing);
       expect(fake.ownWorkoutCalls, isEmpty);
     },
   );

@@ -1,3 +1,5 @@
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,13 +71,28 @@ void main() {
     final s = h.finishedActivity(meters: 5200, minutes: 30, effort: 7);
     h.router.go('/progress/workouts/${s.uuid}');
     await h.show(tester, size: const Size(800, 2400));
-    expect(find.text('5.20 km'), findsOneWidget);
-    expect(find.text('Moving time'), findsOneWidget);
-    // The headline duration and the Moving time tile.
-    expect(find.text('30:00'), findsNWidgets(2));
-    expect(find.text('Effort'), findsOneWidget);
-    expect(find.text('7 / 10'), findsOneWidget);
-    expect(find.text('Pace'), findsOneWidget);
+    expect(find.text('Workout details'), findsOneWidget);
+    expect(find.byIcon(Icons.directions_run_outlined), findsOneWidget);
+    expect(
+      tester
+          .widget<Icon>(find.byIcon(Icons.directions_run_outlined))
+          .semanticLabel,
+      'Run',
+    );
+    // The distance is the headline and a grid fact.
+    final headline = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate(
+        (w) => w is NsMetricValue && w.size == NsMetricSize.large,
+      ),
+    );
+    expect(headline.value, '5.20');
+    expect(headline.unit, 'km');
+    expect(headline.metric, NsMetric.distance);
+    expect(find.bySemanticsLabel('Workout time, 30:00'), findsOneWidget);
+    expect(find.bySemanticsLabel('Moving time, 30:00'), findsOneWidget);
+    expect(find.bySemanticsLabel('Distance, 5.20 km'), findsOneWidget);
+    expect(find.bySemanticsLabel('Pace, 5:46 /km'), findsOneWidget);
+    expect(find.bySemanticsLabel('Effort, 7 /10'), findsOneWidget);
     expect(find.textContaining('xercise'), findsNothing);
     expect(find.text('Volume'), findsNothing);
     // Only how it felt can be edited, never the recorded facts (issue #126).

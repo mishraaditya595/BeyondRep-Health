@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
+import 'package:beyondrep/core/design/page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -233,15 +234,32 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('View details'));
     await tester.pumpAndSettle();
+    // The name is the page title; "Workout details" is the card title.
     expect(find.text('Workout details'), findsOneWidget);
-    expect(find.text('started at 3:30 PM'), findsOneWidget); // 10:00Z at +05:30
-    expect(find.text('30:00'), findsOneWidget);
+    expect(find.text('Workout wk'), findsOneWidget);
+    expect(find.textContaining('started at'), findsNothing);
+    expect(find.textContaining('Finished at'), findsNothing);
+    // The headline is the volume in the training colour.
     final headline = tester.widget<NsMetricValue>(
-      find.widgetWithText(NsMetricValue, '30:00'),
+      find.byWidgetPredicate(
+        (w) => w is NsMetricValue && w.size == NsMetricSize.large,
+      ),
     );
-    expect(headline.metric, NsMetric.time);
+    expect(headline.value, '500');
+    expect(headline.unit, 'kg');
+    expect(headline.metric, NsMetric.training);
     expect(headline.size, NsMetricSize.large);
-    expect(find.text('Thu 22 Oct'), findsOneWidget);
+    expect(
+      find.textContaining('Thu 22 Oct · 3:30 PM–4:00 PM'),
+      findsOneWidget,
+    ); // 10:00Z at +05:30
+    expect(find.textContaining('· iPhone'), findsNothing);
+    expect(find.bySemanticsLabel('Workout time, 30:00'), findsOneWidget);
+    expect(find.bySemanticsLabel('Volume, 500 kg'), findsOneWidget);
+    expect(find.bySemanticsLabel('Working sets, 1'), findsOneWidget);
+    expect(find.bySemanticsLabel('Exercises, 1'), findsOneWidget);
+    expect(find.textContaining('From Apple Health'), findsNothing);
+    expect(find.text('Historical snapshots are read-only.'), findsNothing);
     // Saved at +05:30; the suffix shows unless this machine is also at +05:30
     // at that instant.
     final machineOffset = DateTime.utc(
@@ -315,6 +333,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Workout details'), findsOneWidget);
     expect(find.text('Not synced'), findsOneWidget);
+    final tag = tester.widget<NsTag>(find.widgetWithText(NsTag, 'Not synced'));
+    expect(tag.warning, isTrue);
   });
 
   void markWatch(String id) {
@@ -339,6 +359,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Workout details'), findsOneWidget);
     expect(find.text('Apple Watch'), findsOneWidget);
+    // The watch is the tag; the line carries no source.
+    expect(find.textContaining('· iPhone'), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('on Android a watch workout shows the Watch tag', (tester) async {
@@ -353,6 +375,48 @@ void main() {
     await tester.tap(find.text('View details'));
     await tester.pumpAndSettle();
     expect(find.text('Watch'), findsOneWidget);
+  });
+
+  testWidgets('a phone workout on iOS names the iPhone in the line', (
+    tester,
+  ) async {
+    tallView(tester);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    await tester.ensureVisible(find.text('View details'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View details'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('· iPhone'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a failed history shows the card and Try again re-reads', (
+    tester,
+  ) async {
+    tallView(tester);
+    final fake = _FlakyHistoryRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          objectBoxStoreProvider.overrideWithValue(store),
+          workoutHistoryRepositoryProvider.overrideWithValue(fake),
+        ],
+        child: const MaterialApp(
+          home: WorkoutHistoryDetailPage(sessionUuid: 'none'),
+        ),
+      ),
+    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    fake.initialRead.completeError(StateError('synthetic read failure'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Couldn't load this workout. Your workout was not changed."),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(fake.calls, 2);
+    expect(find.text('This completed workout is unavailable.'), findsOneWidget);
   });
 
   testWidgets('a phone workout shows no Apple Watch tag', (tester) async {
