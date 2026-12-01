@@ -773,4 +773,5 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] The equipment chip sits in the one filter row (also on Exercise library) and filters the list.
 - [ ] Swap, then "Pick any exercise": one tap picks the exercise, with no Add button.
 - [ ] Android back gesture leaves the picker without adding.
+- [ ] iPhone edge swipe back leaves the picker without adding.
 - [ ] Tablet width and dark mode: the page is readable and the Add N button stays in the top bar.

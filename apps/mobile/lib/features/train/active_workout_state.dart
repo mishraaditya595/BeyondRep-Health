@@ -95,7 +95,9 @@ abstract interface class WorkoutActions {
   void addExercise(WorkoutSessionRecord session, ExerciseRecord definition);
 
   /// Adds [definitions] in order after the last existing position. Validates
-  /// every one first; throws [StateError] and writes nothing otherwise.
+  /// all exercises and the session before writing anything (throws
+  /// [StateError] on a bad pick), then writes each exercise in its own
+  /// commit, so a storage failure part way leaves the earlier ones added.
   void addExercises(
     WorkoutSessionRecord session,
     List<ExerciseRecord> definitions,

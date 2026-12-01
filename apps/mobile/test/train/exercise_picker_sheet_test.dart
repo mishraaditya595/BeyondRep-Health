@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/inputs.dart';
@@ -142,6 +143,24 @@ void main() {
       'builtin.v1.squat',
     ]);
     expect(definitions(), before + 1, reason: "squat is already local");
+  });
+
+  testWidgets('a ticked row reports selected to screen readers', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await open(tester, ready(), many: true);
+    Tristate selectedOf(String name) => tester
+        .getSemantics(find.widgetWithText(NsListRow, name))
+        .getSemanticsData()
+        .flagsCollection
+        .isSelected;
+    expect(selectedOf('Hip thrust'), Tristate.isFalse);
+    await tester.tap(find.text('Hip thrust'));
+    await tester.pump();
+    expect(selectedOf('Hip thrust'), Tristate.isTrue);
+    expect(selectedOf('Back squat'), Tristate.isFalse);
+    handle.dispose();
   });
 
   testWidgets('unticking removes it; dismissing returns an empty list', (

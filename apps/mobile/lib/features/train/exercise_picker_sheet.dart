@@ -258,6 +258,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                                     color: ticked ? scheme.primary : null,
                                   )
                                 : const Icon(Icons.add_circle_outline),
+                            selected: widget.multiple ? ticked : null,
                             onTap: widget.multiple
                                 ? () => _toggle(choice)
                                 : () => Navigator.pop(context, choice),

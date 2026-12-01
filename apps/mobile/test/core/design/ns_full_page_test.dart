@@ -39,6 +39,7 @@ void main() {
     final pageContext = tester.element(find.text('pick'));
     final route = ModalRoute.of(pageContext)!;
     expect(route.isFirst, isFalse);
+    expect((route as MaterialPageRoute<String>).fullscreenDialog, isFalse);
     expect(route.navigator, same(rootKey.currentState));
     expect(
       Navigator.of(pageContext, rootNavigator: true),

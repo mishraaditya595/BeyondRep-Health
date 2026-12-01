@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,4 +80,50 @@ void main() {
       );
     });
   }
+
+  testWidgets('NsListRow with onTap is a button and reports selected', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    for (final selected in [true, false]) {
+      await tester.pumpWidget(
+        _host(
+          NsListRow(
+            icon: Icons.fitness_center,
+            title: 'Bench press',
+            subtitle: 'Chest',
+            selected: selected,
+            onTap: () {},
+          ),
+        ),
+      );
+      final data = tester
+          .getSemantics(find.byType(NsListRow))
+          .getSemanticsData();
+      expect(data.flagsCollection.isButton, isTrue);
+      expect(data.flagsCollection.isSelected == Tristate.isTrue, selected);
+      expect(data.flagsCollection.isSelected == Tristate.none, isFalse);
+    }
+    handle.dispose();
+  });
+
+  testWidgets('NsListRow without selected has no selected state', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        NsListRow(
+          icon: Icons.fitness_center,
+          title: 'Bench press',
+          subtitle: 'Chest',
+          onTap: () {},
+        ),
+      ),
+    );
+    final data = tester.getSemantics(find.byType(NsListRow)).getSemanticsData();
+    expect(data.flagsCollection.isButton, isTrue);
+    expect(data.flagsCollection.isSelected, Tristate.none);
+    handle.dispose();
+  });
 }
