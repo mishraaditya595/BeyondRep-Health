@@ -60,6 +60,7 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Workout card with title, optional tag, two-line preview, ⋯ menu and one full-width Start (lime only when `primary`) | `NsStartCard` | `start_card.dart` |
 | Section title with right label, optional 48 dp action | `SectionHeading` | `section.dart` |
 | Headline number card with optional trend, icon and info button | `StatTile` + `NsTrend` | `stats.dart` |
+| Headline number with unit in a metric colour (34, 24 or 17 dp, tabular figures, unit at 0.55, muted "—" when missing, one spoken phrase) | `NsMetricValue` | `metric_value.dart` |
 | Outlined "i" explain button (48 dp target) | `NsInfoButton` | `info_button.dart` |
 | Usual-range bar with optional today marker | `NsRangeBar` | `charts/range_bar.dart` |
 | Month grid shaded by `levels` (day to 1..3, lightness steps), `marked` days with a dot, today ring, one-line legend ("Less", "More", "from another app"), optional `onDay` for trained days and `dayLabel` for each cell's spoken label; day numbers keep one baseline in a row | `NsMonthCalendar` | `stats.dart` |
