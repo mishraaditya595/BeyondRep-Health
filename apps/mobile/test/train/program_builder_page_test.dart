@@ -254,7 +254,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await tapTip(tester, 'Decrease Most reps');
     }
-    await tapText(tester, 'Apply');
+    await tapText(tester, 'Done');
     expect(find.text('4 sets × 6–8 reps · rest 1:30'), findsOneWidget);
   });
 

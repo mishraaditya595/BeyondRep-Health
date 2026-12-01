@@ -24,6 +24,7 @@ import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/domain/workout_library_models.dart';
 import 'exercise_picker_sheet.dart';
 import 'program_builder_state.dart';
+import 'exercise_sheet.dart';
 import 'row_targets_sheet.dart';
 import 'swap_exercise_sheet.dart';
 import 'train_library_state.dart';
@@ -558,24 +559,28 @@ class _ProgramBuilderPageState extends ConsumerState<ProgramBuilderPage> {
   }
 
   Future<void> _editTargets(int i, PlanExerciseRecord row) async {
-    final result = await showRowTargetsSheet(
+    final result = await showExerciseSheet(
       context,
       exerciseName: _exerciseName(row),
       row: row,
       timed: _timed(row),
+      canSwap: false,
     );
-    if (result == null || !mounted) return;
-    _update(
-      _draft.setTargets(
-        i,
-        row.uuid,
-        sets: result.sets,
-        repsMin: result.repsMin,
-        repsMax: result.repsMax,
-        durationSeconds: result.durationSeconds,
-        restSeconds: result.restSeconds,
-      ),
+    if (result is! ExerciseEdited || !mounted) return;
+    final targets = result.targets;
+    var draft = _draft.setTargets(
+      i,
+      row.uuid,
+      sets: targets.sets,
+      repsMin: targets.repsMin,
+      repsMax: targets.repsMax,
+      durationSeconds: targets.durationSeconds,
+      restSeconds: targets.restSeconds,
     );
+    if (result.note != row.notes) {
+      draft = draft.setNote(i, row.uuid, result.note);
+    }
+    _update(draft);
   }
 
   Future<void> _swap(int i, PlanExerciseRecord row, SwapSubject subject) async {
