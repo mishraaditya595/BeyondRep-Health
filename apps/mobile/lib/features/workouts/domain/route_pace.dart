@@ -21,7 +21,7 @@ class PaceChunk {
 }
 
 class RoutePace {
-  const RoutePace(this.chunks);
+  RoutePace(this.chunks) : assert(chunks.isNotEmpty);
 
   /// In route order.
   final List<PaceChunk> chunks;
@@ -37,8 +37,10 @@ const _minSpreadRatio = 1.03;
 
 /// Cuts each segment into pieces and positions each piece's pace between the
 /// 5th and 95th percentile of the route. Returns null when pace colouring
-/// does not apply: more than 400 segments (each needs a chunk), under 400 m, timestamps that go backwards or no time
-/// passing at all, or fast and slow within 3% of each other.
+/// does not apply: more than 400 usable segments (segments with at least 2
+/// fixes and some distance; each needs a chunk), under 400 m, timestamps that
+/// go backwards or no time passing at all, or fast and slow within 3% of each
+/// other.
 ///
 /// A step's counted time is capped at the time needed at the auto-pause speed,
 /// as in [routeSplits], so an auto-pause stop does not read as slow. Steps

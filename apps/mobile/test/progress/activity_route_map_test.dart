@@ -584,7 +584,19 @@ void main() {
       final text = tester.getRect(find.text(_legend));
       final card = tester.getRect(find.byType(ActivityRouteMap));
       expect(text.right, lessThanOrEqualTo(card.right));
-      expect(text.height, greaterThan(20));
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text(_legend),
+      );
+      final lines = paragraph
+          .getBoxesForSelection(
+            TextSelection(
+              baseOffset: 0,
+              extentOffset: paragraph.text.toPlainText().length,
+            ),
+          )
+          .map((box) => box.top)
+          .toSet();
+      expect(lines.length, greaterThanOrEqualTo(2));
     });
 
     test('routePaceColor ends, blend and neutral', () {

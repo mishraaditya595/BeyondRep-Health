@@ -676,9 +676,9 @@ Owner tasks: the website privacy page lists OpenFreeMap (live when this merges);
 
 ## Vector route map, stage 2 (pace colours, device checks, none run)
 
-Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone, an Android phone and, for the colour checks, a bike ride. Nothing here has run. No backend change and no deploy order. The route is coloured by the run's own pace: green is the faster pace, orange the slower, with lime and amber between, in about 30 m pieces (100 m window, at most 400 pieces; a route with more than 400 usable pieces shows one colour). A route under 400 m, one with unusable timestamps, or one whose pace stays within 3% shows a single accent line and no legend.
+Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone, an Android phone and, for the colour checks, a bike ride. Nothing here has run. No backend change and no deploy order. The route is coloured by the run's own pace: green is the faster pace, orange the slower, with lime and amber between, in about 30 m pieces (100 m window). Pieces get longer on long routes so there are never more than 400; a route with more than 400 recorded parts (pauses) shows one colour. A route under 400 m, one with unusable timestamps, or one whose pace stays within 3% shows a single accent line and no legend.
 
-- [ ] Even-pace walk (outdoor walk with GPS): the card shows one accent line, no colour steps and no legend.
+- [ ] Steady walk (outdoor walk with GPS): the card shows one accent line and no legend when pace varies less than about 3%. Real GPS walks often vary more, so mild colour steps on a walk you felt was even are expected. Note what you see so the 3% threshold can be tuned.
 - [ ] Interval run: green and orange both show, with lime and amber between, and the legend "Green is your faster pace, orange your slower" is visible under the map.
 - [ ] Paused and resumed run: no line is drawn across the gap where the activity was paused.
 - [ ] Cycle ride: the route colours by pace the same way as a run.

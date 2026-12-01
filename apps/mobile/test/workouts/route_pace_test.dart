@@ -237,7 +237,7 @@ void main() {
     expect(few!.chunks.length, lessThanOrEqualTo(400));
     // Every segment needs a chunk of its own, so 600 cannot fit: no colouring.
     final many = routePace(pieces(600), run);
-    expect(many == null || many.chunks.length <= 400, isTrue);
+    expect(many, isNull);
   });
 
   test('long route is capped at 400 chunks', () {
