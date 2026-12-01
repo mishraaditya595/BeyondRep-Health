@@ -59,7 +59,7 @@ class NsScoreRing extends StatelessWidget {
                       child: Text(
                         v == null ? '—' : '$v',
                         style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
