@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/fact_grid.dart';
 import 'package:beyondrep/core/design/page_header.dart';
+import 'package:beyondrep/core/design/stats.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
@@ -656,27 +658,28 @@ void main() {
       expect(find.byType(ProgressPage), findsOneWidget);
     });
 
-    String textOf(Text t) => t.data ?? t.textSpan!.toPlainText();
-
-    String fact(WidgetTester tester, String label) => textOf(
-      tester.widget<Text>(
-        find
-            .descendant(
-              of: find
-                  .ancestor(of: find.text(label), matching: find.byType(Column))
-                  .first,
-              matching: find.byType(Text),
-            )
-            .first,
-      ),
-    );
+    /// The value of the fact or tile that carries [label].
+    String fact(WidgetTester tester, String label) {
+      final holder = find
+          .ancestor(
+            of: find.text(label),
+            matching: find.byWidgetPredicate(
+              (w) => w is NsFact || w is StatTile,
+            ),
+          )
+          .first;
+      final value = tester.widget<NsMetricValue>(
+        find.descendant(of: holder, matching: find.byType(NsMetricValue)),
+      );
+      return '${value.value}';
+    }
 
     Future<Map<String, String>> baseline(WidgetTester tester) async {
       await show(tester, sessions: [a, b], connected: false);
       return {
-        'Total sessions': fact(tester, 'Total sessions'),
+        'Sessions': fact(tester, 'Sessions'),
         'Week streak': fact(tester, 'Week streak'),
-        'Workout time': fact(tester, 'Workout time'),
+        'Time': fact(tester, 'Time'),
       };
     }
 
@@ -724,27 +727,9 @@ void main() {
         sessions: [a],
         workouts: SectionData(WorkoutsOverview(outside: [today])),
       );
-      expect(find.text('Total sessions'), findsOneWidget);
+      expect(find.text('Sessions'), findsOneWidget);
       expect(find.text('45m'), findsOneWidget); // this week's workout time
-      expect(
-        tester
-            .widget<Text>(
-              find
-                  .descendant(
-                    of: find
-                        .ancestor(
-                          of: find.text('Total sessions'),
-                          matching: find.byType(Column),
-                        )
-                        .first,
-                    matching: find.byType(Text),
-                  )
-                  .first,
-            )
-            .textSpan!
-            .toPlainText(),
-        '2',
-      );
+      expect(fact(tester, 'Sessions'), '2');
     });
 
     testWidgets('volume ignores outside', (tester) async {

@@ -1,3 +1,5 @@
+import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +59,7 @@ WorkoutSessionRecord _workout(
 }
 
 void main() {
+  _workedColourTests();
   test('clamps loads and treats missing muscles as recovered', () {
     const recovery = MuscleRecovery({Muscle.abs: 4});
     expect(recovery.loadOf(Muscle.abs), 1);
@@ -147,7 +150,8 @@ void main() {
         child: MaterialApp(home: Scaffold(body: MuscleRecoveryCard())),
       ),
     );
-    expect(find.text('Muscle Recovery'), findsOneWidget);
+    expect(find.text('Muscle recovery'), findsOneWidget);
+    expect(find.text('Muscle Recovery'), findsNothing);
     expect(find.text('Sample data'), findsNothing);
     expect(find.byType(MuscleMap), findsNWidgets(2));
     expect(find.textContaining('48 to 72 hours'), findsOneWidget);
@@ -332,4 +336,65 @@ void main() {
     expect(tester.getRect(wrap).center.dx, closeTo(195, 1));
     expect(tester.getSize(wrap).width, greaterThan(300));
   });
+}
+
+void _workedColourTests() {
+  for (final brightness in Brightness.values) {
+    testWidgets('worked muscles use the training colour ($brightness)', (
+      tester,
+    ) async {
+      final theme = BeyondRepTheme.build(brightness);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const Scaffold(
+            body: MuscleMap(
+              side: BodySide.front,
+              recovery: MuscleRecovery({Muscle.shoulders: 1.0}),
+            ),
+          ),
+        ),
+      );
+      final training = theme.metricColor(NsMetric.training);
+      expect(
+        find.descendant(
+          of: find.byType(MuscleMap),
+          matching: find.byType(CustomPaint),
+        ),
+        // The torso silhouette, then the first muscle drawn: the shoulder.
+        paints
+          ..path(color: theme.colorScheme.onSurface.withValues(alpha: .09))
+          ..path(color: training),
+      );
+    });
+
+    testWidgets('the legend swatch is the training colour ($brightness)', (
+      tester,
+    ) async {
+      final theme = BeyondRepTheme.build(brightness);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: theme,
+            home: const Scaffold(body: MuscleRecoveryCard()),
+          ),
+        ),
+      );
+      final swatch = tester.widget<Container>(
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text('Recently trained'),
+                matching: find.byType(Row),
+              )
+              .first,
+          matching: find.byType(Container),
+        ),
+      );
+      expect(
+        (swatch.decoration! as BoxDecoration).color,
+        theme.metricColor(NsMetric.training),
+      );
+    });
+  }
 }

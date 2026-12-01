@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/design/card_title.dart';
+import '../../core/design/charts/bar_series.dart';
+import '../../core/design/charts/trend_label.dart';
+import '../../core/design/fact_grid.dart';
 import '../../core/design/inputs.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/metric_colors.dart';
@@ -10,6 +14,7 @@ import '../../core/design/metric_value.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
+import '../../core/design/skeleton.dart';
 import '../../core/units/load_units.dart';
 
 import '../../core/design/stats.dart';
@@ -83,23 +88,25 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
           maxWidth: isWideWindow(context) ? double.infinity : 920,
         ),
         child: history.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => ListView(
-            padding: EdgeInsets.all(20)
-                .copyWith(bottom: navClearedBottomPadding(context)),
-            children: [
-              const Text(
-                'Could not load completed workouts. '
-                'Your local workout records were not changed.',
+          loading: () => _statusList(context, const [
+            NsSkeletonCard(height: 110),
+            SizedBox(height: 10),
+            NsSkeletonCard(height: 360),
+            SizedBox(height: 10),
+            NsSkeletonCard(height: 300),
+          ]),
+          error: (_, _) => _statusList(context, [
+            InsightCard(
+              icon: Icons.error_outline,
+              text: const TextSpan(
+                text:
+                    "Couldn't load your finished workouts. "
+                    'Your local workout records were not changed.',
               ),
-              TextButton.icon(
-                onPressed: () =>
-                    ref.invalidate(completedWorkoutHistoryProvider),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
-              ),
-            ],
-          ),
+              actionLabel: 'Try again',
+              onAction: () => ref.invalidate(completedWorkoutHistoryProvider),
+            ),
+          ]),
           data: (data) => NsListDetail(
             list: _content(context, data),
             detail: _detail(data),
@@ -113,6 +120,16 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
       ),
     );
   }
+
+  /// The Progress header over [children], for the loading and error states.
+  Widget _statusList(BuildContext context, List<Widget> children) => ListView(
+    padding: EdgeInsets.fromLTRB(16, 16, 16, navClearedBottomPadding(context)),
+    children: [
+      const PageHeader(title: 'Progress'),
+      const SizedBox(height: 20),
+      ...children,
+    ],
+  );
 
   void _select(String route) => setState(() => _selectedRoute = route);
 
@@ -191,7 +208,6 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     final timeTrend = trendOf(week.timeChangePercent);
     final atCurrentMonth =
         month.year == today.year && month.month == today.month;
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -208,6 +224,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                 trendLabel: volumeTrend == null
                     ? null
                     : '${week.volumeChangePercent!.abs()}%',
+                trendTone: NsTrendTone.neutral,
                 caption: volume == null && week.sessions > 0
                     ? 'No loaded sets this week'
                     : 'This week',
@@ -216,22 +233,23 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
             const SizedBox(width: 10),
             Expanded(
               child: StatTile(
-                label: 'Workout time',
+                label: 'Time',
                 value: formatTotalDuration(week.workoutTime),
                 metric: NsMetric.time,
                 trend: timeTrend,
                 trendLabel: timeTrend == null
                     ? null
                     : '${week.timeChangePercent!.abs()}%',
+                trendTone: NsTrendTone.neutral,
                 caption: 'This week',
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Card(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -266,26 +284,28 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                           ),
                         ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
-                      child: _Fact(
-                        '${consistency.totalSessions}',
-                        'Total sessions',
+                      child: NsFact(
+                        label: 'Sessions',
+                        value: '${consistency.totalSessions}',
+                        metric: NsMetric.training,
                       ),
                     ),
-                    Icon(
-                      Icons.local_fire_department,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
                     Expanded(
-                      child: _Fact(
-                        consistency.weekStreak == 0
-                            ? '—'
-                            : '${consistency.weekStreak} wk',
-                        'Week streak',
+                      child: NsFact(
+                        label: 'Week streak',
+                        value: consistency.weekStreak == 0
+                            ? null
+                            : '${consistency.weekStreak}',
+                        unit: consistency.weekStreak == 0
+                            ? null
+                            : consistency.weekStreak == 1
+                            ? 'week'
+                            : 'weeks',
+                        metric: NsMetric.training,
                       ),
                     ),
                   ],
@@ -294,7 +314,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         const MuscleRecoveryCard(),
       ],
     );
@@ -403,6 +423,109 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     }
     addOutsideBefore(null);
     return rows;
+  }
+
+  Widget _strengthTrend(
+    BuildContext context,
+    List<ExerciseStrengthTrend> trends,
+    ExerciseStrengthTrend selected,
+    LoadUnit displayUnit,
+    int zeroLoadWorkingSets,
+    DateTime today,
+  ) {
+    final theme = Theme.of(context);
+    final training = theme.metricColor(NsMetric.training);
+    final points = selected.points.length <= 8
+        ? selected.points
+        : selected.points.sublist(selected.points.length - 8);
+    final spoken = points
+        .map(
+          (p) =>
+              '${formatDayLabel(p.originalLocalDay, today: today)}: '
+              '${_mass(p.grams, displayUnit)} for ${p.reps} reps',
+        )
+        .join('; ');
+    final muted = theme.mutedColor;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const NsCardTitle('Strength trend'),
+            const SizedBox(height: 2),
+            Text(switch (_period) {
+              WorkoutHistoryPeriod.last30Days => 'Last 30 days',
+              WorkoutHistoryPeriod.last90Days => 'Last 90 days',
+              WorkoutHistoryPeriod.all => 'All time',
+            }, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+            const SizedBox(height: 12),
+            NsDropdown<String>(
+              key: ValueKey(selected.key),
+              value: selected.key,
+              label: 'Exercise',
+              options: [
+                for (final trend in trends) NsOption(trend.key, trend.name),
+              ],
+              onChanged: (value) =>
+                  setState(() => _selectedExerciseKey = value),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Best logged load',
+              style: theme.textTheme.labelMedium?.copyWith(color: muted),
+            ),
+            NsMetricValue(
+              _decimalLoad(selected.bestLoadGrams, displayUnit),
+              unit: displayUnit == LoadUnit.lb ? 'lb' : 'kg',
+              metric: NsMetric.training,
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final unit in [LoadUnit.kg, LoadUnit.lb])
+                  NsChip(
+                    label: unit == LoadUnit.kg ? 'kg' : 'lb',
+                    selected: displayUnit == unit,
+                    onSelected: (_) => setState(() => _selectedLoadUnit = unit),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            NsBarChart(
+              bars: [
+                for (final p in points)
+                  NsBar(
+                    segments: [(value: p.grams.toDouble(), color: training)],
+                  ),
+              ],
+              height: 120,
+              axisLabels: [
+                for (final p in points.map((p) => p.originalLocalDay))
+                  '${p.day}/${p.month}',
+              ],
+              semanticsLabel:
+                  'Recent best working-set loads for ${selected.name}: $spoken',
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Top working-set weight per workout · actual logs, '
+              'not an estimated 1-rep maximum',
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+            if (zeroLoadWorkingSets > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                '$zeroLoadWorkingSets working sets recorded with '
+                '0 kg are excluded from loaded volume and strength trends.',
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _content(BuildContext context, WorkoutHistorySnapshot data) {
@@ -569,73 +692,46 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
               'weight and are excluded from loaded volume.',
               style: theme.textTheme.bodySmall,
             ),
-          if (summary.zeroLoadWorkingSets > 0)
-            Text(
-              '${summary.zeroLoadWorkingSets} working sets recorded with '
-              '0 kg are excluded from loaded volume and strength trends.',
-              style: theme.textTheme.bodySmall,
-            ),
           const SizedBox(height: 28),
-          const SectionHeading('Strength trend'),
           if (selected == null)
-            const _EmptyProgress(
-              title: 'No loaded working sets yet',
-              message:
-                  'Record a completed working set with weight '
-                  'to see exercise-level load history.',
-            )
-          else
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    NsDropdown<String>(
-                      key: ValueKey(selected.key),
-                      value: selected.key,
-                      label: 'Exercise',
-                      options: [
-                        for (final trend in trends)
-                          NsOption(trend.key, trend.name),
-                      ],
-                      onChanged: (value) =>
-                          setState(() => _selectedExerciseKey = value),
-                    ),
-                    const SizedBox(height: 16),
+                    const NsCardTitle('Strength trend'),
+                    const SizedBox(height: 12),
                     Text(
-                      'Best logged load · ${_mass(selected.bestLoadGrams, displayUnit)}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                      'Record a completed working set with weight to see '
+                      'exercise-level load history.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.mutedColor,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final unit in [LoadUnit.kg, LoadUnit.lb])
-                          NsChip(
-                            label: unit == LoadUnit.kg ? 'kg' : 'lb',
-                            selected: displayUnit == unit,
-                            onSelected: (_) =>
-                                setState(() => _selectedLoadUnit = unit),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    _RecentLoadBars(
-                      trend: selected,
-                      unit: displayUnit,
-                      today: _localToday(nowUtc),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Top working-set weight per workout · actual logs, '
-                      'not an estimated 1-rep maximum',
-                    ),
+                    if (summary.zeroLoadWorkingSets > 0) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        '${summary.zeroLoadWorkingSets} working sets recorded '
+                        'with 0 kg are excluded from loaded volume and '
+                        'strength trends.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.mutedColor,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
+            )
+          else
+            _strengthTrend(
+              context,
+              trends,
+              selected,
+              displayUnit,
+              summary.zeroLoadWorkingSets,
+              _localToday(nowUtc),
             ),
           const SizedBox(height: 28),
           SectionHeading(
@@ -975,98 +1071,4 @@ class _EmptyProgress extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Simple low-GPU bar chart with grounded labels; accessible as text too.
-class _RecentLoadBars extends StatelessWidget {
-  const _RecentLoadBars({
-    required this.trend,
-    required this.unit,
-    required this.today,
-  });
-  final ExerciseStrengthTrend trend;
-  final LoadUnit unit;
-  final DateTime today;
-
-  @override
-  Widget build(BuildContext context) {
-    final points = trend.points.length <= 8
-        ? trend.points
-        : trend.points.sublist(trend.points.length - 8);
-    final max = trend.bestLoadGrams;
-    return Semantics(
-      label:
-          'Recent best working-set loads for ${trend.name}: '
-          '${points.map((p) => '${formatDayLabel(p.originalLocalDay, today: today)}: '
-              '${_mass(p.grams, unit)} for ${p.reps} reps').join('; ')}',
-      child: SizedBox(
-        height: 224,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final visible = points.length > 4 ? 4 : points.length;
-            final barWidth = (constraints.maxWidth / visible).clamp(
-              78.0,
-              155.0,
-            );
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (final point in points)
-                    SizedBox(
-                      width: barWidth,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        child: Tooltip(
-                          message:
-                              '${formatDayLabel(point.originalLocalDay, today: today)} · '
-                              '${_mass(point.grams, unit)} × ${point.reps} reps',
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Text(
-                                _mass(point.grams, unit),
-                                maxLines: 1,
-                                style: Theme.of(context).textTheme.labelSmall,
-                              ),
-                              const SizedBox(height: 6),
-                              Container(
-                                width: double.infinity,
-                                height:
-                                    68 *
-                                    (max == 0 ? 0.05 : point.grams / max).clamp(
-                                      0.05,
-                                      1.0,
-                                    ),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(5),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${point.originalLocalDay.day.toString().padLeft(2, '0')}/'
-                                '${point.originalLocalDay.month.toString().padLeft(2, '0')}',
-                                style: Theme.of(context).textTheme.labelSmall,
-                              ),
-                              Text(
-                                '${point.reps} reps',
-                                style: Theme.of(context).textTheme.labelSmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
 }
