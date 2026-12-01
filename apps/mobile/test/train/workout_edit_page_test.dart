@@ -469,6 +469,38 @@ void main() {
     expect(find.text('open'), findsOneWidget);
   });
 
+  testWidgets('Save without changes leaves and writes nothing', (tester) async {
+    seed();
+    final before = repo().getProgram(_programId)!.updatedAtMs;
+    await pump(tester, plan: _id(2));
+    await tapText(tester, 'Save');
+    expect(repo().getProgram(_programId)!.updatedAtMs, before);
+    expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('the number circle grows with the text at 2x', (tester) async {
+    seed(
+      workouts: [
+        RoutineWorkoutDraft(
+          planUuid: _id(1),
+          name: 'Big',
+          description: '',
+          rows: [for (var k = 0; k < 12; k++) row(300 + k, k)],
+        ),
+      ],
+    );
+    await pump(tester, plan: _id(1), textScale: 2, size: const Size(390, 4000));
+    expect(tester.takeException(), isNull);
+    final circle = find
+        .ancestor(of: find.text('12'), matching: find.byType(DecoratedBox))
+        .first;
+    expect(tester.getSize(circle).width, greaterThan(28));
+    expect(
+      tester.getSize(circle).width,
+      greaterThanOrEqualTo(tester.getSize(find.text('12')).width),
+    );
+  });
+
   testWidgets('a missing program is not available', (tester) async {
     await pump(tester, program: '44444444-4444-4444-8444-444444444444');
     expect(find.text("This workout isn't available."), findsOneWidget);

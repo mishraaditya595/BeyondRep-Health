@@ -165,6 +165,10 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
       );
       return;
     }
+    if (!_draft.isDirty) {
+      _pop();
+      return;
+    }
     setState(() => _saving = true);
     if (!_commit(_draft) && mounted) setState(() => _saving = false);
   }
@@ -364,13 +368,31 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
         index: position,
         child: ListTile(
           minTileHeight: 56,
-          leading: CircleAvatar(
-            radius: 14,
-            backgroundColor: scheme.surfaceContainerHighest,
-            foregroundColor: scheme.onSurface,
-            child: Text(
-              '${position + 1}',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+          leading: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: MediaQuery.textScalerOf(context).scale(28),
+              minHeight: MediaQuery.textScalerOf(context).scale(28),
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                shape: BoxShape.circle,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    '${position + 1}',
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
           title: Text(_exerciseName(row)),
