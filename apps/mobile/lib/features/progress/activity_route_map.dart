@@ -17,11 +17,11 @@ typedef RouteLinkOpener = Future<bool> Function(Uri uri);
 Future<bool> _openInBrowser(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
 
-const _routeLight = Color(0xFF316946);
-const _routeDark = Color(0xFFD6FF60);
-const _routeOutlineLight = Colors.white;
-const _routeOutlineDark = Color(0xFF0B0F13);
-const _markerInk = Color(0xFF0B0F13);
+const _routeLight = BeyondRepPalette.mapRouteLight;
+const _routeDark = BeyondRepPalette.mapRouteDark;
+const _routeOutlineLight = BeyondRepPalette.mapRouteOutlineLight;
+const _routeOutlineDark = BeyondRepPalette.mapRouteOutlineDark;
+const _markerInk = BeyondRepPalette.mapMarkerInk;
 
 /// The sheet's rows. OpenFreeMap and OpenMapTiles are fixed in code; the
 /// OpenStreetMap row follows the configured attribution page.
@@ -184,7 +184,7 @@ class ActivityRouteMap extends ConsumerWidget {
                                 color: core,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: Colors.white,
+                                  color: BeyondRepPalette.mapMarkerWhite,
                                   width: 3,
                                 ),
                               ),
@@ -198,7 +198,7 @@ class ActivityRouteMap extends ConsumerWidget {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: Colors.white,
+                                  color: BeyondRepPalette.mapMarkerWhite,
                                   width: 2,
                                 ),
                               ),
@@ -254,10 +254,7 @@ class ActivityRouteMap extends ConsumerWidget {
                                   child: Text(
                                     tiles.attribution,
                                     maxLines: 1,
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      fontSize: 9,
-                                      color: theme.mutedColor,
-                                    ),
+                                    style: theme.mapCreditStyle,
                                   ),
                                 ),
                               ),
@@ -284,7 +281,10 @@ class _ChequerPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width / 2;
     final h = size.height / 2;
-    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = BeyondRepPalette.mapMarkerWhite,
+    );
     final ink = Paint()..color = _markerInk;
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), ink);
     canvas.drawRect(Rect.fromLTWH(w, h, w, h), ink);
