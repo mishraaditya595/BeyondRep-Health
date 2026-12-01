@@ -7,6 +7,7 @@ import '../domain/activity.dart';
 import '../domain/live_workout_engine.dart';
 import '../domain/workout_library_models.dart';
 import '../domain/workout_models.dart';
+import '../domain/workout_reflection.dart';
 import '../domain/workout_repository.dart';
 import 'activity_route_entities.dart';
 import 'activity_route_store.dart';
@@ -592,8 +593,12 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
     String uuid, {
     required int expectedRevision,
     required DateTime finishedAtUtc,
+    int? feel,
+    String? note,
   }) {
     if (expectedRevision < 1) throw ArgumentError.value(expectedRevision);
+    final checkedFeel = checkFeel(feel);
+    final checkedNote = normalizeWorkoutNote(note);
     final atMs = finishedAtUtc.toUtc().millisecondsSinceEpoch;
     _store.runInTransaction(TxMode.write, () {
       final s = _one(_sessions, WorkoutSessionEntity_.uuid, uuid);
@@ -619,6 +624,8 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
         throw ArgumentError('End precedes start');
       }
       final checkpoint = _requireCheckpoint(uuid, s.revision);
+      s.feel = checkedFeel ?? 0;
+      s.note = checkedNote ?? '';
       s.status = WorkoutStatus.completed.name;
       s.completedAtMs = atMs;
       _touch(s);
@@ -635,8 +642,10 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
     required DateTime finishedAtUtc,
     int? distanceMeters,
     int? effort,
+    String? note,
   }) {
     if (expectedRevision < 1) throw ArgumentError.value(expectedRevision);
+    final checkedNote = normalizeWorkoutNote(note);
     if (distanceMeters != null &&
         (distanceMeters < 1 || distanceMeters > maxActivityDistanceMeters)) {
       throw ArgumentError.value(distanceMeters, 'distanceMeters');
@@ -702,6 +711,7 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
         s.activityDistanceSource = null;
       }
       s.activityEffort = effort;
+      s.note = checkedNote ?? '';
       s.status = WorkoutStatus.completed.name;
       s.completedAtMs = atMs;
       _touch(s);

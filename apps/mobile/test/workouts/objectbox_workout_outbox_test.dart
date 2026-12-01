@@ -133,6 +133,132 @@ void main() {
     expect(op.payloadJson, isNot(contains('restDeadline')));
   });
 
+  group('finish reflection', () {
+    test('finish without rating is unchanged', () {
+      final active = withSet();
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+        feel: null,
+        note: '  ',
+      );
+      final entity = store.box<WorkoutSessionEntity>().getAll().single;
+      expect(entity.feel, 0);
+      expect(entity.note, '');
+      expect(entity.revision, active.revision + 1);
+      final dto = jsonDecode(outbox.pending().single.payloadJson) as Map;
+      expect(dto.containsKey('feel'), isFalse);
+      expect(dto.containsKey('note'), isFalse);
+    });
+
+    test('finish stores feel and note in the same transaction as the outbox '
+        'entry', () {
+      final active = withSet();
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+        feel: 7,
+        note: '  Felt strong today  ',
+      );
+      final done = repository.getSession(workoutId)!;
+      expect(done.feel, 7);
+      expect(done.note, 'Felt strong today');
+      final op = outbox.pending().single;
+      expect(op.localRevision, done.revision);
+      final dto = jsonDecode(op.payloadJson) as Map;
+      expect(dto['feel'], 7);
+      expect(dto['note'], 'Felt strong today');
+    });
+
+    test('a whitespace-only note finishes normally and stores no note', () {
+      final active = withSet();
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+        feel: 5,
+        note: ' \n\t ',
+      );
+      final done = repository.getSession(workoutId)!;
+      expect(done.status, WorkoutStatus.completed);
+      expect(done.note, isNull);
+      expect(done.feel, 5);
+      expect(outbox.pending(), hasLength(1));
+    });
+
+    test('a note alone is stored without a feel', () {
+      final active = withSet();
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+        note: 'Only a note',
+      );
+      final done = repository.getSession(workoutId)!;
+      expect(done.feel, isNull);
+      expect(done.note, 'Only a note');
+    });
+
+    test('finishWorkout rejects feel 11 and a 501-character note', () {
+      final active = withSet();
+      for (final bad in <Map<String, Object?>>[
+        {'feel': 11},
+        {'feel': 0},
+        {'note': 'a' * 501},
+      ]) {
+        expect(
+          () => engine.finishWorkout(
+            workoutId,
+            expectedRevision: active.revision,
+            finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+            feel: bad['feel'] as int?,
+            note: bad['note'] as String?,
+          ),
+          throwsArgumentError,
+        );
+      }
+      expect(
+        repository.getSession(workoutId)!.status,
+        isNot(WorkoutStatus.completed),
+      );
+      expect(outbox.pending(), isEmpty);
+    });
+
+    test('finishActivity stores the note and never feel', () {
+      final started = engine.startActivity(
+        sessionUuid: workoutId,
+        kind: ActivityKind.run,
+        indoor: true,
+        startedAtUtc: DateTime.utc(2026, 10, 25, 9),
+        originalOffsetMinutes: 330,
+      );
+      engine.finishActivity(
+        workoutId,
+        expectedRevision: started.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 9, 30),
+        effort: 6,
+        note: ' Easy pace ',
+      );
+      final entity = store.box<WorkoutSessionEntity>().getAll().single;
+      expect(entity.feel, 0);
+      expect(entity.note, 'Easy pace');
+      final dto = jsonDecode(outbox.pending().single.payloadJson) as Map;
+      expect(dto.containsKey('feel'), isFalse);
+      expect(dto['note'], 'Easy pace');
+      expect(
+        () => engine.finishActivity(
+          'missing',
+          expectedRevision: 1,
+          finishedAtUtc: DateTime.utc(2026, 10, 25, 9, 30),
+          note: 'a' * 501,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('activity payload', () {
     Map<String, dynamic> finishRun({int? distance, int? effort}) {
       final started = engine.startActivity(

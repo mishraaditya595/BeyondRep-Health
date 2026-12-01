@@ -85,16 +85,22 @@ abstract interface class LiveWorkoutEngine {
   });
 
   /// Finishes a strength session. Throws [StateError] for an activity.
+  /// [feel] is null or 1..10 and [note] is trimmed text of at most 500
+  /// characters (blank means none); both are saved in the finish transaction
+  /// ([ArgumentError] otherwise).
   WorkoutSessionRecord finishWorkout(
     String sessionUuid, {
     required int expectedRevision,
     required DateTime finishedAtUtc,
+    int? feel,
+    String? note,
   });
 
   /// Finishes a phone activity with the same replay, conflict and state
   /// checks as [finishWorkout] and the outbox entry in the same transaction.
   /// [distanceMeters] is null or 1..[maxActivityDistanceMeters] and null for
-  /// a sport; [effort] is null or 1..10 ([ArgumentError] otherwise). For an
+  /// a sport; [effort] is null or 1..10 ([ArgumentError] otherwise). [note]
+  /// is as for [finishWorkout]; an activity never has a feel. For an
   /// outdoor activity with no [distanceMeters], the saved distance is the
   /// phone-only GPS route distance (source `gps`) when it is at least 1 m,
   /// else null; a given [distanceMeters] is a typed override. An outdoor
@@ -106,6 +112,7 @@ abstract interface class LiveWorkoutEngine {
     required DateTime finishedAtUtc,
     int? distanceMeters,
     int? effort,
+    String? note,
   });
 
   /// Preserves a discarded session record for audit/reconciliation, but

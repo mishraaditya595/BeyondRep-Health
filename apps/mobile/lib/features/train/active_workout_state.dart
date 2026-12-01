@@ -64,12 +64,13 @@ abstract interface class WorkoutActions {
 
   /// Finishes the activity [session] at [finishedAtUtc] (the moment Finish
   /// was tapped) with an optional typed distance in metres and an optional
-  /// effort of 1 to 10.
+  /// effort of 1 to 10 and note.
   WorkoutSessionRecord finishActivity(
     WorkoutSessionRecord session, {
     required DateTime finishedAtUtc,
     int? distanceMeters,
     int? effort,
+    String? note,
   });
   WorkoutSessionRecord startPlan(String planUuid);
 
@@ -135,7 +136,11 @@ abstract interface class WorkoutActions {
   );
   WorkoutSessionRecord pause(WorkoutSessionRecord session);
   WorkoutSessionRecord resume(WorkoutSessionRecord session);
-  WorkoutSessionRecord finish(WorkoutSessionRecord session);
+  WorkoutSessionRecord finish(
+    WorkoutSessionRecord session, {
+    int? feel,
+    String? note,
+  });
   WorkoutSessionRecord discard(WorkoutSessionRecord session);
   WorkoutRecoveryCheckpoint startRest(
     WorkoutSessionRecord session,
@@ -222,12 +227,14 @@ class RepositoryWorkoutActions implements WorkoutActions {
     required DateTime finishedAtUtc,
     int? distanceMeters,
     int? effort,
+    String? note,
   }) => engine.finishActivity(
     session.uuid,
     expectedRevision: session.revision,
     finishedAtUtc: finishedAtUtc.toUtc(),
     distanceMeters: distanceMeters,
     effort: effort,
+    note: note,
   );
 
   @override
@@ -530,12 +537,17 @@ class RepositoryWorkoutActions implements WorkoutActions {
       );
 
   @override
-  WorkoutSessionRecord finish(WorkoutSessionRecord session) =>
-      engine.finishWorkout(
-        session.uuid,
-        expectedRevision: session.revision,
-        finishedAtUtc: DateTime.now().toUtc(),
-      );
+  WorkoutSessionRecord finish(
+    WorkoutSessionRecord session, {
+    int? feel,
+    String? note,
+  }) => engine.finishWorkout(
+    session.uuid,
+    expectedRevision: session.revision,
+    finishedAtUtc: DateTime.now().toUtc(),
+    feel: feel,
+    note: note,
+  );
 
   @override
   WorkoutSessionRecord discard(WorkoutSessionRecord session) =>
