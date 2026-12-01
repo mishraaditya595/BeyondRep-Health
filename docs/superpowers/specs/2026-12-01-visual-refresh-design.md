@@ -1,6 +1,6 @@
 # Card refresh: design
 
-Status: draft for Adi's review, 1 Dec 2026.
+Status: approved by Adi, 1 Dec 2026.
 Inputs: Adi's Apple Fitness screenshots (presentation reference only), the mockups at https://claude.ai/artifact/XF8oFXWqvsrnHJm9dnCZ3R (copy in project files `visual-refresh/mockups-v1.html`, real "before" renders in `visual-refresh/before/`), and the audit `visual-refresh/2026-12-01-ui-audit.md`.
 
 ## Why
