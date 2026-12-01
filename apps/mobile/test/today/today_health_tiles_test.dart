@@ -1,39 +1,14 @@
 import 'package:beyondrep/features/health/application/health_overview.dart';
-import 'package:beyondrep/features/health/domain/outside_workouts.dart';
+import 'package:beyondrep/features/health/domain/trend.dart';
+import 'package:beyondrep/features/health/health_format.dart';
+import 'package:flutter/material.dart';
+import 'package:beyondrep/core/design/charts/sleep_stages.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/features/health/domain/sleep_nights.dart';
 import 'package:beyondrep/features/health/widgets/today_health_tiles.dart';
-import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/health_overview_fixtures.dart';
-
-WorkoutSessionRecord _session(
-  String name,
-  DateTime started,
-  Duration length, {
-  WorkoutStatus status = WorkoutStatus.completed,
-}) => WorkoutSessionRecord(
-  uuid: name,
-  name: name,
-  status: status,
-  startedAtUtc: started.toUtc(),
-  originalOffsetMinutes: 0,
-  revision: 1,
-  completedAtUtc: started.add(length).toUtc(),
-);
-
-OutsideWorkout _outside(
-  String id,
-  DateTime start,
-  int minutes, {
-  OutsideWorkoutKind kind = OutsideWorkoutKind.running,
-}) => OutsideWorkout(
-  id: id,
-  kind: kind,
-  start: start.toUtc(),
-  end: start.add(Duration(minutes: minutes)).toUtc(),
-  source: 'Synthetic app',
-);
 
 HeartOverview _heart({required double today, required int days}) =>
     HeartOverview(
@@ -91,7 +66,8 @@ void main() {
     );
     expect(tile.value, '58');
     expect(tile.unit, 'bpm');
-    expect(tile.caption, 'Today · 2 below usual');
+    expect(tile.when, 'Today');
+    expect(tile.caption, '2 below usual');
   });
 
   test('a resting HR from an earlier day has the range but no today mark', () {
@@ -115,19 +91,19 @@ void main() {
     final tile = restingHrTile(
       overview(heart: SectionData(_heart(today: 60.6, days: 30))),
     );
-    expect(tile.caption, 'Today · about usual');
+    expect(tile.caption, 'about usual');
   });
 
   test('restingHrTile says above and about usual', () {
     expect(
       restingHrTile(overview(heart: SectionData(_heart(today: 63, days: 30))))
           .caption,
-      'Today · 3 above usual',
+      '3 above usual',
     );
     expect(
       restingHrTile(overview(heart: SectionData(_heart(today: 60.4, days: 30))))
           .caption,
-      'Today · about usual',
+      'about usual',
     );
   });
 
@@ -135,112 +111,9 @@ void main() {
     final tile = restingHrTile(
       overview(heart: SectionData(_heart(today: 58, days: 13))),
     );
-    expect(tile.caption, 'Today');
+    expect(tile.when, 'Today');
+    expect(tile.caption, '');
     expect(tile.usual, isNull);
-  });
-
-  test("workoutsTile counts only today's completed sessions", () {
-    final now = DateTime(2026, 11, 24, 18, 20);
-    final tile = workoutsTile(
-      [
-        _session(
-          'Pull day',
-          DateTime(2026, 11, 23, 18),
-          const Duration(hours: 1),
-        ),
-        _session(
-          'Push day',
-          DateTime(2026, 11, 24, 7, 30),
-          const Duration(minutes: 32, seconds: 20),
-        ),
-        _session(
-          'Legs',
-          DateTime(2026, 11, 24, 12),
-          const Duration(minutes: 45),
-        ),
-        _session(
-          'Unfinished',
-          DateTime(2026, 11, 24, 13),
-          const Duration(minutes: 5),
-          status: WorkoutStatus.inProgress,
-        ),
-      ],
-      const [],
-      now,
-    );
-    expect(tile.label, 'Workouts');
-    expect(tile.value, '2');
-    expect(tile.unit, 'today');
-    expect(tile.caption, 'Push day · 32 min');
-    expect(tile.route, '/progress');
-  });
-
-  test('a standalone outside workout today raises the count to 2 and names '
-      'the caption when it is the first of the day', () {
-    final now = DateTime(2026, 11, 24, 18, 20);
-    final tile = workoutsTile(
-      [
-        _session(
-          'Legs',
-          DateTime(2026, 11, 24, 12),
-          const Duration(minutes: 45),
-        ),
-      ],
-      [_outside('o', DateTime(2026, 11, 24, 7, 30), 28)],
-      now,
-    );
-    expect(tile.value, '2');
-    expect(tile.caption, 'Running · 28 min');
-  });
-
-  test('outside workouts alone count and an earlier BeyondRep session '
-      'names the caption', () {
-    final now = DateTime(2026, 11, 24, 18, 20);
-    final alone = workoutsTile(const [], [
-      _outside('o', DateTime(2026, 11, 24, 7), 30),
-    ], now);
-    expect(alone.value, '1');
-    expect(alone.caption, 'Running · 30 min');
-    final both = workoutsTile(
-      [
-        _session(
-          'Push day',
-          DateTime(2026, 11, 24, 6),
-          const Duration(minutes: 32),
-        ),
-      ],
-      [_outside('o', DateTime(2026, 11, 24, 17), 30)],
-      now,
-    );
-    expect(both.value, '2');
-    expect(both.caption, 'Push day · 32 min');
-  });
-
-  test('an outside workout from yesterday is not counted today', () {
-    final tile = workoutsTile(const [], [
-      _outside('o', DateTime(2026, 11, 23, 20), 30),
-    ], DateTime(2026, 11, 24, 18));
-    expect(tile.value, '—');
-    expect(tile.caption, 'None yet today');
-  });
-
-  test('unknown history still makes no claim with outside workouts', () {
-    final tile = workoutsTile(null, [
-      _outside('o', DateTime(2026, 11, 24, 7), 30),
-    ], DateTime(2026, 11, 24, 18));
-    expect(tile.value, '—');
-  });
-
-  test('workoutsTile with none is a dash and None yet today', () {
-    final tile = workoutsTile(const [], const [], DateTime(2026, 11, 24, 18));
-    expect(tile.value, '—');
-    expect(tile.caption, 'None yet today');
-  });
-
-  test('workoutsTile with unknown history is a dash and no claim', () {
-    final tile = workoutsTile(null, const [], DateTime(2026, 11, 24, 18));
-    expect(tile.value, '—');
-    expect(tile.caption, isNot('None yet today'));
   });
 
   test('gap tiles keep Allow more data, Not allowed and Try again', () {
@@ -282,5 +155,130 @@ void main() {
     );
     expect(tile.value, isNull);
     expect(tile.caption, 'No steps yet today');
+  });
+
+  test('tiles carry their metric and a when line', () {
+    final o = overview();
+    final sleep = sleepTile(o, use24h: false);
+    final steps = stepsTile(o, use24h: false);
+    final hr = restingHrTile(o);
+    final weight = weightTile(o);
+    expect(sleep.metric, NsMetric.sleep);
+    expect(steps.metric, NsMetric.activity);
+    expect(hr.metric, NsMetric.heart);
+    expect(weight.metric, NsMetric.body);
+    expect(sleep.when, 'Last night');
+    expect(steps.when, 'Today');
+    expect(hr.when, 'Today');
+  });
+
+  test('a resting HR from an earlier day says that day in when', () {
+    final heart = HeartOverview(
+      restingHr: (day: DateTime(2026, 11, 22), value: 58),
+      restingHrDaily: daily(30, (i) => 60.0),
+      hrv: null,
+      hrvDaily: const [],
+      vo2Max: null,
+      vo2MaxDaily: const [],
+      restingHrVsMonth: null,
+      hrvVsNormal: null,
+      hrvIsSdnn: true,
+    );
+    final tile = restingHrTile(overview(heart: SectionData(heart)));
+    expect(tile.when, '22 Nov');
+    expect(tile.caption, '');
+  });
+
+  test('weightTile shows kg, the day, the 30-day change and no picture', () {
+    final tile = weightTile(overview());
+    expect(tile.label, 'Weight');
+    expect(tile.icon, Icons.monitor_weight_outlined);
+    expect(tile.value, '78.4');
+    expect(tile.unit, 'kg');
+    expect(tile.when, 'Today');
+    expect(
+      tile.caption,
+      formatTrend(TrendMetric.weight, fullBody.weightVsMonth!),
+    );
+    expect(tile.route, '/health/body');
+    expect(tile.picture, isNull);
+  });
+
+  test('weightTile from an earlier day names the date', () {
+    final body = BodyOverview(
+      weight: (day: DateTime(2026, 11, 20), value: 78.0),
+      weightDaily: [(day: DateTime(2026, 11, 20), value: 78.0)],
+      bodyFat: null,
+      weightVsMonth: null,
+    );
+    final tile = weightTile(overview(body: SectionData(body)));
+    expect(tile.when, '20 Nov');
+    expect(tile.caption, 'No change data yet');
+  });
+
+  test('weightTile with no weight is a gap in words', () {
+    final tile = weightTile(overview(body: const SectionGap(MetricGap.noData)));
+    expect(tile.value, isNull);
+    expect(tile.caption, 'No weight in 30 days');
+    expect(tile.gap, MetricGap.noData);
+    expect(tile.route, isNull);
+    expect(tile.picture, isNull);
+    final empty = weightTile(
+      overview(
+        body: SectionData(
+          const BodyOverview(
+            weight: null,
+            weightDaily: [],
+            bodyFat: null,
+            weightVsMonth: null,
+          ),
+        ),
+      ),
+    );
+    expect(empty.value, isNull);
+    expect(empty.caption, 'No weight in 30 days');
+  });
+
+  test('stepsTile picture is 7 bars, oldest first, today last', () {
+    final tile = stepsTile(overview(), use24h: false);
+    final picture = tile.picture! as TodayBars;
+    expect(picture.values, hasLength(7));
+    expect(picture.values.last, 8214);
+  });
+
+  test('restingHrTile picture is 30 daily slots', () {
+    final tile = restingHrTile(overview());
+    final picture = tile.picture! as TodayLine;
+    expect(picture.values, hasLength(30));
+  });
+
+  test('sleepTile picture holds the night stage totals', () {
+    final tile = sleepTile(overview(), use24h: false);
+    final picture = tile.picture! as TodaySleepStages;
+    expect(picture.totals, {
+      NsStage.deep: const Duration(minutes: 63),
+      NsStage.core: const Duration(minutes: 216),
+      NsStage.rem: const Duration(minutes: 93),
+      NsStage.awake: const Duration(minutes: 22),
+    });
+  });
+
+  test('every gap tile has no value and no picture', () {
+    final o = overview(
+      sleep: const SectionGap(MetricGap.noData),
+      activity: const SectionGap(MetricGap.failed),
+      heart: const SectionGap(MetricGap.notAllowed),
+      body: const SectionGap(MetricGap.needsAccess),
+    );
+    for (final t in [
+      sleepTile(o, use24h: false),
+      stepsTile(o, use24h: false),
+      restingHrTile(o),
+      weightTile(o),
+    ]) {
+      expect(t.value, isNull);
+      expect(t.picture, isNull);
+      expect(t.when, isNull);
+    }
   });
 }
