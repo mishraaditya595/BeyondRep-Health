@@ -62,6 +62,9 @@ void main() {
       final card = find
           .ancestor(of: find.text(text), matching: find.byType(NsListCard))
           .first;
+      // The star narrows the title, so the card is taller: show all of it.
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
       await tester.tapAt(
         tester.getRect(card).centerRight + const Offset(-8, 0),
       );

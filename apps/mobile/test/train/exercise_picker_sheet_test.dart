@@ -8,6 +8,7 @@ import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
+import 'package:beyondrep/features/train/data/training_preferences.dart';
 import 'package:beyondrep/features/train/exercise_picker_sheet.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
@@ -340,6 +341,102 @@ void main() {
     });
   }
 
+  Finder rowOf(String name) =>
+      find.ancestor(of: find.text(name), matching: find.byType(NsListRow));
+
+  testWidgets('star in the picker does not select the row', (tester) async {
+    await open(tester, ready(), many: true);
+    final star = find.descendant(
+      of: rowOf('Hip thrust'),
+      matching: find.byTooltip('Add to favourites'),
+    );
+    await tester.tap(star);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Add'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+    expect(ObjectBoxTrainingPreferences(store).favouriteExercises(), {
+      'builtin.v1.hip-thrust',
+    });
+
+    await tester.tap(find.text('Hip thrust'));
+    await tester.pump();
+    expect(find.widgetWithText(FilledButton, 'Add 1'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+  });
+
+  testWidgets('picker shows favourites first with empty search', (
+    tester,
+  ) async {
+    ObjectBoxTrainingPreferences(store)
+        .setFavourite('builtin.v1.hip-thrust', true);
+    await open(tester, ready());
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(top('Hip thrust'), lessThan(top('Back squat')));
+
+    await tester.enterText(find.byType(EditableText), ' ');
+    await tester.pumpAndSettle();
+    expect(top('Hip thrust'), lessThan(top('Back squat')));
+  });
+
+  testWidgets('after a query the picker keeps the search order', (
+    tester,
+  ) async {
+    ObjectBoxTrainingPreferences(store)
+        .setFavourite('builtin.v1.hip-thrust', true);
+    await open(tester, ready());
+    await tester.enterText(find.byType(EditableText), 'barbell');
+    await tester.pumpAndSettle();
+    final hip = find.text('Hip thrust');
+    final squat = find.text('Back squat');
+    expect(hip, findsOneWidget);
+    expect(squat, findsOneWidget);
+    expect(
+      tester.getTopLeft(squat).dy,
+      lessThan(tester.getTopLeft(hip).dy),
+      reason: 'a query keeps the search order, not favourites first',
+    );
+  });
+
+  testWidgets('Favourites chip with none shows the empty state', (
+    tester,
+  ) async {
+    await open(tester, ready());
+    await tester.tap(find.widgetWithText(NsChip, 'Favourites'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No favourites yet. Tap the star on an exercise to add it.'),
+      findsOneWidget,
+    );
+    expect(find.text('Hip thrust'), findsNothing);
+  });
+
+  testWidgets('Favourites chip keeps only starred exercises', (tester) async {
+    ObjectBoxTrainingPreferences(store)
+        .setFavourite('builtin.v1.hip-thrust', true);
+    await open(tester, ready());
+    await tester.tap(find.widgetWithText(NsChip, 'Favourites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hip thrust'), findsOneWidget);
+    expect(find.text('Back squat'), findsNothing);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('stars have no overflow at text scale 2.0 in '
+        '${brightness.name}', (tester) async {
+      ObjectBoxTrainingPreferences(store)
+          .setFavourite('builtin.v1.squat', true);
+      await open(
+        tester,
+        ready(),
+        brightness: brightness,
+        textScale: 2,
+        size: const Size(390, 844),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byTooltip('Remove from favourites'), findsOneWidget);
+    });
+  }
+
   testWidgets('dismissing the sheet returns null and writes nothing', (
     tester,
   ) async {
@@ -446,7 +543,9 @@ void main() {
     );
   }
 
-  testWidgets('shows at least 5 exercises with the keyboard up', (
+  // The 48 dp star slot narrows the title, so a long name wraps to two lines
+  // at 390 dp and one row fewer fits above the keyboard.
+  testWidgets('shows at least 4 exercises with the keyboard up', (
     tester,
   ) async {
     await keyboardUp(tester);
@@ -456,7 +555,7 @@ void main() {
       final rect = tester.getRect(find.byElementPredicate((e) => e == row));
       if (rect.top >= listTop && rect.bottom <= 844 - 336) visible++;
     }
-    expect(visible, greaterThanOrEqualTo(5));
+    expect(visible, greaterThanOrEqualTo(4));
   });
 
   for (final brightness in Brightness.values) {

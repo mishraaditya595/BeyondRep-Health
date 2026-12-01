@@ -8,6 +8,7 @@ import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
+import 'package:beyondrep/features/train/data/training_preferences.dart';
 import 'package:beyondrep/features/train/exercise_catalog_page.dart';
 import 'package:beyondrep/features/train/train_library_state.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
@@ -138,6 +139,76 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No matching exercises.'), findsOneWidget);
   });
+
+  testWidgets('Favourites chip with none shows the empty state', (
+    tester,
+  ) async {
+    await open(tester, ready());
+    await tester.tap(find.widgetWithText(NsChip, 'Favourites'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No favourites yet. Tap the star on an exercise to add it.'),
+      findsOneWidget,
+    );
+    expect(find.text('Hip thrust'), findsNothing);
+  });
+
+  testWidgets('Favourites chip on the Exercises page filters without '
+      're-sorting', (tester) async {
+    final prefs = ObjectBoxTrainingPreferences(store);
+    prefs.setFavourite('builtin.v1.row', true);
+    prefs.setFavourite('builtin.v1.hip-thrust', true);
+    await open(tester, ready(), size: const Size(800, 2000));
+    // Stars never move rows: the filtered order is the unfiltered order.
+    final hipFirst =
+        tester.getTopLeft(find.text('Hip thrust')).dy <
+        tester.getTopLeft(find.text('Barbell row')).dy;
+    await tester.tap(find.widgetWithText(NsChip, 'Favourites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sled push'), findsNothing);
+    expect(find.text('Barbell bench press'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Hip thrust')).dy <
+          tester.getTopLeft(find.text('Barbell row')).dy,
+      hipFirst,
+    );
+  });
+
+  testWidgets('custom exercise can be starred', (tester) async {
+    await open(tester, ready(), size: const Size(800, 2000));
+    await tester.tap(find.text('Custom only'));
+    await tester.pumpAndSettle();
+    final card = find.ancestor(
+      of: find.text('Sled push'),
+      matching: find.byType(NsListCard),
+    );
+    final star = find.descendant(
+      of: card,
+      matching: find.byTooltip('Add to favourites'),
+    );
+    await tester.tap(star);
+    await tester.pumpAndSettle();
+    expect(ObjectBoxTrainingPreferences(store).favouriteExercises(), {
+      'custom-1',
+    });
+    await tester.tap(find.text('Custom only'));
+    await tester.tap(find.widgetWithText(NsChip, 'Favourites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sled push'), findsOneWidget);
+    expect(find.text('Hip thrust'), findsNothing);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('stars have no overflow at text scale 2.0 in '
+        '${brightness.name}', (tester) async {
+      ObjectBoxTrainingPreferences(store).setFavourite('custom-1', true);
+      await open(tester, ready(), brightness: brightness, textScale: 2);
+      expect(tester.takeException(), isNull);
+      await tester.drag(listScrollable, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('custom only still filters', (tester) async {
     await open(tester, ready());
