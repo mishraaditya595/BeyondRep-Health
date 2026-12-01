@@ -794,6 +794,18 @@ void main() {
     expect(find.text('No sleep recorded last night'), findsOneWidget);
   });
 
+  testWidgets('steps bars fade except today', (tester) async {
+    await pumpRow(tester, FakeHealthSummaryController(connectedAt(now)));
+    final theme = Theme.of(tester.element(find.byType(TodayHealthRow)));
+    final full = theme.metricColor(NsMetric.activity);
+    final bars = tester.widget<NsBarChart>(find.byType(NsBarChart)).bars;
+    expect(bars, hasLength(7));
+    for (final b in bars.take(6)) {
+      expect(b.segments.single.color.a, closeTo(0.25 * full.a, 0.01));
+    }
+    expect(bars.last.segments.single.color, full);
+  });
+
   testWidgets('weight opens Body', (tester) async {
     final pushed = <String>[];
     await pumpRow(

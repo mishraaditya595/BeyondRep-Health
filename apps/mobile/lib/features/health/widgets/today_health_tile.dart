@@ -104,7 +104,14 @@ class TodayHealthTile extends StatelessWidget {
               highlight: i == values.length - 1,
               segments: values[i] == null
                   ? const []
-                  : [(value: values[i]!, color: color)],
+                  : [
+                      (
+                        value: values[i]!,
+                        color: i == values.length - 1
+                            ? color
+                            : color.withValues(alpha: 0.25),
+                      ),
+                    ],
             ),
         ],
       ),

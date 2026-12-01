@@ -244,6 +244,30 @@ void main() {
     final picture = tile.picture! as TodayBars;
     expect(picture.values, hasLength(7));
     expect(picture.values.last, 8214);
+    expect(picture.values.take(6), [9900, 10200, 9000, 9300, 9600, 9900]);
+  });
+
+  test('stepsTile picture has null for a day without steps', () {
+    final tile = stepsTile(
+      overview(
+        activity: SectionData(
+          ActivityOverview(
+            stepsToday: 5000,
+            stepsDaily: [
+              for (final d in [20, 21, 23, 24])
+                (day: DateTime(2026, 11, d), value: 7000.0),
+            ],
+            activeEnergyToday: null,
+            activeEnergyDaily: const [],
+            stepsWeekAverage: null,
+          ),
+        ),
+      ),
+      use24h: false,
+    );
+    final values = (tile.picture! as TodayBars).values;
+    // 18..23 Nov, then today.
+    expect(values, [null, null, 7000, 7000, null, 7000, 5000]);
   });
 
   test('restingHrTile picture is 30 daily slots', () {
