@@ -176,20 +176,103 @@ void main() {
     expect(find.byType(PolylineLayer), findsOneWidget);
   });
 
-  testWidgets('dark mode uses the dark tile builder', (tester) async {
+  testWidgets('dark mode dims the tile layer with one filter', (tester) async {
+    final filters = find.ancestor(
+      of: find.byType(TileLayer),
+      matching: find.byType(ColorFiltered),
+    );
     await tester.pumpWidget(_app(_tiles(_FakeTiles())));
+    expect(filters, findsNothing);
     expect(
       tester.widget<TileLayer>(find.byType(TileLayer)).tileBuilder,
       isNull,
     );
-    await tester.pumpWidget(
-      _app(_tiles(_FakeTiles()), theme: ThemeData.dark(useMaterial3: true)),
-    );
+
+    final dark = ThemeData.dark(useMaterial3: true);
+    await tester.pumpWidget(_app(_tiles(_FakeTiles()), theme: dark));
     await tester.pump(const Duration(seconds: 1));
     expect(
       tester.widget<TileLayer>(find.byType(TileLayer)).tileBuilder,
-      same(darkModeTileBuilder),
+      isNull,
     );
+    expect(filters, findsOneWidget);
+    final filtered = tester.widget<ColorFiltered>(filters);
+    expect(
+      filtered.colorFilter,
+      ColorFilter.matrix(
+        darkRouteTileMatrix(
+          low: dark.scaffoldBackgroundColor,
+          high: dark.colorScheme.outline,
+        ),
+      ),
+    );
+  });
+
+  group('darkRouteTileMatrix', () {
+    const low = Color(0xFF0B0F13);
+    const high = Color(0xFF34404A);
+    final matrix = darkRouteTileMatrix(low: low, high: high);
+
+    // Applies the 4x5 matrix to an opaque colour the way the engine does.
+    List<int> apply(int r, int g, int b) => [
+      for (var row = 0; row < 3; row++)
+        (matrix[row * 5] * r +
+                matrix[row * 5 + 1] * g +
+                matrix[row * 5 + 2] * b +
+                matrix[row * 5 + 4])
+            .round()
+            .clamp(0, 255),
+    ];
+
+    List<int> rgb(Color c) => [
+      (c.r * 255).round(),
+      (c.g * 255).round(),
+      (c.b * 255).round(),
+    ];
+
+    test('white roads become the light end', () {
+      expect(apply(255, 255, 255), rgb(high));
+    });
+
+    test('labels and outlines sink to the dark end or below', () {
+      final label = apply(0x33, 0x33, 0x33);
+      for (var i = 0; i < 3; i++) {
+        expect(label[i], lessThanOrEqualTo(rgb(low)[i]));
+      }
+    });
+
+    test('buildings and water stay darker than land', () {
+      final land = apply(0xF2, 0xEF, 0xE9);
+      for (final area in [
+        apply(0xD9, 0xD0, 0xC9), // OSM building
+        apply(0xAA, 0xD3, 0xDF), // OSM water
+      ]) {
+        for (var i = 0; i < 3; i++) {
+          expect(area[i], lessThan(land[i]));
+        }
+      }
+    });
+
+    test('land sits between, darker than roads, lighter than buildings', () {
+      final land = apply(0xF2, 0xEF, 0xE9); // OSM land
+      for (var i = 0; i < 3; i++) {
+        expect(land[i], greaterThan(rgb(low)[i]));
+        expect(land[i], lessThan(rgb(high)[i]));
+      }
+    });
+
+    test('colour never leaks through: outputs stay on the low-high tint', () {
+      final park = apply(0xC8, 0xFA, 0xCC); // OSM park, saturated green
+      final t = (park[0] - rgb(low)[0]) / (rgb(high)[0] - rgb(low)[0]);
+      for (var i = 1; i < 3; i++) {
+        final expected = rgb(low)[i] + t * (rgb(high)[i] - rgb(low)[i]);
+        expect(park[i], closeTo(expected, 1.5));
+      }
+    });
+
+    test('alpha passes through', () {
+      expect(matrix.sublist(15), [0, 0, 0, 1, 0]);
+    });
   });
 
   testWidgets('the map takes no gestures', (tester) async {

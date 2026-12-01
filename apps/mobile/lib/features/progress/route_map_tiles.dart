@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' show Color;
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,4 +87,32 @@ Future<void> clearRouteMapTileCache() async {
       maxCacheSize: _tileCacheBytes,
     ).destroy(deleteCache: true).timeout(const Duration(seconds: 5));
   } catch (_) {}
+}
+
+/// A colour matrix that turns light map tiles into a calm dark map.
+///
+/// Each pixel's brightness is stretched over the top of the range, where a
+/// light tile style keeps its detail: white roads land on [high], plain land
+/// a little below, buildings and water lower, and dark labels and outlines at
+/// [low] or a little darker. Every output sits on the line through [low] and
+/// [high], so no tile colour leaks through. Alpha is kept.
+List<double> darkRouteTileMatrix({required Color low, required Color high}) {
+  // Brightness 1.0 (roads) -> 1, land (0.94) -> 0.76, 0.75 or less -> 0.
+  const gain = 4.0;
+  const shift = -3.0;
+  const weights = [0.2126, 0.7152, 0.0722];
+  final lo = [low.r, low.g, low.b];
+  final hi = [high.r, high.g, high.b];
+  return [
+    for (var c = 0; c < 3; c++) ...[
+      for (final w in weights) (hi[c] - lo[c]) * gain * w,
+      0,
+      (lo[c] + (hi[c] - lo[c]) * shift) * 255,
+    ],
+    0,
+    0,
+    0,
+    1,
+    0,
+  ];
 }
