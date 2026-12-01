@@ -79,7 +79,7 @@ void main() {
 
   testWidgets('Train without a program offers Pick a program', (tester) async {
     await showApp(tester);
-    expect(find.text('Pick a program'), findsOneWidget);
+    expect(find.byTooltip('Pick a program'), findsOneWidget);
   });
 
   testWidgets('picking a catalogue-only exercise adds it to the workout', (
@@ -388,9 +388,9 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.ensureVisible(find.text('Resume: Quick workout'));
+    await tester.ensureVisible(find.byTooltip('Resume Quick workout'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Resume: Quick workout'));
+    await tester.tap(find.byTooltip('Resume Quick workout'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('logger-finish')), findsOneWidget);
 
@@ -657,10 +657,10 @@ void main() {
         ],
       );
       await showApp(tester);
-      expect(find.text('Resume: Quick workout'), findsOneWidget);
-      await tester.ensureVisible(find.text('Resume: Quick workout'));
+      expect(find.byTooltip('Resume Quick workout'), findsOneWidget);
+      await tester.ensureVisible(find.byTooltip('Resume Quick workout'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Resume: Quick workout'));
+      await tester.tap(find.byTooltip('Resume Quick workout'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('logger-finish')), findsOneWidget);
       expect(

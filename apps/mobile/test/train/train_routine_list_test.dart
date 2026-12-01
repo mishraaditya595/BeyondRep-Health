@@ -7,7 +7,9 @@ import 'package:beyondrep/features/health/application/health_summary_controller.
 import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
+import 'package:beyondrep/core/design/action_card.dart';
 import 'package:beyondrep/core/design/dialogs.dart';
+import 'package:beyondrep/core/design/section.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/program_edit_page.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
@@ -142,30 +144,31 @@ void main() {
   }
 
   group('top actions', () {
-    testWidgets('Quick workout and Start activity sit at the very top', (
-      tester,
-    ) async {
-      seedProgram();
-      await open(tester, health: _today(_ready(82)));
-      final row = find.byKey(const Key('train-top-actions'));
-      expect(row, findsOneWidget);
-      expect(
-        find.descendant(
+    testWidgets(
+      'Quick workout and Start activity are two equal shortcut cards',
+      (tester) async {
+        seedProgram();
+        await open(tester, health: _today(_ready(82)));
+        final row = find.byKey(const Key('train-top-actions'));
+        expect(row, findsOneWidget);
+        final cards = find.descendant(
           of: row,
-          matching: find.widgetWithText(OutlinedButton, 'Quick workout'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: row,
-          matching: find.widgetWithText(OutlinedButton, 'Start activity'),
-        ),
-        findsOneWidget,
-      );
-      final programName = tester.getTopLeft(find.text('Synthetic three-day'));
-      expect(tester.getBottomLeft(row).dy, lessThan(programName.dy));
-    });
+          matching: find.byType(NsShortcutCard),
+        );
+        expect(cards, findsNWidgets(2));
+        expect(
+          tester.getSize(cards.at(0)).width,
+          closeTo(tester.getSize(cards.at(1)).width, 1),
+        );
+        expect(
+          find.widgetWithText(OutlinedButton, 'Quick workout'),
+          findsNothing,
+        );
+        expect(find.text('Start activity'), findsOneWidget);
+        final programName = tester.getTopLeft(find.text('Synthetic three-day'));
+        expect(tester.getBottomLeft(row).dy, lessThan(programName.dy));
+      },
+    );
 
     testWidgets('Quick workout still starts an empty workout', (tester) async {
       seedProgram();
@@ -258,7 +261,20 @@ void main() {
         find.descendant(of: next, matching: find.byType(FilledButton)),
         findsOneWidget,
       );
-      expect(find.widgetWithText(OutlinedButton, 'Start'), findsNWidgets(2));
+      for (final name in ['Synthetic pull', 'Synthetic hidden']) {
+        final card = find.ancestor(
+          of: find.text(name),
+          matching: find.byType(Card),
+        );
+        expect(
+          find.descendant(of: card, matching: find.byType(OutlinedButton)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: card, matching: find.byTooltip('Start $name')),
+          findsOneWidget,
+        );
+      }
     });
 
     testWidgets('Start on a non-Next card starts that workout', (tester) async {
@@ -270,7 +286,7 @@ void main() {
       );
       final start = find.descendant(
         of: pull,
-        matching: find.widgetWithText(OutlinedButton, 'Start'),
+        matching: find.byTooltip('Start Synthetic pull'),
       );
       await tester.ensureVisible(start);
       await tester.tap(start);
@@ -285,7 +301,7 @@ void main() {
     testWidgets('Start on Next starts it', (tester) async {
       seedProgram();
       final visited = await open(tester, health: _today(_ready(82)));
-      await tester.tap(find.widgetWithText(FilledButton, 'Start'));
+      await tester.tap(find.byTooltip('Start Synthetic push'));
       await tester.pumpAndSettle();
       expect(visited, ['logger']);
       expect(
@@ -294,34 +310,12 @@ void main() {
       );
     });
 
-    testWidgets('an unfinished workout blocks Start with the failure message', (
-      tester,
-    ) async {
-      seedProgram();
-      await open(
-        tester,
-        health: _today(_ready(82)),
-        overrides: [
-          activeWorkoutProvider.overrideWith(
-            (ref) => AsyncData<ActiveWorkoutView?>(_unfinished()),
-          ),
-        ],
-      );
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Start').first);
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Could not start this workout'),
-        findsOneWidget,
-      );
-      expect(store.box<WorkoutSessionEntity>().count(), 0);
-    });
-
     testWidgets('low energy still shows the once-per-day note first', (
       tester,
     ) async {
       seedProgram();
       final visited = await open(tester, health: _today(_ready(41)));
-      await tester.tap(find.widgetWithText(FilledButton, 'Start'));
+      await tester.tap(find.byTooltip('Start Synthetic push'));
       await tester.pumpAndSettle();
       expect(find.text('Energy is low right now'), findsOneWidget);
       expect(store.box<WorkoutSessionEntity>().count(), 0);
@@ -357,8 +351,9 @@ void main() {
         matching: find.byType(NsMoreButton),
       );
       await tester.ensureVisible(more);
-      await tester.tap(more);
+      await tester.longPress(find.text('Synthetic pull'));
       await tester.pumpAndSettle();
+      expect(find.text('Remove from program'), findsOneWidget);
       await tester.tap(find.text('Remove from program'));
       await tester.pumpAndSettle();
       expect(find.text('Remove Synthetic pull?'), findsOneWidget);
@@ -395,7 +390,7 @@ void main() {
     testWidgets("the card's Edit opens that workout", (tester) async {
       seedProgram();
       await open(tester, health: _today(_ready(82)));
-      await tester.tap(find.byTooltip('More for Synthetic push'));
+      await tester.tap(find.byTooltip('More actions for Synthetic push'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Edit').last);
       await tester.pumpAndSettle();
@@ -428,7 +423,7 @@ void main() {
       await open(tester, health: _today(_ready(82)));
       expect(find.byType(FilledButton), findsOneWidget);
       expect(find.text('Next'), findsOneWidget);
-      await tester.tap(find.byTooltip('More for Synthetic push'));
+      await tester.tap(find.byTooltip('More actions for Synthetic push'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Remove from program'));
       await tester.pumpAndSettle();
@@ -436,7 +431,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Add a workout to Synthetic three-day'), findsOneWidget);
       expect(
-        find.widgetWithText(FilledButton, 'Add a workout'),
+        find.byTooltip('Add a workout to Synthetic three-day'),
         findsOneWidget,
       );
     });
@@ -447,10 +442,7 @@ void main() {
       await open(tester, health: _today(_ready(82)));
       expect(find.text('Start with a program'), findsOneWidget);
       expect(find.byType(FilledButton), findsOneWidget);
-      expect(
-        find.widgetWithText(FilledButton, 'Pick a program'),
-        findsOneWidget,
-      );
+      expect(find.byTooltip('Pick a program'), findsOneWidget);
       expect(
         find.widgetWithText(OutlinedButton, 'Build your own'),
         findsOneWidget,
@@ -463,7 +455,7 @@ void main() {
 
     testWidgets('Pick a program opens Programs', (tester) async {
       await open(tester, health: _today(_ready(82)));
-      await tester.tap(find.widgetWithText(FilledButton, 'Pick a program'));
+      await tester.tap(find.byTooltip('Pick a program'));
       await tester.pumpAndSettle();
       expect(find.byType(ProgramsPage), findsOneWidget);
     });
@@ -518,12 +510,13 @@ void main() {
           ),
         ],
       );
-      final resume = tester.getTopLeft(find.text('Resume: Morning lift')).dy;
+      final resume = tester.getTopLeft(find.text('Morning lift')).dy;
       final program = tester.getTopLeft(find.text('Synthetic three-day')).dy;
       expect(resume, lessThan(program));
     });
 
-    testWidgets('with a workout in progress no Start is lime', (tester) async {
+    testWidgets('with a workout open no card has a Start', (tester) async {
+      final semantics = tester.ensureSemantics();
       seedProgram();
       await open(
         tester,
@@ -534,9 +527,86 @@ void main() {
           ),
         ],
       );
-      expect(find.text('Resume: Morning lift'), findsOneWidget);
-      expect(find.byType(FilledButton), findsNothing);
+      expect(find.text('Morning lift'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Start Synthetic')), findsNothing);
+      expect(find.byType(FilledButton), findsOneWidget);
+      expect(find.byTooltip('Resume Morning lift'), findsOneWidget);
       expect(find.text('Next'), findsOneWidget);
+      await tester.longPress(find.text('Synthetic pull'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remove from program'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('program heading is a SectionHeading with a more button', (
+      tester,
+    ) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)));
+      expect(
+        find.widgetWithText(SectionHeading, 'Synthetic three-day'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Program options'), findsOneWidget);
+      expect(find.byType(NsMoreButton), findsWidgets);
+    });
+
+    testWidgets('recovery failure on Train says Couldn\'t and Try again', (
+      tester,
+    ) async {
+      seedProgram();
+      await open(
+        tester,
+        health: _today(_ready(82)),
+        overrides: [
+          activeWorkoutProvider.overrideWith(
+            (ref) => AsyncError<ActiveWorkoutView?>(
+              StateError('x'),
+              StackTrace.empty,
+            ),
+          ),
+        ],
+      );
+      expect(find.text('Retry recovery'), findsNothing);
+      expect(
+        find.textContaining("Couldn't recover your unfinished workout"),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(TextButton, 'Try again'), findsOneWidget);
+      expect(find.byType(ListTile), findsNothing);
+    });
+
+    testWidgets('2x text at 320 dp, long name, Next tag', (tester) async {
+      seedProgram();
+      final repository = ObjectBoxProgramRepository(store);
+      final program = repository.activeProgram()!;
+      final first = repository.programPlans(program.uuid).first;
+      repository.saveRoutine(
+        programUuid: program.uuid,
+        isNew: false,
+        name: program.name,
+        description: program.description,
+        workouts: [
+          RoutineWorkoutDraft(
+            planUuid: first.uuid,
+            name: 'An extremely long synthetic workout name for the next card',
+            description: first.description,
+            rows: first.exercises,
+          ),
+        ],
+        localToday: DateTime(2026, 11, 25),
+      );
+      for (final brightness in Brightness.values) {
+        await open(
+          tester,
+          health: _today(_ready(41)),
+          textScale: 2,
+          width: 320,
+          brightness: brightness,
+        );
+        expect(tester.takeException(), isNull, reason: brightness.name);
+        expect(find.text('Next'), findsOneWidget);
+      }
     });
 
     testWidgets('Next moves after a finished workout', (tester) async {
@@ -630,8 +700,11 @@ void main() {
       seedProgram();
       await open(tester, health: _today(_ready(82)), width: 1000);
       expect(tester.takeException(), isNull);
-      final push = tester.getTopLeft(find.text('Synthetic push'));
-      final pull = tester.getTopLeft(find.text('Synthetic pull'));
+      Offset cardTop(String name) => tester.getTopLeft(
+        find.ancestor(of: find.text(name), matching: find.byType(Card)).first,
+      );
+      final push = cardTop('Synthetic push');
+      final pull = cardTop('Synthetic pull');
       expect(pull.dy, closeTo(push.dy, 2));
       expect(pull.dx, greaterThan(push.dx));
     });

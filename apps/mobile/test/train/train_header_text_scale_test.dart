@@ -60,9 +60,18 @@ void main() {
       ) async {
         await _pump(tester, textScale: scale, brightness: brightness);
         expect(tester.takeException(), isNull);
-        expect(find.text('Could not load your program.'), findsOneWidget);
+        expect(
+          find.text(
+            "Couldn't load your program. Your local workouts were not changed.",
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Your training week'), findsNothing);
-        final title = tester.getRect(find.text('Could not load your program.'));
+        final title = tester.getRect(
+          find.text(
+            "Couldn't load your program. Your local workouts were not changed.",
+          ),
+        );
         expect(title.right, lessThanOrEqualTo(390 - 16));
       });
     }
@@ -73,10 +82,13 @@ void main() {
   ) async {
     await _pump(tester, textScale: 1, brightness: Brightness.light);
     expect(find.byType(InsightCard), findsOneWidget);
+    expect(find.text('Could not load your program.'), findsNothing);
     expect(
       find.descendant(
         of: find.byType(InsightCard),
-        matching: find.text('Could not load your program.'),
+        matching: find.text(
+          "Couldn't load your program. Your local workouts were not changed.",
+        ),
       ),
       findsOneWidget,
     );

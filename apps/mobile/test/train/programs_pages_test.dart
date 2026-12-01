@@ -599,18 +599,21 @@ void main() {
       );
       await open(tester, '/train');
       expect(find.text('Add a workout to Bare'), findsOneWidget);
-      expect(
-        find.widgetWithText(FilledButton, 'Add a workout'),
-        findsOneWidget,
-      );
-      expect(find.text('Start'), findsNothing);
+      expect(find.byTooltip('Add a workout to Bare'), findsOneWidget);
+      expect(find.byTooltip(RegExp('^Start ')), findsNothing);
     });
 
     testWidgets('Next is the one filled button on the page', (tester) async {
       seed('prog.three');
       await open(tester, '/train');
-      expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
       expect(find.byType(FilledButton), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(FilledButton),
+          matching: find.byIcon(Icons.play_arrow),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('an inactive program shows the onboarding card', (

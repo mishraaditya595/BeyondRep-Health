@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:beyondrep/core/design/action_card.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/domain/energy.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
@@ -158,7 +159,9 @@ late _Actions _actions;
 /// The Start button of the "Better fit today" card (Next has its own).
 final _cardStart = find.descendant(
   of: find.byType(BetterFitCard),
-  matching: find.text('Start'),
+  matching: find.byWidgetPredicate(
+    (w) => w is Tooltip && (w.message ?? '').startsWith('Start '),
+  ),
 );
 late Directory _directory;
 late Store _store;
@@ -241,6 +244,23 @@ void main() {
       findsOneWidget,
     );
     expect(_cardStart, findsOneWidget);
+    final card = find.descendant(
+      of: find.byType(BetterFitCard),
+      matching: find.byType(NsActionCard),
+    );
+    expect(card, findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.text('Better fit today')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(OutlinedButton)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(FilledButton)),
+      findsNothing,
+    );
     expect(
       find.bySemanticsLabel(RegExp('Chest still recovering · this workout')),
       findsOneWidget,

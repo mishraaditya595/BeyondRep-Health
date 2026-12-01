@@ -29,8 +29,8 @@ void main() {
   ) async {
     h.startActivity(startedAgo: const Duration(minutes: 3));
     await h.show(tester, size: const Size(800, 2400));
-    expect(find.text('Resume: Indoor run'), findsOneWidget);
-    await tester.tap(find.text('Resume: Indoor run'));
+    expect(find.byTooltip('Resume Indoor run'), findsOneWidget);
+    await tester.tap(find.byTooltip('Resume Indoor run'));
     await tester.pumpAndSettle();
     expect(find.text('Moving time'), findsOneWidget);
     expect(find.text('Add exercise'), findsNothing);
@@ -63,8 +63,9 @@ void main() {
     expect(find.textContaining('Pick up where'), findsNothing);
     h.router.go('/train');
     await tester.pumpAndSettle();
+    expect(find.text('Unfinished'), findsOneWidget);
     expect(
-      find.text('Unfinished activity · pick up where you left off'),
+      find.text('Saved on this device. Time keeps counting.'),
       findsOneWidget,
     );
     expect(find.textContaining('Unfinished workout'), findsNothing);

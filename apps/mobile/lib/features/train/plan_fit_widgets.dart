@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/design/page_header.dart';
+import '../../core/design/action_card.dart';
+import '../../core/design/metric_colors.dart';
 import 'plan_fit.dart';
 
 /// "A and B", "A, B and C"; more than three names the first three and more.
@@ -41,26 +42,13 @@ class BetterFitCard extends StatelessWidget {
       SuggestLightest() =>
         'Lightest workout with recovered muscles · keep effort around RPE 7',
     };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: NsTag('Better fit today'),
-          ),
-          NsListCard(
-            icon: Icons.bolt,
-            title: name,
-            subtitle: reason,
-            trailing: TextButton(
-              onPressed: onStart,
-              child: const Text('Start'),
-            ),
-          ),
-        ],
-      ),
+    return NsActionCard(
+      icon: Icons.bolt_outlined,
+      metric: NsMetric.training,
+      tag: 'Better fit today',
+      title: name,
+      subtitle: reason,
+      primary: NsActionCardButton('Start', onStart, filled: false),
     );
   }
 }
