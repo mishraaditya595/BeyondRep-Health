@@ -228,7 +228,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
               children: [
                 NsMonthCalendar(
                   month: month,
-                  highlighted: consistency.trainedDays,
+                  levels: {for (final d in consistency.trainedDays) d: 1},
                   today: today,
                   onPrevious: () => setState(
                     () => _month = DateTime.utc(month.year, month.month - 1),

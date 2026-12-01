@@ -171,11 +171,14 @@ const _monthNames = [
   'December',
 ];
 
-/// Month grid (Sunday first) with trained days filled and today ringed.
+/// Month grid (Sunday first) shaded by training level, with today ringed.
 class NsMonthCalendar extends StatelessWidget {
   const NsMonthCalendar({
     required this.month,
-    required this.highlighted,
+    this.levels = const {},
+    this.marked = const {},
+    this.onDay,
+    this.dayLabel,
     this.today,
     this.onPrevious,
     this.onNext,
@@ -185,8 +188,18 @@ class NsMonthCalendar extends StatelessWidget {
   /// Any date in the month to show.
   final DateTime month;
 
-  /// Day numbers (1-31) to fill.
-  final Set<int> highlighted;
+  /// Day number (1-31) to level: 1 lightest, 3 darkest. Days without a level
+  /// are empty and not tappable.
+  final Map<int, int> levels;
+
+  /// Day numbers that get a small dot (a workout from another app).
+  final Set<int> marked;
+
+  /// Called when a day with a level is tapped.
+  final ValueChanged<int>? onDay;
+
+  /// Semantics label for a day; defaults to the date plus trained and today.
+  final String Function(int day)? dayLabel;
 
   /// Local calendar day to ring; ignored when outside [month].
   final DateTime? today;
@@ -194,6 +207,24 @@ class NsMonthCalendar extends StatelessWidget {
   /// Null disables the matching arrow.
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
+
+  static const _alphas = [0.0, .3, .6, 1.0];
+
+  /// Fill for [level] (0 none, 1 to 3 darker). Same hue, different lightness.
+  static Color _fill(ThemeData theme, int level) {
+    final scheme = theme.colorScheme;
+    if (level <= 0) return scheme.onSurface.withValues(alpha: .06);
+    final alpha = _alphas[level.clamp(1, 3)];
+    return Color.alphaBlend(
+      scheme.primary.withValues(alpha: alpha),
+      scheme.surface,
+    );
+  }
+
+  static Color _ink(ThemeData theme, Color fill) =>
+      ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
+      ? Colors.white
+      : Colors.black;
 
   @override
   Widget build(BuildContext context) {
@@ -270,45 +301,107 @@ class NsMonthCalendar extends StatelessWidget {
               ],
             ),
           ),
+        const SizedBox(height: 8),
+        _legend(theme),
+      ],
+    );
+  }
+
+  Widget _legend(ThemeData theme) {
+    final muted = theme.mutedColor;
+    final style = theme.textTheme.bodySmall?.copyWith(color: muted);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        Text('Less', style: style),
+        for (var level = 0; level <= 3; level++)
+          Container(
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              color: _fill(theme, level),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        Text('More', style: style),
+        if (marked.isNotEmpty) ...[
+          const SizedBox(width: 6),
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: muted, shape: BoxShape.circle),
+          ),
+          Text('from another app', style: style),
+        ],
       ],
     );
   }
 
   Widget _cell(BuildContext context, int day, int days, int? ringed) {
     if (day < 1 || day > days) return const SizedBox(height: 40);
-    final scheme = Theme.of(context).colorScheme;
-    final trained = highlighted.contains(day);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final level = levels[day] ?? 0;
+    final trained = level > 0;
     final isToday = day == ringed;
+    final fill = _fill(theme, level);
+    final ink = trained ? _ink(theme, fill) : scheme.onSurface;
     final label =
+        dayLabel?.call(day) ??
         '$day ${_monthNames[month.month - 1]}'
-        '${trained ? ', trained' : ''}${isToday ? ', today' : ''}';
-    return Semantics(
-      container: true, // stay a separate node inside a Card
-      label: label,
-      excludeSemantics: true,
-      child: Center(
-        child: Container(
-          width: 40,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: trained
-                ? scheme.primary
-                : scheme.onSurface.withValues(alpha: .06),
-            border: isToday
-                ? Border.all(color: scheme.primary, width: 2)
-                : null,
-          ),
-          child: Text(
+            '${trained ? ', trained' : ''}${isToday ? ', today' : ''}';
+    final tap = trained ? onDay : null;
+    final circle = Container(
+      key: ValueKey('ns-calendar-day-$day'),
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: fill,
+        border: isToday ? Border.all(color: scheme.primary, width: 2) : null,
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Text(
             '$day',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: trained ? scheme.onPrimary : scheme.onSurface,
+              color: ink,
             ),
           ),
-        ),
+          if (marked.contains(day))
+            Positioned(
+              bottom: 5,
+              child: Container(
+                key: ValueKey('ns-calendar-dot-$day'),
+                width: 4,
+                height: 4,
+                decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
+              ),
+            ),
+        ],
+      ),
+    );
+    return Semantics(
+      container: true, // stay a separate node inside a Card
+      label: label,
+      button: tap != null,
+      onTap: tap == null ? null : () => tap(day),
+      excludeSemantics: true,
+      child: Center(
+        child: tap == null
+            ? circle
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => tap(day),
+                child: circle,
+              ),
       ),
     );
   }
