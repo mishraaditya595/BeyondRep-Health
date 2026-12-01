@@ -181,6 +181,41 @@ class NsChip extends StatelessWidget {
   );
 }
 
+/// Pill that opens a menu or sheet: [label] plus a down arrow. [active] uses
+/// the selected chip colours so a chosen filter reads like a selected [NsChip].
+class NsMenuChip extends StatelessWidget {
+  const NsMenuChip({
+    required this.label,
+    required this.active,
+    required this.onPressed,
+    super.key,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    onTap: onPressed,
+    child: ChoiceChip(
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+          const SizedBox(width: 4),
+          const Icon(Icons.expand_more, size: 16),
+        ],
+      ),
+      selected: active,
+      onSelected: (_) => onPressed(),
+    ),
+  );
+}
+
 /// Square check control for logging a row (set done, task done). Filled when
 /// [checked]; always the same size so rows line up.
 class NsCheckButton extends StatelessWidget {

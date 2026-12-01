@@ -1,0 +1,81 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/page_header.dart';
+
+Widget _host(
+  Widget child, {
+  Brightness brightness = Brightness.light,
+  double scale = 1,
+}) => MaterialApp(
+  theme: BeyondRepTheme.build(brightness),
+  home: MediaQuery(
+    data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+    child: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: 320, child: child),
+      ),
+    ),
+  ),
+);
+
+void main() {
+  testWidgets('NsListRow shows title, subtitle and trailing, taps, and is at '
+      'least 56 tall', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _host(
+        NsListRow(
+          icon: Icons.fitness_center,
+          title: 'Bench press',
+          subtitle: 'Chest, Barbell',
+          trailing: const Icon(Icons.check_circle),
+          onTap: () => taps++,
+        ),
+      ),
+    );
+    expect(find.text('Bench press'), findsOneWidget);
+    expect(find.text('Chest, Barbell'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(NsListRow)).height,
+      greaterThanOrEqualTo(56),
+    );
+    await tester.tap(find.text('Bench press'));
+    expect(taps, 1);
+  });
+
+  testWidgets('NsListRow omits an empty subtitle', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const NsListRow(icon: Icons.add, title: 'Only title', subtitle: ''),
+      ),
+    );
+    expect(find.byType(Text), findsOneWidget);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('NsListRow grows with text scale 2 without overflow '
+        '(${brightness.name})', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const NsListRow(
+            icon: Icons.fitness_center,
+            title: 'Dumbbell incline alternating hammer curl with long name',
+            subtitle: 'Biceps, Forearms, Dumbbell, Strength',
+            trailing: Icon(Icons.check_circle),
+          ),
+          brightness: brightness,
+          scale: 2,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(NsListRow)).height,
+        greaterThanOrEqualTo(56),
+      );
+    });
+  }
+}

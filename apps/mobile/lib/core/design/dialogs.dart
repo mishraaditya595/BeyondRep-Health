@@ -74,6 +74,16 @@ Future<T?> showNsSheet<T>(
   ),
 );
 
+/// Full-screen page for multi-step pickers. Pushed on the root navigator so it
+/// covers the tab shell; a sheet is too small for long lists.
+Future<T?> pushNsFullPage<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push(MaterialPageRoute<T>(fullscreenDialog: true, builder: builder));
+
 /// One row of [showNsActionSheet].
 class NsAction<T> {
   const NsAction({
