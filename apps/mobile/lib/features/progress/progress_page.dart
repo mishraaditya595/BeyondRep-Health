@@ -23,8 +23,10 @@ import '../workouts/data/objectbox_workout_outbox.dart';
 import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/workout_models.dart';
 import 'domain/progress_overview.dart';
+import 'domain/training_calendar.dart';
 import 'muscle_map.dart';
 import 'outside_workout_detail_page.dart';
+import 'training_day_sheet.dart';
 import 'workout_history_detail_page.dart';
 import 'domain/workout_history_models.dart';
 import 'workout_history_state.dart';
@@ -165,12 +167,14 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     BuildContext context,
     WorkoutHistorySnapshot data,
     LoadUnit unit,
+    List<OutsideWorkout> outside,
   ) {
     final local = ref.watch(progressNowProvider).toLocal();
     final today = DateTime.utc(local.year, local.month, local.day);
-    final week = weekOverview(data, today);
+    final week = weekOverview(data, today, outside: outside);
     final month = _month ?? DateTime.utc(today.year, today.month);
-    final consistency = monthConsistency(data, today, month);
+    final consistency = monthConsistency(data, today, month, outside: outside);
+    final days = trainingCalendar(data, outside, month);
     final volume = week.volumeGramReps;
     final unitLabel = unit == LoadUnit.lb ? 'lb' : 'kg';
     NsTrend? trendOf(int? percent) => percent == null
@@ -228,7 +232,22 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
               children: [
                 NsMonthCalendar(
                   month: month,
-                  highlighted: consistency.trainedDays,
+                  levels: {for (final e in days.entries) e.key: e.value.level},
+                  marked: {
+                    for (final e in days.entries)
+                      if (e.value.outside > 0) e.key,
+                  },
+                  dayLabel: (d) {
+                    final date = DateTime.utc(month.year, month.month, d);
+                    final label = trainingDayLabel(date, days[d]);
+                    return date == today ? '$label, today' : label;
+                  },
+                  onDay: (d) => _openDay(
+                    context,
+                    DateTime.utc(month.year, month.month, d),
+                    data,
+                    outside,
+                  ),
                   today: today,
                   onPrevious: () => setState(
                     () => _month = DateTime.utc(month.year, month.month - 1),
@@ -274,6 +293,42 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
         const MuscleRecoveryCard(),
       ],
     );
+  }
+
+  /// One workout opens its page; several open the day sheet.
+  void _openDay(
+    BuildContext context,
+    DateTime date,
+    WorkoutHistorySnapshot data,
+    List<OutsideWorkout> outside,
+  ) {
+    bool same(DateTime d) =>
+        d.year == date.year && d.month == date.month && d.day == date.day;
+    final sessions = [
+      for (final s in finishedSessions(data))
+        if (same(originalLocalDay(s))) s,
+    ];
+    final others = [
+      for (final w in outside)
+        if (same(outsideLocalDay(w))) w,
+    ];
+    void open(String route) =>
+        openListItem(context, route: route, select: () => _select(route));
+    if (sessions.length + others.length == 1) {
+      open(
+        sessions.isNotEmpty
+            ? '/progress/workouts/${sessions.first.uuid}'
+            : '/progress/health-workouts/${others.first.id}',
+      );
+    } else if (sessions.length + others.length > 1) {
+      showTrainingDaySheet(
+        context,
+        date: date,
+        sessions: sessions,
+        outside: others,
+        open: open,
+      );
+    }
   }
 
   Widget _outsideRow(BuildContext context, OutsideWorkout w) {
@@ -365,6 +420,9 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
         overview.workouts is SectionData &&
         merge != null;
     final nowUtc = ref.watch(progressNowProvider);
+    final allOutside = showOutside
+        ? merge.standalone
+        : const <OutsideWorkout>[];
     final outside = [
       if (showOutside)
         for (final w in merge.standalone)
@@ -407,7 +465,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
           ],
         ),
         const SizedBox(height: 20),
-        _overview(context, data, displayUnit),
+        _overview(context, data, displayUnit, allOutside),
         const SizedBox(height: 24),
         Wrap(
           spacing: 8,

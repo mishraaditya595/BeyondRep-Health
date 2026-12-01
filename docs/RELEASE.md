@@ -794,6 +794,24 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] iPhone edge swipe back leaves the picker without adding.
 - [ ] Tablet width and dark mode: the page is readable and the Add N button stays in the top bar.
 
+## Favourites and training calendar (#124, #125, device checks, none run)
+
+Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run. Favourites are local only; the calendar reads Apple Health or Health Connect and changes no storage, sync or contract.
+
+- [ ] Star an exercise in the picker, on the Exercises page and on the exercise page: the star stays after force-quitting and reopening the app.
+- [ ] A second account on the phone starts with no favourites.
+- [ ] In the picker, tapping the star does not select the row; tapping the row still selects it.
+- [ ] Favourites come first in the picker only while the search is empty; typing keeps the normal search order.
+- [ ] The Favourites chip filters the list and combines with the muscle and equipment filters; with no favourites it shows "No favourites yet. Tap the star on an exercise to add it."
+- [ ] With the keyboard up, the picker still shows at least 5 rows.
+- [ ] Progress calendar: a day with a BeyondRep workout is shaded by its minutes (under 30, 30 to 59, 60 or more), and a day with an Apple Health or Health Connect workout from another app shows a dot.
+- [ ] A workout from another app that overlaps a BeyondRep session is not counted twice (one session, no extra dot or minutes).
+- [ ] Tap a day with one workout: it opens. Tap a day with several: the day sheet lists them and each row opens. On an iPad, the workout opens in the detail pane.
+- [ ] Total sessions, week streak and workout time include workouts from other apps; volume does not.
+- [ ] Health not connected: Progress shows BeyondRep workouts only and no error.
+- [ ] VoiceOver and TalkBack read each day, for example "3 December, 45 minutes, 2 workouts, 1 from another app", and "3 December, no workout".
+- [ ] Light mode, dark mode and 200% text keep the calendar, legend and stars readable.
+
 ## Input sheet device QA (owner actions, none done)
 
 The text input sheet (Start an empty workout, Rename workout, Rename program, Description, New and Edit exercise) is implemented in source, **not released or device-verified**. Every row is not run.

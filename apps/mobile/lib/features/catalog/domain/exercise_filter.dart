@@ -3,14 +3,25 @@ import 'exercise_choices.dart';
 /// Muscle group and equipment narrowing for exercise lists. A null field
 /// means "All".
 class ExerciseFilter {
-  const ExerciseFilter({this.group, this.equipment});
+  const ExerciseFilter({
+    this.group,
+    this.equipment,
+    this.favouritesOnly = false,
+    this.favourites = const {},
+  });
 
   final String? group;
 
   /// One equipment label, for example `Dumbbell`.
   final String? equipment;
 
+  /// When true only choices whose id is in [favourites] match. Ids that match
+  /// no choice (retired or deleted exercises) are ignored.
+  final bool favouritesOnly;
+  final Set<String> favourites;
+
   bool matches(ExerciseChoice c) {
+    if (favouritesOnly && !favourites.contains(c.id)) return false;
     final group = this.group;
     if (group != null && c.muscleGroup.toLowerCase() != group.toLowerCase()) {
       return false;
@@ -39,3 +50,13 @@ List<String> equipmentOptions(List<ExerciseChoice> all) {
   }
   return byKey.values.toList()..sort();
 }
+
+/// [choices] with the starred ones first. Stable: the existing order is kept
+/// within the starred and the other part.
+List<ExerciseChoice> favouritesFirst(
+  List<ExerciseChoice> choices,
+  Set<String> favourites,
+) => [
+  ...choices.where((c) => favourites.contains(c.id)),
+  ...choices.where((c) => !favourites.contains(c.id)),
+];

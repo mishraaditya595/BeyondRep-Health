@@ -52,6 +52,13 @@ class _ThrowingPreferences implements TrainingPreferences {
 
   @override
   void setEquipment(Set<String> ids) => throw StateError('disk full');
+
+  @override
+  Set<String> favouriteExercises() => <String>{};
+
+  @override
+  void setFavourite(String exerciseId, bool favourite) =>
+      throw StateError('disk full');
 }
 
 void main() {

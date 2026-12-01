@@ -107,6 +107,7 @@ class NsListCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.action,
     this.trailing,
     this.onTap,
     super.key,
@@ -115,6 +116,10 @@ class NsListCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+
+  /// A control (for example a star button) in the leading position in place
+  /// of the glyph box; [icon] is not shown. It gets a 48 dp slot.
+  final Widget? action;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -132,18 +137,30 @@ class NsListCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: dark
-                      ? BeyondRepPalette.forestSoftDark
-                      : BeyondRepPalette.forestSoftLight,
-                  borderRadius: BorderRadius.circular(14),
+              if (action case final leading?) ...[
+                Semantics(
+                  container: true, // not merged into the card's label
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(child: leading),
+                  ),
                 ),
-                child: Icon(icon, size: 20, color: theme.colorScheme.primary),
-              ),
-              const SizedBox(width: 14),
+                const SizedBox(width: 8),
+              ] else ...[
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? BeyondRepPalette.forestSoftDark
+                        : BeyondRepPalette.forestSoftLight,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, size: 20, color: theme.colorScheme.primary),
+                ),
+                const SizedBox(width: 14),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,22 +191,32 @@ class NsListCard extends StatelessWidget {
   }
 }
 
-/// Slim list row for long pick lists: small glyph box, title, optional
-/// subtitle and trailing, at least 56 dp tall and growing with text scale.
+/// Slim list row for long pick lists: small glyph box (or [action]), title,
+/// optional subtitle and trailing, at least 56 dp tall and growing with text scale.
 class NsListRow extends StatelessWidget {
   const NsListRow({
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.action,
     this.trailing,
     this.onTap,
     this.selected,
     super.key,
   });
 
+  /// Key of the 48 dp slot that holds [action].
+  @visibleForTesting
+  static const actionSlotKey = ValueKey('nsListRowActionSlot');
+
   final IconData icon;
   final String title;
   final String subtitle;
+
+  /// A control (for example a star button) shown in the leading position in
+  /// place of the glyph box, outside the row's tap target and with its own
+  /// semantics. It gets a 48 dp slot and [icon] is not shown.
+  final Widget? action;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -201,67 +228,119 @@ class NsListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final rowAction = action;
+    final text = Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (subtitle.isNotEmpty)
+            Text(
+              subtitle,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.mutedColor,
+              ),
+            ),
+        ],
+      ),
+    );
+    final border = BoxDecoration(
+      border: Border(
+        bottom: BorderSide(
+          color: theme.colorScheme.outline.withValues(alpha: .5),
+        ),
+      ),
+    );
+    if (rowAction == null) {
+      return Semantics(
+        container: true,
+        button: onTap != null,
+        selected: selected,
+        child: InkWell(
+          onTap: onTap,
+          child: DecoratedBox(
+            decoration: border,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: dark
+                            ? BeyondRepPalette.forestSoftDark
+                            : BeyondRepPalette.forestSoftLight,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 18,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    text,
+                    ?trailing,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    // The action takes the glyph box's place (12 + 48 dp = 16 + 32 + 12 dp),
+    // so the title starts where it does without one. The tap target is split:
+    // the main InkWell keeps the full row height beside the action slot.
     return Semantics(
       container: true,
       button: onTap != null,
       selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: theme.colorScheme.outline.withValues(alpha: .5),
+      child: DecoratedBox(
+        decoration: border,
+        child: Row(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Semantics(
+                container: true,
+                child: ConstrainedBox(
+                  key: actionSlotKey,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  child: Center(child: rowAction),
+                ),
               ),
             ),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: dark
-                          ? BeyondRepPalette.forestSoftDark
-                          : BeyondRepPalette.forestSoftLight,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      icon,
-                      size: 18,
-                      color: theme.colorScheme.primary,
+            Expanded(
+              child: InkWell(
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 56),
+                  child: Center(
+                    heightFactor: 1,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 8, 16, 8),
+                      child: Row(children: [text, ?trailing]),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (subtitle.isNotEmpty)
-                          Text(
-                            subtitle,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.mutedColor,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  ?trailing,
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
