@@ -57,6 +57,7 @@ class HeartCard extends StatelessWidget {
       );
     }
     final value = (section as SectionData<HeartOverview>).value;
+    final theme = Theme.of(context);
     final hrvName = value.hrvIsSdnn ? 'HRV (SDNN)' : 'HRV (RMSSD)';
     final rhr = value.restingHr?.value.round();
     final hrv = value.hrv?.value.round();
@@ -147,8 +148,9 @@ class HeartCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   'VO₂ max',
-                  style: Theme.of(context).textTheme.labelMedium
-                      ?.copyWith(color: Theme.of(context).mutedColor),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.mutedColor,
+                  ),
                 ),
               ),
               const SizedBox(width: 6),

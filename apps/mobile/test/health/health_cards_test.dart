@@ -588,6 +588,46 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('activity semantics keep the active kcal number', (tester) async {
+    await pumpHealth(tester, overview());
+    final label = tester.getSemantics(find.byType(ActivityCard)).label;
+    expect(label, contains('412 active kcal'));
+  });
+
+  testWidgets('a null sleep heart rate is a muted dash with no unit', (
+    tester,
+  ) async {
+    await pumpHealth(
+      tester,
+      overview(
+        sleep: SectionData(
+          SleepOverview(
+            lastNight: night(),
+            score: null,
+            sleepAvgHr: null,
+            nights: [night()],
+            vsWeek: null,
+          ),
+        ),
+      ),
+      brightness: Brightness.dark,
+    );
+    final theme = BeyondRepTheme.build(Brightness.dark);
+    final dash = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byType(SleepCard),
+            matching: find.byWidgetPredicate(
+              (w) => w is Text && w.textSpan?.toPlainText() == '—',
+            ),
+          ),
+        )
+        .single;
+    final spans = (dash.textSpan! as TextSpan).children!.cast<TextSpan>();
+    expect(spans, hasLength(1));
+    expect(spans.single.style!.color, theme.mutedColor);
+  });
+
   testWidgets('sleep semantics skip sleep heart rate when unknown', (
     tester,
   ) async {
