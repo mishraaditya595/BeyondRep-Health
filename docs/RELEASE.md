@@ -663,7 +663,7 @@ Owner tasks: enter the store answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 an
 
 Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone and an Android phone. Nothing here has run. No backend change and no deploy order.
 
-- [ ] Light mode: the 5 km run card shows the calm Daylight map (soft land, water, parks, roads, park names only) with the route in green core and white outline, start and finish markers in the right places.
+- [ ] Light mode: the 5 km run card shows the calm Daylight map (soft land, water, parks and roads; street, water, park and neighbourhood names may show, labels start at zoom 13) with the route in green core and white outline, start and finish markers in the right places.
 - [ ] Dark mode: the dark style with the lime route, its outline and a soft glow; no grey filter look, no light tiles; switching the system theme while the page is open swaps the map without a stale layer.
 - [ ] Offline first open (airplane mode, never opened a map on this phone): the route is drawn on the plain land colour within about 15 s at most, no error shown. Opening it again online afterwards shows the map.
 - [ ] After one online open, airplane mode still shows the map for that area from the cache.

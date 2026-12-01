@@ -29,17 +29,17 @@ So the visible line is "© OpenMapTiles © OpenStreetMap" at the same tiny size,
 
 ## What OpenFreeMap receives
 
-The IP address, the User-Agent `BeyondRep (in.beyondrep.app)`, the tile coordinates (x, y, zoom) of the area shown and the font ranges requested. Never route points or the account; route points never appear in any URL, header, log or file. Per its [privacy page](https://openfreemap.org/privacy/): the operator is Hyperknot Software Kft. (Hungary); access logs are anonymised and hold no IP address by default; error logs may hold IP and URL and are deleted after 7 days; security-incident IP logs are kept up to 30 days; Cloudflare may act as CDN. The privacy inputs, the website privacy page and the store answers are updated (the "not collected" answers still hold).
+The IP address, the User-Agent `BeyondRep (in.beyondrep.app)`, the tile coordinates (x, y, zoom) of the area shown and the tiles just around it, and the font ranges requested. Never route points or the account; route points never appear in any URL, header, log or file. Per its [privacy page](https://openfreemap.org/privacy/): the operator is Hyperknot Software Kft. (Hungary); access logs are anonymised and hold no IP address by default; error logs may hold IP and URL and are kept for up to 7 days; security-incident IP logs are kept for up to 30 days; Cloudflare may act as CDN. The privacy inputs, the website privacy page and the store answers are updated (the "not collected" answers still hold).
 
 ## Alternatives
 
-- **`maplibre_gl` (3D, native map).** Version 0.27.1 bundles MapLibre Android 13.5.0 (about 4.5 MB extra download, 11-12 MB installed on arm64) and MapLibre iOS 6.28.0 (about 3-4 MB download, about 9 MB installed), and renders through a platform view, which costs in scrolling lists and in widget tests. The owner set 3D aside on 2026-12-01. A later full-screen 3D view needs a new decision then.
-- **`vector_map_tiles`.** A separate package. Its stable 8.0.0 requires `flutter_map` ^7 (we are on 8.3.2) and its 10.0 betas need `flutter_gpu` (Flutter main channel only), so it was rejected (measured 2026-12-01).
+- **`maplibre_gl` (3D, native map).** Version 0.27.1 bundles MapLibre Android 13.5.0 (about 4.5 MB extra download, 11-12 MB installed on arm64) and MapLibre iOS 6.28.0 (about 3-4 MB download, about 9 MB installed; sizes measured 2026-12-01 from the pub.dev package and the MapLibre Maven and CocoaPods release artifacts), and renders through a platform view, which costs in scrolling lists and in widget tests. The owner set 3D aside on 2026-12-01. A later full-screen 3D view needs a new decision then.
+- **`vector_map_tiles`.** A separate package. Its stable 8.0.0 requires `flutter_map` ^7 (we are on 8.3.2) and its 10.0 betas need `flutter_gpu` (Flutter main channel only), so it was rejected (version constraints read 2026-12-01 from the pub.dev package pages and their pubspec files).
 - **Keep raster tiles.** Would need the colour matrix or a second raster style, still labels everything, and the OSM tile policy blocks a public launch.
 
 ## Self-hosting before public launch (open owner item)
 
-OpenFreeMap is a free public service with no guarantee. Before a public release the owner either accepts that, or self-hosts a planet or regional extract (Cloudflare R2 plus PMTiles, or any TileJSON source) and sets `MAP_VECTOR_TILEJSON_URL` and `MAP_GLYPHS_URL` at build time, with `MAP_TILE_ATTRIBUTION` kept as is. No code change is needed. The privacy page then lists our own host and drops OpenFreeMap.
+OpenFreeMap is a free public service with no guarantee. Before a public release the owner either accepts that, or self-hosts a planet or regional extract (Cloudflare R2 plus PMTiles, or any TileJSON source) and sets `MAP_VECTOR_TILEJSON_URL` and `MAP_GLYPHS_URL` at build time, with `MAP_TILE_ATTRIBUTION` kept as is. No code change is needed for the tiles and fonts. The credits sheet's OpenFreeMap row is fixed in code, so it changes with a code change when self-hosting (the OpenStreetMap row follows `MAP_TILE_ATTRIBUTION_URL`). The privacy page then lists our own host and drops OpenFreeMap.
 
 ## Stages
 
