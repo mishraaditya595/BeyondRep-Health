@@ -9,7 +9,7 @@
 | `apps/wear_os/` | Kotlin/watch team | Gradle/Compose watch app artifact |
 | `apps/website/` | Site/agents | Static Astro marketing and legal site for beyondrep.in (privacy, account deletion, terms, support); deployed by Cloudflare Pages |
 | `catalog/` | Content reviewers | Shared training catalogue source (JSON), schema, release lock and changelog; see [CATALOG.md](CATALOG.md) |
-| `contracts/workout_sync/v1/` | Shared protocol reviewers | JSON Schema + fictional positive/negative fixtures |
+| `contracts/` | Shared protocol reviewers | Language-neutral JSON Schemas, fictional fixtures and replay cases: `workout_sync/v1` and `v2`, `watch_link/v1`, `program_backup/v1` and `v2` |
 | `supabase/` | Cloud/data reviewers | Versioned sync/progress/restore/deletion migrations, RLS, workout-only backup and server-only Auth deletion function |
 | `packages/` | Dart domain team | Only actual reusable Dart packages; currently none |
 | `experiments/` | Research agents | FlutterWear/FlutterWatch proof-of-concepts, excluded from release |
