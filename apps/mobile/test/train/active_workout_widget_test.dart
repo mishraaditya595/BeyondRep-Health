@@ -843,6 +843,35 @@ void main() {
     expect(find.text('Reload latest'), findsOneWidget);
   });
 
+  testWidgets('a committed set fills its row with the soft accent', (
+    tester,
+  ) async {
+    seedLogger();
+    await openLogger(tester);
+    await tester.enterText(find.byKey(const ValueKey('reps-set-0')), '5');
+    await tester.tap(find.byTooltip('Save set 1'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<NsCheckButton>(find.byType(NsCheckButton).first).checked,
+      isTrue,
+    );
+    final row = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.byType(NsCheckButton).first,
+            matching: find.byWidgetPredicate(
+              (w) => w is Container && w.decoration is BoxDecoration,
+            ),
+          )
+          .first,
+    );
+    expect(
+      (row.decoration! as BoxDecoration).color,
+      Theme.of(tester.element(find.byType(NsCheckButton).first))
+          .accentSoftColor,
+    );
+  });
+
   testWidgets(
     'Train offers an unfinished workout after app and Store restart',
     (tester) async {

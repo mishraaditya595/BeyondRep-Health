@@ -370,23 +370,25 @@ class _ActivityFinishSheetState extends State<ActivityFinishSheet> {
             if (widget.gpsDistanceMeters == null)
               Text('No GPS distance', style: theme.textTheme.titleMedium)
             else
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
-                children: [
-                  Text(
-                    'GPS distance',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.mutedColor,
+              MergeSemantics(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  children: [
+                    Text(
+                      'GPS distance',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.mutedColor,
+                      ),
                     ),
-                  ),
-                  NsMetricValue(
-                    formatDistanceValue(widget.gpsDistanceMeters!),
-                    unit: 'km',
-                    metric: NsMetric.distance,
-                    size: NsMetricSize.small,
-                  ),
-                ],
+                    NsMetricValue(
+                      formatDistanceValue(widget.gpsDistanceMeters!),
+                      unit: 'km',
+                      metric: NsMetric.distance,
+                      size: NsMetricSize.small,
+                    ),
+                  ],
+                ),
               ),
           ],
           const SizedBox(height: 16),

@@ -236,6 +236,39 @@ void main() {
     );
   });
 
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'primary and more fit 2x text at 320 dp with a long title, $brightness',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          _host(
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: NsActionCard(
+                icon: Icons.fitness_center,
+                metric: NsMetric.training,
+                tag: 'Next',
+                title: 'Synthetic upper body strength and hypertrophy day',
+                subtitle: 'Press, row, curl, extension, raise, fly',
+                primary: NsActionCardButton('Start', () {}),
+                moreActions: const [NsAction(value: 'edit', label: 'Edit')],
+                onMore: (_) {},
+              ),
+            ),
+            brightness: brightness,
+            textScale: 2,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.byType(NsMoreButton), findsOneWidget);
+        expect(find.byType(FilledButton), findsOneWidget);
+      },
+    );
+  }
+
   testWidgets('more button is visible and long press also opens the sheet', (
     tester,
   ) async {

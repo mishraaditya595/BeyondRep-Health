@@ -484,7 +484,7 @@ void main() {
       await show(
         tester,
         textScale: 2,
-        size: const Size(320, 800),
+        size: const Size(320, 640),
         brightness: brightness,
       );
       expect(find.text('W'), findsOneWidget);

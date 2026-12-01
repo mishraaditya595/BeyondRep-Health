@@ -11,7 +11,12 @@ import 'package:beyondrep/features/sync/objectbox_workout_restore_importer.dart'
 import '../support/fake_account_auth.dart';
 
 void main() {
-  Future<void> pump(WidgetTester tester, {WorkoutRestoreCursor? cursor}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    WorkoutRestoreCursor? cursor,
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
+  }) async {
     final api = FakeAuthApi()..sessionId = accountA;
     final auth = controller(api, FakeBoundAccountStore()..saved = accountA);
     addTearDown(auth.dispose);
@@ -25,7 +30,12 @@ void main() {
           workoutRestoreCursorProvider.overrideWithValue(cursor),
         ],
         child: MaterialApp(
-          theme: BeyondRepTheme.build(Brightness.light),
+          theme: BeyondRepTheme.build(brightness),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: const WorkoutConflictReviewPage(),
         ),
       ),
@@ -67,4 +77,28 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('conflict review fits 2x text at 320x640, ${brightness.name}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pump(
+        tester,
+        cursor: const WorkoutRestoreCursor(
+          epoch: '00000000-0000-4000-8000-000000006702',
+          nextCursor: 3,
+          blockedCode: 'duplicate_remote_sequence',
+        ),
+        brightness: brightness,
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

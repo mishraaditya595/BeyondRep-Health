@@ -42,6 +42,8 @@ void main() {
     String? restoreBlocked,
     bool realRestoreBlock = false,
     List<Override> extra = const [],
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
   }) async {
     final api = FakeAuthApi()..sessionId = accountA;
     final auth = controller(api, FakeBoundAccountStore()..saved = accountA);
@@ -69,7 +71,12 @@ void main() {
             watchLinkStateProvider.overrideWith(() => _SeededWatch(watch)),
         ],
         child: MaterialApp(
-          theme: BeyondRepTheme.build(Brightness.light),
+          theme: BeyondRepTheme.build(brightness),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: const Scaffold(body: AccountSyncPage()),
         ),
       ),
@@ -253,6 +260,30 @@ void main() {
     );
     expect(find.text('All programs backed up'), findsNothing);
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('Account fits 2x text at 320x640, ${brightness.name}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpPage(
+        tester,
+        null,
+        programChanges: 2,
+        programRejected: 1,
+        brightness: brightness,
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull);
+      for (var i = 0; i < 14; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+        await tester.pump();
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a paused program restore says so', (tester) async {
     tester.view.physicalSize = const Size(800, 4000);

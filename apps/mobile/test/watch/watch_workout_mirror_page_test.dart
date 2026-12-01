@@ -510,6 +510,33 @@ void main() {
     await h.close();
   });
 
+  for (final brightness in Brightness.values) {
+    testWidgets('the mirror fits 2x text at 320x640 with rest, $brightness', (
+      tester,
+    ) async {
+      final h = _Harness(tester);
+      await h.pump(width: 320, textScale: 2, brightness: brightness);
+      tester.view.physicalSize = const Size(320, 640);
+      await h.receive(_state());
+      await h.receive(_state(at: 1));
+      await tester.tap(find.text('Start 90 s rest'));
+      await tester.pump();
+      await h.receive(
+        _state(at: 2).replaceFirst(
+          '"body":{',
+          '"body":{"rest_deadline_utc":"${_t0.add(const Duration(seconds: 92)).toIso8601String()}",',
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      for (var i = 0; i < 8; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+        await tester.pump();
+      }
+      expect(tester.takeException(), isNull);
+      await h.close();
+    });
+  }
+
   testWidgets('Add set matches the phone logger', (tester) async {
     final h = _Harness(tester);
     await h.pump();
@@ -568,6 +595,49 @@ void main() {
       findsOneWidget,
     );
     await h.close();
+  });
+
+  testWidgets('the watch tag adds nothing to the current set label', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final h = _Harness(tester);
+    await h.pump();
+    await h.receive(_state());
+    expect(find.text('On your watch'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('On your watch')), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('Current set on your Apple Watch')),
+      findsOneWidget,
+    );
+    await h.close();
+    handle.dispose();
+  });
+
+  testWidgets('elapsed and rest each read as one phrase', (tester) async {
+    final handle = tester.ensureSemantics();
+    final h = _Harness(tester);
+    await h.pump();
+    await h.receive(_state());
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Elapsed\s+\d\d:\d\d$')),
+      findsOneWidget,
+    );
+    await h.receive(_state(at: 1));
+    await tester.tap(find.text('Start 90 s rest'));
+    await tester.pump();
+    await h.receive(
+      _state(at: 2).replaceFirst(
+        '"body":{',
+        '"body":{"rest_deadline_utc":"${_t0.add(const Duration(seconds: 92)).toIso8601String()}",',
+      ),
+    );
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Rest\s+\d\d:\d\d$')),
+      findsOneWidget,
+    );
+    await h.close();
+    handle.dispose();
   });
 
   for (final brightness in Brightness.values) {

@@ -410,6 +410,25 @@ void main() {
     });
   }
 
+  for (final brightness in Brightness.values) {
+    testWidgets('whole logger with a timed set fits 2x text at 320x640, '
+        '${brightness.name}', (tester) async {
+      seed();
+      await show(
+        tester,
+        brightness: brightness,
+        textScale: 2,
+        size: const Size(320, 640),
+      );
+      expect(tester.takeException(), isNull);
+      for (var i = 0; i < 10; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+        await tester.pump();
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('Use previous from a 45 s set fills the seconds field', (
     tester,
   ) async {

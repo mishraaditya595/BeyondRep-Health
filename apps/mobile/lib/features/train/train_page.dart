@@ -59,6 +59,8 @@ class TrainPage extends ConsumerWidget {
           )
         else
           NsResponsiveGrid(
+            minItemWidth: 280,
+            maxColumns: 2,
             spacing: 10,
             children: [
               for (final card in data.cards)

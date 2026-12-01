@@ -169,10 +169,17 @@ class NsListCard extends StatelessWidget {
                   ],
                 ),
               ),
-              trailing ??
-                  (onTap == null
-                      ? const SizedBox.shrink()
-                      : Icon(Icons.chevron_right, color: muted)),
+              // A tag at large text must not take the whole row from the title.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.3,
+                ),
+                child:
+                    trailing ??
+                    (onTap == null
+                        ? const SizedBox.shrink()
+                        : Icon(Icons.chevron_right, color: muted)),
+              ),
             ],
           ),
         ),

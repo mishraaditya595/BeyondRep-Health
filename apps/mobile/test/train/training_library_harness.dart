@@ -22,6 +22,7 @@ import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -102,6 +103,7 @@ Future<void> pumpLibraryScreen(
   double textScale = 1,
   DateTime? now,
   CatalogState? state,
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -166,6 +168,7 @@ Future<void> pumpLibraryScreen(
         objectBoxStoreProvider.overrideWithValue(store),
         fakeHealthOverview(FakeHealthOverviewController(null)),
         localNowProvider.overrideWithValue(clock),
+        ...overrides,
         workoutClockProvider.overrideWithValue(() => clock),
         catalogRepositoryProvider.overrideWithValue(
           StubCatalogRepository(state ?? readyPrograms(), directory),

@@ -120,9 +120,17 @@ void main() {
   testWidgets('moving time reads as one phrase with its label', (tester) async {
     h.startActivity(startedAgo: const Duration(minutes: 3));
     h.router.go('/train/workout');
+    final handle = tester.ensureSemantics();
     await h.show(tester);
-    expect(find.bySemanticsLabel(RegExp('Moving time')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('Elapsed')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Moving time\s+\d+:\d\d$')),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Elapsed\s+\d+:\d\d$')),
+      findsOneWidget,
+    );
+    handle.dispose();
   });
 
   testWidgets('pause and resume update the time', (tester) async {
@@ -537,6 +545,20 @@ void main() {
       expect(find.text('GPS distance'), findsNothing);
     });
 
+    testWidgets('the sheet reads the GPS distance as one phrase', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await showOutdoor(tester, outdoorLive(distanceMeters: 5200));
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(RegExp(r'^GPS distance\s+5\.20\s*km$')),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
     testWidgets('a GPS distance under 1 m reads as no GPS distance', (
       tester,
     ) async {
@@ -677,22 +699,39 @@ void main() {
       );
     });
 
-    testWidgets('outdoor screen at 320 dp and 2x text in light', (
-      tester,
-    ) async {
-      await showOutdoor(
+    for (final brightness in Brightness.values) {
+      testWidgets('outdoor screen at 320x640 and 2x text, ${brightness.name}', (
         tester,
-        outdoorLive(distanceMeters: 12345, currentSpeedMps: 3),
-        name: 'Evening run with the club on the river path',
-        startedAgo: const Duration(hours: 12, minutes: 3),
-        size: const Size(320, 780),
-        textScale: 2,
-      );
-      expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Finish'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
+      ) async {
+        await showOutdoor(
+          tester,
+          outdoorLive(distanceMeters: 12345, currentSpeedMps: 3),
+          name: 'Evening run with the club on the river path',
+          startedAgo: const Duration(hours: 12, minutes: 3),
+          size: const Size(320, 640),
+          textScale: 2,
+          brightness: brightness,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.text('Finish'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.drag(
+          find
+              .descendant(
+                of: find.byType(BottomSheet),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+          const Offset(0, -600),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   testWidgets('indoor screen is unchanged', (tester) async {

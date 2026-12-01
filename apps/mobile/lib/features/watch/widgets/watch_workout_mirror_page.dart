@@ -195,10 +195,11 @@ class _WatchWorkoutMirrorPageState
     for (final exercise in workout.exercises) {
       working += exercise.sets.where((s) => !s.isWarmup).length;
     }
+    final gutter = MediaQuery.sizeOf(context).width < 360 ? 8.0 : 16.0;
     final padding = EdgeInsets.fromLTRB(
+      gutter,
       16,
-      16,
-      16,
+      gutter,
       32 + MediaQuery.paddingOf(context).bottom,
     );
     if (isWideWindow(context)) {
@@ -288,21 +289,24 @@ class _Header extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Row(
-          children: [
-            Text(
-              'Elapsed',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.mutedColor,
+        MergeSemantics(
+          child: Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'Elapsed',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.mutedColor,
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            NsMetricValue(
-              _clock(workout.elapsed(now)),
-              metric: NsMetric.time,
-              size: NsMetricSize.small,
-            ),
-          ],
+              NsMetricValue(
+                _clock(workout.elapsed(now)),
+                metric: NsMetric.time,
+                size: NsMetricSize.small,
+              ),
+            ],
+          ),
         ),
         if (stale) ...[
           const SizedBox(height: 8),
@@ -391,22 +395,24 @@ class _Rest extends StatelessWidget {
                   ),
                 )
               else
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Rest',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.mutedColor,
+                MergeSemantics(
+                  child: Wrap(
+                    spacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'Rest',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.mutedColor,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    NsMetricValue(
-                      _clock(remaining),
-                      metric: NsMetric.time,
-                      size: NsMetricSize.medium,
-                    ),
-                  ],
+                      NsMetricValue(
+                        _clock(remaining),
+                        metric: NsMetric.time,
+                        size: NsMetricSize.medium,
+                      ),
+                    ],
+                  ),
                 ),
               if (remaining != null)
                 TextButton(
@@ -546,7 +552,10 @@ class _ExerciseCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        // The set row needs 264 dp: like the logger, narrow phones get less.
+        padding: EdgeInsets.all(
+          MediaQuery.sizeOf(context).width < 360 ? 8 : 16,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -605,7 +614,7 @@ class _SetRow extends StatelessWidget {
         key: const ValueKey('live-current-set'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const NsTag('On your watch'),
+          const ExcludeSemantics(child: NsTag('On your watch')),
           const SizedBox(height: 4),
           child,
         ],
