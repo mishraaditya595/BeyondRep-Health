@@ -839,7 +839,7 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Every row is n
 - [ ] Phone only, no watch (iOS: not run; Android: not run): cards fill from the phone's own data and nothing reads zero.
 - [ ] A declined metric and a failed read (iOS: not run; Android: not run): the declined card offers Manage, the failed card says "Couldn't …" with Try again, and Try again re-reads.
 - [ ] First load (iOS: not run; Android: not run): skeleton cards show, then the cards replace them without a jump.
-- [ ] Energy Good, Fair and Low (iOS: not run; Android: not run): the score shows once beside the ring; Low shows a warning tag; nothing is red or amber.
+- [ ] Energy Good, Fair and Low (iOS: not run; Android: not run): the score shows once beside the ring; Low shows the amber Low tag; no number is red or amber.
 - [ ] Energy building and not enough data (iOS: not run; Android: not run): the card explains and shows no score.
 - [ ] Stale energy after midnight (iOS: not run; Android: not run): the card shows the stale state rather than yesterday's score as today's.
 - [ ] Each detail page at 7 and 30 days (iOS: not run; Android: not run): Energy, Sleep, Heart, Activity and Body switch range, charts redraw and the headline stays one large value.
