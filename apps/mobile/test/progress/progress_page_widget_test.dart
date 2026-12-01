@@ -235,8 +235,21 @@ void main() {
     expect(find.text('started at 3:30 PM'), findsOneWidget); // 10:00Z at +05:30
     expect(find.text('30:00'), findsOneWidget);
     expect(find.text('Thu 22 Oct'), findsOneWidget);
-    // Saved at +05:30; the suffix shows because the phone is elsewhere.
-    expect(find.textContaining('(UTC+05:30)'), findsOneWidget);
+    // Saved at +05:30; the suffix shows unless this machine is also at +05:30
+    // at that instant.
+    final machineOffset = DateTime.utc(
+      2026,
+      10,
+      22,
+      10,
+      30,
+    ).toLocal().timeZoneOffset;
+    expect(
+      find.textContaining('(UTC+05:30)'),
+      machineOffset == const Duration(hours: 5, minutes: 30)
+          ? findsNothing
+          : findsOneWidget,
+    );
     expect(find.text('1 exercise'), findsOneWidget);
     expect(find.text('Bench press'), findsOneWidget);
     expect(find.textContaining('8 reps'), findsOneWidget);

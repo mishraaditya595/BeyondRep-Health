@@ -20,6 +20,21 @@ String formatTimeOfDay(DateTime local, {required bool use24h}) {
   return '$hour:$minute ${local.hour < 12 ? 'AM' : 'PM'}';
 }
 
+/// "(UTC+05:30)" when a time was recorded in [recordedOffset] but the phone's
+/// offset at that same instant is different, else null. Compare against the
+/// phone's offset at that instant, not now, so daylight saving alone never
+/// adds a suffix.
+String? timeZoneSuffix({
+  required Duration recordedOffset,
+  required Duration phoneOffsetAtThatTime,
+}) {
+  if (recordedOffset == phoneOffsetAtThatTime) return null;
+  final minutes = recordedOffset.inMinutes;
+  final hh = (minutes.abs() ~/ 60).toString().padLeft(2, '0');
+  final mm = (minutes.abs() % 60).toString().padLeft(2, '0');
+  return '(UTC${minutes >= 0 ? '+' : '-'}$hh:$mm)';
+}
+
 /// One session's elapsed time: "0:42", "47:12", "1:17:32".
 String formatElapsedClock(Duration d) {
   String two(int n) => n.toString().padLeft(2, '0');

@@ -159,7 +159,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
             finished,
             session.originalOffsetMinutes,
             use24h: use24h,
-            phoneOffsetMinutes: nowLocal.timeZoneOffset.inMinutes,
+            phoneOffset: finished.toLocal().timeZoneOffset,
           ),
           style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
         ),
@@ -529,23 +529,20 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
   );
 
   /// "Finished at 6:05 PM"; the "(UTC±hh:mm)" suffix only when the workout was
-  /// saved in a different offset than the phone's current one.
+  /// saved in a different offset than the phone's at that moment.
   String _friendlyFinish(
     DateTime finished,
     int offsetMinutes, {
     required bool use24h,
-    required int phoneOffsetMinutes,
+    required Duration phoneOffset,
   }) {
     final local = finished.toUtc().add(Duration(minutes: offsetMinutes));
     final time = formatTimeOfDay(local, use24h: use24h);
-    if (offsetMinutes == phoneOffsetMinutes) return 'Finished at $time';
-    final hours = offsetMinutes.abs() ~/ 60;
-    final minutes = offsetMinutes.abs() % 60;
-    final offset =
-        '${offsetMinutes >= 0 ? '+' : '-'}'
-        '${hours.toString().padLeft(2, '0')}:'
-        '${minutes.toString().padLeft(2, '0')}';
-    return 'Finished at $time (UTC$offset)';
+    final suffix = timeZoneSuffix(
+      recordedOffset: Duration(minutes: offsetMinutes),
+      phoneOffsetAtThatTime: phoneOffset,
+    );
+    return suffix == null ? 'Finished at $time' : 'Finished at $time $suffix';
   }
 
   String _label(WorkoutSetRecord set) {

@@ -84,4 +84,57 @@ void main() {
     expect(formatDistanceValue(5200), '5.20');
     expect(formatDistanceValue(999), '1.00');
   });
+
+  group('timeZoneSuffix', () {
+    test('same offset gives no suffix', () {
+      expect(
+        timeZoneSuffix(
+          recordedOffset: const Duration(hours: 1),
+          phoneOffsetAtThatTime: const Duration(hours: 1),
+        ),
+        isNull,
+      );
+    });
+
+    test('a real zone change shows the recorded offset', () {
+      expect(
+        timeZoneSuffix(
+          recordedOffset: const Duration(hours: 1),
+          phoneOffsetAtThatTime: Duration.zero,
+        ),
+        '(UTC+01:00)',
+      );
+      expect(
+        timeZoneSuffix(
+          recordedOffset: Duration.zero,
+          phoneOffsetAtThatTime: const Duration(hours: 1),
+        ),
+        '(UTC+00:00)',
+      );
+    });
+
+    test('half-hour and negative offsets', () {
+      expect(
+        timeZoneSuffix(
+          recordedOffset: const Duration(hours: 5, minutes: 30),
+          phoneOffsetAtThatTime: Duration.zero,
+        ),
+        '(UTC+05:30)',
+      );
+      expect(
+        timeZoneSuffix(
+          recordedOffset: const Duration(hours: -8),
+          phoneOffsetAtThatTime: Duration.zero,
+        ),
+        '(UTC-08:00)',
+      );
+      expect(
+        timeZoneSuffix(
+          recordedOffset: const Duration(hours: -3, minutes: -30),
+          phoneOffsetAtThatTime: Duration.zero,
+        ),
+        '(UTC-03:30)',
+      );
+    });
+  });
 }
