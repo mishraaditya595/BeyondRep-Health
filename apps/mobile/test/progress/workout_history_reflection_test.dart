@@ -335,7 +335,7 @@ void main() {
         size: const Size(390, 800),
       );
       await tester.scrollUntilVisible(find.text('Edit'), 200);
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.ensureVisible(find.text('Edit'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();

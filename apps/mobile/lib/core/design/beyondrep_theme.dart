@@ -61,6 +61,16 @@ class BeyondRepPalette {
   static const navActiveBackgroundLight = Color(0xFFE0EACA);
   static const navActiveLight = Color(0xFF273C29);
   static const navShadow = Color(0xFF000000);
+
+  // Route map (features/progress).
+  static const mapLandLight = Color(0xFFF5F4F0);
+  static const mapLandDark = Color(0xFF11151B);
+  static const mapRouteLight = Color(0xFF316946);
+  static const mapRouteDark = Color(0xFFD6FF60);
+  static const mapRouteOutlineLight = Color(0xFFFFFFFF);
+  static const mapRouteOutlineDark = Color(0xFF0B0F13);
+  static const mapMarkerInk = Color(0xFF0B0F13);
+  static const mapMarkerWhite = Color(0xFFFFFFFF);
 }
 
 class BeyondRepTheme {
@@ -288,6 +298,10 @@ extension BeyondRepThemeData on ThemeData {
   /// extension is not installed (plain test themes, embedded previews).
   Color get mutedColor =>
       extension<BeyondRepColors>()?.muted ?? colorScheme.onSurfaceVariant;
+
+  /// The 9 pt, muted map credit line (deliberately below the type minimums).
+  TextStyle? get mapCreditStyle =>
+      textTheme.labelSmall?.copyWith(fontSize: 9, color: mutedColor);
 }
 
 @immutable

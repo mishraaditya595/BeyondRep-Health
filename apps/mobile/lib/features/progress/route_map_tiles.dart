@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show Brightness, Color;
+import 'dart:ui' show Brightness;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -10,6 +10,8 @@ import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+
+import '../../core/design/beyondrep_theme.dart' show BeyondRepPalette;
 
 /// Sent on style, TileJSON, glyph and tile requests: no version, device or
 /// account.
@@ -20,8 +22,8 @@ const routeMapCacheBytes = 50000000;
 
 /// The land colour of the bundled styles: what shows before tiles arrive, with
 /// no network, or when the style fails to load.
-const routeMapLandLight = Color(0xFFF5F4F0);
-const routeMapLandDark = Color(0xFF11151B);
+const routeMapLandLight = BeyondRepPalette.mapLandLight;
+const routeMapLandDark = BeyondRepPalette.mapLandDark;
 
 const _tileJsonUrl = String.fromEnvironment(
   'MAP_VECTOR_TILEJSON_URL',
