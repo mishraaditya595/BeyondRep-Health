@@ -94,6 +94,13 @@ abstract interface class WorkoutActions {
   );
   void addExercise(WorkoutSessionRecord session, ExerciseRecord definition);
 
+  /// Adds [definitions] in order after the last existing position. Validates
+  /// every one first; throws [StateError] and writes nothing otherwise.
+  void addExercises(
+    WorkoutSessionRecord session,
+    List<ExerciseRecord> definitions,
+  );
+
   /// Replaces [current] with the catalogue exercise [choice] (same input
   /// mode). Throws [StateError] unless [session] is a strength session in
   /// progress or paused and [current] can be swapped.
@@ -305,32 +312,46 @@ class RepositoryWorkoutActions implements WorkoutActions {
   }
 
   @override
-  void addExercise(WorkoutSessionRecord session, ExerciseRecord definition) {
-    if (definition.archivedAtMs != null ||
-        !library.listExercises().any((e) => e.uuid == definition.uuid)) {
-      throw StateError('Exercise is no longer available');
+  void addExercise(WorkoutSessionRecord session, ExerciseRecord definition) =>
+      addExercises(session, [definition]);
+
+  @override
+  void addExercises(
+    WorkoutSessionRecord session,
+    List<ExerciseRecord> definitions,
+  ) {
+    // Validate everything before the first write so a bad pick adds nothing.
+    final available = {for (final e in library.listExercises()) e.uuid};
+    for (final definition in definitions) {
+      if (definition.archivedAtMs != null ||
+          !available.contains(definition.uuid)) {
+        throw StateError('Exercise is no longer available');
+      }
     }
     if (session.status != WorkoutStatus.inProgress &&
         session.status != WorkoutStatus.paused) {
       throw StateError('Workout is not editable');
     }
-    repository.addExercise(
-      WorkoutExerciseRecord(
-        uuid: ids.newId(),
-        sessionUuid: session.uuid,
-        definitionUuid: definition.uuid,
-        nameSnapshot: definition.name,
-        muscleSnapshot: definition.muscleGroup,
-        equipmentSnapshot: definition.equipment,
-        // After the last position, not the count: a removed exercise leaves
-        // a gap.
-        position: session.exercises.isEmpty
-            ? 0
-            : session.exercises.map((e) => e.position).reduce(math.max) + 1,
-        primaryMusclesSnapshot: definition.primaryMuscles,
-        secondaryMusclesSnapshot: definition.secondaryMuscles,
-      ),
-    );
+    // After the last position, not the count: a removed exercise leaves a gap.
+    final base = session.exercises.isEmpty
+        ? 0
+        : session.exercises.map((e) => e.position).reduce(math.max) + 1;
+    for (var i = 0; i < definitions.length; i++) {
+      final definition = definitions[i];
+      repository.addExercise(
+        WorkoutExerciseRecord(
+          uuid: ids.newId(),
+          sessionUuid: session.uuid,
+          definitionUuid: definition.uuid,
+          nameSnapshot: definition.name,
+          muscleSnapshot: definition.muscleGroup,
+          equipmentSnapshot: definition.equipment,
+          position: base + i,
+          primaryMusclesSnapshot: definition.primaryMuscles,
+          secondaryMusclesSnapshot: definition.secondaryMuscles,
+        ),
+      );
+    }
   }
 
   @override

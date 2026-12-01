@@ -105,6 +105,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hip thrust'));
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 1'));
+    await tester.pumpAndSettle();
 
     expect(store.box<WorkoutExerciseEntity>().count(), 1);
     final added = store.box<WorkoutExerciseEntity>().getAll().single;
@@ -122,6 +124,41 @@ void main() {
     expect(definition?.catalogVersion, 4);
   });
 
+  testWidgets('live workout adds two exercises in tick order', (tester) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await showApp(
+      tester,
+      catalog: CatalogState(
+        snapshot: catalogSnapshotOf([
+          catalogExercise('builtin.v1.hip-thrust', 'Hip thrust'),
+          catalogExercise('builtin.v1.bench', 'Bench press'),
+        ]),
+        status: CatalogStatus.ready,
+      ),
+    );
+    await tester.tap(find.text('Quick workout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start workout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add exercise'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hip thrust'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bench press'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 2'));
+    await tester.pumpAndSettle();
+
+    final rows = store.box<WorkoutExerciseEntity>().getAll()
+      ..sort((a, b) => a.position.compareTo(b.position));
+    expect(
+      [for (final r in rows) r.nameSnapshot],
+      ['Hip thrust', 'Bench press'],
+    );
+  });
+
   testWidgets('user removes planned and recorded sets from a workout', (
     tester,
   ) async {
@@ -133,6 +170,8 @@ void main() {
     await tester.tap(find.text('Add exercise'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Barbell bench press').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 1'));
     await tester.pumpAndSettle();
     for (var n = 0; n < 2; n++) {
       await tester.ensureVisible(find.text('Add set'));
@@ -196,6 +235,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Barbell bench press').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 1'));
+    await tester.pumpAndSettle();
     for (var n = 0; n < 2; n++) {
       await tester.ensureVisible(find.text('Add set'));
       await tester.pumpAndSettle();
@@ -247,6 +288,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Barbell bench press').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 1'));
+    await tester.pumpAndSettle();
     for (var n = 0; n < 3; n++) {
       await tester.ensureVisible(find.text('Add set'));
       await tester.pumpAndSettle();
@@ -292,6 +335,8 @@ void main() {
     await tester.tap(find.text('Add exercise'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Barbell bench press').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 1'));
     await tester.pumpAndSettle();
     for (var n = 0; n < 3; n++) {
       await tester.ensureVisible(find.text('Add set'));
@@ -352,6 +397,8 @@ void main() {
     await tester.tap(find.text('Add exercise'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Barbell bench press').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add set'));
     await tester.pumpAndSettle();
@@ -431,6 +478,8 @@ void main() {
     await tester.tap(find.text('Add exercise'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Barbell bench press').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add set'));
     await tester.pumpAndSettle();

@@ -250,15 +250,15 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
 
   Future<void> _chooseExercise(WorkoutSessionRecord workout) async {
     try {
-      final selected = await showExercisePicker(
+      final picked = await showExercisesPicker(
         context,
         ref,
-        title: 'Add exercise',
+        title: 'Add exercises',
       );
-      if (selected == null || !mounted) {
+      if (picked.isEmpty || !mounted) {
         return;
       }
-      await _perform((a) => a.addExercise(workout, selected));
+      await _perform((a) => a.addExercises(workout, picked));
     } catch (_) {
       if (mounted) {
         setState(

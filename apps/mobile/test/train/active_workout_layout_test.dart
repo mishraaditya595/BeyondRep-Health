@@ -404,6 +404,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Name of $_alt'));
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 1'));
+    await tester.pumpAndSettle();
     expect(
       find.textContaining('Exercise library is unavailable'),
       findsNothing,
@@ -486,8 +488,8 @@ void main() {
       );
       await tester.tap(add);
       await tester.pumpAndSettle();
-      // The button plus the picker sheet's title.
-      expect(find.text('Add exercise'), findsNWidgets(2));
+      // The picker page's title.
+      expect(find.text('Add exercises'), findsOneWidget);
     });
   }
 
