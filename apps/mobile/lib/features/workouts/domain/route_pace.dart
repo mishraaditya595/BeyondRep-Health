@@ -37,7 +37,7 @@ const _minSpreadRatio = 1.03;
 
 /// Cuts each segment into pieces and positions each piece's pace between the
 /// 5th and 95th percentile of the route. Returns null when pace colouring
-/// does not apply: under 400 m, timestamps that go backwards or no time
+/// does not apply: more than 400 segments (each needs a chunk), under 400 m, timestamps that go backwards or no time
 /// passing at all, or fast and slow within 3% of each other.
 ///
 /// A step's counted time is capped at the time needed at the auto-pause speed,
@@ -58,12 +58,13 @@ RoutePace? routePace(List<List<RouteFix>> segments, RouteTuning tuning) {
   if (total < _minRouteMeters) return null;
   if (tracks.every((t) => t.movingMs <= 0)) return null;
 
-  final chunkMeters = math.max(_chunkMeters, total / _maxChunks);
+  final chunkMeters = _chunkLength(tracks, total);
+  if (chunkMeters == null) return null;
   final raw = <_RawChunk>[];
   final paces = <double>[];
   for (var s = 0; s < tracks.length; s++) {
     final track = tracks[s];
-    final count = math.max(1, (track.length / chunkMeters).ceil());
+    final count = _chunkCount(track.length, chunkMeters);
     final step = track.length / count;
     for (var i = 0; i < count; i++) {
       final from = i * step;
@@ -103,6 +104,30 @@ RoutePace? routePace(List<List<RouteFix>> segments, RouteTuning tuning) {
     chunks.add(PaceChunk(points: chunk.points, t: t));
   }
   return RoutePace(chunks);
+}
+
+int _chunkCount(double length, double chunkMeters) =>
+    math.max(1, (length / chunkMeters).ceil());
+
+int _totalChunks(List<_Track> tracks, double chunkMeters) =>
+    tracks.fold(0, (n, t) => n + _chunkCount(t.length, chunkMeters));
+
+/// The shortest chunk length, at least 30 m, that keeps the whole route within
+/// 400 chunks. Null when even one chunk per segment is too many.
+double? _chunkLength(List<_Track> tracks, double total) {
+  if (tracks.length > _maxChunks) return null;
+  if (_totalChunks(tracks, _chunkMeters) <= _maxChunks) return _chunkMeters;
+  var low = _chunkMeters;
+  var high = total;
+  for (var i = 0; i < 40; i++) {
+    final mid = (low + high) / 2;
+    if (_totalChunks(tracks, mid) <= _maxChunks) {
+      high = mid;
+    } else {
+      low = mid;
+    }
+  }
+  return high;
 }
 
 /// Nearest-rank percentile of an ascending, non-empty list.

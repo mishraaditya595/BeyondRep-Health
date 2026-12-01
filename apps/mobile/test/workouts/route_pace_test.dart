@@ -120,16 +120,24 @@ void main() {
   });
 
   test('short segment uses its own average', () {
+    // 80 m, fast then slow: a window clipped to the segment would give each
+    // of its three chunks a different pace.
     final a = seg(leg(1000, 4));
-    final b = seg(leg(60, 3), fromNorthM: 3000, startMs: 1000000);
+    final b = seg(
+      [...leg(40, 4), ...leg(40, 1.5)],
+      fromNorthM: 3000,
+      startMs: 1000000,
+    );
     final c = seg(leg(1000, 2), fromNorthM: 6000, startMs: 2000000);
     final pace = routePace([a, b, c], run)!;
     final mine = pace.chunks.where((k) {
       final n = _north(k.points.first);
-      return n >= 2999.5 && n <= 3061;
+      return n >= 2999.5 && n <= 3081;
     }).toList();
-    expect(mine, isNotEmpty);
-    expect(mine.map((k) => k.t).toSet().length, 1);
+    expect(mine.length, 1);
+    expect(mine.single.t, isNotNull);
+    expect(mine.single.t, greaterThan(0));
+    expect(mine.single.t, lessThan(1));
   });
 
   test('zero-distance steps are skipped', () {
@@ -155,11 +163,11 @@ void main() {
   });
 
   test('GPS jump stays finite', () {
-    // 500 m fast, one 500 m step in 1 s, then 500 m fast and 1 km slow.
-    final a = seg(leg(500, 4));
+    // 4 km fast, one 200 m step in 1 s, 1 km fast, 5 km slow.
+    final a = seg(leg(4000, 4));
     final b = seg(
-      [...leg(500, 4), ...leg(1000, 2)],
-      fromNorthM: 1000,
+      [...leg(1000, 4), ...leg(5000, 2)],
+      fromNorthM: 4200,
       startMs: a.last.timeMs + 1000,
     );
     final pace = routePace([
@@ -172,6 +180,8 @@ void main() {
         expect(c.t, inInclusiveRange(0, 1));
       }
     }
+    expect(pace.chunks.first.t, 0);
+    expect(pace.chunks.last.t, 1);
   });
 
   test('auto-pause stop is not slow', () {
@@ -191,6 +201,43 @@ void main() {
     for (final c in around) {
       expect(c.t, 0);
     }
+  });
+
+  test('a long stop over a tiny step is capped, not slow', () {
+    // 500 m fast, then 1 m covered over 10 minutes, 500 m fast, 1 km slow.
+    final a = seg(leg(500, 4));
+    final b = seg(
+      [...leg(500, 4), ...leg(1000, 2)],
+      fromNorthM: 501,
+      startMs: a.last.timeMs + 600000,
+    );
+    final pace = routePace([
+      [...a, ...b],
+    ], run)!;
+    final around = pace.chunks.where((c) {
+      return c.points.any((p) => _north(p) >= 400 && _north(p) <= 600);
+    }).toList();
+    expect(around, isNotEmpty);
+    for (final c in around) {
+      expect(c.t, 0);
+    }
+  });
+
+  test('many short segments never exceed 400 chunks', () {
+    List<List<RouteFix>> pieces(int count) => [
+      for (var i = 0; i < count; i++)
+        seg(
+          leg(50, i.isEven ? 4 : 2),
+          fromNorthM: i * 100.0,
+          startMs: i * 100000,
+        ),
+    ];
+    final few = routePace(pieces(300), run);
+    expect(few, isNotNull);
+    expect(few!.chunks.length, lessThanOrEqualTo(400));
+    // Every segment needs a chunk of its own, so 600 cannot fit: no colouring.
+    final many = routePace(pieces(600), run);
+    expect(many == null || many.chunks.length <= 400, isTrue);
   });
 
   test('long route is capped at 400 chunks', () {
