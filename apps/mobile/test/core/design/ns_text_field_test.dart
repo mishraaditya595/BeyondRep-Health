@@ -1,0 +1,60 @@
+import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/inputs.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Future<void> _pump(WidgetTester tester, Widget field) => tester.pumpWidget(
+  MaterialApp(
+    theme: BeyondRepTheme.build(Brightness.light),
+    home: Scaffold(
+      body: Padding(padding: const EdgeInsets.all(16), child: field),
+    ),
+  ),
+);
+
+void main() {
+  testWidgets('counter hidden while far from the limit', (tester) async {
+    final c = TextEditingController(text: 'Push');
+    addTearDown(c.dispose);
+    await _pump(tester, NsTextField(controller: c, maxLength: 100));
+    expect(find.text('4/100'), findsNothing);
+  });
+
+  testWidgets('counter shows within 20 of the limit', (tester) async {
+    final near = TextEditingController(text: 'a' * 85);
+    addTearDown(near.dispose);
+    await _pump(tester, NsTextField(controller: near, maxLength: 100));
+    expect(find.text('85/100'), findsOneWidget);
+
+    final far = TextEditingController(text: 'a' * 79);
+    addTearDown(far.dispose);
+    await _pump(tester, NsTextField(controller: far, maxLength: 100));
+    expect(find.text('79/100'), findsNothing);
+  });
+
+  testWidgets('initialValue field hides the counter too', (tester) async {
+    await _pump(
+      tester,
+      const NsTextField(initialValue: 'Push', maxLength: 100),
+    );
+    expect(find.text('4/100'), findsNothing);
+  });
+
+  testWidgets('clear button empties the field', (tester) async {
+    final c = TextEditingController(text: 'Push');
+    addTearDown(c.dispose);
+    await _pump(tester, NsTextField(controller: c, clearable: true));
+    expect(find.byTooltip('Clear'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pump();
+    expect(c.text, '');
+    expect(find.byTooltip('Clear'), findsNothing);
+  });
+
+  testWidgets('no clear button when empty', (tester) async {
+    final c = TextEditingController();
+    addTearDown(c.dispose);
+    await _pump(tester, NsTextField(controller: c, clearable: true));
+    expect(find.byTooltip('Clear'), findsNothing);
+  });
+}

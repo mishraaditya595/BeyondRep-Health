@@ -25,10 +25,14 @@ class NsTextField extends StatelessWidget {
     this.textAlign = TextAlign.start,
     this.autofillHints,
     this.autocorrect = true,
+    this.clearable = false,
     this.onChanged,
     this.onSubmitted,
     super.key,
-  });
+  }) : assert(!clearable || controller != null, 'clearable needs a controller');
+
+  /// Shows a 48 dp clear button while the field has text. Needs [controller].
+  final bool clearable;
 
   final TextAlign textAlign;
 
@@ -52,12 +56,52 @@ class NsTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
+  /// The counter stays hidden until 20 or fewer characters remain.
+  static Widget? _buildCounter(
+    BuildContext context, {
+    required int currentLength,
+    required bool isFocused,
+    required int? maxLength,
+  }) {
+    if (maxLength == null || maxLength - currentLength > 20) return null;
+    final theme = Theme.of(context);
+    return Text(
+      '$currentLength/$maxLength',
+      style:
+          theme.inputDecorationTheme.counterStyle ?? theme.textTheme.bodySmall,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (clearable) {
+      return ListenableBuilder(
+        listenable: controller!,
+        builder: (context, _) => _field(
+          context,
+          controller!.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear',
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
+                  onPressed: controller!.clear,
+                  icon: const Icon(Icons.cancel),
+                ),
+        ),
+      );
+    }
+    return _field(context, null);
+  }
+
+  Widget _field(BuildContext context, Widget? suffixIcon) {
     final decoration = InputDecoration(
       labelText: label,
       hintText: hint,
       prefixIcon: prefixIcon == null ? null : Icon(prefixIcon),
+      suffixIcon: suffixIcon,
       contentPadding: dense
           ? const EdgeInsets.symmetric(horizontal: 12, vertical: 14)
           : null,
@@ -77,6 +121,7 @@ class NsTextField extends StatelessWidget {
         autofillHints: autofillHints,
         autocorrect: autocorrect,
         decoration: decoration,
+        buildCounter: _buildCounter,
         onChanged: onChanged,
         onFieldSubmitted: onSubmitted,
       );
@@ -95,6 +140,7 @@ class NsTextField extends StatelessWidget {
       autofillHints: autofillHints,
       autocorrect: autocorrect,
       decoration: decoration,
+      buildCounter: _buildCounter,
       onChanged: onChanged,
       onSubmitted: onSubmitted,
     );
