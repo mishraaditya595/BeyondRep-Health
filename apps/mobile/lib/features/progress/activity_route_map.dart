@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/page_header.dart';
+import '../workouts/domain/route_pace.dart';
 import '../workouts/domain/route_tracking.dart';
 import 'route_map_tiles.dart';
 
@@ -23,6 +24,22 @@ const _routeOutlineLight = BeyondRepPalette.mapRouteOutlineLight;
 const _routeOutlineDark = BeyondRepPalette.mapRouteOutlineDark;
 const _markerInk = BeyondRepPalette.mapMarkerInk;
 
+const _paceStops = [
+  BeyondRepPalette.paceFast,
+  BeyondRepPalette.paceSteady,
+  BeyondRepPalette.paceEasy,
+  BeyondRepPalette.paceSlow,
+];
+
+/// The route line colour for a pace position: 0 fastest (green) to 1 slowest
+/// (orange); null (no usable time) is the neutral lime.
+Color routePaceColor(double? t) {
+  if (t == null) return BeyondRepPalette.paceSteady;
+  final x = t.clamp(0.0, 1.0) * (_paceStops.length - 1);
+  final i = x.floor().clamp(0, _paceStops.length - 2);
+  return Color.lerp(_paceStops[i], _paceStops[i + 1], x - i)!;
+}
+
 /// The sheet's rows. OpenFreeMap and OpenMapTiles are fixed in code; the
 /// OpenStreetMap row follows the configured attribution page.
 List<(String, Uri)> _credits(RouteMapTiles tiles) => [
@@ -37,12 +54,14 @@ List<(String, Uri)> _credits(RouteMapTiles tiles) => [
 class ActivityRouteMap extends ConsumerWidget {
   const ActivityRouteMap({
     required this.segments,
+    this.pace,
     this.height = 220,
     this.openLink = _openInBrowser,
     super.key,
   });
 
   final List<List<RouteFix>> segments;
+  final RoutePace? pace;
   final double height;
   final RouteLinkOpener openLink;
 
@@ -110,7 +129,8 @@ class ActivityRouteMap extends ConsumerWidget {
         ? Duration.zero
         : const Duration(milliseconds: 150);
 
-    return ClipRRect(
+    final pace = this.pace;
+    final card = ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
         height: height,
@@ -119,7 +139,9 @@ class ActivityRouteMap extends ConsumerWidget {
             Positioned.fill(
               child: Semantics(
                 container: true,
-                label: 'Route map with start and finish marked',
+                label: pace == null
+                    ? 'Route map with start and finish marked'
+                    : 'Route map, coloured by pace',
                 excludeSemantics: true,
                 child: ExcludeFocus(
                   child: FlutterMap(
@@ -169,8 +191,23 @@ class ActivityRouteMap extends ConsumerWidget {
                               color: outline,
                               strokeWidth: 6.5,
                             ),
-                            Polyline(points: l, color: core, strokeWidth: 3.5),
+                            if (pace == null)
+                              Polyline(
+                                points: l,
+                                color: core,
+                                strokeWidth: 3.5,
+                              ),
                           ],
+                          if (pace != null)
+                            for (final c in pace.chunks)
+                              Polyline(
+                                points: [
+                                  for (final f in c.points)
+                                    LatLng(f.latitude, f.longitude),
+                                ],
+                                color: routePaceColor(c.t),
+                                strokeWidth: 3.5,
+                              ),
                         ],
                       ),
                       MarkerLayer(
@@ -181,7 +218,9 @@ class ActivityRouteMap extends ConsumerWidget {
                             height: 14,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: core,
+                                color: pace == null
+                                    ? core
+                                    : routePaceColor(pace.chunks.first.t),
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: BeyondRepPalette.mapMarkerWhite,
@@ -269,6 +308,18 @@ class ActivityRouteMap extends ConsumerWidget {
           ],
         ),
       ),
+    );
+    if (pace == null) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        card,
+        const SizedBox(height: 6),
+        Text(
+          'Green is your faster pace, orange your slower',
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
+        ),
+      ],
     );
   }
 }

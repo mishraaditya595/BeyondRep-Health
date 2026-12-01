@@ -1,5 +1,6 @@
 import 'package:beyondrep/features/progress/activity_route_map.dart';
 import 'package:beyondrep/features/progress/route_map_tiles.dart';
+import 'package:beyondrep/features/workouts/domain/route_pace.dart';
 import 'package:beyondrep/features/workouts/domain/route_tracking.dart';
 
 import 'dart:async';
@@ -64,6 +65,7 @@ Widget _app(
   double width = 360,
   double textScale = 1,
   bool loading = false,
+  RoutePace? pace,
 }) {
   return ProviderScope(
     overrides: [
@@ -89,6 +91,7 @@ Widget _app(
             width: width,
             child: ActivityRouteMap(
               segments: segments ?? _segments,
+              pace: pace,
               openLink: openLink ?? (_) async => true,
             ),
           ),
@@ -97,6 +100,15 @@ Widget _app(
     ),
   );
 }
+
+const _green = Color(0xFF3DDC84);
+const _orange = Color(0xFFFF8A3D);
+const _legend = 'Green is your faster pace, orange your slower';
+
+RoutePace _pace() => RoutePace([
+  PaceChunk(points: _segments[0], t: 0),
+  PaceChunk(points: _segments[1], t: 1),
+]);
 
 const _lime = Color(0xFFD6FF60);
 const _forest = Color(0xFF316946);
@@ -480,6 +492,108 @@ void main() {
         findsOneWidget,
       );
       handle.dispose();
+    });
+  });
+
+  group('pace', () {
+    testWidgets('pace draws one line per chunk in its colour', (tester) async {
+      await tester.pumpWidget(_app(null, pace: _pace()));
+      final lines = _polylineLayer(tester).polylines;
+      final cores = lines.where((l) => l.strokeWidth == 3.5).toList();
+      expect(cores.map((l) => l.color), [_green, _orange]);
+      expect(cores.map((l) => l.points.length), [3, 2]);
+      expect(lines.where((l) => l.color == _forest), isEmpty);
+      // The per-segment outline stays under the chunks.
+      expect(lines.where((l) => l.strokeWidth == 6.5), hasLength(2));
+      expect(lines.take(2).map((l) => l.strokeWidth), [6.5, 6.5]);
+      expect(lines.skip(2).every((l) => l.strokeWidth == 3.5), isTrue);
+    });
+
+    testWidgets('pace keeps the dark glow per segment', (tester) async {
+      await tester.pumpWidget(
+        _app(null, pace: _pace(), theme: ThemeData.dark()),
+      );
+      final lines = _polylineLayer(tester).polylines;
+      expect(lines.where((l) => l.strokeWidth == 14), hasLength(2));
+      expect(lines.where((l) => l.strokeWidth == 6.5), hasLength(2));
+      expect(lines.where((l) => l.strokeWidth == 3.5), hasLength(2));
+      expect(lines.take(4).every((l) => l.strokeWidth != 3.5), isTrue);
+    });
+
+    testWidgets('pace colours the start marker', (tester) async {
+      await tester.pumpWidget(_app(null, pace: _pace()));
+      final start = tester
+          .widget<MarkerLayer>(find.byType(MarkerLayer))
+          .markers
+          .first;
+      final d = (start.child as DecoratedBox).decoration as BoxDecoration;
+      expect(d.color, routePaceColor(0));
+      expect(d.color, _green);
+    });
+
+    testWidgets('no pace keeps the accent line and hides the legend', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(null));
+      final cores = _polylineLayer(tester).polylines
+          .where((l) => l.strokeWidth == 3.5);
+      expect(cores.every((l) => l.color == _forest), isTrue);
+      expect(find.text(_legend), findsNothing);
+      await tester.pumpWidget(_app(null, theme: ThemeData.dark()));
+      await tester.pumpAndSettle();
+      final dark = _polylineLayer(tester).polylines
+          .where((l) => l.strokeWidth == 3.5);
+      expect(dark.every((l) => l.color == _lime), isTrue);
+    });
+
+    testWidgets('legend shows once below the map with pace', (tester) async {
+      await tester.pumpWidget(_app(null, pace: _pace()));
+      expect(find.text(_legend), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text(_legend)).dy,
+        greaterThanOrEqualTo(tester.getRect(find.byType(FlutterMap)).bottom),
+      );
+    });
+
+    testWidgets('semantics label follows pace', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_app(null, pace: _pace()));
+      expect(
+        find.bySemanticsLabel('Route map, coloured by pace'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(_app(null));
+      expect(
+        find.bySemanticsLabel('Route map with start and finish marked'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('legend wraps at 200% on a narrow phone', (tester) async {
+      await tester.pumpWidget(
+        _app(null, pace: _pace(), width: 320, textScale: 2),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text(_legend))
+            .didExceedMaxLines,
+        isFalse,
+      );
+      final text = tester.getRect(find.text(_legend));
+      final card = tester.getRect(find.byType(ActivityRouteMap));
+      expect(text.right, lessThanOrEqualTo(card.right));
+      expect(text.height, greaterThan(20));
+    });
+
+    test('routePaceColor ends, blend and neutral', () {
+      expect(routePaceColor(0), _green);
+      expect(routePaceColor(1), _orange);
+      expect(routePaceColor(null), _lime);
+      expect(routePaceColor(1 / 3), _lime);
+      expect(routePaceColor(2 / 3), const Color(0xFFFFC83D));
+      expect(routePaceColor(1 / 6), Color.lerp(_green, _lime, .5));
     });
   });
 }
