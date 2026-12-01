@@ -114,6 +114,7 @@ void main() {
     double textScale = 1,
     Size size = const Size(800, 3000),
     bool? watchInstalled,
+    Brightness brightness = Brightness.light,
     CatalogState? catalog,
     List<Override> overrides = const [],
   }) async {
@@ -131,7 +132,7 @@ void main() {
             watchLinkStateProvider.overrideWith(() => _Link(watchInstalled)),
         ],
         child: MaterialApp.router(
-          theme: BeyondRepTheme.build(Brightness.light),
+          theme: BeyondRepTheme.build(brightness),
           routerConfig: router,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
@@ -463,6 +464,37 @@ void main() {
       await tester.tap(find.byKey(const Key('logger-finish')));
       await tester.pumpAndSettle();
       expect(find.text('Finish workout?'), findsOneWidget);
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('320 dp at 2x with a warm-up row has no overflow '
+        '(${brightness.name})', (tester) async {
+      final uuid = startDay([_press]);
+      final session = repository.getSession(uuid)!;
+      final first = session.sets.first;
+      repository.saveSet(
+        sessionUuid: uuid,
+        expectedRevision: session.revision,
+        set: WorkoutSetRecord(
+          uuid: first.uuid,
+          exerciseUuid: first.exerciseUuid,
+          position: first.position,
+          kind: WorkoutSetKind.warmup,
+          status: WorkoutSetStatus.planned,
+        ),
+      );
+      await show(
+        tester,
+        textScale: 2,
+        size: const Size(320, 800),
+        brightness: brightness,
+      );
+      expect(find.text('W'), findsOneWidget);
+      expect(find.text('Add set'), findsWidgets);
+      expect(tester.takeException(), isNull);
+      await recordFirstSet(tester);
+      expect(tester.takeException(), isNull);
     });
   }
 

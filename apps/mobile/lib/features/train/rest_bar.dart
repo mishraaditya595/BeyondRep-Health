@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/design/beyondrep_theme.dart';
+import '../../core/design/metric_colors.dart';
+import '../../core/design/metric_value.dart';
 import '../workouts/domain/live_workout_engine.dart';
 
 /// Rest countdown bar at the bottom of the logger, with -15 s, +15 s and Skip.
@@ -116,15 +118,11 @@ class _RestBarState extends State<RestBar> with WidgetsBindingObserver {
         widget.onSetRemaining((seconds + delta).clamp(0, maxRestSeconds));
     return Material(
       key: const Key('rest-bar'),
-      elevation: 8,
-      shadowColor: BeyondRepPalette.navShadow.withValues(alpha: .54),
+      elevation: 0,
       color: theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: theme.colorScheme.outline),
-        borderRadius: BorderRadius.circular(22),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(
           children: [
             Semantics(
@@ -138,12 +136,10 @@ class _RestBarState extends State<RestBar> with WidgetsBindingObserver {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  NsMetricValue(
                     clock,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                    metric: NsMetric.time,
+                    size: NsMetricSize.medium,
                   ),
                   Text(
                     complete
@@ -152,7 +148,7 @@ class _RestBarState extends State<RestBar> with WidgetsBindingObserver {
                         ? 'Rest paused'
                         : 'Rest',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: theme.mutedColor,
                     ),
                   ),
                 ],

@@ -126,7 +126,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
       if (mounted) {
         setState(
           () => _error =
-              'Could not confirm the local save. Reload to verify whether '
+              "Couldn't confirm the local save. Reload to verify whether "
               'the change was saved before retrying.',
         );
       }
@@ -377,8 +377,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
             session.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           _ElapsedText(session: session),
         ],
@@ -419,34 +418,41 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
           constraints: const BoxConstraints(maxWidth: 860),
           child: active.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'Could not recover your workout. '
-                    'No local data was deleted.',
+            error: (_, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: InsightCard(
+                  icon: Icons.warning_amber_outlined,
+                  text: const TextSpan(
+                    text:
+                        "Couldn't recover your workout. "
+                        'No local data was deleted.',
                   ),
+                  actionLabel: 'Try again',
+                  onAction: () => ref.invalidate(activeWorkoutProvider),
                 ),
-                TextButton.icon(
-                  onPressed: () => ref.invalidate(activeWorkoutProvider),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                ),
-              ],
+              ),
             ),
             data: (current) => current == null
                 ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('No unfinished workout'),
-                        TextButton(
-                          onPressed: () => context.go('/train'),
-                          child: const Text('Return to Train'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('No unfinished workout.'),
+                              TextButton(
+                                onPressed: () => context.go('/train'),
+                                child: const Text('Return to Train'),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
                   )
                 : _workoutBody(current.session, current.checkpoint),
@@ -509,28 +515,14 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
       ),
       children: [
         if (_error != null)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      setState(() => _error = null);
-                      ref.invalidate(activeWorkoutProvider);
-                    },
-                    child: const Text('Reload latest'),
-                  ),
-                ],
-              ),
-            ),
+          InsightCard(
+            icon: Icons.warning_amber_outlined,
+            text: TextSpan(text: _error),
+            actionLabel: 'Reload latest',
+            onAction: () {
+              setState(() => _error = null);
+              ref.invalidate(activeWorkoutProvider);
+            },
           ),
         for (final exercise in session.exercises) ...[
           _ExerciseCard(
@@ -676,7 +668,7 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
+    final muted = theme.mutedColor;
     final previous = ref.watch(
       previousSetsProvider(widget.exercise.definitionUuid),
     );
@@ -706,15 +698,13 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
       if (set.kind != WorkoutSetKind.warmup) working++;
       numbers[set.uuid] = working == 0 ? 1 : working;
     }
-    TextStyle? head(BuildContext c) => theme.textTheme.labelSmall?.copyWith(
-      color: muted,
-      fontWeight: FontWeight.w800,
-    );
+    TextStyle? head(BuildContext c) =>
+        theme.textTheme.labelMedium?.copyWith(color: muted);
     return Card(
       margin: MediaQuery.sizeOf(context).width < 360 ? EdgeInsets.zero : null,
       child: Padding(
         padding: EdgeInsets.all(
-          MediaQuery.sizeOf(context).width < 360 ? 8 : 14,
+          MediaQuery.sizeOf(context).width < 360 ? 8 : 16,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -730,14 +720,14 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                       children: [
                         Text(
                           widget.exercise.nameSnapshot,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: theme.textTheme.titleMedium,
                         ),
                         if (widget.exercise.equipmentSnapshot.isNotEmpty)
                           Text(
                             widget.exercise.equipmentSnapshot,
-                            style: TextStyle(color: muted),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: muted,
+                            ),
                           ),
                       ],
                     ),
@@ -809,16 +799,31 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                 onRemove: () => widget.onRemove(widget.sets[index]),
               ),
             const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: widget.enabled ? widget.onAddSet : null,
-              icon: const Icon(Icons.add),
-              label: const Text('Add set'),
-            ),
+            AddSetButton(onPressed: widget.enabled ? widget.onAddSet : null),
           ],
         ),
       ),
     );
   }
+}
+
+/// Full-width outlined "Add set" action under a set table. A null
+/// [onPressed] disables it.
+class AddSetButton extends StatelessWidget {
+  const AddSetButton({required this.onPressed, super.key});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+      onPressed: onPressed,
+      icon: const Icon(Icons.add),
+      label: const Text('Add set'),
+    ),
+  );
 }
 
 /// One set as a table row: badge (tap for options), previous (tap to reuse),
@@ -1236,27 +1241,18 @@ class _SetEditorTileState extends State<SetEditorTile> {
   Widget build(BuildContext context) {
     final s = widget.record;
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
     final done = s.status == WorkoutSetStatus.completed;
     final skipped = s.status == WorkoutSetStatus.skipped;
     final warm = kind == WorkoutSetKind.warmup;
     final number = widget.number ?? s.position + 1;
-    final badgeColor = warm
-        ? (dark ? BeyondRepPalette.amberDark : BeyondRepPalette.amberLight)
-        : theme.colorScheme.onSurface;
+    final badgeColor = warm ? theme.cautionColor : theme.colorScheme.onSurface;
     final previous = widget.previous;
-    final hintStyle = TextStyle(
-      color: theme.colorScheme.onSurfaceVariant.withValues(alpha: .6),
-    );
+    final hintStyle = TextStyle(color: theme.mutedColor.withValues(alpha: .6));
     final row = Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(
-        color: done
-            ? (dark
-                  ? BeyondRepPalette.forestSoftDark
-                  : BeyondRepPalette.forestSoftLight)
-            : null,
+        color: done ? theme.accentSoftColor : null,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -1279,10 +1275,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
                           child: Text(
                             warm ? 'W' : '$number',
                             style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: skipped
-                                  ? theme.colorScheme.onSurfaceVariant
-                                  : badgeColor,
+                              color: skipped ? theme.mutedColor : badgeColor,
                               decoration: skipped
                                   ? TextDecoration.lineThrough
                                   : null,
@@ -1318,7 +1311,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                  color: theme.mutedColor,
                                 ),
                               ),
                             ),
@@ -1351,6 +1344,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
                     key: ValueKey('seconds-${s.uuid}'),
                     controller: seconds,
                     dense: true,
+                    tabular: true,
                     textAlign: TextAlign.center,
                     enabled: widget.enabled,
                     keyboardType: TextInputType.number,
@@ -1364,6 +1358,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
                     key: ValueKey('weight-${s.uuid}'),
                     controller: weight,
                     dense: true,
+                    tabular: true,
                     textAlign: TextAlign.center,
                     enabled: widget.enabled,
                     keyboardType: const TextInputType.numberWithOptions(
@@ -1381,6 +1376,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
                     key: ValueKey('reps-${s.uuid}'),
                     controller: reps,
                     dense: true,
+                    tabular: true,
                     textAlign: TextAlign.center,
                     enabled: widget.enabled,
                     keyboardType: TextInputType.number,

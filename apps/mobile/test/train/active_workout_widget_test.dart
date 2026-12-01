@@ -1,11 +1,17 @@
 import 'dart:io';
 
+import 'package:beyondrep/core/ids/uuid_factory.dart';
+import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
+import 'package:beyondrep/features/train/active_workout_state.dart';
+import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/inputs.dart';
 import 'package:beyondrep/core/design/page_header.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
 import 'package:beyondrep/features/train/train_page.dart';
@@ -28,6 +34,35 @@ Future<void> tapRemoveInOptionsSheet(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('Remove set'));
   await tester.pumpAndSettle();
+}
+
+class _RefusingActions extends RepositoryWorkoutActions {
+  _RefusingActions(Ref ref)
+    : super(
+        ref.read(liveWorkoutEngineProvider),
+        ref.read(workoutRepositoryProvider),
+        ref.read(workoutLibraryRepositoryProvider),
+        SecureUuidFactory(),
+        programs: ref.read(programRepositoryProvider),
+      );
+
+  @override
+  void saveSet(
+    WorkoutSessionRecord session,
+    WorkoutSetRecord set, {
+    int? restSeconds,
+  }) => throw Exception('disk refused');
+}
+
+class _BrokenRecovery extends ObjectBoxLiveWorkoutEngine {
+  _BrokenRecovery(super.store, this.calls);
+  final List<int> calls;
+
+  @override
+  WorkoutSessionRecord? recoverActiveWorkout() {
+    calls.add(calls.length);
+    throw StateError('unreadable');
+  }
 }
 
 void main() {
@@ -56,12 +91,17 @@ void main() {
     directory.deleteSync(recursive: true);
   });
 
-  Future<void> showApp(WidgetTester tester, {CatalogState? catalog}) async {
+  Future<void> showApp(
+    WidgetTester tester, {
+    CatalogState? catalog,
+    List<Override> overrides = const [],
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           objectBoxStoreProvider.overrideWithValue(store),
           fakeHealthOverview(FakeHealthOverviewController(null)),
+          ...overrides,
           ...catalogTestOverrides(
             state:
                 catalog ??
@@ -628,6 +668,179 @@ void main() {
     );
     expect(tester.widget<TextField>(draftReps).controller!.text, '9');
     expect(tester.widget<TextField>(draftWeight).controller!.text, '75.75');
+  });
+
+  void seedLogger({
+    List<WorkoutSetKind> kinds = const [WorkoutSetKind.working],
+  }) {
+    final engine = ObjectBoxLiveWorkoutEngine(store);
+    final repo = ObjectBoxWorkoutRepository(store);
+    final start = engine.startWorkout(
+      sessionUuid: 'session-restyle',
+      quickName: 'Restyle',
+      startedAtUtc: DateTime.now().toUtc(),
+      originalOffsetMinutes: 0,
+    );
+    for (final id in ['a', 'b']) {
+      repo.addExercise(
+        WorkoutExerciseRecord(
+          uuid: 'exercise-$id',
+          sessionUuid: 'session-restyle',
+          nameSnapshot: 'Lift $id',
+          position: id == 'a' ? 0 : 1,
+        ),
+      );
+    }
+    for (var i = 0; i < kinds.length; i++) {
+      repo.saveSet(
+        sessionUuid: start.uuid,
+        expectedRevision: repo.getSession(start.uuid)!.revision,
+        set: WorkoutSetRecord(
+          uuid: 'set-$i',
+          exerciseUuid: 'exercise-a',
+          position: i,
+          kind: kinds[i],
+          status: WorkoutSetStatus.planned,
+        ),
+      );
+    }
+  }
+
+  Future<void> openLogger(
+    WidgetTester tester, {
+    List<Override> overrides = const [],
+  }) async {
+    tester.view.physicalSize = const Size(900, 1900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await showApp(tester, overrides: overrides);
+    router.go('/train/workout');
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Add set is the kit AddSetButton (outlined)', (tester) async {
+    seedLogger();
+    await openLogger(tester);
+    expect(find.byType(AddSetButton), findsNWidgets(2));
+    for (final button in find.byType(AddSetButton).evaluate()) {
+      expect(
+        find.descendant(
+          of: find.byWidget(button.widget),
+          matching: find.byType(OutlinedButton),
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('Add set'), findsNWidgets(2));
+  });
+
+  testWidgets('a warm-up badge uses the caution colour', (tester) async {
+    seedLogger(kinds: [WorkoutSetKind.warmup]);
+    await openLogger(tester);
+    final theme = BeyondRepTheme.build(Brightness.light);
+    final badge = tester.widget<Text>(
+      find.descendant(
+        of: find.byTooltip('Set 1 options'),
+        matching: find.text('W'),
+      ),
+    );
+    expect(badge.style?.color, theme.cautionColor);
+  });
+
+  testWidgets('weight and reps are tabular', (tester) async {
+    seedLogger();
+    await openLogger(tester);
+    for (final key in ['weight-set-0', 'reps-set-0']) {
+      final field = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(
+        field.style?.fontFeatures,
+        contains(const FontFeature.tabularFigures()),
+        reason: key,
+      );
+    }
+  });
+
+  testWidgets('a recovery failure is an InsightCard with Try again', (
+    tester,
+  ) async {
+    final calls = <int>[];
+    await openLogger(
+      tester,
+      overrides: [
+        liveWorkoutEngineProvider.overrideWithValue(
+          _BrokenRecovery(store, calls),
+        ),
+      ],
+    );
+    expect(find.byType(InsightCard), findsOneWidget);
+    expect(
+      find.text(
+        "Couldn't recover your workout. No local data was deleted.",
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    final before = calls.length;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(calls.length, greaterThan(before));
+  });
+
+  testWidgets('no unfinished workout is a card with Return to Train', (
+    tester,
+  ) async {
+    await openLogger(tester);
+    expect(find.text('No unfinished workout.'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Return to Train'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('No unfinished workout.'),
+        matching: find.byType(Card),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a refused save leaves the row unfilled and unticked', (
+    tester,
+  ) async {
+    seedLogger();
+    await openLogger(
+      tester,
+      overrides: [workoutActionsProvider.overrideWith(_RefusingActions.new)],
+    );
+    await tester.enterText(find.byKey(const ValueKey('reps-set-0')), '5');
+    await tester.tap(find.byTooltip('Save set 1'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<NsCheckButton>(find.byType(NsCheckButton).first).checked,
+      isFalse,
+    );
+    final row = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.byType(NsCheckButton).first,
+            matching: find.byWidgetPredicate(
+              (w) => w is Container && w.decoration is BoxDecoration,
+            ),
+          )
+          .first,
+    );
+    expect((row.decoration! as BoxDecoration).color, isNull);
+    expect(
+      find.textContaining("Couldn't confirm the local save"),
+      findsOneWidget,
+    );
+    expect(find.byType(InsightCard), findsOneWidget);
+    expect(find.text('Reload latest'), findsOneWidget);
   });
 
   testWidgets(
