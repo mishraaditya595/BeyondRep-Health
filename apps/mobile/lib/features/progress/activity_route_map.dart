@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
+import '../../core/design/page_header.dart';
 import '../workouts/domain/route_tracking.dart';
 import 'route_map_tiles.dart';
 
@@ -14,8 +17,21 @@ typedef RouteLinkOpener = Future<bool> Function(Uri uri);
 Future<bool> _openInBrowser(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
 
-/// A still map of a recorded route: one line per segment (a gap is never
-/// bridged), a start and a finish marker, and the tile credit when tiles show.
+const _routeLight = Color(0xFF316946);
+const _routeDark = Color(0xFFD6FF60);
+const _routeOutlineLight = Colors.white;
+const _routeOutlineDark = Color(0xFF0B0F13);
+const _markerInk = Color(0xFF0B0F13);
+
+const _credits = [
+  ('OpenFreeMap', 'https://openfreemap.org'),
+  ('© OpenMapTiles', 'https://openmaptiles.org'),
+  ('© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'),
+];
+
+/// A still map of a recorded route on vector tiles: one line per segment (a
+/// gap is never bridged), a start and a finish marker, and a tiny credit
+/// that opens the full credits when tiles show.
 class ActivityRouteMap extends ConsumerWidget {
   const ActivityRouteMap({
     required this.segments,
@@ -27,6 +43,40 @@ class ActivityRouteMap extends ConsumerWidget {
   final List<List<RouteFix>> segments;
   final double height;
   final RouteLinkOpener openLink;
+
+  void _openCredits(BuildContext context) {
+    showNsSheet<void>(
+      context,
+      heightFactor: 0.45,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: Text(
+                  'Map credits',
+                  style: Theme.of(sheetContext).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+              for (final (name, url) in _credits)
+                NsListRow(
+                  icon: Icons.open_in_new,
+                  title: name,
+                  subtitle: '',
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _openAttribution(context, Uri.parse(url));
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Future<void> _openAttribution(BuildContext context, Uri url) async {
     bool opened;
@@ -44,13 +94,19 @@ class ActivityRouteMap extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tiles = ref.watch(routeMapTilesProvider);
     final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
+    final dark = theme.brightness == Brightness.dark;
+    final style = ref.watch(routeMapStyleProvider(theme.brightness)).value;
+    final core = dark ? _routeDark : _routeLight;
+    final outline = dark ? _routeOutlineDark : _routeOutlineLight;
     final lines = [
       for (final s in segments)
         if (s.isNotEmpty) [for (final f in s) LatLng(f.latitude, f.longitude)],
     ];
     final points = [for (final l in lines) ...l];
     if (points.isEmpty) return SizedBox(height: height);
+    final fade = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 150);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
@@ -77,45 +133,77 @@ class ActivityRouteMap extends ConsumerWidget {
                         cursorKeyboardRotationOptions:
                             CursorKeyboardRotationOptions.disabled(),
                       ),
-                      backgroundColor: theme.colorScheme.surfaceContainer,
+                      // The style's land colour: what shows while tiles
+                      // load, offline, or when the style never loaded.
+                      backgroundColor: dark
+                          ? routeMapLandDark
+                          : routeMapLandLight,
                     ),
                     children: [
+                      if (style != null)
+                        vt.VectorTileLayer(
+                          key: ValueKey(style),
+                          theme: style.theme,
+                          tileProviders: style.providers,
+                          rasterSources: style.rasterSources,
+                          sprites: style.sprites,
+                          glyphs: style.glyphs,
+                          cachePath: routeMapCachePath,
+                          diskCacheMaximumSizeInBytes: routeMapCacheBytes,
+                          tileFadeDuration: fade,
+                          labelFadeDuration: fade,
+                        ),
                       PolylineLayer(
                         polylines: [
-                          for (final l in lines)
-                            Polyline(points: l, color: accent, strokeWidth: 4),
+                          for (final l in lines) ...[
+                            if (dark)
+                              Polyline(
+                                points: l,
+                                color: _routeDark.withValues(alpha: .35),
+                                strokeWidth: 14,
+                              ),
+                            Polyline(
+                              points: l,
+                              color: outline,
+                              strokeWidth: 6.5,
+                            ),
+                            Polyline(points: l, color: core, strokeWidth: 3.5),
+                          ],
                         ],
                       ),
                       MarkerLayer(
                         markers: [
                           Marker(
                             point: points.first,
-                            width: 16,
-                            height: 16,
+                            width: 14,
+                            height: 14,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: accent,
+                                color: core,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: theme.colorScheme.onPrimary,
-                                  width: 2,
+                                  color: Colors.white,
+                                  width: 3,
                                 ),
                               ),
                             ),
                           ),
                           Marker(
                             point: points.last,
-                            width: 28,
-                            height: 28,
+                            width: 18,
+                            height: 18,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: theme.colorScheme.onSurface,
                                 shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
+                                ),
                               ),
-                              child: Icon(
-                                Icons.flag,
-                                size: 16,
-                                color: theme.colorScheme.surface,
+                              child: ClipOval(
+                                child: CustomPaint(
+                                  painter: const _ChequerPainter(),
+                                ),
                               ),
                             ),
                           ),
@@ -126,38 +214,48 @@ class ActivityRouteMap extends ConsumerWidget {
                 ),
               ),
             ),
-            if (tiles != null)
+            // Only when tiles are drawn: the credit is for their data.
+            if (tiles != null && style != null)
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
                 child: Align(
                   alignment: Alignment.bottomRight,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface.withValues(alpha: 0.8),
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(12),
-                      ),
-                    ),
-                    child: Semantics(
-                      link: true,
-                      button: false,
-                      excludeSemantics: true,
-                      label: tiles.attribution,
-                      onTap: () =>
-                          _openAttribution(context, tiles.attributionUrl),
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          tapTargetSize: MaterialTapTargetSize.padded,
-                        ),
-                        onPressed: () =>
-                            _openAttribution(context, tiles.attributionUrl),
-                        child: Text(
-                          tiles.attribution,
-                          style: theme.textTheme.labelSmall,
+                  child: Semantics(
+                    link: true,
+                    excludeSemantics: true,
+                    label: 'Map credits',
+                    onTap: () => _openCredits(context),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        onTap: () => _openCredits(context),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Align(
+                              alignment: Alignment.bottomRight,
+                              widthFactor: 1,
+                              heightFactor: 1,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text(
+                                  tiles.attribution,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontSize: 9,
+                                    color: theme.mutedColor,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -169,4 +267,22 @@ class ActivityRouteMap extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A 2 by 2 chequered flag face: ink in the top-left and bottom-right.
+class _ChequerPainter extends CustomPainter {
+  const _ChequerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width / 2;
+    final h = size.height / 2;
+    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    final ink = Paint()..color = _markerInk;
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), ink);
+    canvas.drawRect(Rect.fromLTWH(w, h, w, h), ink);
+  }
+
+  @override
+  bool shouldRepaint(_ChequerPainter oldDelegate) => false;
 }
