@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/dialogs.dart';
+import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../account/account_auth_provider.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
@@ -174,7 +175,9 @@ class _WorkoutConflictReviewPageState
                         final cursor = ref.watch(workoutRestoreCursorProvider);
                         final block = cursor?.blockedCode;
                         return ListView(
-                          padding: const EdgeInsets.all(16),
+                          padding: EdgeInsets.all(
+                            16,
+                          ).copyWith(bottom: navClearedBottomPadding(context)),
                           children: [
                             const PageHeader(title: 'Workout review'),
                             const SizedBox(height: 12),

@@ -123,12 +123,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         ? null
         : formatLoadAmount(summary.loadedVolumeGramReps, unit);
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        8,
-        16,
-        42 + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
         Wrap(
           spacing: 8,

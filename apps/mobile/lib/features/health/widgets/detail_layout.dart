@@ -48,7 +48,7 @@ class HealthDetailScaffold extends ConsumerWidget {
           16,
           8,
           16,
-          32 + MediaQuery.paddingOf(context).bottom,
+          navClearedBottomPadding(context),
         ),
         children: [chips, const SizedBox(height: 16), _content(ref, async)],
       ),

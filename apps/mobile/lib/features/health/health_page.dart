@@ -97,7 +97,7 @@ class _HealthPageState extends ConsumerState<HealthPage>
           16,
           16,
           16,
-          32 + MediaQuery.paddingOf(context).bottom,
+          navClearedBottomPadding(context),
         ),
         children: [
           if (state == null && async.hasError)

@@ -86,7 +86,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => ListView(
             padding: EdgeInsets.all(20)
-                .copyWith(bottom: 20 + MediaQuery.paddingOf(context).bottom),
+                .copyWith(bottom: navClearedBottomPadding(context)),
             children: [
               const Text(
                 'Could not load completed workouts. '
@@ -457,7 +457,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
         16,
         16,
         16,
-        44 + MediaQuery.paddingOf(context).bottom,
+        navClearedBottomPadding(context),
       ),
       children: [
         PageHeader(
