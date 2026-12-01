@@ -84,4 +84,74 @@ void main() {
       hasLength(2),
     );
   });
+
+  group('favourites', () {
+    names(ExerciseFilter f) => all.where(f.matches).map((c) => c.name).toList();
+
+    test('favouritesOnly keeps starred choices only', () {
+      final filter = ExerciseFilter(
+        favouritesOnly: true,
+        favourites: {all[1].id, all[2].id},
+      );
+      expect(names(filter), ['Back squat', 'Dumbbell row']);
+    });
+
+    test('favouritesOnly combines with group and equipment', () {
+      final favourites = {all[0].id, all[1].id, all[2].id};
+      expect(
+        names(
+          ExerciseFilter(
+            favouritesOnly: true,
+            favourites: favourites,
+            group: 'Legs',
+          ),
+        ),
+        ['Dumbbell lunge', 'Back squat'],
+      );
+      expect(
+        names(
+          ExerciseFilter(
+            favouritesOnly: true,
+            favourites: favourites,
+            group: 'Legs',
+            equipment: 'Dumbbell',
+          ),
+        ),
+        ['Dumbbell lunge'],
+      );
+    });
+
+    test('favouritesOnly false ignores favourites', () {
+      final filter = ExerciseFilter(favourites: {all[0].id});
+      expect(names(filter), all.map((c) => c.name));
+    });
+
+    test('unknown favourite ids are ignored', () {
+      final filter = ExerciseFilter(
+        favouritesOnly: true,
+        favourites: {all[3].id, 'retired-id', 'deleted-custom'},
+      );
+      expect(names(filter), ['Romanian deadlift']);
+      expect(
+        names(const ExerciseFilter(favouritesOnly: true, favourites: {'gone'})),
+        isEmpty,
+      );
+    });
+
+    test('favouritesFirst is a stable partition', () {
+      final abcd = [for (final n in 'abcd'.split('')) choice(n)];
+      expect(favouritesFirst(abcd, {'c', 'a'}).map((c) => c.id), [
+        'a',
+        'c',
+        'b',
+        'd',
+      ]);
+      expect(favouritesFirst(abcd, const {}).map((c) => c.id), [
+        'a',
+        'b',
+        'c',
+        'd',
+      ]);
+    });
+  });
 }

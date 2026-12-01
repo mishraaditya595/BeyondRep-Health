@@ -10,5 +10,12 @@ class TrainingPreferenceEntity {
   /// Equipment the user has available; empty means no filter.
   List<String> equipment;
 
-  TrainingPreferenceEntity({this.id = 0, this.equipment = const []});
+  /// Exercise ids the user starred, sorted and distinct. Local only.
+  List<String> favouriteExerciseIds;
+
+  TrainingPreferenceEntity({
+    this.id = 0,
+    this.equipment = const [],
+    this.favouriteExerciseIds = const [],
+  });
 }

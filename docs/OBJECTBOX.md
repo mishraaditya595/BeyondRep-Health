@@ -154,3 +154,7 @@ References: https://docs.objectbox.io/advanced/data-model-updates and https://do
 ## Exercise swap (#122)
 
 `TrainingPreferenceEntity` (new, `lib/features/train/data/training_preference_entities.dart`, one row per account store, `equipment` list of catalogue equipment ids) and two nullable `WorkoutExerciseEntity` fields, `swappedFromDefinitionUuid` and `planExerciseUuid`, are additive with fresh UIDs, every existing UID kept. They are local only: never in the sync outbox payload, cloud snapshot, export or restore (`restSeconds` rules). `swapExercise` writes the session change and the new fields in one transaction. Old databases read the new fields as null and the new box as empty (`test/workouts/objectbox_swap_migration_test.dart`, frozen `objectbox_pre_swap.g.dart`).
+
+## Favourite exercises (#124)
+
+`TrainingPreferenceEntity` gains the additive field `favouriteExerciseIds` (list of `ExerciseChoice.id`: catalogue id, or definition uuid for a custom exercise), with a fresh UID and every existing UID kept. It is local only: never in the sync outbox payload, cloud snapshot, export or restore, and it goes when the account's store goes. Saving equipment keeps the favourites and starring keeps the equipment (one row, both fields written together). Old databases read the field as empty (`test/objectbox_favourites_migration_test.dart`).
