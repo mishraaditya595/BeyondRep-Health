@@ -10,6 +10,8 @@ void main() {
     String? equipment,
     List<String> choices = const ['Barbell', 'Dumbbell'],
     ValueChanged<String?>? onEquipment,
+    bool favouritesOnly = false,
+    ValueChanged<bool>? onFavourites,
   }) => tester.pumpWidget(
     MaterialApp(
       theme: BeyondRepTheme.build(Brightness.light),
@@ -20,6 +22,8 @@ void main() {
           equipmentChoices: choices,
           onGroup: (_) {},
           onEquipment: onEquipment ?? (_) {},
+          favouritesOnly: favouritesOnly,
+          onFavourites: onFavourites ?? (_) {},
         ),
       ),
     ),
@@ -69,5 +73,34 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(calls, isEmpty);
+  });
+
+  testWidgets('Favourites chip toggles', (tester) async {
+    final calls = <bool>[];
+    await pump(tester, onFavourites: calls.add);
+    expect(
+      tester.widget<NsChip>(find.widgetWithText(NsChip, 'Favourites')).selected,
+      isFalse,
+    );
+    await tester.tap(find.widgetWithText(NsChip, 'Favourites'));
+    expect(calls, [true]);
+
+    await pump(tester, favouritesOnly: true, onFavourites: calls.add);
+    expect(
+      tester.widget<NsChip>(find.widgetWithText(NsChip, 'Favourites')).selected,
+      isTrue,
+    );
+    await tester.tap(find.widgetWithText(NsChip, 'Favourites'));
+    expect(calls, [true, false]);
+  });
+
+  testWidgets('Favourites chip comes first, before the equipment chip', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(
+      tester.getCenter(find.widgetWithText(NsChip, 'Favourites')).dx,
+      lessThan(tester.getCenter(find.byType(NsMenuChip)).dx),
+    );
   });
 }

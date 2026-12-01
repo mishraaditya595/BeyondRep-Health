@@ -9,6 +9,7 @@ import '../catalog/domain/exercise_choices.dart';
 import '../progress/muscle_map.dart';
 import '../progress/muscle_recovery.dart';
 import '../workouts/domain/muscles.dart';
+import 'favourite_star.dart';
 import 'train_library_state.dart';
 
 /// One exercise: its muscles on the body map, equipment, category, input mode
@@ -33,6 +34,12 @@ class ExerciseDetailPage extends ConsumerWidget {
         automaticallyImplyLeading: false,
         leading: embedded ? null : const NsBackButton(),
         title: const Text('Exercise'),
+        // Only for an exercise that exists: not while loading, on a load
+        // error or for an unknown id.
+        actions: [
+          if (async.asData?.value.any((c) => c.id == exerciseId) ?? false)
+            FavouriteStar(exerciseId: exerciseId),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(

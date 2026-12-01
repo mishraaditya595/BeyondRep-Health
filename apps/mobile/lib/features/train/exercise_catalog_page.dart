@@ -17,7 +17,9 @@ import '../catalog/domain/exercise_choices.dart';
 import '../catalog/domain/exercise_filter.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/domain/workout_library_models.dart';
+import 'data/training_preferences.dart';
 import 'exercise_filter_bar.dart';
+import 'favourite_star.dart';
 import 'exercise_detail_page.dart';
 import 'exercise_picker_sheet.dart';
 import 'train_library_state.dart';
@@ -34,6 +36,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
   String query = '';
   final searchController = TextEditingController();
   bool customOnly = false;
+  bool favouritesOnly = false;
 
   /// Wide windows: id of the item open in the detail pane.
   String? _selectedId;
@@ -190,6 +193,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
         choice.muscleGroup,
         choice.equipment,
       ].where((s) => s.isNotEmpty).join(' · '),
+      action: FavouriteStar(exerciseId: choice.id),
       trailing: !choice.isCustom
           ? const NsTag('Built-in')
           : PopupMenuButton<String>(
@@ -216,11 +220,14 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
     final status = safeCatalogState(() => ref.watch(catalogStateProvider))
         .status;
     final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
+    final favourites = ref.watch(favouriteExercisesProvider);
     final all = async.asData?.value ?? const <ExerciseChoice>[];
     final equipmentChoices = equipmentOptions(all);
     final filter = ExerciseFilter(
       group: group,
       equipment: equipmentChoices.contains(equipment) ? equipment : null,
+      favouritesOnly: favouritesOnly,
+      favourites: favourites,
     );
     final headers = <Widget>[
       const SectionHeading('Find your movement'),
@@ -261,6 +268,8 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
         equipmentChoices: equipmentChoices,
         onGroup: (value) => setState(() => group = value),
         onEquipment: (value) => setState(() => equipment = value),
+        favouritesOnly: favouritesOnly,
+        onFavourites: (value) => setState(() => favouritesOnly = value),
       ),
       const SizedBox(height: 8),
       Align(
@@ -291,9 +300,13 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
           child: const Text('Could not load exercises. Retry'),
         )
       else if (visible.isEmpty)
-        (_) => const Padding(
-          padding: EdgeInsets.all(20),
-          child: Text('No matching exercises.'),
+        (_) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(
+            favouritesOnly && !all.any((c) => favourites.contains(c.id))
+                ? noFavouritesCopy
+                : 'No matching exercises.',
+          ),
         )
       else
         for (final choice in visible) (_) => _row(choice),

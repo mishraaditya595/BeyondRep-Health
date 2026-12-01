@@ -12,7 +12,9 @@ import '../catalog/domain/exercise_choices.dart';
 import '../catalog/domain/exercise_filter.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/domain/workout_library_models.dart';
+import 'data/training_preferences.dart';
 import 'exercise_filter_bar.dart';
+import 'favourite_star.dart';
 import 'train_library_state.dart';
 
 const catalogUnavailableCopy =
@@ -113,6 +115,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
   String query = '';
   String? group;
   String? equipment;
+  bool favouritesOnly = false;
 
   /// Ticked choices in the order they were ticked ([_ExercisePickerBody.multiple]).
   final selected = <ExerciseChoice>[];
@@ -129,6 +132,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
   @override
   Widget build(BuildContext context) {
     final choices = ref.watch(exerciseChoicesProvider);
+    final favourites = ref.watch(favouriteExercisesProvider);
     final equipmentChoices = equipmentOptions(
       choices.asData?.value ?? const [],
     );
@@ -179,6 +183,9 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                     equipmentChoices: equipmentChoices,
                     onGroup: (value) => setState(() => group = value),
                     onEquipment: (value) => setState(() => equipment = value),
+                    favouritesOnly: favouritesOnly,
+                    onFavourites: (value) =>
+                        setState(() => favouritesOnly = value),
                   ),
                 ),
                 Expanded(
@@ -194,14 +201,19 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                         equipment: equipmentChoices.contains(equipment)
                             ? equipment
                             : null,
+                        favouritesOnly: favouritesOnly,
+                        favourites: favourites,
                       );
-                      final visible = all
+                      final matching = all
                           .where(
                             (choice) =>
                                 filter.matches(choice) &&
                                 matchesExerciseQuery(choice, query),
                           )
                           .toList();
+                      final visible = query.trim().isEmpty
+                          ? favouritesFirst(matching, favourites)
+                          : matching;
                       // The status note scrolls with the list so large text
                       // never squeezes the list out of a short screen.
                       final notes = <Widget>[
@@ -225,10 +237,17 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                           ),
                         ],
                         if (visible.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(20),
+                          Padding(
+                            padding: const EdgeInsets.all(20),
                             child: Center(
-                              child: Text('No matching exercises.'),
+                              child: Text(
+                                favouritesOnly &&
+                                        !all.any(
+                                          (c) => favourites.contains(c.id),
+                                        )
+                                    ? noFavouritesCopy
+                                    : 'No matching exercises.',
+                              ),
                             ),
                           ),
                       ];
@@ -250,6 +269,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                               choice.muscleGroup,
                               choice.equipment,
                             ].where((s) => s.isNotEmpty).join(' · '),
+                            action: FavouriteStar(exerciseId: choice.id),
                             trailing: widget.multiple
                                 ? Icon(
                                     ticked

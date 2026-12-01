@@ -52,8 +52,8 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Capture the messenger before opening a sheet | `nsMessengerOf(context)` | `dialogs.dart` |
 | Tab/page title, theme switch, avatar | `PageHeader` | `page_header.dart` |
 | Sub-page back control | `NsBackButton` (in `AppBar`) | `page_header.dart` |
-| Row with glyph, title, subtitle | `NsListCard` | `page_header.dart` |
-| Slim pick-list row (glyph, title, subtitle, trailing; min 56 dp, button semantics, optional `selected` state) | `NsListRow` | `page_header.dart` |
+| Row with glyph, title, subtitle (optional `action` replaces the glyph box with a 48 dp control, its own semantics node) | `NsListCard` | `page_header.dart` |
+| Slim pick-list row (glyph, title, subtitle, trailing; min 56 dp, button semantics, optional `selected` state; optional `action` replaces the glyph box with a 48 dp control, its own semantics node, for example a favourite star, while the rest of the row stays the tap target) | `NsListRow` | `page_header.dart` |
 | Status pill (`warning: true` for attention states, prototype amber) | `NsTag` | `page_header.dart` |
 | Tinted note or hint (optional second, quieter action under the text, optional whole-card tap with ink) | `InsightCard` | `page_header.dart` |
 | Quiet one-line status with a dot, optional 48 dp tap | `NsStatusLine` | `status_line.dart` |
@@ -62,7 +62,7 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Headline number card with optional trend, icon and info button | `StatTile` + `NsTrend` | `stats.dart` |
 | Outlined "i" explain button (48 dp target) | `NsInfoButton` | `info_button.dart` |
 | Usual-range bar with optional today marker | `NsRangeBar` | `charts/range_bar.dart` |
-| Month grid with trained days and today | `NsMonthCalendar` | `stats.dart` |
+| Month grid shaded by `levels` (day to 1..3, lightness steps), `marked` days with a dot, today ring, one-line legend ("Less", "More", "from another app"), optional `onDay` for trained days and `dayLabel` for each cell's spoken label; day numbers keep one baseline in a row | `NsMonthCalendar` | `stats.dart` |
 | Dark hero card with eyebrow, title, optional leading widget, child and actions | `NsHeroFrame` + `NsHeroAction` | `hero_frame.dart` |
 | Check control for a logged row | `NsCheckButton` | `inputs.dart` |
 | On/off setting row (label, optional subtitle, 48 dp target, switch semantics; no raw `Switch`/`SwitchListTile` in features) | `NsSwitchRow` | `inputs.dart` |

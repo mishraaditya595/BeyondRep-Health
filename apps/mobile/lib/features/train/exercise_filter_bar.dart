@@ -5,8 +5,9 @@ import '../../core/design/inputs.dart';
 
 const exerciseGroups = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'];
 
-/// One row: an equipment menu chip, then muscle group chips, shared by the
-/// exercise library page and the picker page. A null value means "All".
+/// One row: a Favourites chip, an equipment menu chip, then muscle group
+/// chips, shared by the exercise library page and the picker page. A null
+/// value means "All".
 class ExerciseFilterBar extends StatelessWidget {
   const ExerciseFilterBar({
     required this.group,
@@ -14,6 +15,8 @@ class ExerciseFilterBar extends StatelessWidget {
     required this.equipmentChoices,
     required this.onGroup,
     required this.onEquipment,
+    required this.favouritesOnly,
+    required this.onFavourites,
     super.key,
   });
 
@@ -22,6 +25,8 @@ class ExerciseFilterBar extends StatelessWidget {
   final List<String> equipmentChoices;
   final ValueChanged<String?> onGroup;
   final ValueChanged<String?> onEquipment;
+  final bool favouritesOnly;
+  final ValueChanged<bool> onFavourites;
 
   Future<void> _pickEquipment(BuildContext context) async {
     final value = await showNsActionSheet<String>(
@@ -43,6 +48,12 @@ class ExerciseFilterBar extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
+          NsChip(
+            label: 'Favourites',
+            selected: favouritesOnly,
+            onSelected: onFavourites,
+          ),
+          const SizedBox(width: 8),
           NsMenuChip(
             label: offered ? equipment! : 'Equipment',
             active: offered,

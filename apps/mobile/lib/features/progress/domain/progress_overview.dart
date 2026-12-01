@@ -1,4 +1,6 @@
+import '../../health/domain/outside_workouts.dart';
 import '../../workouts/domain/workout_models.dart';
+import 'training_calendar.dart';
 import 'workout_history_models.dart';
 
 /// This week (Sunday to Saturday, on each session's original local day) next
@@ -70,29 +72,51 @@ List<DateTime> weekDays(DateTime today) {
   ];
 }
 
-Iterable<WorkoutSessionRecord> _finished(WorkoutHistorySnapshot snapshot) =>
-    snapshot.sessions.where(
-      (s) => s.status == WorkoutStatus.completed && s.completedAtUtc != null,
-    );
+Iterable<WorkoutSessionRecord> finishedSessions(
+  WorkoutHistorySnapshot snapshot,
+) => snapshot.sessions.where(
+  (s) => s.status == WorkoutStatus.completed && s.completedAtUtc != null,
+);
 
-Duration _duration(WorkoutSessionRecord s) {
+Duration sessionDuration(WorkoutSessionRecord s) {
   final d = s.completedAtUtc!.difference(s.startedAtUtc);
   return d.isNegative ? Duration.zero : d;
 }
 
 /// [today] is a UTC date holding the device's current local calendar day.
-WeekOverview weekOverview(WorkoutHistorySnapshot snapshot, DateTime today) {
+///
+/// [outside] holds only standalone workouts from other apps (never ones merged
+/// into a session); they add to workout time and sessions, not to volume.
+WeekOverview weekOverview(
+  WorkoutHistorySnapshot snapshot,
+  DateTime today, {
+  List<OutsideWorkout> outside = const [],
+}) {
   final start = _weekStart(today);
   final previous = start.subtract(const Duration(days: 7));
   final next = start.add(const Duration(days: 7));
   final thisWeek = <WorkoutSessionRecord>[];
   final lastWeek = <WorkoutSessionRecord>[];
-  for (final s in _finished(snapshot)) {
+  for (final s in finishedSessions(snapshot)) {
     final day = originalLocalDay(s);
     if (!day.isBefore(start) && day.isBefore(next)) {
       thisWeek.add(s);
     } else if (!day.isBefore(previous) && day.isBefore(start)) {
       lastWeek.add(s);
+    }
+  }
+  var outsideThis = Duration.zero;
+  var outsideLast = Duration.zero;
+  var outsideThisCount = 0;
+  for (final w in outside) {
+    final day = outsideLocalDay(w);
+    final span = w.end.difference(w.start);
+    final time = span.isNegative ? Duration.zero : span;
+    if (!day.isBefore(start) && day.isBefore(next)) {
+      outsideThis += time;
+      outsideThisCount++;
+    } else if (!day.isBefore(previous) && day.isBefore(start)) {
+      outsideLast += time;
     }
   }
   int? volume(List<WorkoutSessionRecord> sessions) {
@@ -101,29 +125,36 @@ WeekOverview weekOverview(WorkoutHistorySnapshot snapshot, DateTime today) {
   }
 
   Duration total(List<WorkoutSessionRecord> sessions) =>
-      sessions.fold(Duration.zero, (sum, s) => sum + _duration(s));
+      sessions.fold(Duration.zero, (sum, s) => sum + sessionDuration(s));
 
   return WeekOverview(
     volumeGramReps: volume(thisWeek),
     previousVolumeGramReps: volume(lastWeek),
-    workoutTime: total(thisWeek),
-    previousWorkoutTime: total(lastWeek),
-    sessions: thisWeek.length,
+    workoutTime: total(thisWeek) + outsideThis,
+    previousWorkoutTime: total(lastWeek) + outsideLast,
+    sessions: thisWeek.length + outsideThisCount,
   );
 }
 
 MonthConsistency monthConsistency(
   WorkoutHistorySnapshot snapshot,
   DateTime today,
-  DateTime month,
-) {
+  DateTime month, {
+  List<OutsideWorkout> outside = const [],
+}) {
   final first = DateTime.utc(month.year, month.month);
   final days = <int>{};
   final weeks = <DateTime>{};
   var total = 0;
-  for (final s in _finished(snapshot)) {
+  for (final s in finishedSessions(snapshot)) {
     total++;
     final day = originalLocalDay(s);
+    weeks.add(_weekStart(day));
+    if (day.year == first.year && day.month == first.month) days.add(day.day);
+  }
+  for (final w in outside) {
+    total++;
+    final day = outsideLocalDay(w);
     weeks.add(_weekStart(day));
     if (day.year == first.year && day.month == first.month) days.add(day.day);
   }
