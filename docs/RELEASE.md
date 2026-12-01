@@ -761,3 +761,14 @@ Owner actions on a physical iPhone and an Android phone. Nothing here has run.
 - [ ] The equipment chosen in the swap sheet is still selected the next time it opens, and a second account on the phone starts empty.
 - [ ] Swap in the workout editor keeps sets, reps, rest and note.
 - [ ] Large text (200%) keeps the swap sheet and the Finish sheet readable and usable, in light and dark mode.
+
+## Input sheet device QA (owner actions, none done)
+
+The text input sheet (Start an empty workout, Rename workout, Rename program, Description, New and Edit exercise) is implemented in source, **not released or device-verified**. Every row is not run.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| The sheet sits directly on top of the keyboard, with the field and the button visible, in light and dark mode | not run | not run |
+| Tablet width (840 dp or more): the sheet stays readable and sits on the keyboard | not run | not run |
+| Large text (200 %) on a small phone: the sheet scrolls and nothing is cut off | not run | not run |
+| The keyboard done key confirms a single-line field; the Clear and Close buttons work | not run | not run |
