@@ -6,8 +6,11 @@ import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/data/health_reader.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/features/health/domain/outside_workouts.dart';
-import 'package:beyondrep/features/health/widgets/detail_layout.dart';
+import 'package:beyondrep/features/health/widgets/outside_workout_ui.dart';
+import 'package:beyondrep/core/design/info_button.dart';
 import 'package:beyondrep/features/progress/data/objectbox_workout_history_repository.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/outside_workout_detail_page.dart';
@@ -99,6 +102,8 @@ void main() {
     String initial = '/progress',
     bool overviewLoading = false,
     bool dark = false,
+    HealthPlatformKind platform = HealthPlatformKind.appleHealth,
+    bool embedded = false,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 5200);
@@ -118,8 +123,10 @@ void main() {
         ),
         GoRoute(
           path: '/progress/health-workouts/:id',
-          builder: (_, state) =>
-              OutsideWorkoutDetailPage(workoutId: state.pathParameters['id']!),
+          builder: (_, state) => OutsideWorkoutDetailPage(
+            workoutId: state.pathParameters['id']!,
+            embedded: embedded,
+          ),
         ),
       ],
     );
@@ -137,6 +144,7 @@ void main() {
               pending: overviewLoading,
               connected
                   ? overview(
+                      platform: platform,
                       workouts:
                           workouts ??
                           const SectionData(WorkoutsOverview(outside: [])),
@@ -398,63 +406,111 @@ void main() {
   });
 
   group('outside workout detail', () {
-    testWidgets('shows type, duration, kcal, source and read-only caption', (
+    final detailRun = _outside(
+      'run',
+      DateTime(2026, 11, 15, 8).toUtc(),
+      minutes: 48,
+      kcal: 286,
+      meters: 5200,
+    );
+    Future<void> open(
+      WidgetTester tester, {
+      OutsideWorkout? workout,
+      FakeHealthReader? reader,
+      HealthPlatformKind platform = HealthPlatformKind.appleHealth,
+      bool embedded = false,
+    }) => show(
+      tester,
+      reader: reader,
+      platform: platform,
+      embedded: embedded,
+      initial: '/progress/health-workouts/run',
+      workouts: SectionData(WorkoutsOverview(outside: [workout ?? detailRun])),
+    );
+
+    NsMetricValue headlineOf(WidgetTester tester) =>
+        tester.widget<NsMetricValue>(
+          find.byWidgetPredicate(
+            (w) => w is NsMetricValue && w.size == NsMetricSize.large,
+          ),
+        );
+
+    testWidgets('header has the kind icon, name and distance headline', (
       tester,
     ) async {
-      await show(
-        tester,
-        initial: '/progress/health-workouts/run',
-        workouts: SectionData(WorkoutsOverview(outside: [run])),
-      );
+      await open(tester);
       expect(find.text('Running'), findsOneWidget);
-      expect(find.text('30 min'), findsOneWidget);
-      expect(find.text('286 kcal'), findsOneWidget);
-      expect(find.text('5.0 km'), findsOneWidget);
-      expect(find.text('Synthetic app'), findsOneWidget);
+      expect(
+        find.byIcon(outsideWorkoutIcon(OutsideWorkoutKind.running)),
+        findsOneWidget,
+      );
+      final headline = headlineOf(tester);
+      expect(headline.value, '5.20');
+      expect(headline.unit, 'km');
+      expect(headline.metric, NsMetric.distance);
+      expect(find.textContaining('· Synthetic app'), findsOneWidget);
+    });
+
+    testWidgets('no distance: time headline', (tester) async {
+      await open(
+        tester,
+        workout: _outside('run', detailRun.start, minutes: 48),
+      );
+      expect(headlineOf(tester).metric, NsMetric.time);
+      expect(find.bySemanticsLabel(RegExp('^Distance')), findsNothing);
+    });
+
+    testWidgets('facts read as one phrase each', (tester) async {
+      await open(tester);
+      expect(find.text('Workout details'), findsOneWidget);
+      expect(find.bySemanticsLabel('Workout time, 48:00'), findsOneWidget);
+      expect(find.bySemanticsLabel('Distance, 5.20 km'), findsOneWidget);
+      expect(find.bySemanticsLabel('Active energy, 286 kcal'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Avg heart rate')), findsNothing);
+      expect(find.text('Average heart rate'), findsNothing);
+    });
+
+    testWidgets('Android labels energy Calories', (tester) async {
+      await open(tester, platform: HealthPlatformKind.healthConnect);
+      expect(find.bySemanticsLabel('Calories, 286 kcal'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Active energy')), findsNothing);
+      expect(
+        find.text(
+          'Read from Health Connect. Read only and not saved in BeyondRep.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('average heart rate shows when samples exist', (tester) async {
+      final reader = FakeHealthReader()
+        ..series[HealthSeriesType.heartRate] = [
+          (
+            from: DateTime(2026, 11, 15, 8, 10).toUtc(),
+            to: DateTime(2026, 11, 15, 8, 10).toUtc(),
+            value: 131.0,
+            source: 'Synthetic watch',
+          ),
+        ];
+      await open(tester, reader: reader);
+      expect(find.bySemanticsLabel('Avg heart rate, 131 bpm'), findsOneWidget);
+    });
+
+    testWidgets('read-only source line, no info button', (tester) async {
+      await open(tester);
       expect(
         find.text(
           'Read from Apple Health. Read only and not saved in BeyondRep.',
         ),
         findsOneWidget,
       );
-      expect(
-        find.bySemanticsLabel('About Workouts from other apps'),
-        findsOneWidget,
-      );
+      expect(find.byType(NsInfoButton), findsNothing);
+      expect(find.byType(NsBackButton), findsOneWidget);
     });
 
-    testWidgets('HR shows — when no samples', (tester) async {
-      await show(
-        tester,
-        initial: '/progress/health-workouts/run',
-        workouts: SectionData(WorkoutsOverview(outside: [run])),
-      );
-      expect(
-        find.descendant(
-          of: find.widgetWithText(DetailRow, 'Average heart rate'),
-          matching: find.text('—'),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('average HR comes from samples in the window', (tester) async {
-      final reader = FakeHealthReader()
-        ..series[HealthSeriesType.heartRate] = [
-          (
-            from: DateTime(2026, 11, 15, 8, 10).toUtc(),
-            to: DateTime(2026, 11, 15, 8, 10).toUtc(),
-            value: 130.0,
-            source: 'Synthetic watch',
-          ),
-        ];
-      await show(
-        tester,
-        reader: reader,
-        initial: '/progress/health-workouts/run',
-        workouts: SectionData(WorkoutsOverview(outside: [run])),
-      );
-      expect(find.text('130 bpm'), findsOneWidget);
+    testWidgets('embedded pane has no back button', (tester) async {
+      await open(tester, embedded: true);
+      expect(find.byType(NsBackButton), findsNothing);
     });
 
     testWidgets('cold load shows a loading state, not no longer available', (
