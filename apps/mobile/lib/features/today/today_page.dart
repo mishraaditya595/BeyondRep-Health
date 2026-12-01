@@ -6,7 +6,8 @@ import '../../core/clock.dart';
 import '../../core/date_labels.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/beyondrep_theme.dart';
-import '../../core/design/hero_frame.dart';
+import '../../core/design/action_card.dart';
+import '../../core/design/metric_colors.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
@@ -81,22 +82,36 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final history = ref.watch(completedWorkoutHistoryProvider);
     final active = ref.watch(activeWorkoutProvider);
     final unfinished = active.value;
+    void open(String route) => context.push<void>(route);
     final Widget hero = unfinished != null
-        ? NsHeroFrame(
+        ? NsActionCard(
+            icon: unfinished.session.activity != null
+                ? Icons.directions_run
+                : Icons.fitness_center,
+            metric: NsMetric.training,
+            tag: 'Unfinished',
             title: unfinished.session.name,
             subtitle: unfinished.session.activity != null
                 ? 'Saved on this device. Time keeps counting.'
                 : 'Saved on this device. Pick up where you left off.',
-            actions: [
-              NsHeroAction('Resume', () => context.push('/train/workout')),
-            ],
+            primary: NsActionCardButton(
+              'Resume',
+              () => context.push('/train/workout'),
+              icon: Icons.play_arrow,
+            ),
+            onTap: () => context.push('/train/workout'),
           )
         // Starting would fail while an unfinished workout can't be recovered.
         : active.hasError
-        ? NsHeroFrame(
-            title: 'Workout recovery needs attention',
-            subtitle: 'No local data has been deleted.',
-            actions: [NsHeroAction('Open Train', () => context.go('/train'))],
+        ? InsightCard(
+            icon: Icons.warning_amber_rounded,
+            text: const TextSpan(
+              text:
+                  "Couldn't recover your unfinished workout. "
+                  'No local data was deleted.',
+            ),
+            actionLabel: 'Open Train',
+            onAction: () => context.go('/train'),
           )
         : routine != null
         ? TodayProgramHero(
@@ -112,14 +127,36 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             },
           )
         : ref.watch(programsLoadFailedProvider)
-        ? NsHeroFrame(
-            title: 'Could not load your program',
-            subtitle: 'Your local workouts were not changed.',
-            actions: [NsHeroAction('Retry', () => invalidatePrograms(ref))],
+        ? InsightCard(
+            icon: Icons.warning_amber_rounded,
+            text: const TextSpan(
+              text:
+                  "Couldn't load your program. "
+                  'Your local workouts were not changed.',
+            ),
+            actionLabel: 'Try again',
+            onAction: () => invalidatePrograms(ref),
           )
-        : _Hero(
-            onOpen: (route) => context.push<void>(route),
-            onQuick: () => startQuickWorkout(context, ref),
+        : NsActionCard(
+            icon: Icons.fitness_center,
+            metric: NsMetric.training,
+            title: 'Start with a program',
+            subtitle: 'A program gives you a workout each time you train.',
+            primary: NsActionCardButton(
+              'Pick a program',
+              () => open('/train/programs'),
+              icon: Icons.arrow_forward,
+            ),
+            secondary: [
+              NsActionCardButton(
+                'Build your own',
+                () => open('/train/programs/new'),
+              ),
+              NsActionCardButton(
+                'Quick workout',
+                () => startQuickWorkout(context, ref),
+              ),
+            ],
           );
     // Starting would conflict with an unfinished or unrecoverable workout.
     final activityButton = unfinished == null && !active.hasError
@@ -294,27 +331,6 @@ class _WeekCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Shown without an active program: pick one, or start a quick workout.
-class _Hero extends StatelessWidget {
-  const _Hero({required this.onOpen, required this.onQuick});
-
-  final void Function(String route) onOpen;
-  final VoidCallback onQuick;
-
-  @override
-  Widget build(BuildContext context) {
-    return NsHeroFrame(
-      title: 'Start with a program',
-      subtitle: 'A program gives you a workout each time you train.',
-      actions: [
-        NsHeroAction('Pick a program', () => onOpen('/train/programs')),
-        NsHeroAction('Build your own', () => onOpen('/train/programs/new')),
-        NsHeroAction('Quick workout', onQuick),
-      ],
     );
   }
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/design/hero_frame.dart';
-import '../../core/design/start_card.dart';
+import '../../core/design/action_card.dart';
+import '../../core/design/metric_colors.dart';
 import '../programs/application/program_providers.dart';
 import '../train/routine_cards.dart';
 import '../workouts/domain/workout_library_models.dart';
@@ -44,17 +44,26 @@ class TodayProgramHero extends StatelessWidget {
     final name = routine.program.name;
     final next = routine.nextPlan;
     if (next == null) {
-      return NsHeroFrame(
+      return NsActionCard(
+        icon: Icons.add,
+        metric: NsMetric.training,
         title: 'Add a workout to $name',
-        actions: [NsHeroAction('Add a workout', onOpenProgram)],
+        subtitle: 'Your program has no workouts yet.',
+        primary: NsActionCardButton(
+          'Add a workout',
+          onOpenProgram,
+          icon: Icons.add,
+        ),
+        onTap: onOpenProgram,
       );
     }
-    return NsStartCard(
-      title: 'Next: ${next.name}',
-      preview: '$name · ${routineCountLabel(exerciseCount)}',
-      primary: true,
-      startLabel: 'Start',
-      onStart: () => onStart(next.uuid),
+    return NsActionCard(
+      icon: Icons.fitness_center,
+      metric: NsMetric.training,
+      tag: 'Next',
+      title: next.name,
+      subtitle: '$name · ${routineCountLabel(exerciseCount)}',
+      primary: NsActionCardButton('Start', () => onStart(next.uuid)),
       onTap: onOpenTrain,
     );
   }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/action_card.dart';
 import 'package:beyondrep/core/design/hero_frame.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/features/account/account_auth_controller.dart';
@@ -136,6 +137,7 @@ void main() {
           '/train',
           '/train/workout',
           '/train/programs',
+          '/train/programs/new',
           '/train/plans/:id/edit',
         ])
           GoRoute(
@@ -250,7 +252,7 @@ void main() {
   ) async {
     await show(tester);
     expect(
-      tester.getRect(find.byType(NsHeroFrame)).top -
+      tester.getRect(find.byType(NsActionCard)).top -
           tester.getRect(find.text('Tuesday, 24 November')).bottom,
       24,
     );
@@ -282,7 +284,7 @@ void main() {
         matching: find.byType(InsightCard),
       ),
     );
-    final hero = tester.getRect(find.byType(NsHeroFrame));
+    final hero = tester.getRect(find.byType(NsActionCard));
     expect(banner.top - header.bottom, 24);
     expect(hero.top - banner.bottom, 16);
   });
@@ -331,10 +333,27 @@ void main() {
     await show(tester);
     expect(find.text('GET STARTED'), findsNothing);
     expect(find.text('Start with a program'), findsOneWidget);
+    expect(
+      find.text('A program gives you a workout each time you train.'),
+      findsOneWidget,
+    );
+    expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.text('Build your own'), findsOneWidget);
-    await tester.tap(find.text('Pick a program'));
+    expect(find.text('Quick workout'), findsOneWidget);
+    await tester.tap(find.byTooltip('Pick a program Start with a program'));
     await tester.pumpAndSettle();
     expect(pushed, ['/train/programs']);
+  });
+
+  testWidgets('without a program the hero offers to build your own', (
+    tester,
+  ) async {
+    await show(tester);
+    await tester.ensureVisible(find.text('Build your own'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Build your own'));
+    await tester.pumpAndSettle();
+    expect(pushed, ['/train/programs/new']);
   });
 
   testWidgets('without a program the hero starts a quick workout', (
@@ -362,7 +381,7 @@ void main() {
     // Under the hero, above Health.
     expect(
       tester.getTopLeft(button).dy,
-      greaterThan(tester.getBottomLeft(find.byType(NsHeroFrame)).dy),
+      greaterThan(tester.getBottomLeft(find.byType(NsActionCard)).dy),
     );
     expect(
       tester.getTopLeft(button).dy,
@@ -414,11 +433,17 @@ void main() {
     tester,
   ) async {
     await show(tester, programsFail: true);
-    expect(find.text('Could not load your program'), findsOneWidget);
-    expect(find.text('Your local workouts were not changed.'), findsOneWidget);
+    expect(find.byType(NsHeroFrame), findsNothing);
+    expect(
+      find.text(
+        "Couldn't load your program. Your local workouts were not changed.",
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Start with a program'), findsNothing);
     expect(find.text('Pick a program'), findsNothing);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('saved workouts outside a program never appear on Today', (
@@ -463,9 +488,19 @@ void main() {
       ),
     );
     expect(find.text('UNFINISHED WORKOUT'), findsNothing);
+    expect(find.byType(NsHeroFrame), findsNothing);
+    expect(find.text('Unfinished'), findsOneWidget);
     expect(find.text('Morning lift'), findsOneWidget);
+    expect(
+      find.text('Saved on this device. Pick up where you left off.'),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.fitness_center), findsOneWidget);
     expect(find.text('Start workout'), findsNothing);
-    await tester.tap(find.text('Resume'));
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Resume Morning lift'), findsOneWidget);
+    semantics.dispose();
+    await tester.tap(find.byTooltip('Resume Morning lift'));
     await tester.pumpAndSettle();
     expect(actions.started, isEmpty);
     expect(pushed, ['/train/workout']);
@@ -479,7 +514,14 @@ void main() {
       plans: Future.value([_plan('a', 'Push day', 2)]),
       unfinished: AsyncError(StateError('checkpoint'), StackTrace.empty),
     );
-    expect(find.text('Workout recovery needs attention'), findsOneWidget);
+    expect(find.byType(NsHeroFrame), findsNothing);
+    expect(
+      find.text(
+        "Couldn't recover your unfinished workout. No local data was deleted.",
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Start workout'), findsNothing);
     await tester.tap(find.text('Open Train'));
     await tester.pumpAndSettle();

@@ -135,7 +135,7 @@ void main() {
             routine: programRoutineFixture(),
             brightness: brightness,
           );
-          expect(find.text('Next: Pull day'), findsOneWidget);
+          expect(find.text('Pull day'), findsOneWidget);
           await expectAccessible(tester);
         });
 

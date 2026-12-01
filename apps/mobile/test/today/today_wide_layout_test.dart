@@ -24,7 +24,7 @@ void main() {
       routine: programRoutineFixture(),
       size: const Size(1194, 834),
     );
-    final next = tester.getTopLeft(find.text('Next: Pull day'));
+    final next = tester.getTopLeft(find.text('Pull day'));
     expect(next.dx, lessThan(1194 / 2));
     expect(tester.getTopLeft(find.text('Health')).dx, greaterThan(next.dx));
   });

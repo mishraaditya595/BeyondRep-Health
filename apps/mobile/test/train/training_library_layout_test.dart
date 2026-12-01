@@ -166,18 +166,21 @@ void main() {
             shell: true,
           );
           expect(tester.takeException(), isNull);
-          await reachable(tester, find.text('Next: Pull day'));
+          await reachable(tester, find.text('Pull day'));
           expect(tester.takeException(), isNull);
           await tester.scrollUntilVisible(
-            find.text('Start'),
+            find.byTooltip('Start Pull day'),
             -200,
             scrollable: find.byType(Scrollable).first,
           );
           // The Today screen is built for a phone; Start must stay reachable
           // (the date line under the title pushes it down by one line).
-          await tester.ensureVisible(find.text('Start'));
+          await tester.ensureVisible(find.byTooltip('Start Pull day'));
           await tester.pumpAndSettle();
-          expect(find.text('Start').hitTestable(), findsOneWidget);
+          expect(
+            find.byTooltip('Start Pull day').hitTestable(),
+            findsOneWidget,
+          );
         });
       });
     }
@@ -217,7 +220,7 @@ void main() {
           textScale: 2,
           shell: true,
         );
-        await reachable(tester, find.text('Next: Pull day'));
+        await reachable(tester, find.text('Pull day'));
         expect(tester.takeException(), isNull);
       });
     });
