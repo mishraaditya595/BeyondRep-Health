@@ -6,7 +6,6 @@ import '../../core/clock.dart';
 import '../../core/date_labels.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/beyondrep_theme.dart';
-import '../../core/design/action_card.dart';
 import '../../core/design/card_title.dart';
 import '../../core/design/metric_colors.dart';
 import '../../core/design/metric_value.dart';
@@ -20,6 +19,7 @@ import '../programs/application/program_providers.dart';
 import '../train/routine_cards.dart';
 import '../train/quick_workout.dart';
 import '../train/start_activity.dart';
+import '../train/workout_state_cards.dart';
 import '../programs/presentation/start_program_workout.dart';
 import '../progress/domain/progress_overview.dart';
 import '../progress/workout_history_state.dart';
@@ -87,34 +87,14 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final unfinished = active.value;
     void open(String route) => context.push<void>(route);
     final Widget hero = unfinished != null
-        ? NsActionCard(
-            icon: unfinished.session.activity != null
-                ? Icons.directions_run
-                : Icons.fitness_center,
-            metric: NsMetric.training,
-            tag: 'Unfinished',
-            title: unfinished.session.name,
-            subtitle: unfinished.session.activity != null
-                ? 'Saved on this device. Time keeps counting.'
-                : 'Saved on this device. Pick up where you left off.',
-            primary: NsActionCardButton(
-              'Resume',
-              () => context.push('/train/workout'),
-              icon: Icons.play_arrow,
-            ),
-            onTap: () => context.push('/train/workout'),
+        ? UnfinishedWorkoutCard(
+            session: unfinished.session,
+            onResume: () => context.push('/train/workout'),
           )
         // Starting would fail while an unfinished workout can't be recovered.
         : active.hasError
-        ? InsightCard(
-            icon: Icons.warning_amber_rounded,
-            text: const TextSpan(
-              text:
-                  "Couldn't recover your unfinished workout. "
-                  'No local data was deleted.',
-            ),
-            actionLabel: 'Open Train',
-            onAction: () => context.go('/train'),
+        ? WorkoutRecoveryErrorCard(
+            onRetry: () => ref.invalidate(activeWorkoutProvider),
           )
         : routine != null
         ? TodayProgramHero(
@@ -130,37 +110,11 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             },
           )
         : ref.watch(programsLoadFailedProvider)
-        ? InsightCard(
-            icon: Icons.warning_amber_rounded,
-            text: const TextSpan(
-              text:
-                  "Couldn't load your program. "
-                  'Your local workouts were not changed.',
-            ),
-            actionLabel: 'Try again',
-            onAction: () => invalidatePrograms(ref),
-          )
-        : NsActionCard(
-            icon: Icons.fitness_center,
-            metric: NsMetric.training,
-            title: 'Start with a program',
-            subtitle: 'A program gives you a workout each time you train.',
-            primary: NsActionCardButton(
-              'Pick a program',
-              () => open('/train/programs'),
-              icon: Icons.arrow_forward,
-              semanticsLabel: 'Pick a program',
-            ),
-            secondary: [
-              NsActionCardButton(
-                'Build your own',
-                () => open('/train/programs/new'),
-              ),
-              NsActionCardButton(
-                'Quick workout',
-                () => startQuickWorkout(context, ref),
-              ),
-            ],
+        ? ProgramLoadErrorCard(onRetry: () => invalidatePrograms(ref))
+        : NoProgramCard(
+            onPick: () => open('/train/programs'),
+            onBuild: () => open('/train/programs/new'),
+            onQuick: () => startQuickWorkout(context, ref),
           );
     // Starting would conflict with an unfinished or unrecoverable workout.
     final activityButton = unfinished == null && !active.hasError

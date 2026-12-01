@@ -4,6 +4,7 @@ import '../../core/design/action_card.dart';
 import '../../core/design/metric_colors.dart';
 import '../programs/application/program_providers.dart';
 import '../train/routine_cards.dart';
+import '../train/workout_state_cards.dart';
 import '../workouts/domain/workout_library_models.dart';
 
 /// Rough length of a plan: each set takes its timed target or 40 s, plus the
@@ -44,19 +45,7 @@ class TodayProgramHero extends StatelessWidget {
     final name = routine.program.name;
     final next = routine.nextPlan;
     if (next == null) {
-      return NsActionCard(
-        icon: Icons.add,
-        metric: NsMetric.training,
-        title: 'Add a workout to $name',
-        subtitle: 'Your program has no workouts yet.',
-        primary: NsActionCardButton(
-          'Add a workout',
-          onOpenProgram,
-          icon: Icons.add,
-          semanticsLabel: 'Add a workout to $name',
-        ),
-        onTap: onOpenProgram,
-      );
+      return EmptyProgramCard(programName: name, onAdd: onOpenProgram);
     }
     return NsActionCard(
       icon: Icons.fitness_center,
