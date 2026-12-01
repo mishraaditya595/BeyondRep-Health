@@ -245,7 +245,7 @@ class _ProgramsPageState extends ConsumerState<ProgramsPage> {
                   16,
                   8,
                   16,
-                  28 + MediaQuery.paddingOf(context).bottom,
+                  navClearedBottomPadding(context),
                 ),
                 itemCount: headers.length + rows.length,
                 itemBuilder: (context, index) => index < headers.length
