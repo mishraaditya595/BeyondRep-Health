@@ -18,6 +18,7 @@ import 'package:beyondrep/features/progress/data/objectbox_workout_history_repos
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/features/health/domain/trend.dart';
+import 'package:beyondrep/features/health/widgets/detail_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -891,7 +892,15 @@ void main() {
         overview(heart: SectionData(heart)),
       );
       // Resting HR and HRV each label their stale reading with its date.
-      expect(find.text('Latest · 22 Nov'), findsNWidgets(2));
+      for (final panel in ['Resting heart rate', 'Heart rate variability']) {
+        expect(
+          find.descendant(
+            of: find.widgetWithText(DetailPanel, panel),
+            matching: find.text('Latest · 22 Nov'),
+          ),
+          findsOneWidget,
+        );
+      }
       for (final title in [
         'Resting heart rate',
         'Heart rate variability (HRV)',

@@ -34,9 +34,6 @@ Finder metricText(String plain) => find.descendant(
   ),
 );
 
-/// The score in the Energy card's headline (the ring draws it too).
-Finder score(String value) => metricText(value);
-
 const _up = TrendResult(
   direction: TrendDirection.up,
   tone: TrendTone.better,
@@ -247,7 +244,7 @@ void main() {
   ) async {
     await pump(tester, overview(readiness: ready()));
     expect(find.text('ENERGY NOW'), findsNothing);
-    expect(score('77'), findsOneWidget);
+    expect(metricText('77'), findsOneWidget);
     expect(find.text('Good to train'), findsOneWidget);
     expect(
       find.text(
@@ -297,7 +294,7 @@ void main() {
         readiness: ready(value: 78),
       ),
     );
-    expect(score('62'), findsOneWidget);
+    expect(metricText('62'), findsOneWidget);
     expect(find.text('ENERGY NOW'), findsNothing);
     expect(find.text('Train as planned, watch effort'), findsOneWidget);
     expect(
@@ -358,7 +355,7 @@ void main() {
       overview(readiness: ready(), readAt: DateTime(2026, 11, 24, 23, 50)),
       now: DateTime(2026, 11, 25, 0, 40),
     );
-    expect(score('77'), findsOneWidget);
+    expect(metricText('77'), findsOneWidget);
     expect(find.text('ENERGY NOW'), findsNothing);
     expect(find.text("Couldn't read · Try again"), findsNothing);
   });
@@ -384,7 +381,7 @@ void main() {
     ]) {
       await pump(tester, overview(readiness: ready(value: value)));
       expect(find.text(words), findsOneWidget);
-      expect(score('$value'), findsOneWidget);
+      expect(metricText('$value'), findsOneWidget);
     }
   });
 
