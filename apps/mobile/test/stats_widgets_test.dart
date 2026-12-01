@@ -316,4 +316,14 @@ void main() {
     expect(dotTop, greaterThanOrEqualTo(numberBottom));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('day numbers line up on marked and unmarked cells', (
+    tester,
+  ) async {
+    await pumpCal(tester, levels: const {3: 1, 4: 1}, marked: const {3});
+    expect(
+      tester.getCenter(find.text('3')).dy,
+      tester.getCenter(find.text('4')).dy,
+    );
+  });
 }

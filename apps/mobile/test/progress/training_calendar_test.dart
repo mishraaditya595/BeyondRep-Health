@@ -85,8 +85,9 @@ void main() {
       expect(days.keys, [4]);
     });
 
-    test('DST day keeps the right date', () {
-      // 25 Oct 2026 clocks go back in Europe; the offset is fixed per session.
+    test('each session keeps its own offset across a clock change', () {
+      // Clocks go back in Europe on 25 Oct 2026; the offset is stored per
+      // session, so both late-evening UTC sessions land on the 25th.
       final days = trainingCalendar(
         snap([
           session('a', DateTime.utc(2026, 10, 24, 22, 30), offset: 120),

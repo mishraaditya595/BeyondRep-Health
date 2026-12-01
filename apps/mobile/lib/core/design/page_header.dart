@@ -138,7 +138,14 @@ class NsListCard extends StatelessWidget {
           child: Row(
             children: [
               if (action case final leading?) ...[
-                SizedBox(width: 48, height: 48, child: Center(child: leading)),
+                Semantics(
+                  container: true, // not merged into the card's label
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(child: leading),
+                  ),
+                ),
                 const SizedBox(width: 8),
               ] else ...[
                 Container(

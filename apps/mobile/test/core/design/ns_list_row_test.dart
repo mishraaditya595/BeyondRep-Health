@@ -314,6 +314,32 @@ void main() {
 }
 
 void _cardTests() {
+  testWidgets('NsListCard action is its own semantics node', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        NsListCard(
+          icon: Icons.fitness_center,
+          title: 'Bench press',
+          subtitle: 'Chest',
+          action: Semantics(
+            button: true,
+            label: 'Add to favourites',
+            child: const Icon(Icons.star_border),
+          ),
+          onTap: () {},
+        ),
+      ),
+    );
+    final card = tester.getSemantics(find.byType(NsListCard));
+    expect(card.getSemanticsData().label, isNot(contains('Add to favourites')));
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Add to favourites')).id,
+      isNot(card.id),
+    );
+    handle.dispose();
+  });
+
   testWidgets('NsListCard action replaces the glyph and the title stays put', (
     tester,
   ) async {

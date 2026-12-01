@@ -377,14 +377,19 @@ class NsMonthCalendar extends StatelessWidget {
                 color: ink,
               ),
             ),
-            if (marked.contains(day))
-              Container(
-                key: ValueKey('ns-calendar-dot-$day'),
-                width: 4,
-                height: 4,
-                margin: const EdgeInsets.only(top: 1),
-                decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
+            // Always reserve the dot's height so digits line up in a row.
+            Container(
+              key: marked.contains(day)
+                  ? ValueKey('ns-calendar-dot-$day')
+                  : null,
+              width: 4,
+              height: 4,
+              margin: const EdgeInsets.only(top: 1),
+              decoration: BoxDecoration(
+                color: marked.contains(day) ? ink : Colors.transparent,
+                shape: BoxShape.circle,
               ),
+            ),
           ],
         ),
       ),
