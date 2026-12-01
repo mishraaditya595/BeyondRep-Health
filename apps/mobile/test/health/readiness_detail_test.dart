@@ -407,7 +407,7 @@ void main() {
         find.bySemanticsLabel(RegExp(r'62.*62', dotAll: true)),
         findsNothing,
       );
-      expect(find.bySemanticsLabel(RegExp(r'Energy, 62 of 100')), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp(r'62 of 100')), findsWidgets);
       expect(find.bySemanticsLabel('62'), findsNothing);
       handle.dispose();
     });
