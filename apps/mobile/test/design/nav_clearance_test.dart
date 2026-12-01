@@ -40,7 +40,7 @@ void main() {
     tester,
   ) async {
     final now = DateTime(2026, 11, 24, 18, 20);
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(390, 600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -69,20 +69,18 @@ void main() {
     await tester.pumpAndSettle();
 
     final navTop = tester.getTopLeft(find.byType(FloatingNavBar)).dy;
-    // At the end of the scroll the lowest box is the last content on the page.
+    // The last text of the page sits above the nav, close to it: a page that
+    // pads for the nav twice leaves a dead band.
     var lowest = 0.0;
     find
-        .descendant(
-          of: find.byType(SliverList).first,
-          matching: find.byWidgetPredicate((_) => true),
-        )
+        .descendant(of: find.byType(HealthPage), matching: find.byType(Text))
         .evaluate()
         .forEach((element) {
-          final box = element.renderObject;
-          if (box is! RenderBox || !box.hasSize || box.size.isEmpty) return;
+          final box = element.renderObject! as RenderBox;
           final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
           if (bottom > lowest) lowest = bottom;
         });
     expect(lowest, lessThanOrEqualTo(navTop));
+    expect(navTop - lowest, lessThan(60));
   });
 }

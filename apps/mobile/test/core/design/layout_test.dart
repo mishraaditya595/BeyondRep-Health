@@ -31,12 +31,14 @@ void main() {
     return value;
   }
 
-  testWidgets('phone with a home indicator clears the tab bar', (t) async {
-    expect(await measure(t, 390, 34), 130);
+  // The shell's extendBody puts the nav height into the bottom inset; the
+  // helper adds only breathing room on top of it.
+  testWidgets('phone adds breathing room to the inset', (t) async {
+    expect(await measure(t, 390, 34), 62);
   });
 
-  testWidgets('phone without an inset still clears the tab bar', (t) async {
-    expect(await measure(t, 390, 0), 108);
+  testWidgets('phone without an inset gets the breathing room', (t) async {
+    expect(await measure(t, 390, 0), 28);
   });
 
   testWidgets('rail layout only needs breathing room', (t) async {
