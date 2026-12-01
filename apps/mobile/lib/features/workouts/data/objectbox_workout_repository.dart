@@ -481,8 +481,11 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
         s.feel = checkedFeel ?? 0;
       }
       s.note = checkedNote;
-      _touch(s);
-      outbox?.enqueueCompletedInTransaction(sessionUuid);
+      // The revision moves for sync, but updatedAtMs does not: the Health
+      // export versions on it, and no rating value is exported to Health.
+      s.revision += 1;
+      _sessions.put(s);
+      outbox?.enqueueCompletedInTransaction(sessionUuid, requireValid: true);
     });
     return getSession(sessionUuid)!;
   }

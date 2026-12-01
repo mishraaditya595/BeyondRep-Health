@@ -5,6 +5,50 @@ import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
 import '../workouts/domain/workout_reflection.dart';
 
+/// A question over the 1 to 10 chips (tapping the chosen number again clears
+/// it). The chips are one labelled group, so a screen reader reads the
+/// question with each number.
+class RatingChips extends StatelessWidget {
+  const RatingChips({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String label;
+  final int? value;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(label, style: TextStyle(color: muted)),
+        const SizedBox(height: 8),
+        Semantics(
+          container: true,
+          label: label,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var n = 1; n <= 10; n++)
+                NsChip(
+                  label: '$n',
+                  selected: value == n,
+                  onSelected: (on) => onChanged(on ? n : null),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// What the strength Finish sheets return for the rating: both optional.
 typedef FinishReflection = ({int? feel, String? note});
 
@@ -30,31 +74,21 @@ class FinishReflectionFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showFeel) ...[
-          Text('How did it feel?', style: TextStyle(color: muted)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var n = 1; n <= 10; n++)
-                NsChip(
-                  label: '$n',
-                  selected: feel == n,
-                  onSelected: (on) => onFeel(on ? n : null),
-                ),
-            ],
+          RatingChips(
+            label: 'How did it feel?',
+            value: feel,
+            onChanged: onFeel,
           ),
           const SizedBox(height: 16),
         ],
         NsTextField(
           label: 'Note',
           initialValue: note,
-          maxLength: workoutNoteMaxLength,
+          maxCodePoints: workoutNoteMaxLength,
           minLines: 2,
           maxLines: 5,
           keyboardType: TextInputType.multiline,

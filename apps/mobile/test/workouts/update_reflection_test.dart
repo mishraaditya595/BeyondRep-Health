@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:beyondrep/core/ids/uuid_factory.dart';
+import 'package:beyondrep/features/health/data/health_export_repository.dart';
+import 'package:beyondrep/features/health/data/workout_health_exporter.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_outbox.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_repository.dart';
@@ -11,6 +13,8 @@ import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_repository.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_health_workout_writer.dart';
 
 const workoutId = '00000000-0000-4000-8000-000000000101';
 const exerciseId = '00000000-0000-4000-8000-000000000201';
@@ -137,6 +141,94 @@ void main() {
     final dto = jsonDecode(outbox.pending().last.payloadJson) as Map;
     expect(dto.containsKey('feel'), isFalse);
     expect(dto.containsKey('note'), isFalse);
+  });
+
+  group('Health export', () {
+    const account = '11111111-1111-4111-8111-111111111111';
+
+    WorkoutHealthExporter exporterFor(FakeHealthWorkoutWriter writer) {
+      final health = ObjectBoxHealthExportRepository(store);
+      health.enable(account, DateTime.utc(2026, 10, 25));
+      return WorkoutHealthExporter(
+        store: store,
+        accountId: account,
+        repository: health,
+        writer: writer,
+        stillCurrent: () => true,
+        watchPaired: () => false,
+        clock: () => DateTime.utc(2026, 10, 26),
+      );
+    }
+
+    test(
+      'editing feel or note leaves a confirmed Health record alone',
+      () async {
+        final done = finishedStrength();
+        final writer = FakeHealthWorkoutWriter();
+        final exporter = exporterFor(writer);
+        await exporter.runPass();
+        final receipt = ObjectBoxHealthExportRepository(store)
+            .receipt(workoutId)!;
+        expect(receipt.state, 'confirmed');
+        final version = receipt.exportedVersion;
+        expect(writer.writes, hasLength(1));
+
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        final updated = repository.updateWorkoutReflection(
+          sessionUuid: workoutId,
+          expectedRevision: done.revision,
+          feel: 9,
+          note: 'Changed my mind',
+        );
+        expect(updated.revision, done.revision + 1);
+        await exporter.runPass();
+
+        expect(writer.writes, hasLength(1));
+        expect(writer.deletes, isEmpty);
+        final after = ObjectBoxHealthExportRepository(store)
+            .receipt(workoutId)!;
+        expect(after.state, 'confirmed');
+        expect(after.exportedVersion, version);
+      },
+    );
+
+    test(
+      'editing an activity effort leaves a confirmed record alone',
+      () async {
+        final started = engine.startActivity(
+          sessionUuid: workoutId,
+          kind: ActivityKind.run,
+          indoor: true,
+          startedAtUtc: DateTime.utc(2026, 10, 25, 9),
+          originalOffsetMinutes: 330,
+        );
+        engine.finishActivity(
+          workoutId,
+          expectedRevision: started.revision,
+          finishedAtUtc: DateTime.utc(2026, 10, 25, 9, 30),
+          effort: 6,
+        );
+        final done = repository.getSession(workoutId)!;
+        final writer = FakeHealthWorkoutWriter();
+        final exporter = exporterFor(writer);
+        await exporter.runPass();
+        expect(writer.writes, hasLength(1));
+
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        repository.updateWorkoutReflection(
+          sessionUuid: workoutId,
+          expectedRevision: done.revision,
+          effort: 9,
+          note: 'Windy',
+        );
+        await exporter.runPass();
+        expect(writer.writes, hasLength(1));
+        expect(
+          ObjectBoxHealthExportRepository(store).receipt(workoutId)!.state,
+          'confirmed',
+        );
+      },
+    );
   });
 
   test('same values write nothing', () {
@@ -274,6 +366,25 @@ void main() {
       ),
       throwsArgumentError,
     );
+  });
+
+  test('an edit that cannot be backed up throws and changes nothing', () {
+    seedWatch();
+    outbox.backfillCompleted();
+    final sets = store.box<WorkoutSetEntity>();
+    sets.put(sets.getAll().single..reps = null);
+    expect(
+      () => repository.updateWorkoutReflection(
+        sessionUuid: workoutId,
+        expectedRevision: 1,
+        feel: 6,
+      ),
+      throwsA(isA<InvalidCloudSnapshot>()),
+    );
+    final s = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(s.revision, 1);
+    expect(s.feel, 0);
+    expect(outbox.pending(), hasLength(1));
   });
 
   test('Apple Watch workout can be edited', () {

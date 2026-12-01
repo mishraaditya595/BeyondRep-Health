@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import '../../core/units/load_units.dart';
 import '../workouts/domain/activity.dart';
-import '../workouts/domain/workout_reflection.dart';
 import '../workouts/domain/muscles.dart';
 import '../workouts/domain/workout_models.dart';
+import '../workouts/domain/workout_reflection.dart';
 
 /// A contract violation must never advance a durable restore cursor.
 /// Avoid including server JSON or user-provided workout values in errors.
@@ -112,7 +112,9 @@ int? _feel(Object? value, {required bool isActivity}) {
 final _noteEdges = RegExp(r'^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$');
 
 /// The optional workout `note`: absent or null is none, otherwise a string of
-/// 1..500 characters after trimming. Returns the trimmed text.
+/// 1..500 code points after trimming. Returns the text trimmed the way the
+/// phone trims it, so a restored note never later blocks an edit upload; null
+/// when only characters the phone trims are left.
 String? _note(Object? value) {
   if (value == null) return null;
   if (value is! String) _invalid('invalid_workout_note');
@@ -120,7 +122,7 @@ String? _note(Object? value) {
   if (trimmed.isEmpty || trimmed.runes.length > workoutNoteMaxLength) {
     _invalid('invalid_workout_note');
   }
-  return trimmed;
+  return normalizeWorkoutNote(trimmed);
 }
 
 Never _invalid(String code) => throw RestoreContractException(code);

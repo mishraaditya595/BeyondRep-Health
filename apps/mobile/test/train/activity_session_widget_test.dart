@@ -1,3 +1,4 @@
+import 'package:beyondrep/core/design/inputs.dart';
 import 'package:beyondrep/features/train/outdoor_route_recorder.dart';
 import 'package:beyondrep/features/workouts/data/activity_route_store.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
@@ -116,6 +117,22 @@ void main() {
     expect(loaded.activity!.effort, 7);
     expect(loaded.activity!.movingSeconds, 1800);
     expect(find.text('Activity saved.'), findsOneWidget);
+  });
+
+  testWidgets('the effort chips are one labelled group', (tester) async {
+    h.startActivity(startedAgo: const Duration(minutes: 30));
+    h.router.go('/train/workout');
+    await h.show(tester);
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    final group = find.byWidgetPredicate(
+      (w) =>
+          w is Semantics && w.properties.label == 'How hard was it? (optional)',
+    );
+    expect(
+      find.descendant(of: group, matching: find.byType(NsChip)),
+      findsNWidgets(10),
+    );
   });
 
   testWidgets('finish saves a note and never a feel', (tester) async {

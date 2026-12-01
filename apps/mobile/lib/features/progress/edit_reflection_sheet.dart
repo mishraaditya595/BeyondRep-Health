@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
-import '../../core/design/inputs.dart';
 import '../train/finish_reflection_fields.dart';
+import '../workouts/data/objectbox_workout_outbox.dart';
 import '../workouts/data/objectbox_workout_repository.dart';
 import '../workouts/domain/workout_models.dart';
 import '../workouts/domain/workout_repository.dart';
@@ -73,6 +72,15 @@ class _EditReflectionSheetState extends ConsumerState<EditReflectionSheet> {
         _error = 'This workout changed. Check and save again.';
       });
       return;
+    } on InvalidCloudSnapshot catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = e.code == 'payload_too_large'
+            ? 'This note makes the workout too large to back up.'
+            : 'Could not save. Your workout was not changed.';
+      });
+      return;
     } on Object {
       if (!mounted) return;
       setState(() {
@@ -86,26 +94,15 @@ class _EditReflectionSheetState extends ConsumerState<EditReflectionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
     // A new key per revision rebuilds the note field after a reload.
     final fields = _isActivity
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('How hard was it?', style: TextStyle(color: muted)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (var n = 1; n <= 10; n++)
-                    NsChip(
-                      label: '$n',
-                      selected: _rating == n,
-                      onSelected: (on) =>
-                          setState(() => _rating = on ? n : null),
-                    ),
-                ],
+              RatingChips(
+                label: 'How hard was it?',
+                value: _rating,
+                onChanged: (v) => setState(() => _rating = v),
               ),
               const SizedBox(height: 16),
               FinishReflectionFields(

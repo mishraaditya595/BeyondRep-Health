@@ -69,7 +69,52 @@ WorkoutRemoteReview review({
         ),
 );
 
+class _ReviewOnly implements WorkoutConflictResolutionService {
+  _ReviewOnly(this.remote);
+  final WorkoutRemoteReview remote;
+
+  @override
+  Future<WorkoutRemoteReview> review(String workoutUuid) async => remote;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  testWidgets('the review dialog on the page shows the note difference', (
+    tester,
+  ) async {
+    final api = FakeAuthApi()..sessionId = accountA;
+    final bound = FakeBoundAccountStore()..saved = accountA;
+    final auth = controller(api, bound);
+    addTearDown(auth.dispose);
+    addTearDown(api.dispose);
+    await auth.restore();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accountAuthControllerProvider.overrideWithValue(auth),
+          workoutConflictCandidatesProvider.overrideWithValue([
+            candidate(note: 'Knee felt tight'),
+          ]),
+          workoutRestoreCursorProvider.overrideWithValue(null),
+          workoutConflictResolutionProvider.overrideWithValue(
+            _ReviewOnly(review(present: true, note: 'Great session')),
+          ),
+        ],
+        child: MaterialApp(
+          theme: BeyondRepTheme.build(Brightness.light),
+          home: const WorkoutConflictReviewPage(),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+    expect(find.text('Resolve workout conflict'), findsOneWidget);
+    expect(find.textContaining('Knee felt tight'), findsOneWidget);
+    expect(find.textContaining('Great session'), findsOneWidget);
+  });
+
   Future<List<WorkoutResolutionAction>> showChoices(
     WidgetTester tester, {
     required WorkoutConflictCandidate local,

@@ -320,9 +320,8 @@ class WorkoutConflictRatings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cloud = remote.change?.deleted ?? true
-        ? null
-        : remote.change!.snapshot;
+    final change = remote.change;
+    final cloud = change == null || change.deleted ? null : change.snapshot;
     final lines = [
       if (!candidate.deletedLocally)
         ..._lines('This device', candidate.feel, candidate.note),

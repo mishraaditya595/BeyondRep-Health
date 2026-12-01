@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/inputs.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/ids/uuid_factory.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
@@ -534,6 +535,53 @@ void main() {
       final s = repository.getSession(uuid)!;
       expect(s.status, WorkoutStatus.inProgress);
       expect(s.feel, isNull);
+      expect(s.note, isNull);
+    });
+
+    testWidgets('the rating chips are one labelled group', (tester) async {
+      startDay([_press]);
+      await show(tester);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      final group = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'How did it feel?',
+      );
+      expect(
+        find.descendant(of: group, matching: find.byType(NsChip)),
+        findsNWidgets(10),
+      );
+    });
+
+    testWidgets('a 300 emoji note finishes and a longer one is capped', (
+      tester,
+    ) async {
+      final uuid = startDay([_press]);
+      await show(tester);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      await tester.enterText(noteField(), '\u{1F4AA}' * 501);
+      await tester.pump();
+      expect(
+        tester.widget<EditableText>(noteField()).controller.text.runes,
+        hasLength(500),
+      );
+      await tester.enterText(noteField(), '\u{1F4AA}' * 300);
+      await tester.tap(find.text('Finish workout'));
+      await tester.pumpAndSettle();
+      final done = repository.getSession(uuid)!;
+      expect(done.status, WorkoutStatus.completed);
+      expect(done.note, '\u{1F4AA}' * 300);
+    });
+
+    testWidgets('the sheet fits a tablet width', (tester) async {
+      startDay([_press]);
+      await show(tester, size: const Size(1000, 800));
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('How did it feel?'), findsOneWidget);
+      expect(find.text('Finish workout'), findsOneWidget);
+      expect(find.text('Keep training'), findsOneWidget);
     });
 
     for (final swaps in [false, true]) {

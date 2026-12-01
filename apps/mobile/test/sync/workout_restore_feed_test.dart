@@ -952,6 +952,12 @@ void main() {
       expect(snap.note, 'Strong');
     });
 
+    test('a restored note is trimmed the way the phone trims it', () {
+      final snap = decodeWith({'note': '\u00A0Strong\u00A0'});
+      expect(snap.note, 'Strong');
+      expect(decodeWith({'note': '\u00A0'}).note, isNull);
+    });
+
     test('null feel and note are the same as absent', () {
       final snap = decodeWith({'feel': null, 'note': null});
       expect(snap.feel, isNull);

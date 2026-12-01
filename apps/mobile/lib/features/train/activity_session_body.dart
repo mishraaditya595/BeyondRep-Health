@@ -364,7 +364,6 @@ class _ActivityFinishSheetState extends State<ActivityFinishSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.extension<BeyondRepColors>()!.muted;
     return ListView(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -414,19 +413,10 @@ class _ActivityFinishSheetState extends State<ActivityFinishSheet> {
             ),
         ],
         const SizedBox(height: 16),
-        Text('How hard was it? (optional)', style: TextStyle(color: muted)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var n = 1; n <= 10; n++)
-              NsChip(
-                label: '$n',
-                selected: _effort == n,
-                onSelected: (on) => setState(() => _effort = on ? n : null),
-              ),
-          ],
+        RatingChips(
+          label: 'How hard was it? (optional)',
+          value: _effort,
+          onChanged: (v) => setState(() => _effort = v),
         ),
         const SizedBox(height: 16),
         FinishReflectionFields(

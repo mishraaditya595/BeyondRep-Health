@@ -112,6 +112,8 @@ final workoutUploadCoordinatorProvider = Provider<WorkoutUploadCoordinator>((
     onQueueChanged: () {
       ref.invalidate(blockedWorkoutCountProvider);
       ref.invalidate(programBackupStatusProvider);
+      // A first drain can add backup records for older workouts.
+      ref.invalidate(workoutUntrackedProvider);
     },
     // Rebuild tagged UI only when a workout's sync state actually changed.
     onSyncStateChanged: () {

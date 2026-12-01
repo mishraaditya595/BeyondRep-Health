@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/inputs.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/progress/data/objectbox_workout_history_repository.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
@@ -239,6 +240,74 @@ void main() {
     expect(stored().activityEffort, 8);
     expect(stored().feel, 0);
     expect(stored().note, 'Windy');
+  });
+
+  testWidgets('an activity effort without a note shows in the card', (
+    tester,
+  ) async {
+    seed(activityKind: 'run', effort: 6);
+    await mount(tester);
+    expect(find.text('Effort 6/10'), findsOneWidget);
+    expect(find.text('Add how it felt'), findsNothing);
+  });
+
+  testWidgets('the edit sheet groups the rating chips under a label', (
+    tester,
+  ) async {
+    seed(feel: 4);
+    await mount(tester);
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    final group = find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.label == 'How did it feel?',
+    );
+    expect(
+      find.descendant(of: group, matching: find.byType(NsChip)),
+      findsNWidgets(10),
+    );
+  });
+
+  testWidgets('a note that makes the backup too large says so', (tester) async {
+    seed(feel: 4);
+    String id(int n) =>
+        '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
+    // 900 sets in three exercises: past the 64 KiB backup limit.
+    for (var e = 0; e < 3; e++) {
+      store.box<WorkoutExerciseEntity>().put(
+        WorkoutExerciseEntity(
+          uuid: id(2300 + e),
+          sessionUuid: workout,
+          position: e,
+          nameSnapshot: 'Seated row',
+        ),
+      );
+      store.box<WorkoutSetEntity>().putMany([
+        for (var i = 0; i < 300; i++)
+          WorkoutSetEntity(
+            uuid: id(10000 + e * 300 + i),
+            exerciseUuid: id(2300 + e),
+            position: i,
+            kind: 'working',
+            status: 'completed',
+            reps: 8,
+            loadGrams: 60000,
+            completedAtMs: time + 60000,
+            updatedAtMs: time + 60000,
+          ),
+      ]);
+    }
+    await mount(tester);
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'More');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('This note makes the workout too large to back up.'),
+      findsOneWidget,
+    );
+    expect(stored().revision, 1);
+    expect(stored().note, '');
   });
 
   testWidgets('an Apple Watch workout can be edited', (tester) async {

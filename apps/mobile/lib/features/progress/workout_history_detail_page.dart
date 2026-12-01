@@ -358,15 +358,15 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!isActivity && rating != null)
+              if (rating != null)
                 Text(
-                  'Felt $rating/10',
+                  isActivity ? 'Effort $rating/10' : 'Felt $rating/10',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               if (note != null) ...[
-                if (!isActivity && rating != null) const SizedBox(height: 6),
+                if (rating != null) const SizedBox(height: 6),
                 Text(note),
               ],
               if (!empty) const SizedBox(height: 4),

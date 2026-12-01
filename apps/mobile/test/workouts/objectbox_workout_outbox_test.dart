@@ -188,6 +188,36 @@ void main() {
       expect(outbox.pending(), hasLength(1));
     });
 
+    test('a 300 emoji note finishes and is stored', () {
+      final active = withSet();
+      final note = '\u{1F4AA}' * 300;
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+        note: note,
+      );
+      final done = repository.getSession(workoutId)!;
+      expect(done.status, WorkoutStatus.completed);
+      expect(done.note, note);
+      final dto = jsonDecode(outbox.pending().single.payloadJson) as Map;
+      expect(dto['note'], note);
+    });
+
+    test('a 501 code point note is rejected before any write', () {
+      final active = withSet();
+      expect(
+        () => engine.finishWorkout(
+          workoutId,
+          expectedRevision: active.revision,
+          finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+          note: '\u{1F4AA}' * 501,
+        ),
+        throwsArgumentError,
+      );
+      expect(outbox.pending(), isEmpty);
+    });
+
     test('a note alone is stored without a feel', () {
       final active = withSet();
       engine.finishWorkout(
@@ -1310,6 +1340,36 @@ void main() {
         expect(outbox.blockedCount(), 1);
       },
     );
+
+    test('an over-long or untrimmed note is stored blocked, never sent', () {
+      for (final bad in ['a' * 501, '\u{1F4AA}' * 501, ' edge ']) {
+        store.box<WorkoutSyncOutboxEntity>().removeAll();
+        store.box<WorkoutSessionEntity>().removeAll();
+        store.box<WorkoutExerciseEntity>().removeAll();
+        store.box<WorkoutSetEntity>().removeAll();
+        seedCompleted();
+        final box = store.box<WorkoutSessionEntity>();
+        box.put(box.getAll().single..note = bad);
+        store.runInTransaction(TxMode.write, () {
+          outbox.enqueueCompletedInTransaction(workoutId);
+        });
+        final op = store.box<WorkoutSyncOutboxEntity>().getAll().single;
+        expect(op.state, 'blocked', reason: bad.length.toString());
+        expect(op.errorCode, 'invalid_snapshot');
+      }
+    });
+
+    test('a 500 code point emoji note is queued pending', () {
+      seedCompleted();
+      final box = store.box<WorkoutSessionEntity>();
+      final note = '\u{1F4AA}' * 500;
+      box.put(box.getAll().single..note = note);
+      store.runInTransaction(TxMode.write, () {
+        outbox.enqueueCompletedInTransaction(workoutId);
+      });
+      final op = outbox.pending().single;
+      expect((jsonDecode(op.payloadJson) as Map)['note'], note);
+    });
 
     test('a watch-origin workout can be deleted with a delete operation', () {
       seedCompleted();

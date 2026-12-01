@@ -1,13 +1,13 @@
-/// Longest workout note, in characters.
+/// Longest workout note, in Unicode code points (the unit the cloud checks).
 const int workoutNoteMaxLength = 500;
 
 /// Trims [raw]; null when nothing is left. Throws [ArgumentError] over
-/// [workoutNoteMaxLength] characters.
+/// [workoutNoteMaxLength] code points. The error never carries the note.
 String? normalizeWorkoutNote(String? raw) {
   final trimmed = raw?.trim() ?? '';
   if (trimmed.isEmpty) return null;
-  if (trimmed.length > workoutNoteMaxLength) {
-    throw ArgumentError.value(raw, 'note', 'Longer than $workoutNoteMaxLength');
+  if (trimmed.runes.length > workoutNoteMaxLength) {
+    throw ArgumentError('Note longer than $workoutNoteMaxLength');
   }
   return trimmed;
 }
