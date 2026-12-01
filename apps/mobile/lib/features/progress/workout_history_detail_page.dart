@@ -588,7 +588,13 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            SizedBox(width: 64, child: leading),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 64),
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: leading,
+              ),
+            ),
             Expanded(child: _setValue(theme, set, best)),
             if (best) const NsTag('Best'),
           ],

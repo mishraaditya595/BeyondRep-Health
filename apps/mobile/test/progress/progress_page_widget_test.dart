@@ -96,6 +96,7 @@ void main() {
     int? seconds,
     bool warmup = false,
     DateTime? startedAtUtc,
+    List<WorkoutSetRecord Function(String exerciseUuid)> extraSets = const [],
   }) {
     final started =
         startedAtUtc ??
@@ -159,6 +160,13 @@ void main() {
           loadGrams: 20000,
           completedAtUtc: started.add(const Duration(minutes: 6)),
         ),
+      );
+    }
+    for (final build in extraSets) {
+      editor.saveSet(
+        sessionUuid: sessionId,
+        expectedRevision: editor.getSession(sessionId)!.revision,
+        set: build(movementId),
       );
     }
     if (finish) {
@@ -511,6 +519,163 @@ void main() {
       ),
     );
     expect(warm.metric, isNull);
+  });
+
+  testWidgets('Progress with sessions at 2x text on 320 wide has no overflow', (
+    tester,
+  ) async {
+    tallView(tester, width: 320);
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    await tester.scrollUntilVisible(
+      find.byType(NsSessionRow),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(NsSessionRow), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('empty Progress at 2x text on 320 wide has no overflow', (
+    tester,
+  ) async {
+    tallView(tester, width: 320);
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    expect(find.text('Nothing logged yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('strength detail with warm-up at 2x text on 320 wide fits', (
+    tester,
+  ) async {
+    tallView(tester, width: 320);
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    writeWorkout(
+      'wk',
+      warmup: true,
+      startedAtUtc: DateTime.utc(2026, 10, 22, 10),
+    );
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    router.go('/progress/workouts/wk');
+    await tester.pumpAndSettle();
+    expect(find.text('Warm-up'), findsOneWidget);
+    // The label stays on one line instead of being squeezed into 64 dp.
+    final style = tester.widget<Text>(find.text('Warm-up')).style!;
+    final oneLine = TextPainter(
+      text: TextSpan(text: 'Warm-up', style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: const TextScaler.linear(2),
+    )..layout();
+    expect(
+      tester.getSize(find.text('Warm-up')).height,
+      closeTo(oneLine.height, 1),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('RPE, planned and skipped set rows read on the exercise card', (
+    tester,
+  ) async {
+    tallView(tester);
+    WorkoutSetRecord Function(String) extra(
+      String id,
+      int position,
+      WorkoutSetStatus status, {
+      double? rpe,
+    }) =>
+        (exerciseUuid) => WorkoutSetRecord(
+          uuid: id,
+          exerciseUuid: exerciseUuid,
+          position: position,
+          kind: WorkoutSetKind.working,
+          status: status,
+          rpe: rpe,
+        );
+    writeWorkout(
+      'wk',
+      startedAtUtc: DateTime.utc(2026, 10, 22, 10),
+      extraSets: [
+        extra('planned', 1, WorkoutSetStatus.planned),
+        extra('skipped', 2, WorkoutSetStatus.skipped),
+      ],
+    );
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    router.go('/progress/workouts/wk');
+    await tester.pumpAndSettle();
+    expect(find.text('Not recorded'), findsOneWidget);
+    expect(find.text('Skipped'), findsOneWidget);
+    final muted = Theme.of(tester.element(find.text('Skipped'))).mutedColor;
+    expect(tester.widget<Text>(find.text('Skipped')).style?.color, muted);
+    expect(tester.widget<Text>(find.text('Not recorded')).style?.color, muted);
+    expect(
+      find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a set with RPE shows it muted after the value', (tester) async {
+    tallView(tester);
+    writeWorkout(
+      'wk',
+      startedAtUtc: DateTime.utc(2026, 10, 22, 10),
+      extraSets: [
+        (ex) => WorkoutSetRecord(
+          uuid: 'rpe-set',
+          exerciseUuid: ex,
+          position: 1,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.completed,
+          reps: 5,
+          loadGrams: 40000,
+          rpe: 8,
+          completedAtUtc: DateTime.utc(2026, 10, 22, 10, 20),
+        ),
+      ],
+    );
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    router.go('/progress/workouts/wk');
+    await tester.pumpAndSettle();
+    final rpe = tester.widget<Text>(find.textContaining('RPE'));
+    expect(rpe.data, contains('RPE 8'));
+    expect(
+      rpe.style?.color,
+      Theme.of(tester.element(find.textContaining('RPE'))).mutedColor,
+    );
+  });
+
+  testWidgets('the quiet when line uses 24 hour time when the system does', (
+    tester,
+  ) async {
+    tallView(tester);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 14));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          objectBoxStoreProvider.overrideWithValue(store),
+          workoutHistoryRepositoryProvider.overrideWithValue(
+            _ImmediateHistoryRepository(store),
+          ),
+          progressNowProvider.overrideWithValue(DateTime.utc(2026, 10, 24, 12)),
+        ],
+        child: MaterialApp(
+          theme: BeyondRepTheme.build(Brightness.light),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+            child: child!,
+          ),
+          home: const WorkoutHistoryDetailPage(sessionUuid: 'wk'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // 14:00 UTC at +05:30 is 19:30.
+    expect(find.textContaining('19:30–20:00'), findsOneWidget);
+    expect(find.textContaining('PM'), findsNothing);
   });
 
   testWidgets('a bodyweight set shows reps and no Best tag', (tester) async {

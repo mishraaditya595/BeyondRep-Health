@@ -187,6 +187,19 @@ void main() {
       expect(h.metric, NsMetric.time);
     });
 
+    test('a run with 0 distance uses time, never 0.00 km', () {
+      final s = _session(
+        activity: const ActivitySummary(
+          kind: ActivityKind.run,
+          indoor: false,
+          distanceMeters: 0,
+        ),
+      );
+      final h = sessionHeadline(s, LoadUnit.kg);
+      expect(h.value, '47:12');
+      expect(h.metric, NsMetric.time);
+    });
+
     test('negative duration is 0:00', () {
       final s = _session(length: const Duration(minutes: -3));
       expect(sessionHeadline(s, LoadUnit.kg).value, '0:00');
@@ -208,6 +221,12 @@ void main() {
       expect(h.value, '10.25');
       expect(h.unit, 'km');
       expect(h.metric, NsMetric.distance);
+    });
+
+    test('0 distance uses elapsed time, never 0.00 km', () {
+      final h = outsideHeadline(w(distance: 0));
+      expect(h.value, '1:01:05');
+      expect(h.metric, NsMetric.time);
     });
 
     test('elapsed otherwise', () {

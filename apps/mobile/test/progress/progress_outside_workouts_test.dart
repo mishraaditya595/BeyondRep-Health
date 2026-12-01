@@ -290,7 +290,10 @@ void main() {
     await tester.tap(find.text('All time'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Workouts from other apps go back 90 days.'),
+      find.text(
+        'Workouts from other apps go back 90 days. They are read from '
+        'Apple Health and never saved.',
+      ),
       findsOneWidget,
     );
   });
@@ -321,6 +324,20 @@ void main() {
     );
     expect(find.text('Session A'), findsOneWidget);
     expect(find.text('Running'), findsNothing);
+  });
+
+  testWidgets('the outside workout page at 2x text on 320 dp has no overflow', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      width: 320,
+      textScale: 2,
+      initial: '/progress/health-workouts/run',
+      workouts: SectionData(WorkoutsOverview(outside: [run])),
+    );
+    expect(find.byType(OutsideWorkoutDetailPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('text scale 2.0 no overflow at 320 dp', (tester) async {

@@ -22,6 +22,7 @@ import '../../core/design/stats.dart';
 import '../watch/domain/watch_platform.dart';
 import '../health/application/health_overview.dart';
 import '../health/application/health_summary_controller.dart';
+import '../health/health_format.dart';
 import '../health/application/workout_heart_rate.dart';
 import '../health/domain/outside_workouts.dart';
 import '../health/widgets/health_card_frame.dart';
@@ -425,6 +426,19 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     return rows;
   }
 
+  /// The spacer and note under the strength trend when working sets were
+  /// recorded with a 0 kg load; empty otherwise.
+  List<Widget> _zeroLoadNote(ThemeData theme, int count) => [
+    if (count > 0) ...[
+      const SizedBox(height: 8),
+      Text(
+        '$count working sets recorded with 0 kg are excluded from loaded '
+        'volume and strength trends.',
+        style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
+      ),
+    ],
+  ];
+
   Widget _strengthTrend(
     BuildContext context,
     List<ExerciseStrengthTrend> trends,
@@ -514,14 +528,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
               'not an estimated 1-rep maximum',
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
-            if (zeroLoadWorkingSets > 0) ...[
-              const SizedBox(height: 8),
-              Text(
-                '$zeroLoadWorkingSets working sets recorded with '
-                '0 kg are excluded from loaded volume and strength trends.',
-                style: theme.textTheme.bodySmall?.copyWith(color: muted),
-              ),
-            ],
+            ..._zeroLoadNote(theme, zeroLoadWorkingSets),
           ],
         ),
       ),
@@ -569,7 +576,8 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     final fromOtherApps =
         _period == WorkoutHistoryPeriod.all && outside.isNotEmpty
         ? Text(
-            'Workouts from other apps go back 90 days.',
+            'Workouts from other apps go back 90 days. They are read from '
+            '${healthPlatformName(overview!.platform)} and never saved.',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: Theme.of(context).mutedColor),
           )
@@ -619,17 +627,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                         color: theme.mutedColor,
                       ),
                     ),
-                    if (summary.zeroLoadWorkingSets > 0) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        '${summary.zeroLoadWorkingSets} working sets recorded '
-                        'with 0 kg are excluded from loaded volume and '
-                        'strength trends.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.mutedColor,
-                        ),
-                      ),
-                    ],
+                    ..._zeroLoadNote(theme, summary.zeroLoadWorkingSets),
                   ],
                 ),
               ),

@@ -69,7 +69,8 @@ Headline sessionHeadline(WorkoutSessionRecord s, LoadUnit unit) {
         metric: NsMetric.training,
       );
     }
-  } else if (activity.kind.takesDistance && activity.distanceMeters != null) {
+  } else if (activity.kind.takesDistance &&
+      (activity.distanceMeters ?? 0) > 0) {
     return (
       value: formatDistanceValue(activity.distanceMeters!),
       unit: 'km',
@@ -84,7 +85,7 @@ Headline sessionHeadline(WorkoutSessionRecord s, LoadUnit unit) {
 
 Headline outsideHeadline(OutsideWorkout w) {
   final meters = w.distanceMeters;
-  if (meters != null) {
+  if (meters != null && meters > 0) {
     return (
       value: formatDistanceValue(meters.round()),
       unit: 'km',
