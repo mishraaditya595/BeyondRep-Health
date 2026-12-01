@@ -115,7 +115,7 @@ BeyondRep session count, outside workout count.
 - BeyondRep: completed sessions, day from `originalLocalDay`, minutes from
   the same start-to-complete duration the Workout time tile uses.
 - Outside: `WorkoutMerge.standalone` only (merged ones already belong to a
-  session), day from the local start date, minutes from `OutsideWorkout`.
+  session), day from the local end date, minutes from `OutsideWorkout`.
 - A workout crossing midnight counts on the day it ended, the same rule
   `originalLocalDay` already uses for history, the week tiles and the streak
   (Claude's call, so the calendar and the streak never disagree). Outside

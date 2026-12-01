@@ -253,6 +253,23 @@ void main() {
     expect(find.text('from another app'), findsOneWidget);
   });
 
+  testWidgets('legend reads as one sentence for screen readers', (
+    tester,
+  ) async {
+    await pumpCal(tester, levels: const {3: 1});
+    expect(
+      find.bySemanticsLabel('Shading: less to more training'),
+      findsOneWidget,
+    );
+    await pumpCal(tester, levels: const {3: 1}, marked: const {3});
+    expect(
+      find.bySemanticsLabel(
+        'Shading: less to more training. Dot: from another app',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('dark theme at 320 dp and 2x text does not overflow', (
     tester,
   ) async {

@@ -228,6 +228,20 @@ void main() {
       expect(o.previousVolumeGramReps, base.previousVolumeGramReps);
     });
 
+    test('workout time keeps the seconds of outside workouts', () {
+      final end = DateTime.utc(2026, 10, 21, 12);
+      final w = OutsideWorkout(
+        id: 'o1',
+        kind: OutsideWorkoutKind.running,
+        start: end.subtract(const Duration(minutes: 20, seconds: 40)),
+        end: end,
+        source: 'Other app',
+      );
+      final s = snap(const []);
+      final o = weekOverview(s, today, outside: [w]);
+      expect(o.workoutTime, const Duration(minutes: 20, seconds: 40));
+    });
+
     test('total sessions and trained days add outside', () {
       final s = snap([session('a', DateTime.utc(2026, 10, 20, 12))]);
       final c = monthConsistency(

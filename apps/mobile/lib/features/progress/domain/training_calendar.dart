@@ -31,7 +31,9 @@ int trainingLevel(int minutes, {required bool trained}) {
 }
 
 /// The device-local calendar date of the end of [w], as a UTC date. Matches
-/// the end-day rule used for BeyondRep sessions.
+/// the end-day rule used for BeyondRep sessions, but with the phone's current
+/// offset: Health gives no offset at recording, so after travel an outside
+/// workout can fall on a different day than a session done at the same time.
 DateTime outsideLocalDay(OutsideWorkout w) {
   final local = w.end.toLocal();
   return DateTime.utc(local.year, local.month, local.day);

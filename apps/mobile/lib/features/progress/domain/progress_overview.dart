@@ -110,7 +110,8 @@ WeekOverview weekOverview(
   var outsideThisCount = 0;
   for (final w in outside) {
     final day = outsideLocalDay(w);
-    final time = Duration(minutes: w.minutes < 0 ? 0 : w.minutes);
+    final span = w.end.difference(w.start);
+    final time = span.isNegative ? Duration.zero : span;
     if (!day.isBefore(start) && day.isBefore(next)) {
       outsideThis += time;
       outsideThisCount++;

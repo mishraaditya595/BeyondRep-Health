@@ -310,33 +310,40 @@ class NsMonthCalendar extends StatelessWidget {
   Widget _legend(ThemeData theme) {
     final muted = theme.mutedColor;
     final style = theme.textTheme.bodySmall?.copyWith(color: muted);
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 6,
-      runSpacing: 4,
-      children: [
-        Text('Less', style: style),
-        for (var level = 0; level <= 3; level++)
-          Container(
-            width: 14,
-            height: 14,
-            decoration: BoxDecoration(
-              color: _fill(theme, level),
-              borderRadius: BorderRadius.circular(4),
+    final label = marked.isEmpty
+        ? 'Shading: less to more training'
+        : 'Shading: less to more training. Dot: from another app';
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          Text('Less', style: style),
+          for (var level = 0; level <= 3; level++)
+            Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                color: _fill(theme, level),
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
-          ),
-        Text('More', style: style),
-        if (marked.isNotEmpty) ...[
-          const SizedBox(width: 6),
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: muted, shape: BoxShape.circle),
-          ),
-          Text('from another app', style: style),
+          Text('More', style: style),
+          if (marked.isNotEmpty) ...[
+            const SizedBox(width: 6),
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: muted, shape: BoxShape.circle),
+            ),
+            Text('from another app', style: style),
+          ],
         ],
-      ],
+      ),
     );
   }
 
