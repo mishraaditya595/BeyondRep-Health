@@ -5,8 +5,9 @@ import '../../core/design/inputs.dart';
 
 const exerciseGroups = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'];
 
-/// One row: a Favourites chip, an equipment menu chip, then muscle group chips, shared by the
-/// exercise library page and the picker page. A null value means "All".
+/// One row: a Favourites chip, an equipment menu chip, then muscle group
+/// chips, shared by the exercise library page and the picker page. A null
+/// value means "All".
 class ExerciseFilterBar extends StatelessWidget {
   const ExerciseFilterBar({
     required this.group,

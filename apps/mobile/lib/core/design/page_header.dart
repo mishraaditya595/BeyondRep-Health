@@ -210,98 +210,116 @@ class NsListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final content = Row(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: dark
+                ? BeyondRepPalette.forestSoftDark
+                : BeyondRepPalette.forestSoftLight,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: theme.colorScheme.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (subtitle.isNotEmpty)
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.mutedColor,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (action == null) ?trailing,
+      ],
+    );
+    final border = BoxDecoration(
+      border: Border(
+        bottom: BorderSide(
+          color: theme.colorScheme.outline.withValues(alpha: .5),
+        ),
+      ),
+    );
+    final rowAction = action;
+    if (rowAction == null) {
+      return Semantics(
+        container: true,
+        button: onTap != null,
+        selected: selected,
+        child: InkWell(
+          onTap: onTap,
+          child: DecoratedBox(
+            decoration: border,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: content,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    // With an action the tap target is split: the main InkWell keeps the full
+    // 56 dp row height, the action and trailing sit beside it.
     return Semantics(
       container: true,
       button: onTap != null,
       selected: selected,
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: theme.colorScheme.outline.withValues(alpha: .5),
-            ),
-          ),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: onTap,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      8,
-                      action == null ? 16 : 0,
-                      8,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: dark
-                                ? BeyondRepPalette.forestSoftDark
-                                : BeyondRepPalette.forestSoftLight,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            icon,
-                            size: 18,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                title,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              if (subtitle.isNotEmpty)
-                                Text(
-                                  subtitle,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.mutedColor,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        if (action == null) ?trailing,
-                      ],
+        decoration: border,
+        child: Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 56),
+                  child: Center(
+                    heightFactor: 1,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 0, 8),
+                      child: content,
                     ),
                   ),
                 ),
               ),
-              if (action != null)
-                Semantics(
-                  container: true,
-                  child: ConstrainedBox(
-                    key: actionSlotKey,
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
-                    ),
-                    child: Center(child: action),
-                  ),
+            ),
+            Semantics(
+              container: true,
+              child: ConstrainedBox(
+                key: actionSlotKey,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                child: Center(child: rowAction),
+              ),
+            ),
+            if (trailing != null)
+              InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                  child: trailing,
                 ),
-              if (action != null && trailing != null)
-                InkWell(
-                  onTap: onTap,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-                    child: trailing,
-                  ),
-                ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

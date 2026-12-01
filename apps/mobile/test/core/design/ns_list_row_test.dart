@@ -195,4 +195,84 @@ void main() {
     expect(tester.getSize(find.byType(NsListRow)).height, 56);
     expect(tester.getTopLeft(find.byIcon(Icons.fitness_center)).dx, 16);
   });
+
+  for (final withAction in [false, true]) {
+    testWidgets('main tap area spans the full row height '
+        '(action: $withAction)', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          ListView(
+            shrinkWrap: true,
+            children: [
+              NsListRow(
+                icon: Icons.fitness_center,
+                title: 'Bench press',
+                subtitle: 'Chest',
+                action: withAction ? const Icon(Icons.star_border) : null,
+                onTap: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+      final row = tester.getSize(find.byType(NsListRow)).height;
+      expect(row, 56);
+      final ink = find.descendant(
+        of: find.byType(NsListRow),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(ink.first).height, row);
+    });
+  }
+
+  testWidgets('tapping trailing on a row with an action calls onTap', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _host(
+        NsListRow(
+          icon: Icons.fitness_center,
+          title: 'Bench press',
+          subtitle: 'Chest',
+          action: const Icon(Icons.star_border),
+          trailing: const Icon(Icons.check_circle),
+          onTap: () => taps++,
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.check_circle));
+    expect(taps, 1);
+  });
+
+  testWidgets('row with an action keeps button and selected; the action is '
+      'its own node', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        NsListRow(
+          icon: Icons.fitness_center,
+          title: 'Bench press',
+          subtitle: 'Chest',
+          selected: true,
+          action: Semantics(
+            button: true,
+            label: 'Add to favourites',
+            child: const Icon(Icons.star_border),
+          ),
+          onTap: () {},
+        ),
+      ),
+    );
+    final data = tester.getSemantics(find.byType(NsListRow)).getSemanticsData();
+    expect(data.flagsCollection.isButton, isTrue);
+    expect(data.flagsCollection.isSelected == Tristate.isTrue, isTrue);
+    expect(data.label, isNot(contains('Add to favourites')));
+    expect(find.bySemanticsLabel('Add to favourites'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Add to favourites')).id,
+      isNot(tester.getSemantics(find.byType(NsListRow)).id),
+    );
+    handle.dispose();
+  });
 }
