@@ -464,9 +464,19 @@ class DetailRow extends StatelessWidget {
             children: [
               Expanded(child: labelWidget),
               const SizedBox(width: _gap),
-              Padding(
-                padding: EdgeInsets.only(top: pad),
-                child: valueWidget,
+              // Capped so a small measuring mismatch wraps the value instead
+              // of overflowing; the label keeps its minimum width.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: math.max(
+                    0.0,
+                    constraints.maxWidth - minLabel - infoWidth - _gap,
+                  ),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.only(top: pad),
+                  child: valueWidget,
+                ),
               ),
             ],
           );

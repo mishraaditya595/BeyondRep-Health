@@ -40,6 +40,41 @@ class NsMetricValue extends StatelessWidget {
   /// Replaces the spoken text.
   final String? semanticsLabel;
 
+  /// The one span both [build] and [widthOf] use, so a measurement cannot
+  /// drift from what is drawn. [color] null keeps the inherited colour.
+  static TextSpan _span(
+    BuildContext context,
+    String? value,
+    String? unit,
+    NsMetricSize size,
+    Color? color,
+  ) {
+    final hasUnit = value != null && unit != null && unit.isNotEmpty;
+    return TextSpan(
+      style: DefaultTextStyle.of(context).style,
+      children: [
+        TextSpan(
+          text: value ?? '—',
+          style: TextStyle(
+            fontSize: size.fontSize,
+            fontWeight: FontWeight.w700,
+            color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        if (hasUnit)
+          TextSpan(
+            text: '\u2009$unit',
+            style: TextStyle(
+              fontSize: size.fontSize * 0.55,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+      ],
+    );
+  }
+
   /// Width of the value and unit on one line, to decide a layout before
   /// building it. A null [value] measures the "—".
   static double widthOf(
@@ -48,27 +83,8 @@ class NsMetricValue extends StatelessWidget {
     String? unit,
     NsMetricSize size = NsMetricSize.medium,
   }) {
-    final hasUnit = value != null && unit != null && unit.isNotEmpty;
     final painter = TextPainter(
-      text: TextSpan(
-        children: [
-          TextSpan(
-            text: value ?? '—',
-            style: TextStyle(
-              fontSize: size.fontSize,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (hasUnit)
-            TextSpan(
-              text: ' $unit',
-              style: TextStyle(
-                fontSize: size.fontSize * 0.55,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-        ],
-      ),
+      text: _span(context, value, unit, size, null),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
@@ -80,27 +96,13 @@ class NsMetricValue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final fontSize = size.fontSize;
     final value = this.value;
     final unit = this.unit;
     if (value == null) {
       return Semantics(
         label: semanticsLabel ?? 'No data',
         excludeSemantics: true,
-        child: Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: '—',
-                style: TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w700,
-                  color: theme.mutedColor,
-                ),
-              ),
-            ],
-          ),
-        ),
+        child: Text.rich(_span(context, null, null, size, theme.mutedColor)),
       );
     }
     final color = metric == null
@@ -110,30 +112,7 @@ class NsMetricValue extends StatelessWidget {
     return Semantics(
       label: semanticsLabel ?? (hasUnit ? '$value $unit' : value),
       excludeSemantics: true,
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: value,
-              style: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.w700,
-                color: color,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-            if (hasUnit)
-              TextSpan(
-                text: ' $unit',
-                style: TextStyle(
-                  fontSize: fontSize * 0.55,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
-              ),
-          ],
-        ),
-      ),
+      child: Text.rich(_span(context, value, unit, size, color)),
     );
   }
 }
