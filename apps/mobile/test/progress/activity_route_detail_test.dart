@@ -1,3 +1,6 @@
+import 'package:beyondrep/core/design/card_title.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/progress/activity_route_map.dart';
 import 'package:beyondrep/features/progress/activity_route_state.dart';
@@ -105,6 +108,14 @@ void main() {
       await open(tester, _view(_splits3));
       expect(find.byType(ActivityRouteMap), findsOneWidget);
       expect(find.text('Route'), findsOneWidget);
+      expect(find.byType(NsCardTitle), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byType(Card),
+          matching: find.byType(ActivityRouteMap),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.text('Your route is kept only on this phone.'),
         findsOneWidget,
@@ -113,7 +124,13 @@ void main() {
       expect(find.text('Km 1'), findsOneWidget);
       expect(find.text('Km 2'), findsOneWidget);
       expect(find.text('0.50 km'), findsOneWidget);
-      expect(find.text('5:30 /km'), findsOneWidget);
+      // The pace is the value and /km its unit, in the distance colour.
+      final pace = tester.widget<NsMetricValue>(
+        find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '5:30'),
+      );
+      expect(pace.unit, '/km');
+      expect(pace.metric, NsMetric.distance);
+      expect(find.text('Pace'), findsWidgets);
       expect(find.bySemanticsLabel('Km 2, 5:41 per km'), findsOneWidget);
     },
   );
@@ -128,8 +145,14 @@ void main() {
       ]),
       kind: ActivityKind.cycle,
     );
-    expect(find.text('24.0 km/h'), findsOneWidget);
-    expect(find.text('25.0 km/h'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '24.0'),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '25.0'),
+      findsOneWidget,
+    );
     expect(find.text('Speed'), findsWidgets);
   });
 

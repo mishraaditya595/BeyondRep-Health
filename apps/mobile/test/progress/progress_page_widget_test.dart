@@ -89,6 +89,7 @@ void main() {
     int? loadGrams = 62500,
     int? reps = 8,
     int? seconds,
+    bool warmup = false,
     DateTime? startedAtUtc,
   }) {
     final started =
@@ -139,6 +140,22 @@ void main() {
         completedAtUtc: started.add(const Duration(minutes: 5)),
       ),
     );
+    if (warmup) {
+      editor.saveSet(
+        sessionUuid: sessionId,
+        expectedRevision: editor.getSession(sessionId)!.revision,
+        set: WorkoutSetRecord(
+          uuid: 'warm-$id',
+          exerciseUuid: movementId,
+          position: 1,
+          kind: WorkoutSetKind.warmup,
+          status: WorkoutSetStatus.completed,
+          reps: 10,
+          loadGrams: 20000,
+          completedAtUtc: started.add(const Duration(minutes: 6)),
+        ),
+      );
+    }
     if (finish) {
       engine.finishWorkout(
         sessionId,
@@ -275,9 +292,78 @@ void main() {
           ? findsNothing
           : findsOneWidget,
     );
-    expect(find.text('1 exercise'), findsOneWidget);
+    expect(find.text('1 exercise'), findsNothing);
+    expect(find.text('Exercises'), findsNWidgets(2)); // grid label and heading
     expect(find.text('Bench press'), findsOneWidget);
-    expect(find.textContaining('8 reps'), findsOneWidget);
+    expect(find.textContaining('Historical snapshots'), findsNothing);
+    // The best set's value is training colour and carries one Best tag.
+    final set = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate(
+        (w) => w is NsMetricValue && w.value == '8 × 62.5',
+      ),
+    );
+    expect(set.unit, 'kg');
+    expect(set.metric, NsMetric.training);
+    expect(set.size, NsMetricSize.small);
+    expect(
+      find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a warm-up row says Warm-up in muted text and is never Best', (
+    tester,
+  ) async {
+    tallView(tester);
+    writeWorkout(
+      'wk',
+      warmup: true,
+      startedAtUtc: DateTime.utc(2026, 10, 22, 10),
+    );
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    await tester.ensureVisible(find.text('View details'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View details'));
+    await tester.pumpAndSettle();
+    expect(find.text('W'), findsNothing);
+    final label = tester.widget<Text>(find.text('Warm-up'));
+    expect(
+      label.style?.color,
+      Theme.of(tester.element(find.text('Warm-up'))).mutedColor,
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
+      findsOneWidget,
+    );
+    final warm = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate(
+        (w) => w is NsMetricValue && w.value == '10 × 20.0',
+      ),
+    );
+    expect(warm.metric, isNull);
+  });
+
+  testWidgets('a bodyweight set shows reps and no Best tag', (tester) async {
+    tallView(tester);
+    writeWorkout(
+      'wk',
+      loadGrams: null,
+      startedAtUtc: DateTime.utc(2026, 10, 22, 10),
+    );
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    await tester.ensureVisible(find.text('View details'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View details'));
+    await tester.pumpAndSettle();
+    final set = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '8'),
+    );
+    expect(set.unit, 'reps');
+    expect(set.metric, isNull);
+    expect(
+      find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
+      findsNothing,
+    );
   });
 
   testWidgets('a timed set shows its seconds in the session detail', (
@@ -512,7 +598,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Workout details'), findsOneWidget);
     expect(find.text('Bench press'), findsOneWidget);
-    expect(find.textContaining('8 reps'), findsOneWidget);
+    expect(find.textContaining('8 × 62.5'), findsOneWidget);
   });
 
   testWidgets('paused workout is excluded even when a set was completed', (

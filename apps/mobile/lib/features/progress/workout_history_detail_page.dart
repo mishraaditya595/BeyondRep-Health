@@ -259,10 +259,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         ..._reflectionSection(context, ref, session, syncFlag),
         if (session.activity == null) ...[
           const SizedBox(height: 24),
-          SectionHeading(
-            '${session.exercises.length} '
-            '${session.exercises.length == 1 ? 'exercise' : 'exercises'}',
-          ),
+          const SectionHeading('Exercises'),
           if (session.exercises.isEmpty)
             const Card(
               child: Padding(
@@ -271,94 +268,17 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               ),
             ),
           for (final exercise in session.exercises) ...[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      exercise.nameSnapshot,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (exercise.equipmentSnapshot.isNotEmpty)
-                      Text(
-                        exercise.equipmentSnapshot,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.mutedColor,
-                        ),
-                      ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        SizedBox(
-                          width: 44,
-                          child: Text('Set', style: _head(theme)),
-                        ),
-                        Expanded(
-                          child: Text('Performance', style: _head(theme)),
-                        ),
-                        Text('Type', style: _head(theme)),
-                      ],
-                    ),
-                    const Divider(height: 14),
-                    for (final set in session.sets.where(
-                      (set) => set.exerciseUuid == exercise.uuid,
-                    )) ...[
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 44,
-                              child: Text(
-                                set.kind == WorkoutSetKind.warmup
-                                    ? 'W'
-                                    : '${set.position + 1}',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: set.kind == WorkoutSetKind.warmup
-                                      ? (theme.brightness == Brightness.dark
-                                            ? BeyondRepPalette.amberDark
-                                            : BeyondRepPalette.amberLight)
-                                      : theme.colorScheme.onSurface,
-                                ),
-                              ),
-                            ),
-                            Expanded(child: Text(_label(set))),
-                            Text(
-                              set.kind == WorkoutSetKind.warmup
-                                  ? 'Warm-up'
-                                  : set.kind == WorkoutSetKind.working
-                                  ? 'Working'
-                                  : 'Unknown',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.mutedColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+            _exerciseCard(
+              theme,
+              exercise,
+              session.sets
+                  .where((set) => set.exerciseUuid == exercise.uuid)
+                  .toList(),
             ),
             const SizedBox(height: 10),
           ],
-          const InsightCard(
-            icon: Icons.info_outline,
-            text: TextSpan(
-              text:
-                  'Historical snapshots are read-only. '
-                  'Edits to the original exercise catalog or workout '
-                  'cannot rewrite a completed workout.',
-            ),
-          ),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: 24),
         TextButton.icon(
           onPressed: () => _confirmDelete(context, ref, session),
           icon: const Icon(Icons.delete_outline),
@@ -498,18 +418,29 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       ];
     }
     return [
-      const SizedBox(height: 24),
-      const SectionHeading('Route'),
-      ActivityRouteMap(
-        segments: route.segments,
-        height: isWideWindow(context) ? 320 : 220,
+      const SizedBox(height: 10),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const NsCardTitle('Route'),
+              const SizedBox(height: 10),
+              // The map rounds its own corners.
+              ActivityRouteMap(
+                segments: route.segments,
+                height: isWideWindow(context) ? 320 : 220,
+              ),
+              const SizedBox(height: 8),
+              Text('Your route is kept only on this phone.', style: muted),
+            ],
+          ),
+        ),
       ),
-      const SizedBox(height: 6),
-      Text('Your route is kept only on this phone.', style: muted),
       if (activity.distanceSource == DistanceSource.gps &&
           route.splits.length >= 2) ...[
-        const SizedBox(height: 24),
-        SectionHeading('Splits', action: paceLabel(activity.kind)),
+        const SizedBox(height: 10),
         ActivitySplitsCard(kind: activity.kind, splits: route.splits),
       ],
     ];
@@ -605,10 +536,102 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     }
   }
 
-  TextStyle? _head(ThemeData theme) => theme.textTheme.labelSmall?.copyWith(
-    color: theme.mutedColor,
-    fontWeight: FontWeight.w800,
-  );
+  Widget _exerciseCard(
+    ThemeData theme,
+    WorkoutExerciseRecord exercise,
+    List<WorkoutSetRecord> sets,
+  ) {
+    final best = bestSetUuid(sets);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            NsCardTitle(exercise.nameSnapshot),
+            if (exercise.equipmentSnapshot.isNotEmpty)
+              Text(
+                exercise.equipmentSnapshot,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.mutedColor,
+                ),
+              ),
+            const SizedBox(height: 10),
+            for (final set in sets) _setRow(theme, set, set.uuid == best),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _setRow(ThemeData theme, WorkoutSetRecord set, bool best) {
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor);
+    final number = '${set.position + 1}';
+    final leading = switch (set.kind) {
+      WorkoutSetKind.warmup => Text('Warm-up', style: muted),
+      WorkoutSetKind.working => Text(number, style: theme.textTheme.bodyMedium),
+      _ => Text.rich(
+        TextSpan(
+          text: number,
+          style: theme.textTheme.bodyMedium,
+          children: [TextSpan(text: ' ?', style: muted)],
+        ),
+      ),
+    };
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label:
+          '${set.kind == WorkoutSetKind.warmup ? 'Warm-up' : 'Set $number'}, '
+          '${_label(set)}${best ? ', best set' : ''}',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            SizedBox(width: 64, child: leading),
+            Expanded(child: _setValue(theme, set, best)),
+            if (best) const NsTag('Best'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _setValue(ThemeData theme, WorkoutSetRecord set, bool best) {
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor);
+    if (set.status != WorkoutSetStatus.completed) {
+      return Text(_label(set), style: muted);
+    }
+    final seconds = set.durationSeconds;
+    final load = set.loadGrams;
+    final Widget value;
+    if (seconds != null) {
+      value = NsMetricValue(
+        formatDurationSeconds(seconds),
+        size: NsMetricSize.small,
+      );
+    } else if (load == null) {
+      value = NsMetricValue(
+        '${set.reps ?? '?'}',
+        unit: 'reps',
+        size: NsMetricSize.small,
+      );
+    } else {
+      value = NsMetricValue(
+        '${set.reps ?? '?'} × ${_load(load, set.inputUnit)}',
+        unit: set.inputUnit == LoadUnit.lb ? 'lb' : 'kg',
+        size: NsMetricSize.small,
+        metric: best ? NsMetric.training : null,
+      );
+    }
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        value,
+        if (set.rpe != null) Text(' · RPE ${set.rpe}', style: muted),
+      ],
+    );
+  }
 
   String _label(WorkoutSetRecord set) {
     if (set.status == WorkoutSetStatus.planned) {
