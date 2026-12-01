@@ -1361,7 +1361,7 @@
     },
     {
       "id": "25:5607683113430015293",
-      "lastPropertyId": "2:5038367065084313197",
+      "lastPropertyId": "3:3266524025930248260",
       "name": "TrainingPreferenceEntity",
       "properties": [
         {
@@ -1373,6 +1373,11 @@
         {
           "id": "2:5038367065084313197",
           "name": "equipment",
+          "type": 30
+        },
+        {
+          "id": "3:3266524025930248260",
+          "name": "favouriteExerciseIds",
           "type": 30
         }
       ],

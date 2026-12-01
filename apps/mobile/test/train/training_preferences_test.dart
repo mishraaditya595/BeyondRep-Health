@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:beyondrep/features/train/data/training_preference_entities.dart';
 import 'package:beyondrep/features/train/data/training_preferences.dart';
 import 'package:beyondrep/objectbox.g.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -87,5 +88,75 @@ void main() {
     b.setEquipment({'barbell'});
     expect(a.equipment(), {'dumbbell'});
     expect(b.equipment(), {'barbell'});
+  });
+
+  test('setFavourite adds and removes', () {
+    final store = open(tempDir());
+    final prefs = ObjectBoxTrainingPreferences(store);
+    expect(prefs.favouriteExercises(), isEmpty);
+    prefs.setFavourite('b', true);
+    prefs.setFavourite('a', true);
+    prefs.setFavourite('a', true);
+    expect(prefs.favouriteExercises(), {'a', 'b'});
+    expect(
+      store
+          .box<TrainingPreferenceEntity>()
+          .getAll()
+          .single
+          .favouriteExerciseIds,
+      ['a', 'b'],
+    );
+    prefs.setFavourite('a', false);
+    expect(prefs.favouriteExercises(), {'b'});
+    prefs.setFavourite('missing', false);
+    expect(prefs.favouriteExercises(), {'b'});
+  });
+
+  test('favourites survive a store reopen', () {
+    final dir = tempDir();
+    final first = open(dir);
+    ObjectBoxTrainingPreferences(first).setFavourite('a', true);
+    first.close();
+    final prefs = ObjectBoxTrainingPreferences(open(dir));
+    expect(prefs.favouriteExercises(), {'a'});
+  });
+
+  test('equipment and favourites keep each other', () {
+    final prefs = ObjectBoxTrainingPreferences(open(tempDir()));
+    prefs.setEquipment({'dumbbell'});
+    prefs.setFavourite('a', true);
+    prefs.setEquipment({'barbell'});
+    expect(prefs.favouriteExercises(), {'a'});
+    expect(prefs.equipment(), {'barbell'});
+
+    final other = ObjectBoxTrainingPreferences(open(tempDir()));
+    other.setFavourite('b', true);
+    other.setEquipment({'cable'});
+    expect(other.equipment(), {'cable'});
+    expect(other.favouriteExercises(), {'b'});
+    other.setFavourite('c', true);
+    expect(other.equipment(), {'cable'});
+  });
+
+  test('accounts are separate for favourites', () {
+    final a = ObjectBoxTrainingPreferences(open(tempDir()));
+    final b = ObjectBoxTrainingPreferences(open(tempDir()));
+    a.setFavourite('x', true);
+    expect(a.favouriteExercises(), {'x'});
+    expect(b.favouriteExercises(), isEmpty);
+  });
+
+  test('favouriteExercisesProvider toggles through preferences', () {
+    final prefs = ObjectBoxTrainingPreferences(open(tempDir()));
+    final container = ProviderContainer(
+      overrides: [trainingPreferencesProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(container.dispose);
+    expect(container.read(favouriteExercisesProvider), isEmpty);
+    container.read(favouriteExercisesProvider.notifier).toggle('a');
+    expect(container.read(favouriteExercisesProvider), {'a'});
+    expect(prefs.favouriteExercises(), {'a'});
+    container.read(favouriteExercisesProvider.notifier).toggle('a');
+    expect(container.read(favouriteExercisesProvider), isEmpty);
   });
 }
