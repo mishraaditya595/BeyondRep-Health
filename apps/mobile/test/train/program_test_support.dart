@@ -10,10 +10,10 @@ import 'package:beyondrep/features/programs/data/objectbox_program_repository.da
 import 'package:beyondrep/features/programs/domain/program_repository.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/program_edit_page.dart';
-import 'package:beyondrep/features/train/workout_edit_page.dart';
 import 'package:beyondrep/features/train/program_detail_page.dart';
 import 'package:beyondrep/features/train/programs_page.dart';
 import 'package:beyondrep/features/train/train_page.dart';
+import 'package:beyondrep/features/train/workout_edit_page.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

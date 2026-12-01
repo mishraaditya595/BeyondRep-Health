@@ -716,11 +716,11 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] Publish release 5 through the manual `supabase-database` job; Programs then shows 17 programs on a build from this stage, and a build from before stage 4 keeps release 4 and shows "update the app" instead of the new list.
 - [ ] Build a program from scratch: name it, add three workouts, add exercises to each, Save; it appears in Programs, is active when it is the first, and backs up.
 - [ ] Reorder workouts by long-press drag, and with VoiceOver and TalkBack by Move up and Move down; the order survives Save, killing the app and a restore on a second phone.
-- [ ] Inline Sets and reps steppers on an exercise row work at 200% text and with a screen reader (increase and decrease actions).
-- [ ] Leaving the builder with unsaved changes asks "Discard changes?", and deleting the program asks first and archives it.
+- [ ] (Superseded by the Edit program redesign checks below.) Inline Sets and reps steppers on an exercise row work at 200% text and with a screen reader (increase and decrease actions).
+- [ ] (Superseded by the Edit program redesign checks below.) Leaving the builder with unsaved changes asks "Discard changes?", and deleting the program asks first and archives it.
 - [ ] Editing the same program on two phones: the second phone to Save sees "This program changed on another phone. Reopen it to edit." and loses nothing.
 - [ ] Add a built-in program from its detail page: no weekday question, active only if the phone had none, and a snackbar says so.
-- [ ] iPad and landscape: the builder, Programs and Train use the wide layout without clipping.
+- [ ] (Superseded by the Edit program redesign checks below.) iPad and landscape: the builder, Programs and Train use the wide layout without clipping.
 
 ## Edit program redesign (program page and workout page, device checks, none run)
 
