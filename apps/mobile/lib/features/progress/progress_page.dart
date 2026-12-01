@@ -237,10 +237,11 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                     for (final e in days.entries)
                       if (e.value.outside > 0) e.key,
                   },
-                  dayLabel: (d) => trainingDayLabel(
-                    DateTime.utc(month.year, month.month, d),
-                    days[d],
-                  ),
+                  dayLabel: (d) {
+                    final date = DateTime.utc(month.year, month.month, d);
+                    final label = trainingDayLabel(date, days[d]);
+                    return date == today ? '$label, today' : label;
+                  },
                   onDay: (d) => _openDay(
                     context,
                     DateTime.utc(month.year, month.month, d),

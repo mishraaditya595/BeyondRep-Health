@@ -203,7 +203,10 @@ void main() {
       find.bySemanticsLabel('22 October, 30 minutes, 1 workout'),
       findsOneWidget,
     );
-    expect(find.bySemanticsLabel('24 October, no workout'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('24 October, no workout, today'),
+      findsOneWidget,
+    );
     expect(find.text('Total sessions'), findsOneWidget);
     expect(find.text('Week streak'), findsOneWidget);
     expect(find.text('Muscle Recovery'), findsOneWidget);

@@ -98,6 +98,7 @@ void main() {
     double textScale = 1,
     String initial = '/progress',
     bool overviewLoading = false,
+    bool dark = false,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 5200);
@@ -148,7 +149,9 @@ void main() {
           healthClockProvider.overrideWithValue(() => overviewReadAt),
         ],
         child: MaterialApp.router(
-          theme: BeyondRepTheme.build(Brightness.light),
+          theme: BeyondRepTheme.build(
+            dark ? Brightness.dark : Brightness.light,
+          ),
           routerConfig: router,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
@@ -517,13 +520,25 @@ void main() {
       expect(find.bySemanticsLabel('3 November, no workout'), findsOneWidget);
     });
 
-    testWidgets('outside day shows the dot legend', (tester) async {
+    testWidgets('outside day shows the dot', (tester) async {
       await show(
         tester,
         sessions: [a],
         workouts: SectionData(WorkoutsOverview(outside: [run])),
       );
+      expect(find.byKey(const ValueKey('ns-calendar-dot-15')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ns-calendar-dot-20')), findsNothing);
       expect(find.textContaining('from another app'), findsWidgets);
+    });
+
+    testWidgets('today keeps its label', (tester) async {
+      final now = _session('Today', DateTime.utc(2026, 11, 24, 9));
+      await show(tester, sessions: [now]);
+      expect(
+        find.bySemanticsLabel('24 November, 60 minutes, 1 workout, today'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('23 November, no workout'), findsOneWidget);
     });
 
     testWidgets('tap a day with one workout opens it', (tester) async {
@@ -585,20 +600,62 @@ void main() {
       expect(find.byType(ProgressPage), findsOneWidget);
     });
 
-    testWidgets('progress without health is unchanged', (tester) async {
+    String fact(WidgetTester tester, String label) => tester
+        .widget<Text>(
+          find
+              .descendant(
+                of: find
+                    .ancestor(
+                      of: find.text(label),
+                      matching: find.byType(Column),
+                    )
+                    .first,
+                matching: find.byType(Text),
+              )
+              .first,
+        )
+        .data!;
+
+    Future<Map<String, String>> baseline(WidgetTester tester) async {
       await show(tester, sessions: [a, b], connected: false);
-      expect(
-        find.bySemanticsLabel('20 November, 60 minutes, 1 workout'),
-        findsOneWidget,
-      );
-      expect(
-        find.bySemanticsLabel('10 November, 60 minutes, 1 workout'),
-        findsOneWidget,
-      );
-      expect(find.text('2'), findsWidgets); // total sessions
-      expect(find.textContaining('another app'), findsNothing);
-      expect(find.textContaining('Could not'), findsNothing);
-    });
+      return {
+        'Total sessions': fact(tester, 'Total sessions'),
+        'Week streak': fact(tester, 'Week streak'),
+        'Workout time': fact(tester, 'Workout time'),
+      };
+    }
+
+    for (final mode in ['not connected', 'loading', 'failed']) {
+      testWidgets('progress without health is unchanged ($mode)', (
+        tester,
+      ) async {
+        final base = await baseline(tester);
+        await tester.pumpWidget(const SizedBox());
+        await show(
+          tester,
+          sessions: [a, b],
+          connected: mode != 'not connected',
+          overviewLoading: mode == 'loading',
+          workouts: mode == 'failed'
+              ? const SectionGap(MetricGap.failed)
+              : null,
+        );
+        for (final e in base.entries) {
+          expect(fact(tester, e.key), e.value, reason: e.key);
+        }
+        expect(
+          find.bySemanticsLabel('20 November, 60 minutes, 1 workout'),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel('10 November, 60 minutes, 1 workout'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('another app'), findsNothing);
+        expect(find.textContaining('Could not'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('workout time and sessions include outside', (tester) async {
       // 24 Nov 2026 is a Tuesday; this week starts Sunday 22 Nov.
@@ -635,26 +692,62 @@ void main() {
     });
 
     testWidgets('volume ignores outside', (tester) async {
+      final lifted = WorkoutSessionRecord(
+        uuid: 'lift',
+        name: 'Lift',
+        status: WorkoutStatus.completed,
+        startedAtUtc: DateTime.utc(2026, 11, 23, 10),
+        completedAtUtc: DateTime.utc(2026, 11, 23, 11),
+        originalOffsetMinutes: 0,
+        revision: 1,
+        exercises: const [
+          WorkoutExerciseRecord(
+            uuid: 'ex',
+            sessionUuid: 'lift',
+            nameSnapshot: 'Bench press',
+            position: 0,
+          ),
+        ],
+        sets: [
+          WorkoutSetRecord(
+            uuid: 'set',
+            exerciseUuid: 'ex',
+            position: 0,
+            kind: WorkoutSetKind.working,
+            status: WorkoutSetStatus.completed,
+            reps: 10,
+            loadGrams: 50000,
+            completedAtUtc: DateTime.utc(2026, 11, 23, 10, 30),
+          ),
+        ],
+      );
+      await show(tester, sessions: [lifted], connected: false);
+      final base = fact(tester, 'Volume');
+      expect(base, isNot('—'));
+      await tester.pumpWidget(const SizedBox());
       await show(
         tester,
-        sessions: [a],
-        workouts: SectionData(WorkoutsOverview(outside: [run, walk])),
+        sessions: [lifted],
+        workouts: SectionData(WorkoutsOverview(outside: [run, walk, second])),
       );
-      expect(find.text('Volume'), findsWidgets);
-      expect(find.text('—'), findsWidgets);
+      expect(fact(tester, 'Volume'), base);
     });
 
     for (final dark in [false, true]) {
-      testWidgets('${dark ? 'dark' : 'light'} at 200% text has no overflow', (
-        tester,
-      ) async {
+      testWidgets('${dark ? 'dark' : 'light'} at 200% text has no overflow, '
+          'sheet included', (tester) async {
         await show(
           tester,
           width: 360,
           textScale: 2,
+          dark: dark,
           sessions: [a],
           workouts: SectionData(WorkoutsOverview(outside: [run, second])),
         );
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.bySemanticsLabel(RegExp('^20 November')));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
