@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/clock.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
+import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/ids/uuid_factory.dart';
 import '../catalog/application/catalog_providers.dart';
@@ -78,7 +79,7 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
       showNsMessage(
         context,
         hadActive
-            ? 'Added ${created.name}. Make it active from Edit program.'
+            ? 'Added ${created.name}. Make it active from the ⋯ menu.'
             : 'Added ${created.name}',
       );
       final route = '/train/programs/${created.uuid}/edit';
@@ -142,12 +143,7 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
     final theme = Theme.of(context);
     final names = {for (final e in snapshot.exercises) e.id: e.name};
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        8,
-        16,
-        28 + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
         Text(
           program.name,

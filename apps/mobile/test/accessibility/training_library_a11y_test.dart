@@ -97,7 +97,7 @@ void main() {
         await expectAccessible(tester);
       });
 
-      testWidgets('program builder with a Next workout', (tester) async {
+      testWidgets('program page with a Next workout', (tester) async {
         final uuid = seedNextProgram(store);
         await open(
           tester,
@@ -105,7 +105,8 @@ void main() {
           brightness,
           now: DateTime(2026, 11, 26, 10),
         );
-        expect(find.text('Edit program'), findsOneWidget);
+        expect(find.text('Next'), findsOneWidget);
+        expect(find.text('Add workout'), findsOneWidget);
         await expectAccessible(tester);
       });
 
