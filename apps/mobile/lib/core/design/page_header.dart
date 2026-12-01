@@ -278,7 +278,11 @@ class InsightCard extends StatelessWidget {
     final background = dark
         ? BeyondRepPalette.darkSoft
         : BeyondRepPalette.lightSoft;
-    final content = secondaryActionLabel == null
+    // At very large text a lone action goes under the message, as with two.
+    final stacked =
+        secondaryActionLabel != null ||
+        (actionLabel != null && MediaQuery.textScalerOf(context).scale(1) > 2);
+    final content = !stacked
         ? Row(
             children: [
               mark,
@@ -312,22 +316,18 @@ class InsightCard extends StatelessWidget {
                         onPressed: onAction,
                         child: Text(actionLabel!),
                       ),
-                    TextButton(
-                      style: _actionStyle,
-                      onPressed: onSecondaryAction,
-                      child: Text(secondaryActionLabel!),
-                    ),
+                    if (secondaryActionLabel != null)
+                      TextButton(
+                        style: _actionStyle,
+                        onPressed: onSecondaryAction,
+                        child: Text(secondaryActionLabel!),
+                      ),
                   ],
                 ),
               ),
             ],
           );
-    final padding = EdgeInsets.fromLTRB(
-      15,
-      14,
-      15,
-      secondaryActionLabel == null ? 14 : 2,
-    );
+    final padding = EdgeInsets.fromLTRB(15, 14, 15, stacked ? 2 : 14);
     if (onTap == null) {
       return Container(
         padding: padding,

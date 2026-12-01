@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/application/workout_health_export_controller.dart';
@@ -504,6 +505,66 @@ void main() {
     await tester.tap(find.byTooltip('Health terms'));
     await tester.pumpAndSettle();
     expect(find.text('terms page'), findsOneWidget);
+  });
+
+  Future<GoRouter> pumpRouted(WidgetTester tester, String initial) async {
+    final router = GoRouter(
+      initialLocation: initial,
+      routes: [
+        GoRoute(path: '/today', builder: (_, _) => const Text('today page')),
+        GoRoute(path: '/health', builder: (_, _) => const HealthPage()),
+      ],
+    );
+    addTearDown(router.dispose);
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          fakeHealthSummary(FakeHealthSummaryController(connected())),
+          fakeHealthOverview(FakeHealthOverviewController(overview())),
+          healthClockProvider.overrideWithValue(() => now),
+        ],
+        child: MaterialApp.router(
+          theme: BeyondRepTheme.build(Brightness.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return router;
+  }
+
+  testWidgets('one Health title in the app bar, no page header or toggle', (
+    tester,
+  ) async {
+    await pumpRouted(tester, '/health');
+    expect(find.text('Health'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Health')),
+      findsOneWidget,
+    );
+    expect(find.byType(PageHeader), findsNothing);
+  });
+
+  testWidgets('system back on a cold /health goes to Today', (tester) async {
+    await pumpRouted(tester, '/health');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('today page'), findsOneWidget);
+  });
+
+  testWidgets('system back on a pushed /health pops to Today', (tester) async {
+    final router = await pumpRouted(tester, '/today');
+    unawaited(router.push('/health'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HealthPage), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(HealthPage), findsNothing);
+    expect(find.text('today page'), findsOneWidget);
   });
 }
 

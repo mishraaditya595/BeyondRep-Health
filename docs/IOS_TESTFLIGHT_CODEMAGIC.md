@@ -112,6 +112,6 @@ The watch target has an App Icon asset catalog (`apps/watch_os/Sources/Resources
 
 ## Known limits
 
-- The Health tab reads sleep, steps, resting heart rate and weight from HealthKit (read-only) and ships a HealthKit entitlement, so the App ID capability and regenerated profile above are required. It is not yet device-verified.
+- The Health page reads sleep, steps, resting heart rate and weight from HealthKit (read-only) and ships a HealthKit entitlement, so the App ID capability and regenerated profile above are required. It is not yet device-verified.
 - The build embeds the BeyondRep Apple Watch app (`in.beyondrep.app.watchkitapp`), which shows a read-only glance of plans, readiness, sleep, resting heart rate, HRV and steps that the phone sends. Since stage 4b (in source) it also records workouts with HealthKit and sends them to the phone. It has never been installed on a watch, and signing it through this job is unverified until the first run (see "Apple Watch app" below).
 - External TestFlight testing needs Beta App Review, a privacy policy URL and App Privacy answers. It is deliberately not enabled here.

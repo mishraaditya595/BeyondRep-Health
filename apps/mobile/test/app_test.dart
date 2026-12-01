@@ -5,6 +5,7 @@ import 'package:beyondrep/app/floating_nav_bar.dart';
 import 'package:beyondrep/app/beyondrep_app.dart';
 import 'package:beyondrep/features/account/account_auth_controller.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
+import 'package:beyondrep/features/health/health_page.dart';
 import 'package:beyondrep/features/today/today_page.dart';
 
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
@@ -117,7 +118,7 @@ void main() {
     expect(find.text('Cloud session ready'), findsNothing);
   });
 
-  testWidgets('Today shows the Connect health card and four tabs', (
+  testWidgets('Today shows the Connect health card and three tabs', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -134,6 +135,85 @@ void main() {
     expect(find.text('6h 18m'), findsNothing);
     expect(find.byType(FloatingNavBar), findsOneWidget);
     expect(find.text('Train'), findsOneWidget);
+  });
+
+  testWidgets('bottom bar has Today, Train, Progress', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(signedInApp());
+    await tester.pumpAndSettle();
+    final bar = tester.widget<FloatingNavBar>(find.byType(FloatingNavBar));
+    expect(
+      [for (final d in bar.destinations) d.label],
+      ['Today', 'Train', 'Progress'],
+    );
+    expect(bar.selectedIndex, 0);
+  });
+
+  testWidgets('tablet rail has three destinations', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(signedInApp());
+    await tester.pumpAndSettle();
+    final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
+    expect(rail.destinations, hasLength(3));
+  });
+
+  testWidgets('/health/sleep selects Today and keeps the bar', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(signedInApp());
+    await tester.pumpAndSettle();
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    ).read(routerProvider);
+    router.go('/health/sleep');
+    await tester.pumpAndSettle();
+    final bar = tester.widget<FloatingNavBar>(find.byType(FloatingNavBar));
+    expect(bar.selectedIndex, 0);
+  });
+
+  testWidgets('Health page back returns to Today', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(signedInApp());
+    await tester.pumpAndSettle();
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    ).read(routerProvider);
+    router.push('/health');
+    await tester.pumpAndSettle();
+    expect(find.byType(HealthPage), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(TodayPage), findsOneWidget);
+    expect(find.byType(HealthPage), findsNothing);
+  });
+
+  testWidgets('cold /health back goes to /today', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(signedInApp());
+    await tester.pumpAndSettle();
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    ).read(routerProvider);
+    router.go('/health');
+    await tester.pumpAndSettle();
+    expect(find.byType(HealthPage), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(TodayPage), findsOneWidget);
   });
 
   testWidgets('Tablet uses navigation rail', (tester) async {

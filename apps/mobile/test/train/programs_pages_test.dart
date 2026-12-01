@@ -549,30 +549,23 @@ void main() {
   });
 
   group('train page', () {
-    testWidgets('programs card always, program card only when active', (
+    testWidgets('without a program Train offers Pick a program', (
       tester,
     ) async {
       await open(tester, '/train');
-      await tester.scrollUntilVisible(
-        find.text('Programs'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Programs'), findsOneWidget);
-      expect(find.text('Ready-made and your own'), findsOneWidget);
+      expect(find.text('Start with a program'), findsOneWidget);
       expect(find.text('Your program'), findsNothing);
     });
 
-    testWidgets('the active program shows Next; its workouts are not listed', (
+    testWidgets('the active program lists its workouts with Next marked', (
       tester,
     ) async {
       seed('prog.three');
       await open(tester, '/train', now: DateTime(2026, 11, 25, 10));
-      expect(find.text('Your program'), findsOneWidget);
-      expect(find.text('Synthetic three-day'), findsNWidgets(2));
-      expect(find.text('Next: Synthetic push'), findsNWidgets(2));
-      expect(find.text('Synthetic pull'), findsNothing);
-      expect(find.text('Your plans', skipOffstage: false), findsNothing);
+      expect(find.text('Synthetic three-day'), findsOneWidget);
+      expect(find.text('Synthetic push'), findsOneWidget);
+      expect(find.text('Synthetic pull'), findsOneWidget);
+      expect(find.text('Next'), findsOneWidget);
     });
 
     testWidgets('an archived first workout leaves the next one as Next', (
@@ -585,8 +578,15 @@ void main() {
       plan.archivedAtMs = 1;
       store.box<WorkoutPlanEntity>().put(plan);
       await open(tester, '/train', now: DateTime(2026, 11, 25, 10));
-      expect(find.textContaining('Next: Synthetic pull'), findsWidgets);
-      expect(find.textContaining('Rest day'), findsNothing);
+      expect(find.text('Synthetic push'), findsNothing);
+      final next = find.ancestor(
+        of: find.text('Synthetic pull'),
+        matching: find.byType(Card),
+      );
+      expect(
+        find.descendant(of: next, matching: find.text('Next')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('an empty routine asks to add a workout', (tester) async {
@@ -605,23 +605,22 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Start'), findsNothing);
-      expect(find.text('No workouts yet'), findsOneWidget);
     });
 
-    testWidgets('Next is the one filled button of the start card', (
-      tester,
-    ) async {
+    testWidgets('Next is the one filled button on the page', (tester) async {
       seed('prog.three');
       await open(tester, '/train');
-      expect(find.text('Next: Synthetic push'), findsWidgets);
       expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
       expect(find.byType(FilledButton), findsOneWidget);
     });
 
-    testWidgets('an inactive program has no card', (tester) async {
+    testWidgets('an inactive program shows the onboarding card', (
+      tester,
+    ) async {
       seed('prog.three', active: false);
       await open(tester, '/train');
-      expect(find.text('Your program'), findsNothing);
+      expect(find.text('Synthetic three-day'), findsNothing);
+      expect(find.text('Start with a program'), findsOneWidget);
     });
   });
 
