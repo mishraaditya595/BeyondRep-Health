@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,6 +38,20 @@ void main() {
         .getSemanticsData();
     expect(data.label, 'Barbell');
     expect(data.flagsCollection.isButton, isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('NsMenuChip semantics report the selected state', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final active in [true, false]) {
+      await tester.pumpWidget(
+        _host(NsMenuChip(label: 'Barbell', active: active, onPressed: () {})),
+      );
+      final data = tester
+          .getSemantics(find.byType(NsMenuChip))
+          .getSemanticsData();
+      expect(data.flagsCollection.isSelected == Tristate.isTrue, active);
+    }
     handle.dispose();
   });
 

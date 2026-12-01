@@ -198,6 +198,7 @@ class NsMenuChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    selected: active,
     label: label,
     excludeSemantics: true,
     onTap: onPressed,
