@@ -12,7 +12,7 @@ import 'package:beyondrep/features/programs/data/objectbox_program_repository.da
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/exercise_catalog_page.dart';
 import 'package:beyondrep/features/train/exercise_detail_page.dart';
-import 'package:beyondrep/features/train/program_builder_page.dart';
+import 'package:beyondrep/features/train/program_edit_page.dart';
 import 'package:beyondrep/features/train/program_detail_page.dart';
 import 'package:beyondrep/features/train/programs_page.dart';
 import 'package:beyondrep/features/train/template_detail_page.dart';
@@ -135,7 +135,7 @@ Future<void> pumpLibraryScreen(
           GoRoute(
             path: '/train/programs/:uuid/edit',
             builder: (_, s) =>
-                ProgramBuilderPage(programUuid: s.pathParameters['uuid']),
+                ProgramEditPage(programUuid: s.pathParameters['uuid']),
           ),
           GoRoute(
             path: '/train/exercises',

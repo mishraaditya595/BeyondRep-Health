@@ -9,6 +9,7 @@ import 'package:beyondrep/features/catalog/domain/catalog_templates.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_restore_importer.dart';
 import 'package:beyondrep/features/programs/data/program_sync_entities.dart';
+import 'package:beyondrep/features/train/program_edit_page.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/material.dart';
@@ -236,7 +237,7 @@ void main() {
       expect(find.text('Active'), findsOneWidget);
       await tester.tap(find.text('Active'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit program'), findsOneWidget);
+      expect(find.byType(ProgramEditPage), findsOneWidget);
       expect(uuid, isNotEmpty);
     });
 
@@ -394,9 +395,9 @@ void main() {
       final program = onlyProgram();
       expect(program.isActive, isTrue);
       expect(store.box<WorkoutPlanEntity>().count(), 3);
-      expect(find.text('Edit program'), findsOneWidget);
+      expect(find.byType(ProgramEditPage), findsOneWidget);
       expect(find.text('Added Synthetic three-day'), findsOneWidget);
-      expect(find.text('1  Synthetic push'), findsOneWidget);
+      expect(find.text('Synthetic push'), findsOneWidget);
     });
 
     testWidgets('Add with another program active adds it inactive and says '
@@ -452,7 +453,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.box<TrainingProgramEntity>().count(), 1);
       expect(store.box<WorkoutPlanEntity>().count(), 3);
-      expect(find.text('Edit program'), findsOneWidget);
+      expect(find.byType(ProgramEditPage), findsOneWidget);
       expect(flaky.requests.toSet(), hasLength(1));
       expect(flaky.requests, hasLength(2));
     });

@@ -9,7 +9,7 @@ import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/programs/domain/program_repository.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
-import 'package:beyondrep/features/train/program_builder_page.dart';
+import 'package:beyondrep/features/train/program_edit_page.dart';
 import 'package:beyondrep/features/train/program_detail_page.dart';
 import 'package:beyondrep/features/train/programs_page.dart';
 import 'package:beyondrep/features/train/train_page.dart';
@@ -123,7 +123,7 @@ Future<List<String>> pumpPrograms(
       GoRoute(
         path: '/train/programs/:uuid/edit',
         builder: (_, s) =>
-            ProgramBuilderPage(programUuid: s.pathParameters['uuid']),
+            ProgramEditPage(programUuid: s.pathParameters['uuid']),
       ),
       GoRoute(
         path: '/train/workout',

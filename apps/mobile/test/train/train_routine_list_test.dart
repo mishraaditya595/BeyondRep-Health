@@ -9,7 +9,7 @@ import 'package:beyondrep/features/programs/data/objectbox_program_repository.da
 import 'package:beyondrep/features/programs/domain/program_models.dart';
 import 'package:beyondrep/core/design/dialogs.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
-import 'package:beyondrep/features/train/program_builder_page.dart';
+import 'package:beyondrep/features/train/program_edit_page.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/train/programs_page.dart';
 import 'package:beyondrep/features/train/train_page.dart';
@@ -366,7 +366,7 @@ void main() {
       await open(tester, health: _today(_ready(82)));
       await tester.tap(find.text('Synthetic push'));
       await tester.pumpAndSettle();
-      expect(find.byType(ProgramBuilderPage), findsOneWidget);
+      expect(find.byType(ProgramEditPage), findsOneWidget);
     });
 
     testWidgets('one workout: Remove leaves the empty-routine card', (
@@ -467,7 +467,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Edit program'));
       await tester.pumpAndSettle();
-      expect(find.byType(ProgramBuilderPage), findsOneWidget);
+      expect(find.byType(ProgramEditPage), findsOneWidget);
     });
 
     testWidgets('Resume shows above the program when a workout is open', (
