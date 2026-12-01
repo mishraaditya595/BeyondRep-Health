@@ -105,9 +105,15 @@ final routeMapStyleProvider = FutureProvider.autoDispose
         );
         // A load that never answers (a stalled connection) must not leave
         // the card waiting: after the limit it falls back to the plain map.
-        final style = await ref
-            .read(routeMapStyleLoaderProvider)(styleJson)
-            .timeout(_styleLoadLimit);
+        final pending = ref.read(routeMapStyleLoaderProvider)(styleJson);
+        final vt.Style style;
+        try {
+          style = await pending.timeout(_styleLoadLimit);
+        } on TimeoutException {
+          // A style that resolves later is still a live resource: free it.
+          unawaited(pending.then((late) => late.dispose(), onError: (_) {}));
+          return null;
+        }
         if (!ref.mounted) {
           style.dispose();
           return null;

@@ -15,7 +15,7 @@ GLYPHS = "{{GLYPHS_URL}}"
 
 def W(a, b):  # road width by zoom
     return ["interpolate", ["exponential", 1.6], ["zoom"], 12, a*0.4, 14, a, 16, b*0.45, 18, b]
-def road(cls_list, color, casing, wmin, wmax, cw=1.0, sid=None, dash=None):
+def road(cls_list, color, casing, wmin, wmax, cw=1.0, sid=None):
     f = ["all", ["in", ["get", "class"], ["literal", cls_list]], ["!=", ["get", "brunnel"], "tunnel"]]
     ls = []
     if casing:
@@ -23,11 +23,10 @@ def road(cls_list, color, casing, wmin, wmax, cw=1.0, sid=None, dash=None):
                    "layout": {"line-cap": "round", "line-join": "round"},
                    "paint": {"line-color": casing, "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 12, wmin*0.4+cw, 14, wmin+cw*2, 16, wmax*0.45+cw*2, 18, wmax+cw*3]}})
     p = {"line-color": color, "line-width": W(wmin, wmax)}
-    if dash: p["line-dasharray"] = dash
     ls.append({"id": sid, "type": "line", "source": "openmaptiles", "source-layer": "transportation", "filter": f,
                "layout": {"line-cap": "round", "line-join": "round"}, "paint": p})
     return ls
-def style(name, c, casing_roads=True):
+def style(name, c):
     L = [{"id": "bg", "type": "background", "paint": {"background-color": c["land"]}},
       {"id": "landuse", "type": "fill", "source": "openmaptiles", "source-layer": "landuse",
        "filter": ["in", ["get", "class"], ["literal", ["residential", "commercial", "retail", "industrial", "school", "university", "hospital"]]],
@@ -48,7 +47,7 @@ def style(name, c, casing_roads=True):
        "filter": ["in", ["get", "class"], ["literal", ["rail", "transit"]]],
        "paint": {"line-color": c["rail"], "line-width": 1}},
     ]
-    cas = c["casing"] if casing_roads else None
+    cas = c["casing"]
     L += road(["path", "track"], c["path"], None, 0.8, 3.5, sid="path")
     L += road(["service", "minor"], c["minor"], cas, 1.2, 10, 0.7, sid="minor")
     L += road(["tertiary", "secondary"], c["major"], cas, 2.2, 15, 0.8, sid="secondary")

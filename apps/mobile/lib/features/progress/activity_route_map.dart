@@ -23,10 +23,12 @@ const _routeOutlineLight = Colors.white;
 const _routeOutlineDark = Color(0xFF0B0F13);
 const _markerInk = Color(0xFF0B0F13);
 
-const _credits = [
-  ('OpenFreeMap', 'https://openfreemap.org'),
-  ('© OpenMapTiles', 'https://openmaptiles.org'),
-  ('© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'),
+/// The sheet's rows. OpenFreeMap and OpenMapTiles are fixed in code; the
+/// OpenStreetMap row follows the configured attribution page.
+List<(String, Uri)> _credits(RouteMapTiles tiles) => [
+  ('OpenFreeMap', Uri.parse('https://openfreemap.org')),
+  ('© OpenMapTiles', Uri.parse('https://openmaptiles.org')),
+  ('© OpenStreetMap contributors', tiles.attributionUrl),
 ];
 
 /// A still map of a recorded route on vector tiles: one line per segment (a
@@ -44,7 +46,7 @@ class ActivityRouteMap extends ConsumerWidget {
   final double height;
   final RouteLinkOpener openLink;
 
-  void _openCredits(BuildContext context) {
+  void _openCredits(BuildContext context, RouteMapTiles tiles) {
     showNsSheet<void>(
       context,
       heightFactor: 0.45,
@@ -61,14 +63,14 @@ class ActivityRouteMap extends ConsumerWidget {
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
-              for (final (name, url) in _credits)
+              for (final (name, url) in _credits(tiles))
                 NsListRow(
                   icon: Icons.open_in_new,
                   title: name,
                   subtitle: '',
                   onTap: () {
                     Navigator.pop(sheetContext);
-                    _openAttribution(context, Uri.parse(url));
+                    _openAttribution(context, url);
                   },
                 ),
             ],
@@ -226,11 +228,11 @@ class ActivityRouteMap extends ConsumerWidget {
                     link: true,
                     excludeSemantics: true,
                     label: 'Map credits',
-                    onTap: () => _openCredits(context),
+                    onTap: () => _openCredits(context, tiles),
                     child: Material(
                       type: MaterialType.transparency,
                       child: InkWell(
-                        onTap: () => _openCredits(context),
+                        onTap: () => _openCredits(context, tiles),
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(
                             minWidth: 48,
@@ -244,13 +246,18 @@ class ActivityRouteMap extends ConsumerWidget {
                               heightFactor: 1,
                               child: Padding(
                                 padding: const EdgeInsets.only(bottom: 6),
-                                child: Text(
-                                  tiles.attribution,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontSize: 9,
-                                    color: theme.mutedColor,
+                                // The licence text must show in full: it
+                                // shrinks to fit instead of being cut.
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.bottomRight,
+                                  child: Text(
+                                    tiles.attribution,
+                                    maxLines: 1,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      fontSize: 9,
+                                      color: theme.mutedColor,
+                                    ),
                                   ),
                                 ),
                               ),

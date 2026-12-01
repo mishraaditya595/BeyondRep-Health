@@ -2,9 +2,11 @@ import 'package:beyondrep/features/progress/activity_route_map.dart';
 import 'package:beyondrep/features/progress/route_map_tiles.dart';
 import 'package:beyondrep/features/workouts/domain/route_tracking.dart';
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
@@ -16,7 +18,7 @@ RouteMapTiles _tiles() => RouteMapTiles(
   tileJsonUrl: 'https://tiles.example.test/planet',
   glyphsUrl: 'https://tiles.example.test/fonts/{fontstack}/{range}.pbf',
   attribution: '© OpenMapTiles © OpenStreetMap',
-  attributionUrl: Uri.parse('https://www.openstreetmap.org/copyright'),
+  attributionUrl: Uri.parse('https://osm.example.test/copyright'),
 );
 
 RouteFix _fix(double dLat, double dLon, int t) => RouteFix(
@@ -61,12 +63,14 @@ Widget _app(
   List<List<RouteFix>>? segments,
   double width = 360,
   double textScale = 1,
+  bool loading = false,
 }) {
   return ProviderScope(
     overrides: [
       routeMapTilesProvider.overrideWithValue(tiles),
       routeMapStyleProvider.overrideWith((ref, brightness) {
         requested?.add(brightness);
+        if (loading) return Completer<vt.Style?>().future;
         return tiles == null ? null : styles?[brightness];
       }),
     ],
@@ -123,7 +127,7 @@ void main() {
     testWidgets('while the style loads the land colour shows, no credit', (
       tester,
     ) async {
-      await tester.pumpWidget(_app(_tiles()));
+      await tester.pumpWidget(_app(_tiles(), loading: true));
       expect(_background(tester), routeMapLandLight);
       expect(find.byType(vt.VectorTileLayer), findsNothing);
       expect(_credit(), findsNothing);
@@ -213,7 +217,7 @@ void main() {
       expect(find.byType(vt.VectorTileLayer), findsOneWidget);
     });
 
-    testWidgets('style load failure still draws the route', (tester) async {
+    testWidgets('no style still draws the route', (tester) async {
       await tester.pumpWidget(_app(_tiles()));
       await tester.pump();
       expect(tester.takeException(), isNull);
@@ -375,8 +379,7 @@ void main() {
       const rows = {
         'OpenFreeMap': 'https://openfreemap.org',
         '© OpenMapTiles': 'https://openmaptiles.org',
-        '© OpenStreetMap contributors':
-            'https://www.openstreetmap.org/copyright',
+        '© OpenStreetMap contributors': 'https://osm.example.test/copyright',
       };
       for (final entry in rows.entries) {
         await tester.tap(_credit());
@@ -409,10 +412,15 @@ void main() {
       expect(find.text('Could not open the map credits page.'), findsOneWidget);
     });
 
-    testWidgets('credit stays one line at 200%', (tester) async {
+    testWidgets('credit shrinks to one full line at 200%', (tester) async {
       await pumpWithStyle(tester, width: 280, textScale: 2);
       expect(tester.takeException(), isNull);
       expect(tester.widget<Text>(_credit()).maxLines, 1);
+      // The full licence text shrinks to fit; it is never cut with an ellipsis.
+      expect(
+        tester.renderObject<RenderParagraph>(_credit()).didExceedMaxLines,
+        isFalse,
+      );
       final map = tester.getRect(find.byType(ActivityRouteMap));
       final text = tester.getRect(_credit());
       expect(text.left, greaterThanOrEqualTo(map.left));

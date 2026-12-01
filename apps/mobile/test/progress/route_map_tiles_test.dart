@@ -15,6 +15,16 @@ final _tiles = RouteMapTiles(
   attributionUrl: Uri.parse('https://www.openstreetmap.org/copyright'),
 );
 
+class _FakeStyle implements vt.Style {
+  bool disposed = false;
+
+  @override
+  void dispose() => disposed = true;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -59,7 +69,16 @@ void main() {
         glyphsUrl: _tiles.glyphsUrl,
       );
       expect(json, isNot(contains('{{')));
-      expect(jsonDecode(json), isA<Map<String, dynamic>>());
+      final style = jsonDecode(json) as Map<String, dynamic>;
+      // The land colour shown before tiles arrive is the style's own.
+      final background = (style['layers'] as List).cast<Map>().firstWhere(
+        (l) => l['type'] == 'background',
+      );
+      final hex = (background['paint'] as Map)['background-color'] as String;
+      expect(
+        Color(0xFF000000 | int.parse(hex.substring(1), radix: 16)),
+        mode == 'light' ? routeMapLandLight : routeMapLandDark,
+      );
     }
   });
 
@@ -88,6 +107,33 @@ void main() {
       await container.read(routeMapStyleProvider(Brightness.dark).future),
       isNull,
     );
+  });
+
+  testWidgets('a style that resolves after the 15 s limit is disposed', (
+    tester,
+  ) async {
+    final late = Completer<vt.Style>();
+    final container = ProviderContainer(
+      overrides: [
+        routeMapTilesProvider.overrideWithValue(_tiles),
+        routeMapStyleLoaderProvider.overrideWithValue((_) => late.future),
+      ],
+    );
+    addTearDown(container.dispose);
+    final sub = container.listen(
+      routeMapStyleProvider(Brightness.light),
+      (_, _) {},
+    );
+    addTearDown(sub.close);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump(const Duration(seconds: 16));
+    expect(sub.read().value, isNull);
+    final style = _FakeStyle();
+    late.complete(style);
+    await tester.pump();
+    expect(style.disposed, isTrue);
   });
 
   testWidgets('a style load that never completes yields null after 15 s', (
@@ -225,6 +271,13 @@ Future<void> _loopbackOnly() async {
   for (final ua in seen.values) {
     expect(ua, routeMapHeaders['User-Agent']);
   }
-  expect(seen.keys, isNot(contains('/route_light.json')));
+  final allowed = RegExp(r'^/\d+/\d+/\d+\.pbf$');
+  for (final path in seen.keys) {
+    expect(
+      path == '/planet' || path.startsWith('/fonts/') || allowed.hasMatch(path),
+      isTrue,
+      reason: 'unexpected request path $path',
+    );
+  }
   sub.close();
 }
