@@ -195,6 +195,8 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
         programUuid: s.programUuid,
         programDayLocalDate: s.programDayLocalDate,
         activity: activitySummaryOf(s),
+        feel: s.feel == 0 ? null : s.feel,
+        note: s.note.isEmpty ? null : s.note,
       );
     });
   }
@@ -237,6 +239,8 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
             programUuid: s.programUuid,
             programDayLocalDate: s.programDayLocalDate,
             activity: activitySummaryOf(s),
+            feel: s.feel == 0 ? null : s.feel,
+            note: s.note.isEmpty ? null : s.note,
           ),
     ];
   }

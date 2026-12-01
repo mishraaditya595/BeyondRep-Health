@@ -1217,4 +1217,18 @@ void main() {
       );
     });
   });
+
+  test('feel and note round-trip through the record', () {
+    start();
+    expect(repository.getSession('session-1')!.feel, isNull);
+    expect(repository.getSession('session-1')!.note, isNull);
+    final box = store.box<WorkoutSessionEntity>();
+    final entity = box.getAll().single
+      ..feel = 8
+      ..note = 'Synthetic note';
+    box.put(entity);
+    final record = repository.getSession('session-1')!;
+    expect(record.feel, 8);
+    expect(record.note, 'Synthetic note');
+  });
 }

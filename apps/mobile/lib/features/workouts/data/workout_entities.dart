@@ -134,6 +134,12 @@ class WorkoutSessionEntity {
   int activityPausedMs;
   int? activityPausedAtMs;
 
+  /// How the workout felt, 1..10; 0 means not set. Never set on an activity.
+  int feel;
+
+  /// Free note, trimmed, at most 500 characters; '' means none.
+  String note;
+
   WorkoutSessionEntity({
     this.id = 0,
     required this.uuid,
@@ -157,6 +163,8 @@ class WorkoutSessionEntity {
     this.activityEffort,
     this.activityPausedMs = 0,
     this.activityPausedAtMs,
+    this.feel = 0,
+    this.note = '',
   });
 }
 

@@ -285,7 +285,7 @@
     },
     {
       "id": "5:9189008001757253012",
-      "lastPropertyId": "22:5485801649526550632",
+      "lastPropertyId": "24:6953341742818718009",
       "name": "WorkoutSessionEntity",
       "properties": [
         {
@@ -402,6 +402,16 @@
           "id": "22:5485801649526550632",
           "name": "activityPausedAtMs",
           "type": 6
+        },
+        {
+          "id": "23:4468514864979046981",
+          "name": "feel",
+          "type": 6
+        },
+        {
+          "id": "24:6953341742818718009",
+          "name": "note",
+          "type": 9
         }
       ],
       "relations": []
