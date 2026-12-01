@@ -15,6 +15,7 @@ import '../health/widgets/today_health_row.dart';
 import '../programs/application/program_providers.dart';
 import '../train/routine_cards.dart';
 import '../train/quick_workout.dart';
+import '../train/start_activity.dart';
 import '../programs/presentation/start_program_workout.dart';
 import '../progress/domain/progress_overview.dart';
 import '../progress/workout_history_state.dart';
@@ -120,6 +121,20 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             onOpen: (route) => context.push<void>(route),
             onQuick: () => startQuickWorkout(context, ref),
           );
+    // Starting would conflict with an unfinished or unrecoverable workout.
+    final activityButton = unfinished == null && !active.hasError
+        ? Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => startActivity(context, ref),
+                icon: const Icon(Icons.directions_run),
+                label: const Text('Start activity'),
+              ),
+            ),
+          )
+        : const SizedBox.shrink();
     final healthHeading = SectionHeading(
       'Health',
       action: 'Open',
@@ -181,6 +196,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             sideFlex: 1,
             main: [
               hero,
+              activityButton,
               const SizedBox(height: 27),
               const SectionHeading('This week'),
               weekCard,
@@ -200,6 +216,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         backup,
         const LiveWatchWorkoutCard(),
         hero,
+        activityButton,
         const SizedBox(height: 27),
         healthHeading,
         const TodayHealthRow(),

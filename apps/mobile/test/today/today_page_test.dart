@@ -353,6 +353,63 @@ void main() {
     expect(pushed, ['/train/workout']);
   });
 
+  testWidgets('Today starts an activity with the same sheet as Train', (
+    tester,
+  ) async {
+    await show(tester);
+    final button = find.widgetWithText(OutlinedButton, 'Start activity');
+    expect(button, findsOneWidget);
+    // Under the hero, above Health.
+    expect(
+      tester.getTopLeft(button).dy,
+      greaterThan(tester.getBottomLeft(find.byType(NsHeroFrame)).dy),
+    );
+    expect(
+      tester.getTopLeft(button).dy,
+      lessThan(tester.getTopLeft(find.text('Health')).dy),
+    );
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    for (final label in ['Walk', 'Run', 'Cycle', 'Hike', 'Swim', 'Sport']) {
+      expect(find.text(label), findsOneWidget);
+    }
+  });
+
+  testWidgets('no Start activity while a workout is unfinished', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      unfinished: AsyncData(
+        ActiveWorkoutView(
+          WorkoutSessionRecord(
+            uuid: 'open',
+            name: 'Morning lift',
+            status: WorkoutStatus.paused,
+            startedAtUtc: DateTime.utc(2026, 11, 24, 7),
+            originalOffsetMinutes: 0,
+            revision: 2,
+          ),
+          const WorkoutRecoveryCheckpoint(
+            sessionUuid: 'open',
+            checkpointRevision: 1,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Start activity'), findsNothing);
+  });
+
+  testWidgets('no Start activity while recovery needs attention', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      unfinished: AsyncError(StateError('checkpoint'), StackTrace.empty),
+    );
+    expect(find.text('Start activity'), findsNothing);
+  });
+
   testWidgets('a program list that cannot load is not "Start with a program"', (
     tester,
   ) async {

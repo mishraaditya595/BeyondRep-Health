@@ -624,6 +624,7 @@ Needs the migration `20261129120000_workout_activity.sql` deployed to the target
 - [ ] A distance below 0.01 km or above 1000 km is refused with a message.
 - [ ] Starting an activity does not offer an Apple Watch or Wear OS follow; no program day is marked done by one.
 - [ ] Light/dark, 200% text and a tablet width for the Start activity sheet, the running page and history detail.
+- [ ] Today's Start activity (under the Next card) opens the same sheet as Train and starts an outdoor walk; it is hidden while a workout is unfinished. Check light/dark, 200% text and a tablet width.
 
 ## Phone activities, stage 2 (outdoor GPS, ADR-0018, device checks, none run)
 
@@ -775,3 +776,14 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] Android back gesture leaves the picker without adding.
 - [ ] iPhone edge swipe back leaves the picker without adding.
 - [ ] Tablet width and dark mode: the page is readable and the Add N button stays in the top bar.
+
+## Input sheet device QA (owner actions, none done)
+
+The text input sheet (Start an empty workout, Rename workout, Rename program, Description, New and Edit exercise) is implemented in source, **not released or device-verified**. Every row is not run.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| The sheet sits directly on top of the keyboard, with the field and the button visible, in light and dark mode | not run | not run |
+| Tablet width (840 dp or more): the sheet stays readable and sits on the keyboard | not run | not run |
+| Large text (200 %) on a small phone: the sheet scrolls and nothing is cut off | not run | not run |
+| The keyboard done key confirms a single-line field; the Clear and Close buttons work | not run | not run |

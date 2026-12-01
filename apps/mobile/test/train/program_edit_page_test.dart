@@ -107,12 +107,16 @@ void main() {
         ],
       );
 
-  void seed({List<RoutineWorkoutDraft>? workouts, String name = 'Push Pull'}) {
+  void seed({
+    List<RoutineWorkoutDraft>? workouts,
+    String name = 'Push Pull',
+    String description = '',
+  }) {
     repo().saveRoutine(
       programUuid: _programId,
       isNew: true,
       name: name,
-      description: '',
+      description: description,
       workouts: workouts ?? [workout(1, 'Pull', two: true), workout(2, 'Legs')],
       localToday: DateTime(2026, 11, 30),
     );
@@ -368,6 +372,26 @@ void main() {
     await tapText(tester, 'Rename');
     expect(repo().getProgram(_programId)?.name, 'Upper Lower');
     expect(find.text('Upper Lower'), findsOneWidget);
+  });
+
+  testWidgets('rename opens the input sheet', (tester) async {
+    seed();
+    await pump(tester, edit: _programId);
+    await tapTip(tester, 'Program options');
+    await tapText(tester, 'Rename');
+    expect(find.byType(NsInputSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('description can be cleared', (tester) async {
+    seed(description: 'Synthetic note');
+    await pump(tester, edit: _programId);
+    await tapTip(tester, 'Program options');
+    await tapText(tester, 'Edit description');
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pump();
+    await tapText(tester, 'Save');
+    expect(repo().getProgram(_programId)?.description, '');
   });
 
   testWidgets('Make active shows for an inactive program only', (tester) async {

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/design/dialogs.dart';
-import '../../core/design/inputs.dart';
 import '../health/widgets/readiness_note.dart';
 import '../watch/widgets/live_watch_auto_open.dart';
 import 'active_workout_state.dart';
@@ -12,35 +11,15 @@ import 'active_workout_state.dart';
 /// by Train and Today so both ask the same way.
 Future<void> startQuickWorkout(BuildContext context, WidgetRef ref) async {
   if (openLiveWatchWorkoutInstead(context, ref)) return;
-  var proposed = 'Quick workout';
-  final chosen = await showNsDialog<String>(
-    context: context,
-    builder: (dialogContext) => NsDialog(
-      title: 'Start an empty workout',
-      content: NsTextField(
-        autofocus: true,
-        initialValue: proposed,
-        onChanged: (value) => proposed = value,
-        maxLength: 160,
-        label: 'Workout name',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, proposed.trim()),
-          child: const Text('Start workout'),
-        ),
-      ],
-    ),
+  final chosen = await showNsTextInput(
+    context,
+    title: 'Start an empty workout',
+    confirmLabel: 'Start workout',
+    initial: 'Quick workout',
+    hint: 'Workout name',
+    maxLength: 160,
   );
   if (chosen == null || !context.mounted) return;
-  if (chosen.isEmpty) {
-    showNsMessage(context, 'Enter a workout name first.');
-    return;
-  }
   await startWorkoutAndOpen(
     context,
     ref,

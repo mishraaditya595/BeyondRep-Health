@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'inputs.dart';
+
 /// Modal dialog frame. Shape, colors and type come from `dialogTheme`.
-/// Use for forms; use [showNsConfirm] for yes/no questions.
+/// Use for forms without text input; text goes in [showNsTextInput] or
+/// [NsInputSheet]. Use [showNsConfirm] for yes/no questions.
 class NsDialog extends StatelessWidget {
   const NsDialog({
     required this.title,
@@ -84,6 +87,198 @@ Future<T?> pushNsFullPage<T>(
   context,
   rootNavigator: true,
 ).push(MaterialPageRoute<T>(builder: builder));
+
+/// Body of a text input sheet: bold title with a close button, the [children]
+/// (fields), an optional [error] line and one full-width confirm button that
+/// is disabled while [onConfirm] is null. Open it with [showNsInputSheet].
+class NsInputSheet extends StatelessWidget {
+  const NsInputSheet({
+    required this.title,
+    required this.children,
+    required this.confirmLabel,
+    required this.onConfirm,
+    this.error,
+    super.key,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final String confirmLabel;
+  final VoidCallback? onConfirm;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
+                  onPressed: () => Navigator.maybePop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ...children,
+            if (error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                error!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: onConfirm,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+              child: Text(confirmLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom sheet for typing text: sits directly on top of the keyboard and
+/// scrolls if space runs out. Build the body with [NsInputSheet]. Closing it
+/// returns null.
+Future<T?> showNsInputSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: false,
+  builder: (sheetContext) => Padding(
+    padding: EdgeInsets.only(
+      bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+    ),
+    child: builder(sheetContext),
+  ),
+);
+
+/// Asks for one piece of text in an input sheet. Returns the trimmed text, or
+/// null when closed. Confirm stays disabled while the trimmed text is empty
+/// unless [allowEmpty]. The sheet owns its controller.
+Future<String?> showNsTextInput(
+  BuildContext context, {
+  required String title,
+  required String confirmLabel,
+  String initial = '',
+  String? hint,
+  int? maxLength,
+  bool multiline = false,
+  TextCapitalization capitalization = TextCapitalization.sentences,
+  bool allowEmpty = false,
+}) => showNsInputSheet<String>(
+  context,
+  builder: (_) => _TextInputSheet(
+    title: title,
+    confirmLabel: confirmLabel,
+    initial: initial,
+    hint: hint,
+    maxLength: maxLength,
+    multiline: multiline,
+    capitalization: capitalization,
+    allowEmpty: allowEmpty,
+  ),
+);
+
+class _TextInputSheet extends StatefulWidget {
+  const _TextInputSheet({
+    required this.title,
+    required this.confirmLabel,
+    required this.initial,
+    required this.hint,
+    required this.maxLength,
+    required this.multiline,
+    required this.capitalization,
+    required this.allowEmpty,
+  });
+
+  final String title;
+  final String confirmLabel;
+  final String initial;
+  final String? hint;
+  final int? maxLength;
+  final bool multiline;
+  final TextCapitalization capitalization;
+  final bool allowEmpty;
+
+  @override
+  State<_TextInputSheet> createState() => _TextInputSheetState();
+}
+
+class _TextInputSheetState extends State<_TextInputSheet> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  )..addListener(_changed);
+
+  void _changed() => setState(() {});
+
+  bool get _canConfirm =>
+      widget.allowEmpty || _controller.text.trim().isNotEmpty;
+
+  void _confirm() {
+    if (_canConfirm) Navigator.pop(context, _controller.text.trim());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => NsInputSheet(
+    title: widget.title,
+    confirmLabel: widget.confirmLabel,
+    onConfirm: _canConfirm ? _confirm : null,
+    children: [
+      NsTextField(
+        controller: _controller,
+        label: widget.hint,
+        floatingLabel: false,
+        autofocus: true,
+        clearable: true,
+        maxLength: widget.maxLength,
+        minLines: widget.multiline ? 3 : 1,
+        maxLines: widget.multiline ? 3 : 1,
+        textCapitalization: widget.capitalization,
+        // Keep the keyboard up when done is pressed on text that can't be used.
+        onEditingComplete: widget.multiline ? null : _confirm,
+      ),
+    ],
+  );
+}
 
 /// One row of [showNsActionSheet].
 class NsAction<T> {

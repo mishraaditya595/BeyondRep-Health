@@ -5,11 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
-import '../../core/design/inputs.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/ids/uuid_factory.dart';
-import '../../core/ui/dispose_after_dialog.dart';
 import '../catalog/application/catalog_providers.dart';
 import '../catalog/domain/catalog_models.dart';
 import '../catalog/application/exercise_choices_provider.dart';
@@ -228,35 +226,16 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
   }
 
   Future<void> _rename() async {
-    final controller = TextEditingController(text: _workout.name);
-    try {
-      final text = await showNsDialog<String>(
-        context: context,
-        builder: (dialogContext) => NsDialog(
-          title: 'Rename workout',
-          content: NsTextField(
-            controller: controller,
-            label: 'Name',
-            maxLength: 100,
-            textCapitalization: TextCapitalization.sentences,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, controller.text),
-              child: const Text('Rename'),
-            ),
-          ],
-        ),
-      );
-      if (text == null || text.trim().isEmpty || !mounted) return;
-      _update(_draft.renameWorkout(_index, text.trim()));
-    } finally {
-      disposeAfterDialog([controller]);
-    }
+    final text = await showNsTextInput(
+      context,
+      title: 'Rename workout',
+      confirmLabel: 'Rename',
+      initial: _workout.name,
+      hint: 'Name',
+      maxLength: 100,
+    );
+    if (text == null || !mounted) return;
+    _update(_draft.renameWorkout(_index, text));
   }
 
   // --- exercises ----------------------------------------------------------
