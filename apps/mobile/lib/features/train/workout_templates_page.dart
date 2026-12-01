@@ -98,7 +98,7 @@ class _WorkoutTemplatesPageState extends ConsumerState<WorkoutTemplatesPage> {
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: () => retryCatalogDownload(ref),
-            child: const Text('Retry'),
+            child: const Text('Try again'),
           ),
         ),
       ],

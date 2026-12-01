@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/dialogs.dart';
+import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
@@ -253,6 +254,20 @@ void main() {
     expect(find.text('2 exercises'), findsOneWidget);
     expect(find.text('1 exercise'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
+  });
+
+  testWidgets('the Next tag sits on the Next row and rows are NsListRows', (
+    tester,
+  ) async {
+    seed();
+    await pump(tester, edit: _programId);
+    expect(find.byType(ListTile), findsNothing);
+    final next = find.ancestor(
+      of: find.text('Next'),
+      matching: find.byType(NsListRow),
+    );
+    expect(next, findsOneWidget);
+    expect(find.descendant(of: next, matching: find.text('Pull')), findsOne);
   });
 
   testWidgets('no exercise rows or per-workout buttons', (tester) async {

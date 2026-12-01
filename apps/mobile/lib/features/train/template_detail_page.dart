@@ -6,6 +6,7 @@ import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
+import '../../core/design/section.dart';
 import '../catalog/application/catalog_providers.dart';
 import '../catalog/application/exercise_choices_provider.dart';
 import '../catalog/domain/catalog_models.dart';
@@ -77,7 +78,7 @@ class _TemplateDetailPageState extends ConsumerState<TemplateDetailPage> {
   void _startFailed() {
     showNsMessage(
       context,
-      'Could not start this workout. Check any unfinished workout.',
+      "Couldn't start this workout. Check any unfinished workout.",
     );
     ref.invalidate(activeWorkoutProvider);
   }
@@ -146,12 +147,7 @@ class _Detail extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
-        Text(
-          template.name,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+        Semantics(header: true, child: SectionHeading(template.name)),
         const SizedBox(height: 8),
         Text(template.description, style: TextStyle(color: theme.mutedColor)),
         const SizedBox(height: 12),

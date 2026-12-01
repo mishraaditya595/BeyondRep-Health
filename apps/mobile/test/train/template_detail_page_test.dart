@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/section.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
@@ -120,6 +121,14 @@ void main() {
     expect(find.textContaining('Rest 60 s'), findsOneWidget);
   });
 
+  testWidgets('the workout name is a section heading', (tester) async {
+    await open(tester);
+    expect(
+      find.widgetWithText(SectionHeading, 'Synthetic push'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('tapping an exercise opens its detail', (tester) async {
     final visited = await open(tester);
     await tester.tap(find.text('Synthetic move 1'));
@@ -186,7 +195,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(visited, isEmpty);
     expect(
-      find.text('Could not start this workout. Check any unfinished workout.'),
+      find.text("Couldn't start this workout. Check any unfinished workout."),
       findsOneWidget,
     );
     expect(store.box<WorkoutSessionEntity>().count(), 1);

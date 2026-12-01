@@ -322,7 +322,7 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
       _update(_draft.swapExercise(_index, row.uuid, definition));
     } on Object {
       if (mounted) {
-        showNsMessage(context, 'Could not swap this exercise. Try again.');
+        showNsMessage(context, "Couldn't swap this exercise. Try again.");
       }
     }
   }
@@ -345,8 +345,7 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
       },
       child: ReorderableDelayedDragStartListener(
         index: position,
-        child: ListTile(
-          minTileHeight: 56,
+        child: NsListRow(
           leading: ConstrainedBox(
             constraints: BoxConstraints(
               minWidth: MediaQuery.textScalerOf(context).scale(28),
@@ -364,17 +363,15 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
                   heightFactor: 1,
                   child: Text(
                     '${position + 1}',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: scheme.onSurface),
                   ),
                 ),
               ),
             ),
           ),
-          title: Text(_exerciseName(row)),
-          subtitle: Text(rowTargetsLabel(row)),
+          title: _exerciseName(row),
+          subtitle: rowTargetsLabel(row),
           onTap: () => _openRow(row),
         ),
       ),

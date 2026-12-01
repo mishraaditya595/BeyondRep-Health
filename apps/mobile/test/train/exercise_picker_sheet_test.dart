@@ -332,12 +332,12 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       await tester.scrollUntilVisible(
-        find.text('Retry'),
+        find.text('Try again'),
         100,
         scrollable: find.byType(Scrollable).last,
       );
       expect(tester.takeException(), isNull);
-      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
     });
   }
 
@@ -463,7 +463,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     expect(find.text('Barbell bench press'), findsOneWidget);
   });
 
@@ -472,7 +472,7 @@ void main() {
       tester,
       const CatalogState(status: CatalogStatus.unavailable),
     );
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(repository.forceCalls, [true]);
   });

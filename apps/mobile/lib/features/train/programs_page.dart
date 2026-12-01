@@ -137,7 +137,7 @@ class _ProgramsPageState extends ConsumerState<ProgramsPage> {
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: () => retryCatalogDownload(ref),
-            child: const Text('Retry'),
+            child: const Text('Try again'),
           ),
         ),
       ],

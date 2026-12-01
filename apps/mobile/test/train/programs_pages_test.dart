@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:beyondrep/core/design/page_header.dart';
+import 'package:beyondrep/core/design/section.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_programs.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
@@ -314,7 +316,7 @@ void main() {
         initial: '/train/programs',
         state: unavailableCatalog(),
       );
-      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
     });
   });
 
@@ -344,6 +346,22 @@ void main() {
       await tester.tap(find.textContaining('1  Synthetic push'));
       await tester.pumpAndSettle();
       expect(find.textContaining('4 × 6–8 reps'), findsNothing);
+    });
+
+    testWidgets('the program name is a section heading', (tester) async {
+      await open(tester, '/train/programs/prog.three');
+      expect(
+        find.widgetWithText(SectionHeading, 'Synthetic three-day'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the program builder has no ListTile', (tester) async {
+      final uuid = seed('prog.three');
+      await open(tester, '/train/programs/$uuid/edit');
+      expect(find.byType(ProgramEditPage), findsOneWidget);
+      expect(find.byType(ListTile), findsNothing);
+      expect(find.byType(NsListRow), findsWidgets);
     });
 
     testWidgets('shows how to use the program, also at 200% text', (
@@ -443,7 +461,7 @@ void main() {
       await tester.tap(find.text('Add program'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Could not add this program. Try again.'),
+        find.text("Couldn't add this program. Try again."),
         findsOneWidget,
       );
       expect(store.box<TrainingProgramEntity>().count(), 1);

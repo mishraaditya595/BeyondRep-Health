@@ -124,7 +124,7 @@ void main() {
       const CatalogState(status: CatalogStatus.unavailable),
     );
     expect(find.textContaining("hasn't downloaded yet"), findsOneWidget);
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pump();
     expect(repository.forceCalls, [true]);
   });

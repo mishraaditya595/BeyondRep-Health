@@ -118,7 +118,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
                 Navigator.pop(sheetContext);
               } catch (_) {
                 setSheetState(
-                  () => error = 'Could not save. Check the name, duplicates or an older edit.',
+                  () => error = "Couldn't save. Check the name, duplicates or an older edit.",
                 );
               }
             },
@@ -147,7 +147,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
       ref.invalidate(trainLibraryProvider);
     } catch (_) {
       if (mounted) {
-        showNsMessage(context, 'Could not archive that exercise.');
+        showNsMessage(context, "Couldn't archive that exercise.");
       }
     }
   }
@@ -196,23 +196,29 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
       action: FavouriteStar(exerciseId: choice.id),
       trailing: !choice.isCustom
           ? const NsTag('Built-in')
-          : PopupMenuButton<String>(
+          : NsMoreButton(
               tooltip: 'Exercise actions for ${choice.name}',
-              onSelected: (action) {
-                if (action == 'edit') {
-                  _edit(choice.local);
-                }
-                if (action == 'archive') {
-                  _archive(choice.local!);
-                }
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Edit')),
-                PopupMenuItem(value: 'archive', child: Text('Archive')),
-              ],
+              onPressed: () => _customActions(choice),
             ),
     ),
   );
+
+  Future<void> _customActions(ExerciseChoice choice) async {
+    final action = await showNsActionSheet<String>(
+      context,
+      actions: const [
+        NsAction(value: 'edit', label: 'Edit', icon: Icons.edit_outlined),
+        NsAction(
+          value: 'archive',
+          label: 'Archive',
+          icon: Icons.archive_outlined,
+        ),
+      ],
+    );
+    if (action == null || !mounted) return;
+    if (action == 'edit') await _edit(choice.local);
+    if (action == 'archive') await _archive(choice.local!);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -242,7 +248,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: () => retryCatalogDownload(ref),
-            child: const Text('Retry'),
+            child: const Text('Try again'),
           ),
         ),
       ],
@@ -295,17 +301,22 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
       if (!async.hasValue && async.isLoading)
         (_) => const Center(child: CircularProgressIndicator())
       else if (!async.hasValue && async.hasError)
-        (_) => TextButton(
-          onPressed: () => ref.invalidate(trainLibraryProvider),
-          child: const Text('Could not load exercises. Retry'),
+        (_) => InsightCard(
+          icon: Icons.warning_amber_outlined,
+          text: const TextSpan(text: "Couldn't load exercises."),
+          actionLabel: 'Try again',
+          onAction: () => ref.invalidate(trainLibraryProvider),
         )
       else if (visible.isEmpty)
-        (_) => Padding(
-          padding: const EdgeInsets.all(20),
-          child: Text(
-            favouritesOnly && !all.any((c) => favourites.contains(c.id))
-                ? noFavouritesCopy
-                : 'No matching exercises.',
+        (_) => Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              favouritesOnly && !all.any((c) => favourites.contains(c.id))
+                  ? noFavouritesCopy
+                  : 'No matching exercises.',
+            ),
           ),
         )
       else

@@ -47,10 +47,16 @@ class ExerciseDetailPage extends ConsumerWidget {
           constraints: const BoxConstraints(maxWidth: 900),
           child: async.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => Center(
-              child: TextButton(
-                onPressed: () => ref.invalidate(trainLibraryProvider),
-                child: const Text('Could not load this exercise. Retry'),
+            error: (_, _) => Padding(
+              padding: const EdgeInsets.all(16),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: InsightCard(
+                  icon: Icons.warning_amber_outlined,
+                  text: const TextSpan(text: "Couldn't load this exercise."),
+                  actionLabel: 'Try again',
+                  onAction: () => ref.invalidate(trainLibraryProvider),
+                ),
               ),
             ),
             data: (choices) {
@@ -131,10 +137,7 @@ class _Detail extends StatelessWidget {
         children: [
           Text(
             title,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: muted,
-              fontWeight: FontWeight.w800,
-            ),
+            style: theme.textTheme.labelMedium?.copyWith(color: muted),
           ),
           const SizedBox(height: 6),
           Wrap(

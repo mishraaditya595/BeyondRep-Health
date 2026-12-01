@@ -60,7 +60,7 @@ ExerciseRecord? _materialize(
     return record;
   } on Object {
     if (context.mounted) {
-      showNsMessage(context, 'Could not add that exercise.');
+      showNsMessage(context, "Couldn't add that exercise.");
     }
     return null;
   }
@@ -231,7 +231,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                               padding: const EdgeInsets.only(left: 8),
                               child: TextButton(
                                 onPressed: () => retryCatalogDownload(ref),
-                                child: const Text('Retry'),
+                                child: const Text('Try again'),
                               ),
                             ),
                           ),
