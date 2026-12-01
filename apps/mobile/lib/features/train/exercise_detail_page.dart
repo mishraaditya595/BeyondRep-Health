@@ -34,7 +34,12 @@ class ExerciseDetailPage extends ConsumerWidget {
         automaticallyImplyLeading: false,
         leading: embedded ? null : const NsBackButton(),
         title: const Text('Exercise'),
-        actions: [FavouriteStar(exerciseId: exerciseId)],
+        // Only for an exercise that exists: not while loading, on a load
+        // error or for an unknown id.
+        actions: [
+          if (async.asData?.value.any((c) => c.id == exerciseId) ?? false)
+            FavouriteStar(exerciseId: exerciseId),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(

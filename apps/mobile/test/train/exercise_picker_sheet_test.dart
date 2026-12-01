@@ -434,6 +434,10 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.byTooltip('Remove from favourites'), findsOneWidget);
+      await tester.tap(find.byTooltip('Remove from favourites'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove from favourites'), findsNothing);
+      expect(ObjectBoxTrainingPreferences(store).favouriteExercises(), isEmpty);
     });
   }
 

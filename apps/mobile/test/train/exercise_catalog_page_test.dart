@@ -159,19 +159,14 @@ void main() {
     prefs.setFavourite('builtin.v1.row', true);
     prefs.setFavourite('builtin.v1.hip-thrust', true);
     await open(tester, ready(), size: const Size(800, 2000));
-    // Stars never move rows: the filtered order is the unfiltered order.
-    final hipFirst =
-        tester.getTopLeft(find.text('Hip thrust')).dy <
-        tester.getTopLeft(find.text('Barbell row')).dy;
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+    // Stars never move rows: catalogue order, Barbell row before Hip thrust.
+    expect(top('Barbell row'), lessThan(top('Hip thrust')));
     await tester.tap(find.widgetWithText(NsChip, 'Favourites'));
     await tester.pumpAndSettle();
     expect(find.text('Sled push'), findsNothing);
     expect(find.text('Barbell bench press'), findsNothing);
-    expect(
-      tester.getTopLeft(find.text('Hip thrust')).dy <
-          tester.getTopLeft(find.text('Barbell row')).dy,
-      hipFirst,
-    );
+    expect(top('Barbell row'), lessThan(top('Hip thrust')));
   });
 
   testWidgets('custom exercise can be starred', (tester) async {
