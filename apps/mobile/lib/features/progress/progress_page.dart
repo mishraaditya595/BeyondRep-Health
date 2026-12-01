@@ -14,6 +14,7 @@ import '../../core/design/metric_value.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
+import '../../core/design/session_row.dart';
 import '../../core/design/skeleton.dart';
 import '../../core/units/load_units.dart';
 
@@ -23,14 +24,13 @@ import '../health/application/health_overview.dart';
 import '../health/application/health_summary_controller.dart';
 import '../health/application/workout_heart_rate.dart';
 import '../health/domain/outside_workouts.dart';
-import '../health/health_format.dart';
 import '../health/widgets/health_card_frame.dart';
 import '../health/widgets/outside_workout_ui.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
-import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/workout_models.dart';
 import 'domain/progress_overview.dart';
 import 'domain/training_calendar.dart';
+import 'finished_workout_format.dart';
 import 'muscle_map.dart';
 import '../../core/formats.dart';
 import 'outside_workout_detail_page.dart';
@@ -270,6 +270,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                     DateTime.utc(month.year, month.month, d),
                     data,
                     outside,
+                    unit,
                   ),
                   today: today,
                   onPrevious: () => setState(
@@ -326,6 +327,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     DateTime date,
     WorkoutHistorySnapshot data,
     List<OutsideWorkout> outside,
+    LoadUnit unit,
   ) {
     bool same(DateTime d) =>
         d.year == date.year && d.month == date.month && d.day == date.day;
@@ -351,29 +353,25 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
         date: date,
         sessions: sessions,
         outside: others,
+        unit: unit,
         open: open,
       );
     }
   }
 
   Widget _outsideRow(BuildContext context, OutsideWorkout w) {
-    final start = w.start.toLocal();
-    final km = w.distanceMeters;
-    final kcal = w.activeKcal;
-    return WorkoutRowCard(
+    final headline = outsideHeadline(w);
+    return NsSessionRow(
       icon: outsideWorkoutIcon(w.kind),
+      metric: headline.metric,
       title: outsideWorkoutName(w.kind),
-      subtitle: [
-        formatHealthDate(start),
-        formatClockTime(
-          start,
-          use24h: MediaQuery.alwaysUse24HourFormatOf(context),
-        ),
-        '${w.minutes} min',
-        if (km != null) '${(km / 1000).toStringAsFixed(1)} km',
-        if (kcal != null) '${kcal.round()} kcal',
-      ].join(' · '),
-      source: w.source,
+      value: headline.value,
+      unit: headline.unit,
+      trailing: formatDayLabel(
+        w.start.toLocal(),
+        today: _localToday(ref.read(progressNowProvider)),
+      ),
+      subtitle: 'From ${w.source}',
       onTap: () => openListItem(
         context,
         route: '/progress/health-workouts/${w.id}',
@@ -382,7 +380,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     );
   }
 
-  /// BeyondRep session cards with outside workouts between them by start,
+  /// BeyondRep session rows with outside workouts between them by start,
   /// newest first; the sessions keep their own order.
   List<Widget> _trainingList(
     BuildContext context,
@@ -391,6 +389,8 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     Map<String, List<OutsideWorkout>> merged,
     LoadUnit unit,
   ) {
+    final today = _localToday(ref.watch(progressNowProvider));
+    final syncFlags = ref.watch(workoutSyncFlagsProvider);
     final rows = <Widget>[];
     var next = 0;
     void addOutsideBefore(DateTime? startUtc) {
@@ -398,7 +398,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
           (startUtc == null || outside[next].start.isAfter(startUtc))) {
         rows
           ..add(_outsideRow(context, outside[next++]))
-          ..add(const SizedBox(height: 12));
+          ..add(const SizedBox(height: 10));
       }
     }
 
@@ -406,11 +406,11 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
       addOutsideBefore(session.startedAtUtc);
       rows
         ..add(
-          _SessionSummaryCard(
+          _SessionRow(
             session: session,
             unit: unit,
-            today: _localToday(ref.watch(progressNowProvider)),
-            syncFlag: ref.watch(workoutSyncFlagsProvider)[session.uuid],
+            today: today,
+            syncFlag: syncFlags[session.uuid],
             merged: merged[session.uuid] ?? const [],
             onOpen: () => openListItem(
               context,
@@ -419,7 +419,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
             ),
           ),
         )
-        ..add(const SizedBox(height: 12));
+        ..add(const SizedBox(height: 10));
     }
     addOutsideBefore(null);
     return rows;
@@ -560,17 +560,20 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
         for (final w in merge.standalone)
           if (_outsideInPeriod(w, _period, nowUtc)) w,
     ];
-    List<Widget> outsideRows() => [
+    final outsideRows = [
       for (final w in outside) ...[
         _outsideRow(context, w),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
       ],
-      if (_period == WorkoutHistoryPeriod.all && outside.isNotEmpty)
-        Text(
-          'Workouts from other apps go back 90 days.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
     ];
+    final fromOtherApps =
+        _period == WorkoutHistoryPeriod.all && outside.isNotEmpty
+        ? Text(
+            'Workouts from other apps go back 90 days.',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Theme.of(context).mutedColor),
+          )
+        : null;
     final theme = Theme.of(context);
     final displayUnit =
         _selectedLoadUnit ??
@@ -598,101 +601,8 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
         ),
         const SizedBox(height: 20),
         _overview(context, data, displayUnit, allOutside),
-        const SizedBox(height: 24),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            for (final (period, title) in [
-              (WorkoutHistoryPeriod.last30Days, '30 days'),
-              (WorkoutHistoryPeriod.last90Days, '90 days'),
-              (WorkoutHistoryPeriod.all, 'All time'),
-            ])
-              NsChip(
-                selected: _period == period,
-                label: title,
-                onSelected: (_) => setState(() => _period = period),
-              ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        if (data.sessions.isEmpty) ...[
-          const _EmptyProgress(
-            title: 'Nothing logged yet',
-            message:
-                'Finish your first workout in Train to see real '
-                'history, strength and consistency here.',
-          ),
-          if (outside.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            const SectionHeading('From other apps'),
-            ...outsideRows(),
-          ],
-        ] else if (sessions.isEmpty) ...[
-          const _EmptyProgress(
-            title: 'No sessions in this period',
-            message:
-                'Try 90 days or All time to find older completed workouts.',
-          ),
-          if (outside.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            const SectionHeading('From other apps'),
-            ...outsideRows(),
-          ],
-        ] else ...[
-          LayoutBuilder(
-            builder: (context, box) {
-              final wide = box.maxWidth >= 560;
-              final cards = [
-                _SummaryCard(
-                  'Completed',
-                  '${summary.completedWorkouts}',
-                  'workouts',
-                  Icons.check_circle_outline,
-                  metric: NsMetric.training,
-                ),
-                _SummaryCard(
-                  'Working sets',
-                  '${summary.completedWorkingSets}',
-                  'recorded',
-                  Icons.fitness_center,
-                  metric: NsMetric.training,
-                ),
-                _SummaryCard(
-                  'Loaded volume',
-                  summary.loadedWorkingSets == 0
-                      ? '—'
-                      : _volume(summary.loadedVolumeGramReps, displayUnit),
-                  summary.loadedWorkingSets == 0
-                      ? 'No loaded sets'
-                      : '${displayUnit == LoadUnit.lb ? 'lb' : 'kg'} × reps',
-                  Icons.insights_outlined,
-                  metric: NsMetric.training,
-                ),
-              ];
-              return Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final card in cards)
-                    SizedBox(
-                      width: wide
-                          ? (box.maxWidth - 20) / 3
-                          : (box.maxWidth - 10) / 2,
-                      child: card,
-                    ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          if (summary.unloadedWorkingSets > 0)
-            Text(
-              '${summary.unloadedWorkingSets} working sets had no logged '
-              'weight and are excluded from loaded volume.',
-              style: theme.textTheme.bodySmall,
-            ),
-          const SizedBox(height: 28),
+        if (sessions.isNotEmpty) ...[
+          const SizedBox(height: 10),
           if (selected == null)
             Card(
               child: Padding(
@@ -733,11 +643,46 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
               summary.zeroLoadWorkingSets,
               _localToday(nowUtc),
             ),
-          const SizedBox(height: 28),
-          SectionHeading(
-            'Training summary',
-            action: '${sessions.length} finished',
+        ],
+        const SizedBox(height: 24),
+        const SectionHeading('Sessions'),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            for (final (period, title) in [
+              (WorkoutHistoryPeriod.last30Days, '30 days'),
+              (WorkoutHistoryPeriod.last90Days, '90 days'),
+              (WorkoutHistoryPeriod.all, 'All time'),
+            ])
+              NsChip(
+                selected: _period == period,
+                label: title,
+                onSelected: (_) => setState(() => _period = period),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (data.sessions.isEmpty) ...[
+          const _EmptyProgress(
+            title: 'Nothing logged yet',
+            message:
+                'Finish a workout in Train and it shows here. Only finished '
+                'workouts count; paused and discarded ones are left out.',
           ),
+          const SizedBox(height: 10),
+          ...outsideRows,
+          ?fromOtherApps,
+        ] else if (sessions.isEmpty) ...[
+          const _EmptyProgress(
+            title: 'No sessions in this period',
+            message: 'Try 90 days or All time to find older workouts.',
+          ),
+          const SizedBox(height: 10),
+          ...outsideRows,
+          ?fromOtherApps,
+        ] else ...[
           ..._trainingList(
             context,
             sessions,
@@ -745,26 +690,8 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
             merge?.mergedIntoSession ?? const {},
             displayUnit,
           ),
-          if (_period == WorkoutHistoryPeriod.all && outside.isNotEmpty)
-            Text(
-              'Workouts from other apps go back 90 days.',
-              style: theme.textTheme.bodySmall,
-            ),
+          ?fromOtherApps,
         ],
-        const SizedBox(height: 18),
-        Text(
-          showOutside
-              ? 'Only finished BeyondRep workouts count towards your totals '
-                    'and back up to your account. Workouts from other apps '
-                    'are read from ${healthPlatformName(overview.platform)} '
-                    'for the last 90 days, never saved, and shown here for '
-                    'reference.'
-              : 'Only finished BeyondRep workouts appear here. '
-                    'Paused, discarded and imported health workouts are '
-                    'excluded. Finished workouts back up to your account '
-                    'when you are online.',
-          style: theme.textTheme.bodySmall,
-        ),
       ],
     );
   }
@@ -799,83 +726,10 @@ String _volume(int gramReps, LoadUnit unit) => _decimalLoad(gramReps, unit);
 String _mass(int grams, LoadUnit unit) =>
     '${_decimalLoad(grams, unit)} ${unit == LoadUnit.lb ? 'lb' : 'kg'}';
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard(
-    this.heading,
-    this.value,
-    this.note,
-    this.icon, {
-    this.metric,
-  });
-  final String heading;
-  final String value;
-  final String note;
-  final IconData icon;
-  final NsMetric? metric;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 27,
-            height: 27,
-            decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? BeyondRepPalette.forestSoftDark
-                  : BeyondRepPalette.forestSoftLight,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(
-              icon,
-              size: 15,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(heading, style: Theme.of(context).textTheme.labelSmall),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: NsMetricValue(value == '—' ? null : value, metric: metric),
-          ),
-          Text(note, style: Theme.of(context).textTheme.labelSmall),
-        ],
-      ),
-    ),
-  );
-}
-
-class _Fact extends StatelessWidget {
-  const _Fact(this.value, this.label, {this.metric});
-  final String value;
-  final String label;
-  final NsMetric? metric;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        NsMetricValue(value == '—' ? null : value, metric: metric),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
-        ),
-      ],
-    );
-  }
-}
-
-/// One finished workout: name, date, four facts and a View details action.
-class _SessionSummaryCard extends StatelessWidget {
-  const _SessionSummaryCard({
+/// One finished BeyondRep workout. Merged outside workouts add a line with
+/// their source, energy and the average heart rate inside the session window.
+class _SessionRow extends ConsumerWidget {
+  const _SessionRow({
     required this.session,
     required this.unit,
     required this.today,
@@ -894,140 +748,30 @@ class _SessionSummaryCard extends StatelessWidget {
   final WorkoutSyncFlag? syncFlag;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final activity = session.activity;
-    final pace = activity == null ? null : formatPace(activity);
-    final summary = calculateWorkoutHistory([session]);
-    final duration = session.completedAtUtc!.difference(session.startedAtUtc);
-    final volume = summary.loadedWorkingSets == 0
-        ? '—'
-        : '${_volume(summary.loadedVolumeGramReps, unit)} '
-              '${unit == LoadUnit.lb ? 'lb' : 'kg'}';
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Wrap, not Row: the tag moves under the name at large text.
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    session.name,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  if (activity != null) NsTag(activity.kind.label),
-                  if (session.origin == WorkoutOrigin.watch)
-                    NsTag(watchName(defaultTargetPlatform)),
-                  if (syncFlag != null) NsTag(syncFlag!.label, warning: true),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                formatDayLabel(originalLocalDay(session), today: today),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.mutedColor,
-                ),
-              ),
-              if (merged.isNotEmpty) _MergedLine(session, merged),
-              const Divider(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: _Fact(
-                      formatElapsedClock(
-                        duration.isNegative ? Duration.zero : duration,
-                      ),
-                      'Duration',
-                      metric: NsMetric.time,
-                    ),
-                  ),
-                  if (activity == null)
-                    Expanded(
-                      child: _Fact('${session.exercises.length}', 'Exercises'),
-                    )
-                  else if (activity.kind.takesDistance)
-                    Expanded(
-                      child: _Fact(
-                        formatDistanceKm(activity.distanceMeters),
-                        'Distance',
-                        metric: NsMetric.distance,
-                      ),
-                    )
-                  else
-                    const Spacer(),
-                ],
-              ),
-              if (activity == null) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _Fact(
-                        '${countWorkingSets(session)}',
-                        'Working sets',
-                        metric: NsMetric.training,
-                      ),
-                    ),
-                    Expanded(
-                      child: _Fact(volume, 'Volume', metric: NsMetric.training),
-                    ),
-                  ],
-                ),
-              ] else if (pace != null) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _Fact(
-                        pace,
-                        paceLabel(activity.kind),
-                        metric: NsMetric.distance,
-                      ),
-                    ),
-                    const Spacer(),
-                  ],
-                ),
-              ],
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: onOpen,
-                  iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.arrow_forward, size: 18),
-                  label: const Text('View details'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final headline = sessionHeadline(session, unit);
+    return NsSessionRow(
+      icon: sessionIcon(session),
+      metric: headline.metric,
+      title: session.name,
+      value: headline.value,
+      unit: headline.unit,
+      trailing: formatDayLabel(originalLocalDay(session), today: today),
+      subtitle: _mergedLine(ref),
+      tags: [
+        if (session.origin == WorkoutOrigin.watch)
+          watchName(defaultTargetPlatform),
+      ],
+      warningTag: syncFlag?.label,
+      onTap: onOpen,
     );
   }
-}
 
-/// `From Apple Watch · 131 kcal · avg 112 bpm` under a session that absorbed
-/// outside workouts; each part is left out when unknown. The average comes
-/// from heart rate samples inside the session's own window.
-class _MergedLine extends ConsumerWidget {
-  const _MergedLine(this.session, this.merged);
-
-  final WorkoutSessionRecord session;
-  final List<OutsideWorkout> merged;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  /// `From Apple Watch · 131 kcal · avg 112 bpm`; each part is left out when
+  /// unknown.
+  String? _mergedLine(WidgetRef ref) {
     final summary = mergedSummary(merged);
-    if (summary == null) return const SizedBox.shrink();
+    if (summary == null) return null;
     final hr = ref
         .watch(
           workoutAverageHrProvider((
@@ -1036,18 +780,11 @@ class _MergedLine extends ConsumerWidget {
           )),
         )
         .value;
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Text(
-        [
-          'From ${summary.source}',
-          if (summary.kcal != null) '${summary.kcal!.round()} kcal',
-          if (hr != null) 'avg ${hr.round()} bpm',
-        ].join(' · '),
-        style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
-      ),
-    );
+    return [
+      'From ${summary.source}',
+      if (summary.kcal != null) '${summary.kcal!.round()} kcal',
+      if (hr != null) 'avg ${hr.round()} bpm',
+    ].join(' · ');
   }
 }
 
@@ -1056,19 +793,25 @@ class _EmptyProgress extends StatelessWidget {
   final String title;
   final String message;
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.stacked_line_chart),
-          const SizedBox(height: 10),
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Text(message),
-        ],
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            NsCardTitle(title),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.mutedColor,
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -77,6 +77,7 @@ class NsSessionRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
+                  flex: 3,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -116,9 +117,15 @@ class NsSessionRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  trailing,
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                // Flexible so a long day label wraps at large text instead of
+                // pushing the row past the card.
+                Flexible(
+                  flex: 2,
+                  child: Text(
+                    trailing,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
                 ),
               ],
             ),

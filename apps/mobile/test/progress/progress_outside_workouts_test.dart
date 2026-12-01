@@ -71,15 +71,6 @@ OutsideWorkout _outside(
   source: source,
 );
 
-const _oldFooter =
-    'Only finished BeyondRep workouts appear here. '
-    'Paused, discarded and imported health workouts are excluded. '
-    'Finished workouts back up to your account when you are online.';
-const _newFooter =
-    'Only finished BeyondRep workouts count towards your totals and back up '
-    'to your account. Workouts from other apps are read from Apple Health '
-    'for the last 90 days, never saved, and shown here for reference.';
-
 void main() {
   late Directory directory;
   late Store store;
@@ -200,18 +191,16 @@ void main() {
     expect(ya, lessThan(yr));
     expect(yr, lessThan(yb));
     expect(find.text('From Synthetic app'), findsOneWidget);
-    expect(find.textContaining('15 Nov · 8:00 AM · 30 min'), findsOneWidget);
-    expect(find.textContaining('5.0 km'), findsOneWidget);
-    expect(find.textContaining('286 kcal'), findsOneWidget);
-  });
-
-  testWidgets('finished count ignores outside workouts', (tester) async {
-    await show(
-      tester,
-      sessions: [a, b],
-      workouts: SectionData(WorkoutsOverview(outside: [run])),
+    expect(find.text('Sun 15 Nov'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is NsMetricValue &&
+            w.value == '5.00' &&
+            w.metric == NsMetric.distance,
+      ),
+      findsOneWidget,
     );
-    expect(find.text('2 finished'), findsOneWidget);
   });
 
   testWidgets('merged session shows From Apple Watch · 131 kcal · avg 112 '
@@ -311,34 +300,27 @@ void main() {
   ) async {
     await show(tester, workouts: SectionData(WorkoutsOverview(outside: [run])));
     expect(find.text('Nothing logged yet'), findsOneWidget);
-    expect(find.text('From other apps'), findsOneWidget);
+    expect(find.text('From Synthetic app'), findsOneWidget);
     expect(find.text('Running'), findsOneWidget);
   });
 
-  testWidgets('disconnected health shows exactly the stage 1 page and '
-      'footer', (tester) async {
-    await show(tester, sessions: [a], connected: false);
-    expect(find.text(_oldFooter), findsOneWidget);
-    expect(find.text('From other apps'), findsNothing);
-    expect(find.text(_newFooter), findsNothing);
-  });
-
-  testWidgets('workouts not allowed keeps the old footer and no rows', (
+  testWidgets('disconnected health shows the page without outside rows', (
     tester,
   ) async {
+    await show(tester, sessions: [a], connected: false);
+    expect(find.text('Session A'), findsOneWidget);
+    expect(find.text('From other apps'), findsNothing);
+    expect(find.textContaining('Only finished BeyondRep'), findsNothing);
+  });
+
+  testWidgets('workouts not allowed shows no outside rows', (tester) async {
     await show(
       tester,
       sessions: [a],
       workouts: const SectionGap(MetricGap.notAllowed),
     );
-    expect(find.text(_oldFooter), findsOneWidget);
+    expect(find.text('Session A'), findsOneWidget);
     expect(find.text('Running'), findsNothing);
-  });
-
-  testWidgets('connected with workouts shows the new footer', (tester) async {
-    await show(tester, sessions: [a]);
-    expect(find.text(_newFooter), findsOneWidget);
-    expect(find.text(_oldFooter), findsNothing);
   });
 
   testWidgets('text scale 2.0 no overflow at 320 dp', (tester) async {
@@ -405,6 +387,105 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  group('sessions list', () {
+    testWidgets('rows read as one node with value and day', (tester) async {
+      await show(
+        tester,
+        sessions: [a, b],
+        workouts: SectionData(WorkoutsOverview(outside: [run])),
+      );
+      expect(
+        find.bySemanticsLabel('Session A, 1:00:00, Fri 20 Nov'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Running, 5.00 km, Sun 15 Nov, From Synthetic app',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('View details'), findsNothing);
+      expect(find.text('Training summary'), findsNothing);
+      expect(find.text('Completed'), findsNothing);
+      expect(find.text('Loaded volume'), findsNothing);
+      expect(find.textContaining('Only finished BeyondRep'), findsNothing);
+      expect(find.text('2 finished'), findsNothing);
+    });
+
+    testWidgets('an outside row opens its page', (tester) async {
+      await show(
+        tester,
+        sessions: [a],
+        workouts: SectionData(WorkoutsOverview(outside: [run])),
+      );
+      await tester.tap(
+        find.bySemanticsLabel(
+          'Running, 5.00 km, Sun 15 Nov, From Synthetic app',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Running'), findsWidgets);
+      expect(
+        find.text(
+          'Read from Apple Health. Read only and not saved in BeyondRep.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('no finished workouts: new empty copy, rows follow', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        workouts: SectionData(WorkoutsOverview(outside: [run])),
+      );
+      expect(find.text('Nothing logged yet'), findsOneWidget);
+      expect(
+        find.text(
+          'Finish a workout in Train and it shows here. Only finished '
+          'workouts count; paused and discarded ones are left out.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('From other apps'), findsNothing);
+      expect(find.text('From Synthetic app'), findsOneWidget);
+    });
+
+    testWidgets('none in period: new empty copy', (tester) async {
+      await show(
+        tester,
+        sessions: [_session('Old one', DateTime.utc(2026, 10, 1, 10))],
+      );
+      expect(find.text('No sessions in this period'), findsOneWidget);
+      expect(
+        find.text('Try 90 days or All time to find older workouts.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('35 sessions in All time render 35 rows', (tester) async {
+      await show(
+        tester,
+        sessions: [
+          for (var i = 0; i < 35; i++)
+            _session(
+              'Lift $i',
+              DateTime.utc(2026, 11, 20, 10).subtract(Duration(days: i)),
+            ),
+        ],
+      );
+      await tester.tap(find.text('All time'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Lift 34'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Lift 34'), findsOneWidget);
+    });
   });
 
   group('outside workout detail', () {
@@ -727,7 +808,7 @@ void main() {
         sessions: [a],
         workouts: SectionData(WorkoutsOverview(outside: [today])),
       );
-      expect(find.text('Sessions'), findsOneWidget);
+      expect(find.text('Sessions'), findsNWidgets(2)); // fact and heading
       expect(find.text('45m'), findsOneWidget); // this week's workout time
       expect(fact(tester, 'Sessions'), '2');
     });

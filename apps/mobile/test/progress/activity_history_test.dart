@@ -6,6 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../train/activity_test_support.dart';
 
+Finder _metric(String value, String unit, NsMetric metric) =>
+    find.byWidgetPredicate(
+      (w) =>
+          w is NsMetricValue &&
+          w.value == value &&
+          w.unit == unit &&
+          w.metric == metric,
+    );
+
 void main() {
   final h = ActivityHarness();
   setUp(() {
@@ -17,15 +26,11 @@ void main() {
   testWidgets('history shows distance and pace', (tester) async {
     h.finishedActivity(meters: 5000, minutes: 30);
     await h.show(tester, size: const Size(800, 4200));
-    expect(find.text('Run'), findsWidgets); // the activity tag
-    expect(find.text('5.00 km'), findsOneWidget);
-    expect(find.text('6:00 /km'), findsOneWidget);
-    expect(find.text('Distance'), findsOneWidget);
-    expect(find.text('Pace'), findsOneWidget);
+    // The row's headline is the distance, in the distance colour.
+    expect(_metric('5.00', 'km', NsMetric.distance), findsOneWidget);
     expect(find.text('0 exercises'), findsNothing);
     expect(find.text('Exercises'), findsNothing);
-    // The page summary card only: the activity row has no working sets.
-    expect(find.text('Working sets'), findsOneWidget);
+    expect(find.text('Pace'), findsNothing);
   });
 
   testWidgets('history shows speed for a cycle and pace per 100 m for a swim', (
@@ -44,9 +49,9 @@ void main() {
       length: const Duration(seconds: 1875),
     );
     await h.show(tester, size: const Size(800, 4200));
-    expect(find.text('24.0 km/h'), findsOneWidget);
-    expect(find.text('Speed'), findsOneWidget);
-    expect(find.text('2:05 /100 m'), findsOneWidget);
+    expect(_metric('24.00', 'km', NsMetric.distance), findsOneWidget);
+    expect(_metric('1.50', 'km', NsMetric.distance), findsOneWidget);
+    expect(find.text('Speed'), findsNothing);
   });
 
   testWidgets('missing distance shows a dash and no pace', (tester) async {
