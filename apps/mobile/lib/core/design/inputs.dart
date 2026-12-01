@@ -26,13 +26,22 @@ class NsTextField extends StatelessWidget {
     this.autofillHints,
     this.autocorrect = true,
     this.clearable = false,
+    this.floatingLabel = true,
     this.onChanged,
+    this.onEditingComplete,
     this.onSubmitted,
     super.key,
   }) : assert(!clearable || controller != null, 'clearable needs a controller');
 
   /// Shows a 48 dp clear button while the field has text. Needs [controller].
   final bool clearable;
+
+  /// False shows [label] as the placeholder instead of a floating label;
+  /// screen readers still read it as the field's name when it has text.
+  final bool floatingLabel;
+
+  /// Replaces the default done-key behaviour (which closes the keyboard).
+  final VoidCallback? onEditingComplete;
 
   final TextAlign textAlign;
 
@@ -64,11 +73,10 @@ class NsTextField extends StatelessWidget {
     required int? maxLength,
   }) {
     if (maxLength == null || maxLength - currentLength > 20) return null;
-    final theme = Theme.of(context);
     return Text(
       '$currentLength/$maxLength',
-      style:
-          theme.inputDecorationTheme.counterStyle ?? theme.textTheme.bodySmall,
+      semanticsLabel: MaterialLocalizations.of(context)
+          .remainingTextFieldCharacterCount(maxLength - currentLength),
     );
   }
 
@@ -97,9 +105,16 @@ class NsTextField extends StatelessWidget {
   }
 
   Widget _field(BuildContext context, Widget? suffixIcon) {
+    final input = _input(context, suffixIcon);
+    // The placeholder is not read once there is text; keep the field's name.
+    if (floatingLabel || label == null) return input;
+    return Semantics(label: label, child: input);
+  }
+
+  Widget _input(BuildContext context, Widget? suffixIcon) {
     final decoration = InputDecoration(
-      labelText: label,
-      hintText: hint,
+      labelText: floatingLabel ? label : null,
+      hintText: floatingLabel ? hint : hint ?? label,
       prefixIcon: prefixIcon == null ? null : Icon(prefixIcon),
       suffixIcon: suffixIcon,
       contentPadding: dense
@@ -123,6 +138,7 @@ class NsTextField extends StatelessWidget {
         decoration: decoration,
         buildCounter: _buildCounter,
         onChanged: onChanged,
+        onEditingComplete: onEditingComplete,
         onFieldSubmitted: onSubmitted,
       );
     }
@@ -142,6 +158,7 @@ class NsTextField extends StatelessWidget {
       decoration: decoration,
       buildCounter: _buildCounter,
       onChanged: onChanged,
+      onEditingComplete: onEditingComplete,
       onSubmitted: onSubmitted,
     );
   }

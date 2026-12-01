@@ -18,6 +18,11 @@ void main() {
   }) async {
     result = null;
     resolved = false;
+    if (media != null) {
+      tester.view.physicalSize = media.size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
     final home = Scaffold(
       body: Builder(
         builder: (context) => TextButton(
@@ -114,6 +119,28 @@ void main() {
         .getBottomLeft(find.widgetWithText(FilledButton, 'Rename'))
         .dy;
     expect(bottom, lessThanOrEqualTo(844 - 300));
+    expect(bottom, greaterThan(844 - 300 - 40));
+  });
+
+  testWidgets('a prefilled field keeps its name for screen readers', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await open(tester);
+    expect(
+      tester.getSemantics(find.byType(EditableText)),
+      isSemantics(label: 'Name', value: 'Push', isTextField: true),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('done key on blank text keeps the keyboard up', (tester) async {
+    await open(tester);
+    await tester.enterText(find.byType(TextField), '  ');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(resolved, isFalse);
+    expect(tester.testTextInput.isVisible, isTrue);
   });
 
   testWidgets('large text on a small phone does not overflow', (tester) async {

@@ -25,6 +25,8 @@ void main() {
     addTearDown(near.dispose);
     await _pump(tester, NsTextField(controller: near, maxLength: 100));
     expect(find.text('85/100'), findsOneWidget);
+    final counter = tester.widget<Text>(find.text('85/100'));
+    expect(counter.semanticsLabel, '15 characters remaining');
 
     final far = TextEditingController(text: 'a' * 79);
     addTearDown(far.dispose);

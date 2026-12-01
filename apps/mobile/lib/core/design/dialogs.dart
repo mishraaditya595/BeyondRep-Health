@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'inputs.dart';
 
 /// Modal dialog frame. Shape, colors and type come from `dialogTheme`.
-/// Use for forms; use [showNsConfirm] for yes/no questions.
+/// Use for forms without text input; text goes in [showNsTextInput] or
+/// [NsInputSheet]. Use [showNsConfirm] for yes/no questions.
 class NsDialog extends StatelessWidget {
   const NsDialog({
     required this.title,
@@ -123,7 +124,7 @@ class NsInputSheet extends StatelessWidget {
                     width: 48,
                     height: 48,
                   ),
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => Navigator.maybePop(context),
                   icon: const Icon(Icons.close),
                 ),
               ],
@@ -253,14 +254,16 @@ class _TextInputSheetState extends State<_TextInputSheet> {
     children: [
       NsTextField(
         controller: _controller,
-        hint: widget.hint,
+        label: widget.hint,
+        floatingLabel: false,
         autofocus: true,
         clearable: true,
         maxLength: widget.maxLength,
         minLines: widget.multiline ? 3 : 1,
         maxLines: widget.multiline ? 3 : 1,
         textCapitalization: widget.capitalization,
-        onSubmitted: widget.multiline ? null : (_) => _confirm(),
+        // Keep the keyboard up when done is pressed on text that can't be used.
+        onEditingComplete: widget.multiline ? null : _confirm,
       ),
     ],
   );

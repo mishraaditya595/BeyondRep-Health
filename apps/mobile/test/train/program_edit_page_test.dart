@@ -387,7 +387,7 @@ void main() {
     seed(description: 'Synthetic note');
     await pump(tester, edit: _programId);
     await tapTip(tester, 'Program options');
-    await tapText(tester, 'Description');
+    await tapText(tester, 'Edit description');
     await tester.tap(find.byTooltip('Clear'));
     await tester.pump();
     await tapText(tester, 'Save');
