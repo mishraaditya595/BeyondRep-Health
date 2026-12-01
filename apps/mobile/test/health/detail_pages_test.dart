@@ -157,6 +157,11 @@ Future<void> _scrollThrough(WidgetTester tester) async {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
+    // The chips are built lazily: back to the top for the next range.
+    for (var i = 0; i < 12; i++) {
+      await tester.drag(list, const Offset(0, 400));
+      await tester.pumpAndSettle();
+    }
   }
 }
 

@@ -41,7 +41,7 @@ class SleepCard extends StatelessWidget {
       SectionGap(:final gap) => HealthCardFrame(
         title: _title,
         icon: _icon,
-        sleepTint: true,
+        metric: NsMetric.sleep,
         onTap: onTap,
         children: [
           MetricUnavailable(
@@ -65,7 +65,7 @@ class SleepCard extends StatelessWidget {
     return HealthCardFrame(
       title: _title,
       icon: _icon,
-      sleepTint: true,
+      metric: NsMetric.sleep,
       onTap: onTap,
       semanticsLabel: 'Sleep: $text $last',
       children: [
@@ -117,7 +117,7 @@ class SleepCard extends StatelessWidget {
     return HealthCardFrame(
       title: _title,
       icon: _icon,
-      sleepTint: true,
+      metric: NsMetric.sleep,
       onTap: onTap,
       semanticsLabel: label,
       info: score == null

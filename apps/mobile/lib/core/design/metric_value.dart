@@ -40,6 +40,43 @@ class NsMetricValue extends StatelessWidget {
   /// Replaces the spoken text.
   final String? semanticsLabel;
 
+  /// Width of the value and unit on one line, to decide a layout before
+  /// building it. A null [value] measures the "—".
+  static double widthOf(
+    BuildContext context,
+    String? value, {
+    String? unit,
+    NsMetricSize size = NsMetricSize.medium,
+  }) {
+    final hasUnit = value != null && unit != null && unit.isNotEmpty;
+    final painter = TextPainter(
+      text: TextSpan(
+        children: [
+          TextSpan(
+            text: value ?? '—',
+            style: TextStyle(
+              fontSize: size.fontSize,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (hasUnit)
+            TextSpan(
+              text: ' $unit',
+              style: TextStyle(
+                fontSize: size.fontSize * 0.55,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+        ],
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

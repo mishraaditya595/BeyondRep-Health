@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/clock.dart';
 import '../../core/design/beyondrep_theme.dart';
+import '../../core/design/metric_colors.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
@@ -228,7 +229,7 @@ class _HealthPageState extends ConsumerState<HealthPage>
         HealthCardPlaceholder(
           title: 'Sleep',
           icon: Icons.bedtime_outlined,
-          sleepTint: true,
+          metric: NsMetric.sleep,
         ),
         HealthCardPlaceholder(title: 'Heart', icon: Icons.favorite_border),
         HealthCardPlaceholder(title: 'Activity', icon: Icons.directions_walk),
