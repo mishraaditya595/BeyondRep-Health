@@ -20,12 +20,16 @@ dependencies:
   geolocator: 14.1.2
   flutter_map: 8.3.2
   latlong2: 0.10.1
+  flutter_map_vector_tiles: 2.12.0
+  path_provider: 2.1.6
+  http: 1.6.0 # route map style client; also mocks PostgREST in export tests
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  http: 1.6.0 # Mock the actual PostgREST HTTP request in export tests
   flutter_lints: ^6.0.0
   build_runner: ^2.4.0
   objectbox_generator: ^5.3.2
 flutter:
   uses-material-design: true
+  assets:
+    - assets/map/
