@@ -278,9 +278,13 @@ void main() {
     expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.text('Your program has no workouts yet.'), findsOneWidget);
     expect(find.byTooltip('Start Pull day'), findsNothing);
-    await tester.tap(
-      find.byTooltip('Add a workout Add a workout to Synthetic program'),
+    final semantics = tester.ensureSemantics();
+    expect(
+      find.bySemanticsLabel('Add a workout to Synthetic program'),
+      findsOneWidget,
     );
+    semantics.dispose();
+    await tester.tap(find.byTooltip('Add a workout to Synthetic program'));
     await tester.pumpAndSettle();
     expect(pushed, ['/train/programs/prog/edit']);
   });

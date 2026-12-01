@@ -82,4 +82,30 @@ void main() {
     await tester.tap(find.byType(TodayEnergyCard));
     expect(taps, 1);
   });
+
+  for (final size in [const Size(320, 640), const Size(390, 844)]) {
+    testWidgets('Low tag at 2x text has no overflow at ${size.width}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: BeyondRepTheme.build(Brightness.light),
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: size,
+              textScaler: const TextScaler.linear(2),
+            ),
+            child: Scaffold(
+              body: TodayEnergyCard(energy: _energy(41), onTap: () {}),
+            ),
+          ),
+        ),
+      );
+      expect(find.widgetWithText(NsTag, 'Low'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

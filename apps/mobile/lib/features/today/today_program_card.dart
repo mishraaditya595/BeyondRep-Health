@@ -53,6 +53,7 @@ class TodayProgramHero extends StatelessWidget {
           'Add a workout',
           onOpenProgram,
           icon: Icons.add,
+          semanticsLabel: 'Add a workout to $name',
         ),
         onTap: onOpenProgram,
       );

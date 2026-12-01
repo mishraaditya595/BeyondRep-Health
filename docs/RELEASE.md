@@ -777,6 +777,22 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] Nothing sits under the floating nav on any scrolling page, including at 200% text and with the home indicator.
 - [ ] Times follow the phone's 12 or 24 hour setting (change it in system settings and reopen); dates read "Tue 24 Nov", "Today" or "Yesterday"; a session reads "47:12" and totals "1h 15m".
 
+## Card refresh stage 2 (Today, device checks, none run)
+
+Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run. UI only, no storage, sync, contract or permission change.
+
+- [ ] Light and dark mode on iPhone and Android: Today shows the action card, Start activity, Health (with Open), the This week card, with 10 between cards and 24 above the Health heading.
+- [ ] 200% text on a small phone (320 dp wide is the worst case): no clipping or overflow with no program, with a Next workout, and with an unfinished workout; the round primary moves under the text.
+- [ ] iPad and landscape (840 dp or more): the action card, Start activity and This week sit on the left, Health on the right.
+- [ ] No program: "Start with a program" with Pick a program, Build your own and Quick workout; VoiceOver and TalkBack read the round button as "Pick a program".
+- [ ] Empty program: "Add a workout to <program>"; the round button reads "Add a workout to <program>" once, not twice.
+- [ ] Next workout: the Next tag, the workout name, "<program> · <n exercises>", and Start; tapping the card opens Train.
+- [ ] Unfinished workout: the Unfinished tag, a run icon for an activity and a dumbbell for strength, and Resume; no Start activity while it is open.
+- [ ] Health connected with a ready energy score: one energy card above the four tiles; a Low score shows a Low tag; the card opens Health.
+- [ ] Health not connected: the connect card shows and the Health heading's Open still opens the Health overview.
+- [ ] Missing data: a tile with no data shows words and no picture, and never 0.
+- [ ] This week: workouts and time in their metric colours, a dot per day (filled when trained, outlined when not, a ring on today), and a tap opens Progress.
+
 ## Exercise swap (#122, device checks, none run)
 
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.

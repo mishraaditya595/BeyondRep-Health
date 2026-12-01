@@ -26,11 +26,13 @@ import 'package:beyondrep/features/train/train_library_state.dart';
 import 'package:beyondrep/features/watch/application/watch_status_provider.dart';
 import 'package:beyondrep/features/watch/domain/watch_status.dart';
 import 'package:beyondrep/features/watch/widgets/watch_status_banner.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 
 import '../support/fake_account_auth.dart';
+import '../support/health_overview_fixtures.dart';
 import '../support/fake_health_overview.dart';
 import '../support/fake_health_summary.dart';
 
@@ -120,11 +122,13 @@ void main() {
     AsyncValue<ActiveWorkoutView?> unfinished = const AsyncData(null),
     bool settle = true,
     bool programsFail = false,
+    double textScale = 1,
+    Size size = const Size(390, 1600),
     HealthOverview? health,
     List<Override> overrides = const [],
   }) async {
     actions = _FakeActions();
-    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -207,6 +211,11 @@ void main() {
         ],
         child: MaterialApp.router(
           theme: BeyondRepTheme.build(Brightness.dark),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           routerConfig: router,
         ),
       ),
@@ -347,7 +356,10 @@ void main() {
     expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.text('Build your own'), findsOneWidget);
     expect(find.text('Quick workout'), findsOneWidget);
-    await tester.tap(find.byTooltip('Pick a program Start with a program'));
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Pick a program'), findsOneWidget);
+    semantics.dispose();
+    await tester.tap(find.byTooltip('Pick a program'));
     await tester.pumpAndSettle();
     expect(pushed, ['/train/programs']);
   });
@@ -503,6 +515,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byIcon(Icons.fitness_center), findsOneWidget);
+    expect(find.byIcon(Icons.directions_run), findsNothing);
     expect(find.text('Start workout'), findsNothing);
     final semantics = tester.ensureSemantics();
     expect(find.bySemanticsLabel('Resume Morning lift'), findsOneWidget);
@@ -639,4 +652,103 @@ void main() {
     expect(find.text('0'), findsOneWidget);
     expect(find.text('0m'), findsOneWidget);
   });
+
+  testWidgets('an unfinished activity shows the run icon', (tester) async {
+    await show(
+      tester,
+      unfinished: AsyncData(
+        ActiveWorkoutView(
+          WorkoutSessionRecord(
+            uuid: 'run',
+            name: 'Morning run',
+            status: WorkoutStatus.inProgress,
+            startedAtUtc: DateTime.utc(2026, 11, 24, 7),
+            originalOffsetMinutes: 0,
+            revision: 2,
+            activity: const ActivitySummary(
+              kind: ActivityKind.run,
+              indoor: false,
+            ),
+          ),
+          const WorkoutRecoveryCheckpoint(
+            sessionUuid: 'run',
+            checkpointRevision: 1,
+          ),
+        ),
+      ),
+    );
+    expect(find.byIcon(Icons.directions_run), findsWidgets);
+    expect(find.text('Morning run'), findsOneWidget);
+    expect(
+      find.text('Saved on this device. Time keeps counting.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('day dots: untrained is outlined, today has a 2 px ring', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      sessions: Future.value([_done('mon', DateTime.utc(2026, 11, 23, 9))]),
+    );
+    final theme = BeyondRepTheme.build(Brightness.dark);
+    BoxDecoration decoOf(Container c) => c.decoration! as BoxDecoration;
+    final containers = tester
+        .widgetList<Container>(find.byType(Container))
+        .where((c) => c.decoration is BoxDecoration)
+        .map(decoOf)
+        .where((d) => d.shape == BoxShape.circle)
+        .toList();
+    final untrained = containers.where(
+      (d) =>
+          d.color == null &&
+          d.border != null &&
+          (d.border! as Border).top.color == theme.colorScheme.outline,
+    );
+    // Seven days: one trained (filled), six untrained outlines.
+    expect(untrained, hasLength(6));
+    final rings = containers.where(
+      (d) =>
+          d.color == null &&
+          d.border != null &&
+          (d.border! as Border).top.color == theme.colorScheme.onSurface &&
+          (d.border! as Border).top.width == 2,
+    );
+    expect(rings, hasLength(1));
+  });
+
+  for (final size in [const Size(390, 844), const Size(320, 640)]) {
+    for (final scenario in ['none', 'health', 'unfinished']) {
+      testWidgets('2x text ${size.width.toInt()} dp: $scenario no overflow', (
+        tester,
+      ) async {
+        await show(
+          tester,
+          textScale: 2,
+          size: size,
+          health: scenario == 'health' ? overview() : null,
+          unfinished: scenario == 'unfinished'
+              ? AsyncData(
+                  ActiveWorkoutView(
+                    WorkoutSessionRecord(
+                      uuid: 'open',
+                      name: 'Morning lift',
+                      status: WorkoutStatus.paused,
+                      startedAtUtc: DateTime.utc(2026, 11, 24, 7),
+                      originalOffsetMinutes: 0,
+                      revision: 2,
+                    ),
+                    const WorkoutRecoveryCheckpoint(
+                      sessionUuid: 'open',
+                      checkpointRevision: 1,
+                    ),
+                  ),
+                )
+              : const AsyncData(null),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 }

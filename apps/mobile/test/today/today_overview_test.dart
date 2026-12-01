@@ -92,5 +92,25 @@ void main() {
       );
       expect(time, Duration.zero);
     });
+
+    test('a session that ends before it starts counts as zero', () {
+      final at = DateTime.utc(2026, 11, 24, 9);
+      final backwards = WorkoutSessionRecord(
+        uuid: 'backwards',
+        name: 'backwards',
+        status: WorkoutStatus.completed,
+        startedAtUtc: at,
+        completedAtUtc: at.subtract(const Duration(minutes: 30)),
+        originalOffsetMinutes: 0,
+        revision: 1,
+      );
+      final time = timePerWeek(
+        WorkoutHistorySnapshot(
+          sessions: [backwards, finished('ok', DateTime.utc(2026, 11, 23, 9))],
+        ),
+        today,
+      );
+      expect(time, const Duration(minutes: 30));
+    });
   });
 }

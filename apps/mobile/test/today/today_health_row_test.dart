@@ -403,7 +403,7 @@ void main() {
     expect(find.text('Weight'), findsOneWidget);
   });
 
-  group('energy line', () {
+  group('energy card', () {
     Energy energyOf(int value, int start) => Energy(
       value: value,
       band: readinessBandOf(value),
@@ -466,7 +466,7 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('Gets more accurate')), findsNothing);
     });
 
-    testWidgets('a building start shows no energy line', (tester) async {
+    testWidgets('a building start shows no energy card', (tester) async {
       await pumpWith(
         tester,
         overview(
@@ -557,7 +557,7 @@ void main() {
     });
   });
 
-  testWidgets('the energy line opens /health', (tester) async {
+  testWidgets('the energy card opens /health', (tester) async {
     final pushed = <String>[];
     await pumpRow(
       tester,
@@ -572,7 +572,7 @@ void main() {
     expect(pushed, ['/health']);
   });
 
-  testWidgets('the energy line at 2x text has no overflow and is 48 dp', (
+  testWidgets('the energy card at 2x text has no overflow and is 48 dp', (
     tester,
   ) async {
     await pumpRow(

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:beyondrep/core/design/action_card.dart';
+import 'package:beyondrep/core/design/section.dart';
+import 'package:beyondrep/features/health/widgets/today_health_row.dart';
+
 import 'today_program_test_support.dart';
 
 void main() {
@@ -74,5 +78,43 @@ void main() {
     // As with the old Row: first day at the card's left, last at its right.
     expect(tester.getRect(days.last).right, greaterThan(390 - 40));
     expect(tester.getRect(days.first).left, lessThan(50));
+  });
+
+  testWidgets('phone Today spaces cards 10 apart and Health 24 below', (
+    tester,
+  ) async {
+    await pumpTodayProgram(tester, routine: programRoutineFixture());
+    final action = tester.getRect(find.byType(NsActionCard));
+    final activity = tester.getRect(
+      find.widgetWithText(OutlinedButton, 'Start activity'),
+    );
+    final heading = tester.getRect(find.byType(SectionHeading));
+    final health = tester.getRect(find.byType(TodayHealthRow));
+    final week = tester.getRect(
+      find.ancestor(of: find.text('This week'), matching: find.byType(Card)),
+    );
+    expect(activity.top - action.bottom, 10);
+    expect(heading.top - activity.bottom, 24);
+    expect(week.top - health.bottom, 10);
+  });
+
+  testWidgets('wide Today keeps the same 10 between cards', (tester) async {
+    await pumpTodayProgram(
+      tester,
+      routine: programRoutineFixture(),
+      size: const Size(1194, 834),
+    );
+    final action = tester.getRect(find.byType(NsActionCard));
+    final activity = tester.getRect(
+      find.widgetWithText(OutlinedButton, 'Start activity'),
+    );
+    final week = tester.getRect(
+      find.ancestor(of: find.text('This week'), matching: find.byType(Card)),
+    );
+    expect(activity.top - action.bottom, 10);
+    expect(week.top - activity.bottom, 10);
+    // Side by side: the action card and the Health heading share a column row.
+    final heading = tester.getRect(find.byType(SectionHeading));
+    expect(heading.left, greaterThan(action.right));
   });
 }

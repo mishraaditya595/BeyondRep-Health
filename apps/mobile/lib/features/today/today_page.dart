@@ -149,6 +149,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               'Pick a program',
               () => open('/train/programs'),
               icon: Icons.arrow_forward,
+              semanticsLabel: 'Pick a program',
             ),
             secondary: [
               NsActionCardButton(
@@ -164,7 +165,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     // Starting would conflict with an unfinished or unrecoverable workout.
     final activityButton = unfinished == null && !active.hasError
         ? Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: 10),
             child: SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
@@ -236,7 +237,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           NsSplitColumns(
             mainFlex: 1,
             sideFlex: 1,
-            main: [hero, activityButton, const SizedBox(height: 27), weekCard],
+            main: [hero, activityButton, const SizedBox(height: 10), weekCard],
             side: [healthHeading, const TodayHealthRow()],
           ),
           const WatchStatusFooter(),
@@ -253,10 +254,10 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         const LiveWatchWorkoutCard(),
         hero,
         activityButton,
-        const SizedBox(height: 27),
+        const SizedBox(height: 24),
         healthHeading,
         const TodayHealthRow(),
-        const SizedBox(height: 27),
+        const SizedBox(height: 10),
         weekCard,
         const WatchStatusFooter(),
       ],

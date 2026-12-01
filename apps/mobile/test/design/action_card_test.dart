@@ -162,4 +162,32 @@ void main() {
     expect(find.bySemanticsLabel('Next, Pull day'), findsOneWidget);
     handle.dispose();
   });
+
+  testWidgets('primary semanticsLabel replaces the label + title default', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.add,
+          metric: NsMetric.training,
+          title: 'Add a workout to Push',
+          primary: NsActionCardButton(
+            'Add a workout',
+            () {},
+            semanticsLabel: 'Add a workout to Push',
+          ),
+        ),
+      ),
+    );
+    // The title text and the round primary both read this.
+    expect(find.bySemanticsLabel('Add a workout to Push'), findsNWidgets(2));
+    expect(
+      find.bySemanticsLabel('Add a workout Add a workout to Push'),
+      findsNothing,
+    );
+    expect(find.byTooltip('Add a workout to Push'), findsOneWidget);
+    handle.dispose();
+  });
 }

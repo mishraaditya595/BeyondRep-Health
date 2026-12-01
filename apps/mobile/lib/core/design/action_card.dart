@@ -6,11 +6,20 @@ import 'page_header.dart';
 
 /// A button on an [NsActionCard].
 class NsActionCardButton {
-  const NsActionCardButton(this.label, this.onPressed, {this.icon});
+  const NsActionCardButton(
+    this.label,
+    this.onPressed, {
+    this.icon,
+    this.semanticsLabel,
+  });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// Replaces the round primary's default "<label> <title>" name, for when
+  /// the label is already part of the title.
+  final String? semanticsLabel;
 }
 
 /// One workout or next step: a metric-coloured icon circle, text and a round
@@ -45,6 +54,7 @@ class NsActionCard extends StatelessWidget {
     final color = theme.metricColor(metric);
     final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
     final primary = this.primary;
+    final primaryName = primary?.semanticsLabel ?? '${primary?.label} $title';
 
     Widget labelled(Widget child) => semanticsLabel == null
         ? child
@@ -107,11 +117,11 @@ class NsActionCard extends StatelessWidget {
             Semantics(
               container: true,
               button: true,
-              label: '${primary.label} $title',
+              label: primaryName,
               excludeSemantics: true,
               onTap: primary.onPressed,
               child: Tooltip(
-                message: '${primary.label} $title',
+                message: primaryName,
                 child: SizedBox(
                   width: 48,
                   height: 48,
