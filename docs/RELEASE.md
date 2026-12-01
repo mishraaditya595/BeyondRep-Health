@@ -659,7 +659,7 @@ Owner actions on a physical iPhone and an Android phone. Nothing here has run.
 
 Owner tasks: enter the store answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 and 6.2 in App Store Connect and Play Console. The tile source, the credit and the checks above that name OpenStreetMap tiles or the dark grey filter are superseded by the next section.
 
-## Vector route map, stage 1 (OpenFreeMap vector tiles, ADR-0020, device checks, none run)
+## Vector route map, stage 1 (OpenFreeMap vector tiles, ADR-0021, device checks, none run)
 
 Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone and an Android phone. Nothing here has run. No backend change and no deploy order.
 
