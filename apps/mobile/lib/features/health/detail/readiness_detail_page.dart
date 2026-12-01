@@ -198,14 +198,18 @@ class _Today extends StatelessWidget {
 
   Widget _changes(BuildContext context, Energy e) {
     final wake = energy.wake;
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     return DetailPanel(
       title: 'Since you woke',
       trailing: wake == null
           ? null
-          : 'Woke at ${formatClockTime(wake.toLocal())}',
+          : 'Woke at ${formatClockTime(wake.toLocal(), use24h: use24h)}',
       children: [
         for (final i in e.items)
-          DetailRow(energyItemLabel(i), energyPointsText(i.points)),
+          DetailRow(
+            energyItemLabel(i, use24h: use24h),
+            energyPointsText(i.points),
+          ),
         if (e.items.any((i) => i.kind == EnergyItemKind.nap && i.capped))
           const HealthCaption(
             'Naps add back up to 10 points, and never more than the day has '

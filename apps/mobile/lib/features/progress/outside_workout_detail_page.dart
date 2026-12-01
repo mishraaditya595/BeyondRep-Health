@@ -95,7 +95,14 @@ class _Detail extends ConsumerWidget {
           ),
           children: [
             DetailRow('Date', formatHealthDate(start)),
-            DetailRow('Time', formatTimeRange(start, end)),
+            DetailRow(
+              'Time',
+              formatTimeRange(
+                start,
+                end,
+                use24h: MediaQuery.alwaysUse24HourFormatOf(context),
+              ),
+            ),
             DetailRow('Duration', '${workout.minutes} min'),
             if (km != null)
               DetailRow('Distance', '${(km / 1000).toStringAsFixed(1)} km'),

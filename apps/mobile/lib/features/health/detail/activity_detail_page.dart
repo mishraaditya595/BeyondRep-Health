@@ -276,6 +276,7 @@ class _WorkoutsPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(completedWorkoutHistoryProvider);
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final merge = ref.watch(workoutMergeProvider);
     final gap = switch (overview.workouts) {
       SectionGap(:final gap) => gap,
@@ -301,7 +302,7 @@ class _WorkoutsPanel extends ConsumerWidget {
               start: s.startedAtUtc,
               minutes: minutes,
               title: s.name,
-              when: workoutWhen(s.startedAtUtc, minutes, now),
+              when: workoutWhen(s.startedAtUtc, minutes, now, use24h: use24h),
               route: '/progress/workouts/${s.uuid}',
               icon: Icons.fitness_center,
               merged: summary == null
@@ -319,7 +320,7 @@ class _WorkoutsPanel extends ConsumerWidget {
             minutes: w.minutes,
             title: outsideWorkoutName(w.kind),
             when: [
-              workoutWhen(w.start, w.minutes, now),
+              workoutWhen(w.start, w.minutes, now, use24h: use24h),
               if (w.activeKcal != null) '${w.activeKcal!.round()} kcal',
             ].join(' · '),
             route: '/progress/health-workouts/${w.id}',

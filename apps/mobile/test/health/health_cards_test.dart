@@ -41,6 +41,7 @@ Future<FakeHealthOverviewController> pumpHealth(
   HealthPlatformKind platform = HealthPlatformKind.appleHealth,
   FakeHealthSummaryController? summaryController,
   DateTime? now,
+  bool use24h = false,
 }) async {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
@@ -78,8 +79,10 @@ Future<FakeHealthOverviewController> pumpHealth(
         theme: BeyondRepTheme.build(brightness),
         routerConfig: router,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            alwaysUse24HourFormat: use24h,
+          ),
           child: child!,
         ),
       ),
@@ -121,6 +124,19 @@ void main() {
     expect(find.text('412 active kcal'), findsOneWidget);
     expect(find.text('▼ 0.9 kg in 30 days'), findsOneWidget);
     expect(find.text('Body fat 17.2%'), findsOneWidget);
+  });
+
+  testWidgets('a 24-hour phone sees 24-hour times on the overview', (
+    tester,
+  ) async {
+    await pumpHealth(tester, overview(), use24h: true);
+    expect(
+      find.text('Tue 24 Nov · Apple Health · updated 07:42'),
+      findsOneWidget,
+    );
+    expect(find.text('Apple Watch · 23:48 – 06:31'), findsOneWidget);
+    expect(find.textContaining('AM'), findsNothing);
+    expect(find.textContaining('PM'), findsNothing);
   });
 
   testWidgets('card values use their metric colours in dark', (tester) async {

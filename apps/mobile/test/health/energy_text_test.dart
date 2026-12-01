@@ -77,6 +77,20 @@ void main() {
   });
 
   group('energyItemLabel', () {
+    test('24-hour phones get a 24-hour time', () {
+      expect(
+        energyItemLabel(
+          EnergyItem(
+            kind: EnergyItemKind.nap,
+            points: 3,
+            at: DateTime(2026, 11, 24, 14, 40),
+          ),
+          use24h: true,
+        ),
+        'Nap at 14:40',
+      );
+    });
+
     test('workout and nap use the local time', () {
       expect(
         energyItemLabel(
@@ -85,6 +99,7 @@ void main() {
             points: -9,
             at: DateTime(2026, 11, 24, 7, 10),
           ),
+          use24h: false,
         ),
         'Workout at 7:10 AM',
       );
@@ -95,6 +110,7 @@ void main() {
             points: 3,
             at: DateTime(2026, 11, 24, 14, 40),
           ),
+          use24h: false,
         ),
         'Nap at 2:40 PM',
       );
@@ -106,6 +122,7 @@ void main() {
             at: DateTime(2026, 11, 24, 14, 40),
             capped: true,
           ),
+          use24h: false,
         ),
         'Nap at 2:40 PM (capped)',
       );
@@ -115,6 +132,7 @@ void main() {
       expect(
         energyItemLabel(
           const EnergyItem(kind: EnergyItemKind.activeDay, points: -4),
+          use24h: false,
         ),
         'Active day so far',
       );
@@ -125,6 +143,7 @@ void main() {
             points: -1,
             awakeHours: 1,
           ),
+          use24h: false,
         ),
         'Awake 1 hour',
       );
@@ -135,6 +154,7 @@ void main() {
             points: -1,
             awakeHours: 10,
           ),
+          use24h: false,
         ),
         'Awake 10 hours',
       );

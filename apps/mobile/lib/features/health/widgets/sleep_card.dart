@@ -79,6 +79,7 @@ class SleepCard extends StatelessWidget {
 
   Widget _lastNight(BuildContext context, SleepOverview value) {
     final theme = Theme.of(context);
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final dark = theme.brightness == Brightness.dark;
     final night = value.lastNight;
     final asleep = formatDuration(night.asleep);
@@ -91,7 +92,7 @@ class SleepCard extends StatelessWidget {
         ? 'Sleep HR: ${metricUnavailableText(hrGap, _title, platform)}'
         : null;
     final source =
-        '${night.source} · ${formatTimeRange(night.start, night.end)}';
+        '${night.source} · ${formatTimeRange(night.start, night.end, use24h: use24h)}';
     final lightName = lightStageName(platform);
     final stats = [
       ('Deep', formatDuration(night.deep)),
@@ -110,7 +111,7 @@ class SleepCard extends StatelessWidget {
             '${hrWhy == null ? '' : ' $hrWhy.'}'
       else
         'Stages need a watch or ring that records them.',
-      '${night.source}, ${formatTimeRange(night.start, night.end)}.',
+      '${night.source}, ${formatTimeRange(night.start, night.end, use24h: use24h)}.',
     ].join(' ');
     final muted = theme.mutedColor;
     return HealthCardFrame(

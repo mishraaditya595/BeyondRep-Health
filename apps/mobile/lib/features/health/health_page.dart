@@ -254,7 +254,11 @@ class _HealthPageState extends ConsumerState<HealthPage>
     return [
       if (overview != null) ...[
         Text(
-          formatOverviewDateLine(overview.readAt, overview.platform),
+          formatOverviewDateLine(
+            overview.readAt,
+            overview.platform,
+            use24h: MediaQuery.alwaysUse24HourFormatOf(context),
+          ),
           style: theme.textTheme.bodySmall?.copyWith(color: muted),
         ),
         const SizedBox(height: 14),

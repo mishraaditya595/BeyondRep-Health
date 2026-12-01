@@ -78,12 +78,13 @@ class _TodayHealthRowState extends ConsumerState<TodayHealthRow>
       }
       return const _Loading();
     }
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final now = ref.watch(localNowProvider);
     final today = currentEnergy(overview, now);
     final sessions = ref.watch(completedWorkoutHistoryProvider).value?.sessions;
     final tiles = [
-      sleepTile(overview),
-      stepsTile(overview),
+      sleepTile(overview, use24h: use24h),
+      stepsTile(overview, use24h: use24h),
       restingHrTile(overview),
       workoutsTile(
         sessions,

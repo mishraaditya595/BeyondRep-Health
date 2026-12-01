@@ -345,7 +345,10 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
       title: outsideWorkoutName(w.kind),
       subtitle: [
         formatHealthDate(start),
-        formatClockTime(start),
+        formatClockTime(
+          start,
+          use24h: MediaQuery.alwaysUse24HourFormatOf(context),
+        ),
         '${w.minutes} min',
         if (km != null) '${(km / 1000).toStringAsFixed(1)} km',
         if (kcal != null) '${kcal.round()} kcal',
