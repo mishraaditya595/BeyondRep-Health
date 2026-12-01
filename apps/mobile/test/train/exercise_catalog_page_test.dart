@@ -186,6 +186,13 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     expect(find.byType(NsInputSheet), findsNothing);
+    expect(
+      store.box<ExerciseDefinitionEntity>().getAll().map((e) => e.name),
+      contains('Synthetic curl'),
+    );
+    // The full list is long; the custom filter brings the new one into view.
+    await tester.tap(find.text('Custom only'));
+    await tester.pumpAndSettle();
     expect(find.text('Synthetic curl'), findsOneWidget);
   });
 
