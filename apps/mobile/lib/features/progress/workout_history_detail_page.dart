@@ -144,10 +144,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         const SizedBox(height: 10),
         Text(
           formatDurationShort(duration.isNegative ? Duration.zero : duration),
-          style: theme.textTheme.displaySmall?.copyWith(
-            fontWeight: FontWeight.w900,
-            letterSpacing: -2,
-          ),
+          style: theme.textTheme.displaySmall,
         ),
         const SizedBox(height: 4),
         Text(
@@ -518,7 +515,6 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
 
   TextStyle? _head(ThemeData theme) => theme.textTheme.labelSmall?.copyWith(
     color: theme.mutedColor,
-    letterSpacing: 1,
     fontWeight: FontWeight.w800,
   );
 

@@ -266,9 +266,7 @@ class HealthValue extends StatelessWidget {
     final theme = Theme.of(context);
     final v = value;
     final style = theme.textTheme.headlineSmall?.copyWith(
-      fontSize: 26,
       fontWeight: FontWeight.w800,
-      letterSpacing: -1,
       color: v == null ? theme.mutedColor : null,
     );
     return Wrap(

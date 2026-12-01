@@ -291,8 +291,7 @@ class _EmptyRoutineCard extends StatelessWidget {
         children: [
           Text(
             'Add a workout to $programName',
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontSize: 17, fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
           FilledButton(
@@ -322,18 +321,11 @@ class _NoProgramCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Start with a program',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text('Start with a program', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
               'A program gives you a workout each time you train.',
               style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 13,
                 color: theme.mutedColor,
               ),
             ),

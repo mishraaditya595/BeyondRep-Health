@@ -696,7 +696,6 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
     }
     TextStyle? head(BuildContext c) => theme.textTheme.labelSmall?.copyWith(
       color: muted,
-      letterSpacing: 1,
       fontWeight: FontWeight.w800,
     );
     return Card(
@@ -1267,8 +1266,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
                         child: Center(
                           child: Text(
                             warm ? 'W' : '$number',
-                            style: TextStyle(
-                              fontSize: 17,
+                            style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: skipped
                                   ? theme.colorScheme.onSurfaceVariant
@@ -1307,8 +1305,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
                                 _previousText(previous),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
+                                style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),

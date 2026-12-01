@@ -221,7 +221,6 @@ class _ActivitySessionBodyState extends ConsumerState<ActivitySessionBody> {
                   key: const Key('activity-moving-clock'),
                   style: theme.textTheme.displayMedium?.copyWith(
                     fontWeight: FontWeight.w900,
-                    letterSpacing: -2,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),

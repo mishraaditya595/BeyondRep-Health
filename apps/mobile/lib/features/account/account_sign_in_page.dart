@@ -59,11 +59,7 @@ class _AccountSignInPageState extends State<AccountSignInPage> {
                           const SizedBox(height: 16),
                           Text(
                             'BeyondRep',
-                            style: Theme.of(context).textTheme.headlineLarge
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -1,
-                                ),
+                            style: Theme.of(context).textTheme.headlineLarge,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 12),

@@ -277,8 +277,6 @@ class MuscleRecoveryCard extends ConsumerWidget {
               label,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.mutedColor,
-                letterSpacing: 1.4,
-                fontWeight: FontWeight.w800,
               ),
             ),
           ],

@@ -155,11 +155,7 @@ class _Detail extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               label,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: muted,
-                letterSpacing: 1.4,
-                fontWeight: FontWeight.w800,
-              ),
+              style: theme.textTheme.labelMedium?.copyWith(color: muted),
             ),
           ],
         ),

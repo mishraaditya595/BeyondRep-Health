@@ -108,6 +108,17 @@ class BeyondRepTheme {
       scaffoldBackgroundColor: canvas,
       colorScheme: scheme,
       textTheme: const TextTheme(
+        headlineLarge: TextStyle(
+          fontSize: 34,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.8,
+        ),
+        titleLarge: TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+        ),
+        titleMedium: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         bodyMedium: TextStyle(fontSize: 15),
         bodySmall: TextStyle(fontSize: 13),
         labelSmall: TextStyle(fontSize: 12),
@@ -118,7 +129,7 @@ class BeyondRepTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: border),
+          side: BorderSide.none,
           borderRadius: BorderRadius.circular(22),
         ),
       ),
