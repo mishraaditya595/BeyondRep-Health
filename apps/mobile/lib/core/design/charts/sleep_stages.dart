@@ -16,7 +16,7 @@ class NsStageColors {
       NsStage.rem =>
         dark ? BeyondRepPalette.sleepDark : const Color(0xFF9C86E0),
       NsStage.awake =>
-        dark ? BeyondRepPalette.amberDark : BeyondRepPalette.amberLight,
+        dark ? BeyondRepPalette.darkMuted : BeyondRepPalette.lightMuted,
     };
   }
 }

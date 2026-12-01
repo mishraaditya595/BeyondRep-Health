@@ -194,6 +194,7 @@ class _BodyView extends ConsumerWidget {
         else ...[
           const SizedBox(height: 10),
           NsLineChart(
+            color: Theme.of(context).metricColor(NsMetric.body),
             values: dailySlots(body.weightDaily, today, days),
             startLabel: formatHealthDate(first),
             endLabel: 'Today',

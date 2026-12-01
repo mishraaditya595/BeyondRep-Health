@@ -11,6 +11,7 @@ class NsLineChart extends StatelessWidget {
     super.key,
     required this.values,
     required this.semanticsLabel,
+    required this.color,
     this.dots = false,
     this.rollingAverage,
     this.band,
@@ -21,6 +22,9 @@ class NsLineChart extends StatelessWidget {
 
   final List<double?> values;
   final String semanticsLabel;
+
+  /// The metric colour: line, dots and (at 0.12 alpha) the band.
+  final Color color;
   final bool dots;
   final List<double?>? rollingAverage;
   final ({double low, double high, String label})? band;
@@ -45,12 +49,12 @@ class NsLineChart extends StatelessWidget {
             child: CustomPaint(
               painter: _LinePainter(
                 values: values,
-                color: theme.colorScheme.primary,
+                color: color,
                 dots: dots,
                 rollingAverage: rollingAverage,
                 averageColor: muted,
                 band: band == null ? null : (low: band!.low, high: band!.high),
-                bandColor: theme.colorScheme.primary.withValues(alpha: 0.12),
+                bandColor: color.withValues(alpha: 0.12),
               ),
             ),
           ),

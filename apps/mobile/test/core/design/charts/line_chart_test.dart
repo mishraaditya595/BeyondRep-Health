@@ -15,6 +15,29 @@ Widget _host(Widget child, {double scale = 1}) => MaterialApp(
 );
 
 void main() {
+  testWidgets('NsLineChart draws line and band in the given colour', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const NsLineChart(
+          values: [50, 52, 54],
+          semanticsLabel: 'Heart',
+          color: Colors.red,
+          band: (low: 48, high: 58, label: 'Normal'),
+        ),
+      ),
+    );
+    final painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((c) => c.painter)
+        .whereType<CustomPainter>()
+        .first;
+    final dynamic p = painter;
+    expect(p.color, Colors.red);
+    expect(p.bandColor, Colors.red.withValues(alpha: 0.12));
+  });
+
   for (final scale in [1.0, 2.0]) {
     testWidgets('NsLineChart handles null gaps and a single value (x$scale)', (
       tester,
@@ -28,6 +51,7 @@ void main() {
         await tester.pumpWidget(
           _host(
             NsLineChart(
+              color: Colors.red,
               values: values,
               semanticsLabel: 'Resting heart rate',
               dots: true,

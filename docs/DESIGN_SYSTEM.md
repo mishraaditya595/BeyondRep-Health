@@ -132,8 +132,8 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Floating bottom nav | `FloatingNavBar` | `app/floating_nav_bar.dart` |
 | Trend arrow + words | `NsTrendLabel` | `charts/trend_label.dart` |
 | Score ring | `NsScoreRing` | `charts/score_ring.dart` |
-| Bars / lines / sparkline | `NsBarChart`, `NsLineChart`, `NsSparkline` | `charts/bar_series.dart`, `charts/line_chart.dart` |
-| Sleep stages | `NsStageBar`, `NsStageTimeline` | `charts/sleep_stages.dart` |
+| Bars / lines / sparkline (`NsLineChart` takes the metric colour; the normal band is that colour at 0.12) | `NsBarChart`, `NsLineChart`, `NsSparkline` | `charts/bar_series.dart`, `charts/line_chart.dart` |
+| Sleep stages (awake is the muted grey, in code) | `NsStageBar`, `NsStageTimeline` | `charts/sleep_stages.dart` |
 | Wide-window check (width >= 840 dp) | `isWideWindow` | `layout.dart` |
 | Equal-width card grid (fewer columns at large text: the minimum item width grows by half the text-scale growth, so 200% text widens it 1.5x) | `NsResponsiveGrid` | `layout.dart` |
 | Main and side columns (stacked when not wide) | `NsSplitColumns` | `layout.dart` |

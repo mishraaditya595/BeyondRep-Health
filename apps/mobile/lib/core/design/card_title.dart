@@ -12,25 +12,32 @@ class NsCardTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.mutedColor;
     return Row(
       children: [
         Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
-        if (onTap != null) ...[
-          const SizedBox(width: 8),
-          ExcludeSemantics(
-            child: Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: muted.withValues(alpha: 0.12),
-              ),
-              child: Icon(Icons.chevron_right, size: 18, color: muted),
-            ),
-          ),
-        ],
+        if (onTap != null) ...[const SizedBox(width: 8), const NsCardChevron()],
       ],
+    );
+  }
+}
+
+/// The quiet 24 dp chevron circle of a tappable card.
+class NsCardChevron extends StatelessWidget {
+  const NsCardChevron({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).mutedColor;
+    return ExcludeSemantics(
+      child: Container(
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: muted.withValues(alpha: 0.12),
+        ),
+        child: Icon(Icons.chevron_right, size: 18, color: muted),
+      ),
     );
   }
 }

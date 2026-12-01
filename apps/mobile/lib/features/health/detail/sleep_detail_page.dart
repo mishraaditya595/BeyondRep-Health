@@ -315,6 +315,7 @@ class _LastNight extends ConsumerWidget {
         HealthCaption(text),
         const SizedBox(height: 8),
         NsLineChart(
+          color: Theme.of(context).metricColor(NsMetric.heart),
           values: [for (final s in samples) s.value],
           semanticsLabel: 'Heart rate while asleep: $text.',
         ),

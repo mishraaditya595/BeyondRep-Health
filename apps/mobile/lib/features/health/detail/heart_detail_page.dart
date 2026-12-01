@@ -116,6 +116,7 @@ class _HeartView extends ConsumerWidget {
 
   /// A chart over the range, or why there is none.
   List<Widget> _chart({
+    required Color color,
     required List<double?> values,
     required String noneText,
     required String semanticsLabel,
@@ -129,6 +130,7 @@ class _HeartView extends ConsumerWidget {
     return [
       const SizedBox(height: 10),
       NsLineChart(
+        color: color,
         values: values,
         dots: dots,
         rollingAverage: rollingAverage,
@@ -176,6 +178,7 @@ class _HeartView extends ConsumerWidget {
               : healthTrendLabel(TrendMetric.restingHr, trend),
         ),
         ..._chart(
+          color: Theme.of(context).metricColor(NsMetric.heart),
           values: dailySlots(heart.restingHrDaily, _today, days),
           noneText: 'No resting heart rate in these $days days.',
           band: band,
@@ -228,6 +231,7 @@ class _HeartView extends ConsumerWidget {
               : healthTrendLabel(TrendMetric.hrv, trend),
         ),
         ..._chart(
+          color: Theme.of(context).metricColor(NsMetric.heart),
           values: month.sublist(30 - days),
           rollingAverage: average.sublist(30 - days),
           dots: true,
