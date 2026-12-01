@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/charts/score_ring.dart';
 import '../../../core/design/charts/trend_label.dart';
-import '../../../core/design/hero_frame.dart';
+import '../../../core/design/metric_colors.dart';
+import '../../../core/design/metric_value.dart';
 import '../../../core/design/page_header.dart';
+import '../../../core/design/skeleton.dart';
 import '../application/health_overview.dart';
 import '../domain/energy.dart';
 import '../domain/metric_explanations.dart';
@@ -29,19 +31,6 @@ Color readinessBandColor(ThemeData theme, ReadinessBand band) {
   };
 }
 
-/// Soft background that goes with [readinessBandColor].
-Color readinessBandSoftColor(ThemeData theme, ReadinessBand band) {
-  final dark = theme.brightness == Brightness.dark;
-  return switch (band) {
-    ReadinessBand.good =>
-      dark ? BeyondRepPalette.forestSoftDark : BeyondRepPalette.forestSoftLight,
-    ReadinessBand.fair =>
-      dark ? BeyondRepPalette.amberSoftDark : BeyondRepPalette.amberSoftLight,
-    ReadinessBand.low =>
-      dark ? BeyondRepPalette.redSoftDark : BeyondRepPalette.redSoftLight,
-  };
-}
-
 String readinessBandWords(ReadinessBand band) => switch (band) {
   ReadinessBand.good => 'Good to train',
   ReadinessBand.fair => 'Train as planned, watch effort',
@@ -53,6 +42,16 @@ String energyBandShort(ReadinessBand band) => switch (band) {
   ReadinessBand.fair => 'Fair',
   ReadinessBand.low => 'Low',
 };
+
+/// The band beside the score: Low is a quiet tag, never red; the others are
+/// plain muted words.
+Widget energyBandMark(ThemeData theme, ReadinessBand band) =>
+    band == ReadinessBand.low
+    ? const NsTag('Low', warning: true)
+    : Text(
+        energyBandShort(band),
+        style: theme.textTheme.bodyMedium?.copyWith(color: theme.mutedColor),
+      );
 
 String readinessHrvName(bool sdnn) => sdnn ? 'HRV (SDNN)' : 'HRV (RMSSD)';
 
@@ -193,14 +192,13 @@ class ReadinessCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final overview = this.overview;
     if (overview == null) {
-      return const NsHeroFrame(loadingLabel: 'Loading energy');
+      return _loading;
     }
     final platform = overview.platform;
     if (hasStaleEnergy(overview, now)) {
       return refreshing
-          ? const NsHeroFrame(loadingLabel: 'Loading energy')
-          : _OutlinedCard(
-              onTap: onTap,
+          ? _loading
+          : _frame(
               children: [
                 MetricUnavailable(
                   gap: MetricGap.failed,
@@ -212,8 +210,7 @@ class ReadinessCard extends StatelessWidget {
     }
     return switch (overview.energy) {
       SectionGap(gap: MetricGap.noData) => _notEnough(context, overview, null),
-      SectionGap(:final gap) => _OutlinedCard(
-        onTap: onTap,
+      SectionGap(:final gap) => _frame(
         children: [
           MetricUnavailable(
             gap: gap,
@@ -243,6 +240,26 @@ class ReadinessCard extends StatelessWidget {
     };
   }
 
+  static final _loading = Semantics(
+    label: 'Loading energy',
+    child: const NsSkeletonCard(height: 180),
+  );
+
+  Widget _frame({
+    required List<Widget> children,
+    Widget? info,
+    String? semanticsLabel,
+    bool tappable = true,
+  }) => HealthCardFrame(
+    title: 'Energy',
+    icon: Icons.bolt_outlined,
+    metric: NsMetric.energy,
+    onTap: tappable ? onTap : null,
+    info: info,
+    semanticsLabel: semanticsLabel,
+    children: children,
+  );
+
   Widget _ready(
     BuildContext context,
     HealthOverview overview,
@@ -266,20 +283,25 @@ class ReadinessCard extends StatelessWidget {
 
     final hrv = value.hasHrv ? heart?.hrv?.value.round() : null;
     final rhr = value.hasRestingHr ? heart?.restingHr?.value.round() : null;
-    final chips = [
-      _Chip(
+    final tiles = [
+      _InputTile(
         label: readinessHrvName(value.hrvIsSdnn),
-        value: hrv == null ? null : '$hrv ms',
+        value: hrv == null ? null : '$hrv',
+        unit: 'ms',
+        metric: NsMetric.heart,
         trend: value.hrvVsNormal,
       ),
-      _Chip(
+      _InputTile(
         label: 'Resting HR',
-        value: rhr == null ? null : '$rhr bpm',
+        value: rhr == null ? null : '$rhr',
+        unit: 'bpm',
+        metric: NsMetric.heart,
         trend: value.restingHrVsNormal,
       ),
-      _Chip(
+      _InputTile(
         label: 'Sleep',
         value: sleep == null ? null : formatDuration(sleep.lastNight.asleep),
+        metric: NsMetric.sleep,
         trend: sleep?.vsWeek,
         needsBaseline: false,
       ),
@@ -291,82 +313,75 @@ class ReadinessCard extends StatelessWidget {
       if (sentence.isNotEmpty) '$sentence.',
       if (basedOn != null) '$basedOn.',
       ?learning,
-      for (final c in chips) '${c.spoken}.',
+      for (final c in tiles) '${c.spoken}.',
     ].join(' ');
 
-    // The hero is dark green in both themes, so its slots use dark colours.
-    final heroTheme = BeyondRepTheme.build(Brightness.dark);
-    final ringColor = readinessBandColor(heroTheme, energy.band);
-    // The label node stays outermost; ExcludeSemantics (not excludeSemantics)
-    // hides the hero's content so the info button keeps its own node.
-    return Semantics(
-      container: true,
-      button: onTap != null,
-      label: label,
-      onTap: onTap,
-      child: Stack(
-        children: [
-          ExcludeSemantics(
-            child: GestureDetector(
-              onTap: onTap,
-              child: NsHeroFrame(
-                title: words,
-                subtitle: [
-                  change,
-                  if (energy.tuned) 'Tuned to your last 90 days.',
-                  if (sentence.isNotEmpty) sentence,
-                  ?basedOn,
-                ].join('\n'),
-                leading: Theme(
-                  data: heroTheme,
-                  child: NsScoreRing(
-                    value: energy.value,
-                    size: 76,
-                    color: ringColor,
-                    caption: 'Energy',
-                  ),
-                ),
-                child: Theme(
-                  data: heroTheme,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    final theme = Theme.of(context);
+    return _frame(
+      info: _info(context, overview),
+      semanticsLabel: label,
+      children: [
+        Row(
+          children: [
+            NsScoreRing(
+              value: energy.value,
+              size: 88,
+              color: theme.metricColor(NsMetric.energy),
+              caption: 'Energy',
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final (i, chip) in chips.indexed) ...[
-                            if (i > 0) const SizedBox(width: 8),
-                            Expanded(child: chip),
-                          ],
-                        ],
+                      NsMetricValue(
+                        '${energy.value}',
+                        metric: NsMetric.energy,
+                        size: NsMetricSize.large,
                       ),
-                      if (learning != null) ...[
-                        const SizedBox(height: 10),
-                        Builder(
-                          builder: (context) {
-                            final theme = Theme.of(context);
-                            return Text(
-                              learning,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.mutedColor,
-                              ),
-                            );
-                          },
-                        ),
-                      ],
+                      energyBandMark(theme, energy.band),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 2),
+                  Text(
+                    words,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.mutedColor,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          Positioned(
-            top: 4,
-            right: 4,
-            child: Theme(data: heroTheme, child: _info(context, overview)),
-          ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        HealthCaption(
+          [
+            change,
+            if (energy.tuned) 'Tuned to your last 90 days.',
+            if (sentence.isNotEmpty) sentence,
+            ?basedOn,
+          ].join('\n'),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, tile) in tiles.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: tile),
+            ],
+          ],
+        ),
+        if (learning != null) ...[
+          const SizedBox(height: 10),
+          HealthCaption(learning),
         ],
-      ),
+      ],
     );
   }
 
@@ -385,7 +400,8 @@ class ReadinessCard extends StatelessWidget {
         ? null
         : 'Building your normal for ${measures.join(' and ')}.';
     final tags = _inputTags(overview, value);
-    return _OutlinedCard(
+    return _frame(
+      tappable: false,
       info: _info(context, overview),
       semanticsLabel: [
         'Energy: $title',
@@ -393,7 +409,7 @@ class ReadinessCard extends StatelessWidget {
         '${tags.join(', ')}.',
       ].join(' '),
       children: [
-        _OutlinedTitle(title),
+        _StateTitle(title),
         if (body != null) ...[const SizedBox(height: 6), HealthCaption(body)],
         const SizedBox(height: 10),
         _Tags(tags),
@@ -414,11 +430,12 @@ class ReadinessCard extends StatelessWidget {
         'A watch or ring that syncs to '
         '${healthPlatformName(overview.platform)} provides these.';
     final tags = _inputTags(overview, value);
-    return _OutlinedCard(
+    return _frame(
+      tappable: false,
       info: _info(context, overview),
       semanticsLabel: 'Energy: $title. $body ${tags.join(', ')}.',
       children: [
-        const _OutlinedTitle(title),
+        const _StateTitle(title),
         const SizedBox(height: 6),
         HealthCaption(body),
         const SizedBox(height: 10),
@@ -434,11 +451,12 @@ class ReadinessCard extends StatelessWidget {
     const body =
         'Your day started more than 20 hours ago. '
         'Energy starts again from your next main sleep.';
-    return _OutlinedCard(
+    return _frame(
+      tappable: false,
       info: _info(context, overview),
       semanticsLabel: 'Energy: $title. $body',
       children: const [
-        _OutlinedTitle(title),
+        _StateTitle(title),
         SizedBox(height: 6),
         HealthCaption(body),
       ],
@@ -477,16 +495,20 @@ class ReadinessCard extends StatelessWidget {
 }
 
 /// One input under the score: name, value or `—`, and its trend words.
-class _Chip extends StatelessWidget {
-  const _Chip({
+class _InputTile extends StatelessWidget {
+  const _InputTile({
     required this.label,
     required this.value,
+    required this.metric,
     required this.trend,
+    this.unit,
     this.needsBaseline = true,
   });
 
   final String label;
   final String? value;
+  final String? unit;
+  final NsMetric metric;
   final TrendResult? trend;
 
   /// HRV and resting HR compare with a 30-day normal; sleep with its week.
@@ -505,10 +527,11 @@ class _Chip extends StatelessWidget {
   };
 
   String get spoken {
+    final v = unit == null ? value : '$value $unit';
     final t = trend;
     if (value == null) return '$label: none today';
-    if (t == null) return '$label $value${_note.isEmpty ? '' : ', $_note'}';
-    return '$label $value, $_words';
+    if (t == null) return '$label $v${_note.isEmpty ? '' : ', $_note'}';
+    return '$label $v, $_words';
   }
 
   @override
@@ -516,26 +539,25 @@ class _Chip extends StatelessWidget {
     final theme = Theme.of(context);
     final t = trend;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: BeyondRepPalette.darkCanvas.withValues(alpha: .45),
-        borderRadius: BorderRadius.circular(12),
+        color: theme.mutedColor.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: theme.textTheme.labelSmall?.copyWith(
+            style: theme.textTheme.labelMedium?.copyWith(
               color: theme.mutedColor,
             ),
           ),
-          Text(
-            value ?? '—',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: value == null ? theme.mutedColor : null,
-            ),
+          NsMetricValue(
+            value,
+            unit: unit,
+            metric: metric,
+            size: NsMetricSize.small,
           ),
           if (value != null && t != null)
             NsTrendLabel(
@@ -556,69 +578,22 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// Plain bordered card for the states without a score (the kit has no
-/// dashed border).
-class _OutlinedCard extends StatelessWidget {
-  const _OutlinedCard({
-    required this.children,
-    this.semanticsLabel,
-    this.onTap,
-    this.info,
-  });
-
-  final List<Widget> children;
-  final String? semanticsLabel;
-  final VoidCallback? onTap;
-
-  /// Explain button in the top right corner, above the card's content.
-  final Widget? info;
-
-  @override
-  Widget build(BuildContext context) {
-    final content = Padding(
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
-      ),
-    );
-    final label = semanticsLabel;
-    final tappable = onTap == null
-        ? content
-        : InkWell(onTap: onTap, child: content);
-    return Semantics(
-      container: true,
-      label: label,
-      button: onTap != null,
-      onTap: label == null ? null : onTap,
-      excludeSemantics: label != null && info == null,
-      child: Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: info == null
-            ? tappable
-            : Stack(
-                children: [
-                  ExcludeSemantics(excluding: label != null, child: tappable),
-                  Positioned(top: 4, right: 4, child: info!),
-                ],
-              ),
-      ),
-    );
-  }
-}
-
-class _OutlinedTitle extends StatelessWidget {
-  const _OutlinedTitle(this.text);
+/// Title of a state without a score.
+class _StateTitle extends StatelessWidget {
+  const _StateTitle(this.text);
 
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: Theme.of(context).textTheme.titleMedium
-        ?.copyWith(fontWeight: FontWeight.w800),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      text,
+      style: theme.textTheme.bodyLarge?.copyWith(
+        color: theme.colorScheme.onSurface,
+      ),
+    );
+  }
 }
 
 class _Tags extends StatelessWidget {
