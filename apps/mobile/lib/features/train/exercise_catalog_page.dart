@@ -193,19 +193,10 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
         choice.muscleGroup,
         choice.equipment,
       ].where((s) => s.isNotEmpty).join(' · '),
-      // Large text stacks the star over the tag so a narrow list column
-      // keeps its width for the name.
-      trailing: Flex(
-        direction: MediaQuery.textScalerOf(context).scale(14) > 18
-            ? Axis.vertical
-            : Axis.horizontal,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FavouriteStar(exerciseId: choice.id),
-          if (!choice.isCustom)
-            const NsTag('Built-in')
-          else
-            PopupMenuButton<String>(
+      action: FavouriteStar(exerciseId: choice.id),
+      trailing: !choice.isCustom
+          ? const NsTag('Built-in')
+          : PopupMenuButton<String>(
               tooltip: 'Exercise actions for ${choice.name}',
               onSelected: (action) {
                 if (action == 'edit') {
@@ -220,8 +211,6 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
                 PopupMenuItem(value: 'archive', child: Text('Archive')),
               ],
             ),
-        ],
-      ),
     ),
   );
 

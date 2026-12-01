@@ -24,6 +24,7 @@ Widget _host(
 );
 
 void main() {
+  _cardTests();
   testWidgets('NsListRow shows title, subtitle and trailing, taps, and is at '
       'least 56 tall', (tester) async {
     var taps = 0;
@@ -151,10 +152,45 @@ void main() {
     await tester.tap(find.text('Bench press'));
     expect(taps, 1);
     expect(actions, 1);
-    // The action sits before the trailing widget.
+    // The action takes the leading position, before the title.
     expect(
       tester.getCenter(find.byIcon(Icons.star_border)).dx,
-      lessThan(tester.getCenter(find.byIcon(Icons.check_circle)).dx),
+      lessThan(tester.getTopLeft(find.text('Bench press')).dx),
+    );
+  });
+
+  testWidgets('action replaces the glyph box and the title does not move', (
+    tester,
+  ) async {
+    Future<double> titleLeft(Widget? action) async {
+      await tester.pumpWidget(
+        _host(
+          ListView(
+            shrinkWrap: true,
+            children: [
+              NsListRow(
+                icon: Icons.fitness_center,
+                title: 'Bench press',
+                subtitle: 'Chest',
+                action: action,
+                trailing: const Icon(Icons.check_circle),
+                onTap: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+      return tester.getTopLeft(find.text('Bench press')).dx;
+    }
+
+    final plain = await titleLeft(null);
+    final withAction = await titleLeft(const Icon(Icons.star_border));
+    expect(withAction, plain);
+    expect(find.byIcon(Icons.fitness_center), findsNothing);
+    expect(
+      tester.getSize(find.byType(NsListRow)).height,
+      56,
+      reason: 'the 48 dp action fits the 56 dp row',
     );
   });
 
@@ -274,5 +310,43 @@ void main() {
       isNot(tester.getSemantics(find.byType(NsListRow)).id),
     );
     handle.dispose();
+  });
+}
+
+void _cardTests() {
+  testWidgets('NsListCard action replaces the glyph and the title stays put', (
+    tester,
+  ) async {
+    var taps = 0;
+    var actions = 0;
+    Future<double> titleLeft(Widget? action) async {
+      await tester.pumpWidget(
+        _host(
+          NsListCard(
+            icon: Icons.fitness_center,
+            title: 'Bench press',
+            subtitle: 'Chest',
+            action: action,
+            onTap: () => taps++,
+          ),
+        ),
+      );
+      return tester.getTopLeft(find.text('Bench press')).dx;
+    }
+
+    final plain = await titleLeft(null);
+    final withAction = await titleLeft(
+      GestureDetector(
+        onTap: () => actions++,
+        child: const Icon(Icons.star_border),
+      ),
+    );
+    expect(withAction, plain);
+    expect(find.byIcon(Icons.fitness_center), findsNothing);
+    await tester.tap(find.byIcon(Icons.star_border));
+    expect(actions, 1);
+    expect(taps, 0);
+    await tester.tap(find.text('Bench press'));
+    expect(taps, 1);
   });
 }

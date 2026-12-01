@@ -547,9 +547,7 @@ void main() {
     );
   }
 
-  // The 48 dp star slot narrows the title, so a long name wraps to two lines
-  // at 390 dp and one row fewer fits above the keyboard.
-  testWidgets('shows at least 4 exercises with the keyboard up', (
+  testWidgets('shows at least 5 exercises with the keyboard up', (
     tester,
   ) async {
     await keyboardUp(tester);
@@ -559,7 +557,7 @@ void main() {
       final rect = tester.getRect(find.byElementPredicate((e) => e == row));
       if (rect.top >= listTop && rect.bottom <= 844 - 336) visible++;
     }
-    expect(visible, greaterThanOrEqualTo(4));
+    expect(visible, greaterThanOrEqualTo(5));
   });
 
   for (final brightness in Brightness.values) {
