@@ -266,4 +266,54 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('distinct tints in dark theme', (tester) async {
+    await pumpCal(
+      tester,
+      levels: const {1: 1, 2: 2, 3: 3},
+      theme: ThemeData.dark(),
+    );
+    final colors = {
+      for (final d in [1, 2, 3, 4]) cellColor(tester, d),
+    };
+    expect(colors, hasLength(4));
+  });
+
+  testWidgets('today ring differs from the fill at levels 0 and 3', (
+    tester,
+  ) async {
+    for (final theme in [ThemeData.light(), ThemeData.dark()]) {
+      for (final level in [0, 3]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: NsMonthCalendar(
+                month: DateTime.utc(2026, 12),
+                levels: level == 0 ? const {} : {5: level},
+                today: DateTime.utc(2026, 12, 5),
+              ),
+            ),
+          ),
+        );
+        final box = tester.widget<Container>(
+          find.byKey(const ValueKey('ns-calendar-day-5')),
+        );
+        final deco = box.decoration! as BoxDecoration;
+        expect(deco.border, isNotNull);
+        expect(deco.border!.top.color, isNot(deco.color));
+        expect(deco.border!.top.width, greaterThanOrEqualTo(2));
+      }
+    }
+  });
+
+  testWidgets('dot stays below the number at 2x text', (tester) async {
+    await pumpCal(tester, levels: const {5: 1}, marked: const {5}, scale: 2);
+    final dotTop = tester
+        .getTopLeft(find.byKey(const ValueKey('ns-calendar-dot-5')))
+        .dy;
+    final numberBottom = tester.getBottomLeft(find.text('5')).dy;
+    expect(dotTop, greaterThanOrEqualTo(numberBottom));
+    expect(tester.takeException(), isNull);
+  });
 }

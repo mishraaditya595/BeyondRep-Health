@@ -188,7 +188,7 @@ class NsMonthCalendar extends StatelessWidget {
   /// Any date in the month to show.
   final DateTime month;
 
-  /// Day number (1-31) to level: 1 lightest, 3 darkest. Days without a level
+  /// Day number (1-31) to level: 1 faintest, 3 strongest. Days without a level
   /// are empty and not tappable.
   final Map<int, int> levels;
 
@@ -362,30 +362,31 @@ class NsMonthCalendar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: fill,
-        border: isToday ? Border.all(color: scheme.primary, width: 2) : null,
+        border: isToday ? Border.all(color: scheme.onSurface, width: 2) : null,
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Text(
-            '$day',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: ink,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '$day',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: ink,
+              ),
             ),
-          ),
-          if (marked.contains(day))
-            Positioned(
-              bottom: 5,
-              child: Container(
+            if (marked.contains(day))
+              Container(
                 key: ValueKey('ns-calendar-dot-$day'),
                 width: 4,
                 height: 4,
+                margin: const EdgeInsets.only(top: 1),
                 decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
     return Semantics(
