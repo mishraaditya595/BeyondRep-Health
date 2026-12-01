@@ -72,75 +72,53 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
     final equipment = TextEditingController(text: existing?.equipment ?? '');
     String? error;
     try {
-      await showNsDialog<void>(
-        context: context,
-        builder: (dialogContext) => StatefulBuilder(
-          builder: (context, setDialogState) => NsDialog(
+      await showNsInputSheet<void>(
+        context,
+        builder: (sheetContext) => StatefulBuilder(
+          builder: (context, setSheetState) => NsInputSheet(
             title: existing == null ? 'New exercise' : 'Edit exercise',
-            content: SizedBox(
-              width: 420,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    NsTextField(
-                      controller: name,
-                      autofocus: true,
-                      maxLength: 80,
-                      textCapitalization: TextCapitalization.sentences,
-                      label: 'Exercise name *',
-                    ),
-                    const SizedBox(height: 8),
-                    NsTextField(
-                      controller: muscle,
-                      maxLength: 60,
-                      label: 'Muscle group',
-                    ),
-                    const SizedBox(height: 8),
-                    NsTextField(
-                      controller: equipment,
-                      maxLength: 60,
-                      label: 'Equipment',
-                    ),
-                    if (error != null)
-                      Text(
-                        error!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                  ],
-                ),
+            confirmLabel: 'Save',
+            error: error,
+            children: [
+              NsTextField(
+                controller: name,
+                autofocus: true,
+                maxLength: 80,
+                textCapitalization: TextCapitalization.sentences,
+                label: 'Exercise name *',
               ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
+              const SizedBox(height: 8),
+              NsTextField(
+                controller: muscle,
+                maxLength: 60,
+                label: 'Muscle group',
               ),
-              FilledButton(
-                onPressed: () {
-                  try {
-                    ref
-                        .read(workoutLibraryRepositoryProvider)
-                        .saveCustomExercise(
-                          uuid: existing?.uuid ?? SecureUuidFactory().newId(),
-                          name: name.text,
-                          muscleGroup: muscle.text,
-                          equipment: equipment.text,
-                          expectedUpdatedAtMs: existing?.updatedAtMs,
-                        );
-                    ref.invalidate(trainLibraryProvider);
-                    Navigator.pop(dialogContext);
-                  } catch (_) {
-                    setDialogState(
-                      () => error = 'Could not save. Check the name, duplicates or an older edit.',
-                    );
-                  }
-                },
-                child: const Text('Save'),
+              const SizedBox(height: 8),
+              NsTextField(
+                controller: equipment,
+                maxLength: 60,
+                label: 'Equipment',
               ),
             ],
+            onConfirm: () {
+              try {
+                ref
+                    .read(workoutLibraryRepositoryProvider)
+                    .saveCustomExercise(
+                      uuid: existing?.uuid ?? SecureUuidFactory().newId(),
+                      name: name.text,
+                      muscleGroup: muscle.text,
+                      equipment: equipment.text,
+                      expectedUpdatedAtMs: existing?.updatedAtMs,
+                    );
+                ref.invalidate(trainLibraryProvider);
+                Navigator.pop(sheetContext);
+              } catch (_) {
+                setSheetState(
+                  () => error = 'Could not save. Check the name, duplicates or an older edit.',
+                );
+              }
+            },
           ),
         ),
       );

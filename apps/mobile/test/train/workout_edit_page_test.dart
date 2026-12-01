@@ -378,6 +378,8 @@ void main() {
     await pump(tester, plan: _id(2));
     await tapTip(tester, 'Workout options');
     await tapText(tester, 'Rename');
+    expect(find.byType(NsInputSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
     await tester.enterText(find.byType(TextField).last, 'Quads');
     await tapText(tester, 'Rename');
     expect(find.text('Quads'), findsOneWidget);

@@ -36,10 +36,12 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 
 | Need | Use | File |
 |---|---|---|
-| Text input (forms, dialogs, search) | `NsTextField` | `inputs.dart` |
+| Text input (forms, sheets, search). With `maxLength` the counter stays hidden until 20 or fewer characters remain; `clearable` (needs a controller) adds a 48 dp Clear button | `NsTextField` | `inputs.dart` |
 | Single choice select | `NsDropdown<T>` + `NsOption` | `inputs.dart` |
 | Selectable pill / filter / unit toggle | `NsChip` | `inputs.dart` |
-| Form dialog | `showNsDialog` + `NsDialog` | `dialogs.dart` |
+| Text input pop-up (one field) | `showNsTextInput` | `dialogs.dart` |
+| Text input pop-up (several fields) | `showNsInputSheet` + `NsInputSheet` | `dialogs.dart` |
+| Form dialog without text input (e.g. conflict review) | `showNsDialog` + `NsDialog` | `dialogs.dart` |
 | Yes/no question (dismiss = no) | `showNsConfirm` | `dialogs.dart` |
 | Picker sheet (`enableDrag: false` while a save is running) | `showNsSheet` | `dialogs.dart` |
 | Small menu as a bottom sheet (`NsAction` rows, destructive in the error colour) and the three-dots button that opens it (`NsMoreButton`, 48 dp) | `showNsActionSheet`, `NsMoreButton` | `dialogs.dart` |
@@ -75,9 +77,11 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 
 Deliberate deviation from the prototype: the light-mode inactive nav label uses `BeyondRepPalette.lightMuted` (`#586E62`, 5.04:1 on the nav surface at 10 px) because the prototype's `#647674` is 4.39:1 and fails the 4.5:1 text contrast guideline (`test/accessibility/training_library_a11y_test.dart`).
 
+Pop-ups where the user types text use the input sheet (`showNsTextInput`, or `showNsInputSheet` with `NsInputSheet` for several fields): a bottom sheet that sits on top of the keyboard, never an `AlertDialog`.
+
 Feature-level (not kit) widgets: `showDaySheet` in `features/train/workout_source_sheet.dart` is the Your program day sheet (rest, new workout, ready-made workout, one of my saved workouts, workouts already in the program, with search over 8 entries) built from `showNsSheet`, `NsListCard` and `NsTextField`; `BetterFitCard` in `features/train/plan_fit_widgets.dart` is an `InsightCard` suggesting the program workout that rests the tired muscles. `ActivityRouteMap` in `features/progress/activity_route_map.dart` draws a recorded route as a still, non-interactive map (one line per segment, start and finish markers, the tile credit as a 48 dp link) on OpenStreetMap tiles from `routeMapTilesProvider`; its dark mode uses `darkModeTileBuilder`. `ActivitySplitsCard` in `features/progress/activity_splits_card.dart` lists the per-kilometre splits of a GPS-measured activity with pace text from `lib/features/workouts/domain/activity_format.dart`. `MuscleMap` / `MuscleRecoveryCard` in `features/progress/muscle_map.dart` draw the body map from a `MuscleRecovery`. Its values come from `muscleRecoveryProvider`, derived from finished workouts in the last 72 hours (catalog muscle group per exercise with a completed working set, fading linearly); custom groups that don't name a drawn muscle are not drawn but are still named on the card. The card names the logged groups ("Legs"), never individual muscles the log cannot support.
 
-Primary actions are `FilledButton`, secondary `OutlinedButton`, tertiary `TextButton` (all themed). Dispose dialog `TextEditingController`s with `disposeAfterDialog` (`core/ui/`).
+Primary actions are `FilledButton`, secondary `OutlinedButton`, tertiary `TextButton` (all themed). Dispose `TextEditingController`s you create for a dialog or an `NsInputSheet` with `disposeAfterDialog` (`core/ui/`); `showNsTextInput` owns its controller.
 
 ## Layout and acceptance
 320–599: single-column, nav bottom, 2-column metric cards only if text fits. 600–839: side rail and constrained content. 840+: side rail, up to ~1120dp dashboard and optional secondary panel. Don't stretch content just because tablet width is available. Test 320, 390, 700, 1024, 1366 logical widths in light/dark, landscape, split screen and 200% text scale.

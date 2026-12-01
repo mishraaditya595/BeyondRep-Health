@@ -10,7 +10,6 @@ import '../../core/design/inputs.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/ids/uuid_factory.dart';
-import '../../core/ui/dispose_after_dialog.dart';
 import '../catalog/application/catalog_providers.dart';
 import '../catalog/application/exercise_choices_provider.dart';
 import '../catalog/domain/catalog_models.dart';
@@ -180,26 +179,30 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
     if (choice == null || !mounted) return;
     switch (choice) {
       case 'rename':
-        final text = await _askText(
+        final text = await showNsTextInput(
+          context,
           title: 'Rename program',
-          label: 'Name',
+          confirmLabel: 'Rename',
           initial: _draft.name,
+          hint: 'Name',
           maxLength: 100,
           capitalization: TextCapitalization.words,
-          confirm: 'Rename',
-        );
-        if (text == null || text.trim().isEmpty || !mounted) return;
-        _commit(_draft.rename(text.trim()));
-      case 'description':
-        final text = await _askText(
-          title: 'Description',
-          label: 'Description',
-          initial: _draft.description,
-          maxLength: 1000,
-          multiline: true,
         );
         if (text == null || !mounted) return;
-        _commit(_draft.withDescription(text.trim()));
+        _commit(_draft.rename(text));
+      case 'description':
+        final text = await showNsTextInput(
+          context,
+          title: 'Description',
+          confirmLabel: 'Save',
+          initial: _draft.description,
+          hint: 'Description',
+          maxLength: 1000,
+          multiline: true,
+          allowEmpty: true,
+        );
+        if (text == null || !mounted) return;
+        _commit(_draft.withDescription(text));
       case 'active':
         try {
           ref
@@ -235,46 +238,6 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
             showNsMessage(context, 'Could not delete this program. Try again.');
           }
         }
-    }
-  }
-
-  Future<String?> _askText({
-    required String title,
-    required String label,
-    required String initial,
-    required int maxLength,
-    bool multiline = false,
-    TextCapitalization capitalization = TextCapitalization.sentences,
-    String confirm = 'Save',
-  }) async {
-    final controller = TextEditingController(text: initial);
-    try {
-      return await showNsDialog<String>(
-        context: context,
-        builder: (dialogContext) => NsDialog(
-          title: title,
-          content: NsTextField(
-            controller: controller,
-            label: label,
-            maxLength: maxLength,
-            minLines: multiline ? 3 : 1,
-            maxLines: multiline ? 3 : 1,
-            textCapitalization: capitalization,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, controller.text),
-              child: Text(confirm),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      disposeAfterDialog([controller]);
     }
   }
 

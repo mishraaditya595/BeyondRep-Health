@@ -175,6 +175,25 @@ void main() {
       expect(find.text('Start an empty workout'), findsOneWidget);
     });
 
+    testWidgets('Quick workout asks in the input sheet', (tester) async {
+      seedProgram();
+      await open(tester, health: _today(_ready(82)));
+      await tester.tap(find.text('Quick workout'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NsInputSheet), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller?.text,
+        'Quick workout',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Start workout'));
+      await tester.pumpAndSettle();
+      expect(
+        store.box<WorkoutSessionEntity>().getAll().single.name,
+        'Quick workout',
+      );
+    });
+
     testWidgets('Train keeps the energy overview fresh for the start note', (
       tester,
     ) async {
