@@ -281,6 +281,27 @@ void main() {
     expect(s.activityPausedAtMs, isNull);
   });
 
+  test('a reviewed cloud deletion clears feel and note', () {
+    seed();
+    final sessions = store.box<WorkoutSessionEntity>();
+    sessions.put(
+      sessions.getAll().single
+        ..feel = 7
+        ..note = 'Strong',
+    );
+    conflict();
+    importer.resolveReviewedWorkout(
+      workoutUuid: workout,
+      expectedLocalRevision: 1,
+      review: review(deleted: true),
+      action: WorkoutResolutionAction.useCloud,
+    );
+    final s = sessions.getAll().single;
+    expect(s.deletedAtMs, isNotNull);
+    expect(s.feel, 0);
+    expect(s.note, '');
+  });
+
   test('retryLocal works for a watch-origin workout', () {
     seed();
     final sessions = store.box<WorkoutSessionEntity>();
@@ -604,6 +625,26 @@ void main() {
       );
     },
   );
+
+  test('a conflict candidate carries the local feel and note', () {
+    seed();
+    final box = store.box<WorkoutSessionEntity>();
+    box.put(
+      box.getAll().single
+        ..feel = 6
+        ..note = 'Felt strong',
+    );
+    store.runInTransaction(TxMode.write, () {
+      outbox.enqueueCompletedInTransaction(workout);
+    });
+    final op = store.box<WorkoutSyncOutboxEntity>().getAll().single;
+    op.state = 'blocked';
+    op.errorCode = 'invalid_snapshot';
+    store.box<WorkoutSyncOutboxEntity>().put(op);
+    final candidate = importer.readConflictCandidates().single;
+    expect(candidate.feel, 6);
+    expect(candidate.note, 'Felt strong');
+  });
 
   test('unsent blocked upload can be kept locally with details intact', () {
     seed();

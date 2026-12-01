@@ -8,6 +8,7 @@ import '../../../objectbox.g.dart';
 import '../domain/activity.dart';
 import '../domain/muscles.dart';
 import '../domain/workout_models.dart' show WorkoutOrigin;
+import '../domain/workout_reflection.dart';
 import 'activity_entity_mapper.dart';
 import 'activity_route_store.dart';
 import 'workout_entities.dart';
@@ -40,6 +41,11 @@ enum WorkoutSyncFlag {
 final workoutSyncFlagsProvider = Provider<Map<String, WorkoutSyncFlag>>(
   (ref) => const {},
 );
+
+/// Completed workouts that have no backup record (see
+/// [ObjectBoxWorkoutOutbox.untrackedCompletedWorkouts]); history cannot edit
+/// their rating. Overridden in account scope like [workoutSyncFlagsProvider].
+final workoutUntrackedProvider = Provider<Set<String>>((ref) => const {});
 
 /// These are durable queued *local* operations, not network acknowledgements.
 /// A server worker in a later PR must send them in localRevision order and
@@ -298,6 +304,7 @@ class ObjectBoxWorkoutOutbox {
       session.name = 'Deleted workout';
       session.planUuid = null;
       clearActivityValues(session);
+      clearReflectionValues(session);
       deleteActivityRouteInTransaction(_store, session.uuid);
       _sessions.put(session);
       // Keep ACK CAS metadata but remove already-uploaded workout snapshots.
@@ -457,6 +464,14 @@ class ObjectBoxWorkoutOutbox {
         throw StateError('Invalid activity for cloud backup');
       }
     }
+    final feel = workout.feel;
+    final note = workout.note;
+    if (feel < 0 ||
+        feel > 10 ||
+        note.runes.length > workoutNoteMaxLength ||
+        note != note.trim()) {
+      throw StateError('Invalid workout reflection for cloud backup');
+    }
     final payload = jsonEncode({
       'schema_version': 1,
       'workout_id': normalizedWorkoutUuid,
@@ -484,6 +499,10 @@ class ObjectBoxWorkoutOutbox {
           'moving_seconds': activity.movingSeconds,
           'effort': activity.effort,
         },
+      // Only when set, so an unrated workout keeps its exact payload. An
+      // activity rates itself with activity.effort and never sends feel.
+      if (feel != 0 && activity == null) 'feel': feel,
+      if (note.isNotEmpty) 'note': note,
     });
     // PostgreSQL measures octet_length(jsonb::text), which adds a space
     // after every object colon and array/object comma. Add a 1024-byte
@@ -594,6 +613,31 @@ class ObjectBoxWorkoutOutbox {
           mark(skip.workoutUuid, WorkoutSyncFlag.needsReview);
         }
         return flags;
+      });
+
+  /// Completed workouts with no outbox row and no remote state: an old local
+  /// workout that never had a backup record. Editing its rating would queue
+  /// an upload the server has no earlier revision for, so history disables it.
+  Set<String> untrackedCompletedWorkouts() =>
+      _store.runInTransaction(TxMode.read, () {
+        final tracked = {
+          for (final op in _operations.getAll()) op.sessionUuid,
+          for (final r in _store.box<WorkoutRemoteStateEntity>().getAll())
+            r.workoutUuid.toLowerCase(),
+        };
+        final query = _sessions
+            .query(WorkoutSessionEntity_.status.equals('completed'))
+            .build();
+        try {
+          return {
+            for (final s in query.find())
+              if (s.deletedAtMs == null &&
+                  !tracked.contains(s.uuid.toLowerCase()))
+                s.uuid,
+          };
+        } finally {
+          query.close();
+        }
       });
 
   /// A local-only blocked record stays durable and never reaches the RPC.

@@ -153,6 +153,8 @@ class WorkoutSessionRecord {
     this.programDayLocalDate,
     this.origin = WorkoutOrigin.phone,
     this.activity,
+    this.feel,
+    this.note,
   });
   final String uuid;
   final String name;
@@ -174,4 +176,10 @@ class WorkoutSessionRecord {
 
   /// Set for a phone activity; null for strength.
   final ActivitySummary? activity;
+
+  /// How the workout felt, 1..10; null when not set.
+  final int? feel;
+
+  /// Trimmed note, 1..500 characters; null when none.
+  final String? note;
 }

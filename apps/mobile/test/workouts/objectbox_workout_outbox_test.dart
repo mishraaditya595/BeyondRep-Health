@@ -24,6 +24,13 @@ const exerciseId = '00000000-0000-4000-8000-000000000201';
 const setId = '00000000-0000-4000-8000-000000000301';
 const operationId = '00000000-0000-4000-8000-000000000401';
 
+class CountingUuid implements UuidFactory {
+  var n = 500;
+  @override
+  String newId() =>
+      '00000000-0000-4000-8000-${(n++).toString().padLeft(12, '0')}';
+}
+
 class SingleUuid implements UuidFactory {
   @override
   String newId() => operationId;
@@ -124,6 +131,162 @@ void main() {
         (exercises.single as Map<String, dynamic>)['sets'] as List<dynamic>;
     expect((sets.single as Map<String, dynamic>)['load_grams'], 60000);
     expect(op.payloadJson, isNot(contains('restDeadline')));
+  });
+
+  group('finish reflection', () {
+    test('finish without rating is unchanged', () {
+      final active = withSet();
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+        feel: null,
+        note: '  ',
+      );
+      final entity = store.box<WorkoutSessionEntity>().getAll().single;
+      expect(entity.feel, 0);
+      expect(entity.note, '');
+      expect(entity.revision, active.revision + 1);
+      final dto = jsonDecode(outbox.pending().single.payloadJson) as Map;
+      expect(dto.containsKey('feel'), isFalse);
+      expect(dto.containsKey('note'), isFalse);
+    });
+
+    test('finish stores feel and note in the same transaction as the outbox '
+        'entry', () {
+      final active = withSet();
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+        feel: 7,
+        note: '  Felt strong today  ',
+      );
+      final done = repository.getSession(workoutId)!;
+      expect(done.feel, 7);
+      expect(done.note, 'Felt strong today');
+      final op = outbox.pending().single;
+      expect(op.localRevision, done.revision);
+      final dto = jsonDecode(op.payloadJson) as Map;
+      expect(dto['feel'], 7);
+      expect(dto['note'], 'Felt strong today');
+    });
+
+    test('a whitespace-only note finishes normally and stores no note', () {
+      final active = withSet();
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+        feel: 5,
+        note: ' \n\t ',
+      );
+      final done = repository.getSession(workoutId)!;
+      expect(done.status, WorkoutStatus.completed);
+      expect(done.note, isNull);
+      expect(done.feel, 5);
+      expect(outbox.pending(), hasLength(1));
+    });
+
+    test('a 300 emoji note finishes and is stored', () {
+      final active = withSet();
+      final note = '\u{1F4AA}' * 300;
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+        note: note,
+      );
+      final done = repository.getSession(workoutId)!;
+      expect(done.status, WorkoutStatus.completed);
+      expect(done.note, note);
+      final dto = jsonDecode(outbox.pending().single.payloadJson) as Map;
+      expect(dto['note'], note);
+    });
+
+    test('a 501 code point note is rejected before any write', () {
+      final active = withSet();
+      expect(
+        () => engine.finishWorkout(
+          workoutId,
+          expectedRevision: active.revision,
+          finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+          note: '\u{1F4AA}' * 501,
+        ),
+        throwsArgumentError,
+      );
+      expect(outbox.pending(), isEmpty);
+    });
+
+    test('a note alone is stored without a feel', () {
+      final active = withSet();
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+        note: 'Only a note',
+      );
+      final done = repository.getSession(workoutId)!;
+      expect(done.feel, isNull);
+      expect(done.note, 'Only a note');
+    });
+
+    test('finishWorkout rejects feel 11 and a 501-character note', () {
+      final active = withSet();
+      for (final bad in <Map<String, Object?>>[
+        {'feel': 11},
+        {'feel': 0},
+        {'note': 'a' * 501},
+      ]) {
+        expect(
+          () => engine.finishWorkout(
+            workoutId,
+            expectedRevision: active.revision,
+            finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+            feel: bad['feel'] as int?,
+            note: bad['note'] as String?,
+          ),
+          throwsArgumentError,
+        );
+      }
+      expect(
+        repository.getSession(workoutId)!.status,
+        isNot(WorkoutStatus.completed),
+      );
+      expect(outbox.pending(), isEmpty);
+    });
+
+    test('finishActivity stores the note and never feel', () {
+      final started = engine.startActivity(
+        sessionUuid: workoutId,
+        kind: ActivityKind.run,
+        indoor: true,
+        startedAtUtc: DateTime.utc(2026, 10, 25, 9),
+        originalOffsetMinutes: 330,
+      );
+      engine.finishActivity(
+        workoutId,
+        expectedRevision: started.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 9, 30),
+        effort: 6,
+        note: ' Easy pace ',
+      );
+      final entity = store.box<WorkoutSessionEntity>().getAll().single;
+      expect(entity.feel, 0);
+      expect(entity.note, 'Easy pace');
+      final dto = jsonDecode(outbox.pending().single.payloadJson) as Map;
+      expect(dto.containsKey('feel'), isFalse);
+      expect(dto['note'], 'Easy pace');
+      expect(
+        () => engine.finishActivity(
+          'missing',
+          expectedRevision: 1,
+          finishedAtUtc: DateTime.utc(2026, 10, 25, 9, 30),
+          note: 'a' * 501,
+        ),
+        throwsArgumentError,
+      );
+    });
   });
 
   group('activity payload', () {
@@ -228,6 +391,138 @@ void main() {
       expect(activity['distance_source'], isNull);
       expect(activity['effort'], isNull);
       expect(outbox.pending().single.payloadJson, isNot(contains('paused')));
+    });
+  });
+
+  group('reflection payload', () {
+    late ObjectBoxWorkoutOutbox editOutbox;
+    setUp(() {
+      editOutbox = ObjectBoxWorkoutOutbox(store, uuidFactory: CountingUuid());
+    });
+
+    void finishStrength() {
+      final active = withSet();
+      engine.finishWorkout(
+        workoutId,
+        expectedRevision: active.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+      );
+    }
+
+    // What an edit does: change the fields, bump the revision and queue it.
+    Map<String, dynamic> editAndQueue({int feel = 0, String note = ''}) {
+      store.runInTransaction(TxMode.write, () {
+        final s = store.box<WorkoutSessionEntity>().getAll().single;
+        s.feel = feel;
+        s.note = note;
+        s.revision += 1;
+        store.box<WorkoutSessionEntity>().put(s);
+        editOutbox.enqueueCompletedInTransaction(workoutId);
+      });
+      final ops = store.box<WorkoutSyncOutboxEntity>().getAll()
+        ..sort((a, b) => a.localRevision.compareTo(b.localRevision));
+      return jsonDecode(ops.last.payloadJson) as Map<String, dynamic>;
+    }
+
+    test('payload has no feel or note when unset', () {
+      finishStrength();
+      final dto = jsonDecode(
+        outbox.pending().single.payloadJson,
+      ) as Map<String, dynamic>;
+      expect(dto.containsKey('feel'), isFalse);
+      expect(dto.containsKey('note'), isFalse);
+      expect(dto.keys.toSet(), {
+        'schema_version',
+        'workout_id',
+        'origin',
+        'status',
+        'name',
+        'started_at_utc',
+        'completed_at_utc',
+        'original_offset_minutes',
+        'exercises',
+      });
+    });
+
+    test('payload carries feel and note', () {
+      finishStrength();
+      final dto = editAndQueue(feel: 7, note: 'Strong, left shoulder tight');
+      expect(dto['feel'], 7);
+      expect(dto['note'], 'Strong, left shoulder tight');
+      expect(dto['schema_version'], 1);
+    });
+
+    test('a note alone leaves feel out and a feel alone leaves note out', () {
+      finishStrength();
+      final noteOnly = editAndQueue(note: 'Easy day');
+      expect(noteOnly.containsKey('feel'), isFalse);
+      expect(noteOnly['note'], 'Easy day');
+      final feelOnly = editAndQueue(feel: 10);
+      expect(feelOnly['feel'], 10);
+      expect(feelOnly.containsKey('note'), isFalse);
+    });
+
+    test('activity payload never carries feel', () {
+      final started = engine.startActivity(
+        sessionUuid: workoutId,
+        kind: ActivityKind.run,
+        indoor: true,
+        startedAtUtc: DateTime.utc(2026, 10, 25, 9),
+        originalOffsetMinutes: 330,
+      );
+      engine.finishActivity(
+        workoutId,
+        expectedRevision: started.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 25, 9, 30),
+        effort: 6,
+      );
+      final dto = editAndQueue(feel: 7, note: 'Windy');
+      expect(dto.containsKey('feel'), isFalse);
+      expect(dto['note'], 'Windy');
+      expect((dto['activity'] as Map)['effort'], 6);
+    });
+
+    test('an out of range stored feel blocks the upload only', () {
+      finishStrength();
+      store.runInTransaction(TxMode.write, () {
+        final s = store.box<WorkoutSessionEntity>().getAll().single;
+        s.feel = 11;
+        s.revision += 1;
+        store.box<WorkoutSessionEntity>().put(s);
+        editOutbox.enqueueCompletedInTransaction(workoutId);
+      });
+      final blocked = store.box<WorkoutSyncOutboxEntity>().getAll().where(
+        (o) => o.state == 'blocked',
+      );
+      expect(blocked, hasLength(1));
+      expect(repository.getSession(workoutId)!.feel, 11);
+    });
+
+    test('delete clears feel and note', () {
+      finishStrength();
+      editAndQueue(feel: 7, note: 'Strong');
+      // The first upload was acknowledged, so its snapshot must be redacted.
+      final ops = store.box<WorkoutSyncOutboxEntity>().getAll()
+        ..sort((a, b) => a.localRevision.compareTo(b.localRevision));
+      for (final op in ops) {
+        op.state = 'acknowledged';
+        op.serverRevision = op.localRevision;
+        op.serverChangeSeq = op.localRevision;
+        store.box<WorkoutSyncOutboxEntity>().put(op);
+      }
+      ObjectBoxWorkoutOutbox(store).deleteCompletedWorkout(
+        sessionUuid: workoutId,
+        expectedLocalRevision: repository.getSession(workoutId)!.revision,
+        clock: () => DateTime.utc(2026, 10, 27),
+      );
+      final s = store.box<WorkoutSessionEntity>().getAll().single;
+      expect(s.deletedAtMs, isNotNull);
+      expect(s.feel, 0);
+      expect(s.note, '');
+      for (final op in store.box<WorkoutSyncOutboxEntity>().getAll()) {
+        expect(op.payloadJson, isNot(contains('Strong')), reason: '${op.id}');
+        if (op.action == 'upsert') expect(op.payloadJson, 'null');
+      }
     });
   });
 
@@ -1045,6 +1340,36 @@ void main() {
         expect(outbox.blockedCount(), 1);
       },
     );
+
+    test('an over-long or untrimmed note is stored blocked, never sent', () {
+      for (final bad in ['a' * 501, '\u{1F4AA}' * 501, ' edge ']) {
+        store.box<WorkoutSyncOutboxEntity>().removeAll();
+        store.box<WorkoutSessionEntity>().removeAll();
+        store.box<WorkoutExerciseEntity>().removeAll();
+        store.box<WorkoutSetEntity>().removeAll();
+        seedCompleted();
+        final box = store.box<WorkoutSessionEntity>();
+        box.put(box.getAll().single..note = bad);
+        store.runInTransaction(TxMode.write, () {
+          outbox.enqueueCompletedInTransaction(workoutId);
+        });
+        final op = store.box<WorkoutSyncOutboxEntity>().getAll().single;
+        expect(op.state, 'blocked', reason: bad.length.toString());
+        expect(op.errorCode, 'invalid_snapshot');
+      }
+    });
+
+    test('a 500 code point emoji note is queued pending', () {
+      seedCompleted();
+      final box = store.box<WorkoutSessionEntity>();
+      final note = '\u{1F4AA}' * 500;
+      box.put(box.getAll().single..note = note);
+      store.runInTransaction(TxMode.write, () {
+        outbox.enqueueCompletedInTransaction(workoutId);
+      });
+      final op = outbox.pending().single;
+      expect((jsonDecode(op.payloadJson) as Map)['note'], note);
+    });
 
     test('a watch-origin workout can be deleted with a delete operation', () {
       seedCompleted();

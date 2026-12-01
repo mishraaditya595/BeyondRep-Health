@@ -1,3 +1,4 @@
+import 'package:beyondrep/core/design/inputs.dart';
 import 'package:beyondrep/features/train/outdoor_route_recorder.dart';
 import 'package:beyondrep/features/workouts/data/activity_route_store.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
@@ -102,7 +103,7 @@ void main() {
     await h.show(tester);
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), '5,2');
+    await tester.enterText(find.byType(EditableText).first, '5,2');
     await tester.tap(find.text('7'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
@@ -116,6 +117,39 @@ void main() {
     expect(loaded.activity!.effort, 7);
     expect(loaded.activity!.movingSeconds, 1800);
     expect(find.text('Activity saved.'), findsOneWidget);
+  });
+
+  testWidgets('the effort chips are one labelled group', (tester) async {
+    h.startActivity(startedAgo: const Duration(minutes: 30));
+    h.router.go('/train/workout');
+    await h.show(tester);
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    final group = find.byWidgetPredicate(
+      (w) =>
+          w is Semantics && w.properties.label == 'How hard was it? (optional)',
+    );
+    expect(
+      find.descendant(of: group, matching: find.byType(NsChip)),
+      findsNWidgets(10),
+    );
+  });
+
+  testWidgets('finish saves a note and never a feel', (tester) async {
+    final session = h.startActivity(startedAgo: const Duration(minutes: 30));
+    h.router.go('/train/workout');
+    await h.show(tester);
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Note'), findsWidgets);
+    expect(find.text('How did it feel?'), findsNothing);
+    await tester.enterText(find.byType(EditableText).last, ' Easy loop ');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final loaded = _completed(h, session.uuid);
+    expect(loaded.status, WorkoutStatus.completed);
+    expect(loaded.note, 'Easy loop');
+    expect(loaded.feel, isNull);
   });
 
   testWidgets('finish uses the time of the Finish tap, not of Save', (
@@ -163,7 +197,7 @@ void main() {
     await h.show(tester);
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), '1001');
+    await tester.enterText(find.byType(EditableText).first, '1001');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.textContaining('0.01 to 1000 km'), findsOneWidget);
@@ -194,7 +228,7 @@ void main() {
     await h.show(tester);
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
-    expect(find.byType(EditableText), findsNothing);
+    expect(find.byType(EditableText), findsOneWidget);
     expect(find.textContaining('Distance'), findsNothing);
     expect(find.text('7'), findsOneWidget);
   });
@@ -490,7 +524,7 @@ void main() {
       recordedMeters(2410);
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText), '3,1');
+      await tester.enterText(find.byType(EditableText).first, '3,1');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       final loaded = _completed(h, '00000000-0000-4000-8000-0000000000a2');
@@ -505,7 +539,7 @@ void main() {
       );
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText), '1001');
+      await tester.enterText(find.byType(EditableText).first, '1001');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(find.textContaining('0.01 to 1000 km'), findsOneWidget);

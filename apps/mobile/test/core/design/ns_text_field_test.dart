@@ -59,4 +59,22 @@ void main() {
     await _pump(tester, NsTextField(controller: c, clearable: true));
     expect(find.byTooltip('Clear'), findsNothing);
   });
+
+  testWidgets('maxCodePoints caps typed and pasted text at code points', (
+    tester,
+  ) async {
+    final c = TextEditingController();
+    addTearDown(c.dispose);
+    await _pump(tester, NsTextField(controller: c, maxCodePoints: 500));
+    await tester.enterText(find.byType(TextField), '\u{1F4AA}' * 501);
+    expect(c.text.runes.length, 500);
+    // 300 emoji are 600 UTF-16 units and still fit.
+    await tester.enterText(find.byType(TextField), '\u{1F4AA}' * 300);
+    expect(c.text.runes.length, 300);
+    // One family emoji is one grapheme but seven code points.
+    const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}';
+    await tester.enterText(find.byType(TextField), family * 100);
+    expect(c.text.runes.length, lessThanOrEqualTo(500));
+    expect(c.text.runes.length, greaterThan(490));
+  });
 }

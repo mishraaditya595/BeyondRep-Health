@@ -12,6 +12,7 @@ import '../workouts/domain/activity.dart';
 import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/workout_models.dart';
 import 'active_workout_state.dart';
+import 'finish_reflection_fields.dart';
 import 'outdoor_route_recorder.dart';
 
 /// Runs one local write for the logger page (busy flag, error text, cache
@@ -94,6 +95,7 @@ Future<void> finishActivityFlow(
       finishedAtUtc: finishedAtUtc,
       distanceMeters: result.distanceMeters,
       effort: result.effort,
+      note: result.note,
     ),
     leaveOnSuccess: true,
     completedWorkoutUuid: session.uuid,
@@ -312,9 +314,10 @@ String _gpsText(OutdoorLiveState live) {
 }
 
 /// What the finish sheet returns.
-typedef ActivityFinish = ({int? distanceMeters, int? effort});
+typedef ActivityFinish = ({int? distanceMeters, int? effort, String? note});
 
-/// Distance in km (not for sports) and an effort of 1 to 10, both optional.
+/// Distance in km (not for sports), an effort of 1 to 10 and a note, all
+/// optional.
 /// [outdoor] shows the GPS distance, and a typed one replaces it.
 class ActivityFinishSheet extends StatefulWidget {
   const ActivityFinishSheet({
@@ -334,6 +337,7 @@ class ActivityFinishSheet extends StatefulWidget {
 class _ActivityFinishSheetState extends State<ActivityFinishSheet> {
   String _distance = '';
   int? _effort;
+  String _note = '';
   String? _error;
   bool _done = false;
 
@@ -350,13 +354,16 @@ class _ActivityFinishSheetState extends State<ActivityFinishSheet> {
       }
     }
     _done = true;
-    Navigator.pop(context, (distanceMeters: meters, effort: _effort));
+    Navigator.pop(context, (
+      distanceMeters: meters,
+      effort: _effort,
+      note: _note,
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.extension<BeyondRepColors>()!.muted;
     return ListView(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -406,19 +413,17 @@ class _ActivityFinishSheetState extends State<ActivityFinishSheet> {
             ),
         ],
         const SizedBox(height: 16),
-        Text('How hard was it? (optional)', style: TextStyle(color: muted)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var n = 1; n <= 10; n++)
-              NsChip(
-                label: '$n',
-                selected: _effort == n,
-                onSelected: (on) => setState(() => _effort = on ? n : null),
-              ),
-          ],
+        RatingChips(
+          label: 'How hard was it? (optional)',
+          value: _effort,
+          onChanged: (v) => setState(() => _effort = v),
+        ),
+        const SizedBox(height: 16),
+        FinishReflectionFields(
+          showFeel: false,
+          note: _note,
+          onFeel: (_) {},
+          onNote: (v) => _note = v,
         ),
         const SizedBox(height: 20),
         FilledButton(onPressed: _save, child: const Text('Save')),

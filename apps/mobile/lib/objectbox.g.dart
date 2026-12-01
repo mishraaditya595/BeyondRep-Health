@@ -351,7 +351,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(5, 9189008001757253012),
     name: 'WorkoutSessionEntity',
-    lastPropertyId: const obx_int.IdUid(22, 5485801649526550632),
+    lastPropertyId: const obx_int.IdUid(24, 6953341742818718009),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -486,6 +486,18 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(22, 5485801649526550632),
         name: 'activityPausedAtMs',
         type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(23, 4468514864979046981),
+        name: 'feel',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(24, 6953341742818718009),
+        name: 'note',
+        type: 9,
         flags: 0,
       ),
     ],
@@ -2115,7 +2127,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
             object.activityDistanceSource == null
             ? null
             : fbb.writeString(object.activityDistanceSource!);
-        fbb.startTable(23);
+        final noteOffset = fbb.writeString(object.note);
+        fbb.startTable(25);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, uuidOffset);
         fbb.addOffset(2, nameOffset);
@@ -2138,6 +2151,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(19, object.activityEffort);
         fbb.addInt64(20, object.activityPausedMs);
         fbb.addInt64(21, object.activityPausedAtMs);
+        fbb.addInt64(22, object.feel);
+        fbb.addOffset(23, noteOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -2226,6 +2241,14 @@ obx_int.ModelDefinition getObjectBoxModel() {
         );
         final activityPausedAtMsParam = const fb.Int64Reader()
             .vTableGetNullable(buffer, rootOffset, 46);
+        final feelParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          48,
+          0,
+        );
+        final noteParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 50, '');
         final object = WorkoutSessionEntity(
           id: idParam,
           uuid: uuidParam,
@@ -2249,6 +2272,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           activityEffort: activityEffortParam,
           activityPausedMs: activityPausedMsParam,
           activityPausedAtMs: activityPausedAtMsParam,
+          feel: feelParam,
+          note: noteParam,
         );
 
         return object;
@@ -4122,6 +4147,16 @@ class WorkoutSessionEntity_ {
       obx.QueryIntegerProperty<WorkoutSessionEntity>(
         _entities[4].properties[21],
       );
+
+  /// See [WorkoutSessionEntity.feel].
+  static final feel = obx.QueryIntegerProperty<WorkoutSessionEntity>(
+    _entities[4].properties[22],
+  );
+
+  /// See [WorkoutSessionEntity.note].
+  static final note = obx.QueryStringProperty<WorkoutSessionEntity>(
+    _entities[4].properties[23],
+  );
 }
 
 /// [WorkoutSessionStateEntity] entity fields to define ObjectBox queries.

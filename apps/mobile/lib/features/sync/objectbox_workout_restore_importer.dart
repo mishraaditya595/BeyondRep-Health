@@ -70,6 +70,8 @@ class WorkoutConflictCandidate {
     this.skippedEpoch,
     this.skippedChangeSeq,
     this.skippedDeletion = false,
+    this.feel,
+    this.note,
   });
   final String workoutUuid;
   final String name;
@@ -88,6 +90,12 @@ class WorkoutConflictCandidate {
 
   /// Whether the skipped remote change was a cloud deletion marker.
   final bool skippedDeletion;
+
+  /// The local copy's 1..10 feel; null when none.
+  final int? feel;
+
+  /// The local copy's note; null when none.
+  final String? note;
 }
 
 /// Injected per-account importer; *not* an app background service.
@@ -554,6 +562,7 @@ class ObjectBoxWorkoutRestoreImporter {
         local.name = 'Deleted workout';
         local.planUuid = null;
         clearActivityValues(local);
+        clearReflectionValues(local);
         deleteActivityRouteInTransaction(_store, local.uuid);
         _sessions.put(local);
         localRevision = local.revision;
@@ -669,6 +678,10 @@ class ObjectBoxWorkoutRestoreImporter {
               skippedEpoch: skip?.cursorEpoch,
               skippedChangeSeq: skip?.serverChangeSeq,
               skippedDeletion: skip?.deleted ?? false,
+              feel: session == null || session.feel == 0 ? null : session.feel,
+              note: session == null || session.note.isEmpty
+                  ? null
+                  : session.note,
             ),
           );
         }
@@ -864,6 +877,7 @@ class ObjectBoxWorkoutRestoreImporter {
           local.name = 'Deleted workout';
           local.planUuid = null;
           clearActivityValues(local);
+          clearReflectionValues(local);
           deleteActivityRouteInTransaction(_store, local.uuid);
           _sessions.put(local);
           importedRevision = local.revision;

@@ -15,6 +15,7 @@ class NsTextField extends StatelessWidget {
     this.enabled = true,
     this.autofocus = false,
     this.maxLength,
+    this.maxCodePoints,
     this.minLines,
     this.maxLines = 1,
     this.keyboardType,
@@ -54,6 +55,11 @@ class NsTextField extends StatelessWidget {
   final bool enabled;
   final bool autofocus;
   final int? maxLength;
+
+  /// Caps the text at this many Unicode code points (what a cloud limit
+  /// counts), which `maxLength` does not: it counts grapheme clusters. The
+  /// counter, if shown, stays grapheme based.
+  final int? maxCodePoints;
   final int? minLines;
   final int? maxLines;
   final TextInputType? keyboardType;
@@ -111,6 +117,10 @@ class NsTextField extends StatelessWidget {
     return Semantics(label: label, child: input);
   }
 
+  List<TextInputFormatter>? get _formatters => maxCodePoints == null
+      ? inputFormatters
+      : [...?inputFormatters, _CodePointLimit(maxCodePoints!)];
+
   Widget _input(BuildContext context, Widget? suffixIcon) {
     final decoration = InputDecoration(
       labelText: floatingLabel ? label : null,
@@ -126,13 +136,13 @@ class NsTextField extends StatelessWidget {
         initialValue: initialValue,
         enabled: enabled,
         autofocus: autofocus,
-        maxLength: maxLength,
+        maxLength: maxLength ?? maxCodePoints,
         minLines: minLines,
         maxLines: maxLines,
         keyboardType: keyboardType,
         textCapitalization: textCapitalization,
         textAlign: textAlign,
-        inputFormatters: inputFormatters,
+        inputFormatters: _formatters,
         autofillHints: autofillHints,
         autocorrect: autocorrect,
         decoration: decoration,
@@ -146,13 +156,13 @@ class NsTextField extends StatelessWidget {
       controller: controller,
       enabled: enabled,
       autofocus: autofocus,
-      maxLength: maxLength,
+      maxLength: maxLength ?? maxCodePoints,
       minLines: minLines,
       maxLines: maxLines,
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
       textAlign: textAlign,
-      inputFormatters: inputFormatters,
+      inputFormatters: _formatters,
       autofillHints: autofillHints,
       autocorrect: autocorrect,
       decoration: decoration,
@@ -160,6 +170,26 @@ class NsTextField extends StatelessWidget {
       onChanged: onChanged,
       onEditingComplete: onEditingComplete,
       onSubmitted: onSubmitted,
+    );
+  }
+}
+
+/// Drops text beyond [limit] Unicode code points, typed or pasted.
+class _CodePointLimit extends TextInputFormatter {
+  const _CodePointLimit(this.limit);
+  final int limit;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final runes = newValue.text.runes;
+    if (runes.length <= limit) return newValue;
+    final text = String.fromCharCodes(runes.take(limit));
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     );
   }
 }

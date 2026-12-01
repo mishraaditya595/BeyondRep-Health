@@ -26,7 +26,9 @@ Map<String, dynamic> dto({
   String origin = 'northstar_phone',
   Map<String, Object?> exerciseExtra = const {},
   Map<String, Object?> setExtra = const {},
+  Map<String, Object?> workoutExtra = const {},
 }) => {
+  ...workoutExtra,
   'schema_version': 1,
   'workout_id': id,
   'origin': origin,
@@ -71,6 +73,7 @@ WorkoutRestorePage feed({
   bool reset = false,
   Map<String, Object?> exerciseExtra = const {},
   Map<String, Object?> setExtra = const {},
+  Map<String, Object?> workoutExtra = const {},
 }) => WorkoutRestorePage.decode(
   {
     'schema_version': 1,
@@ -94,6 +97,7 @@ WorkoutRestorePage feed({
                       origin: origin,
                       exerciseExtra: exerciseExtra,
                       setExtra: setExtra,
+                      workoutExtra: workoutExtra,
                     ),
             },
           ],
@@ -154,6 +158,79 @@ void main() {
     expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
     expect(ObjectBoxWorkoutOutbox(store).backfillCompleted(), 0);
     expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
+  });
+
+  test('restore stores feel and note', () {
+    importer.applyPage(
+      feed(workoutExtra: {'feel': 8, 'note': 'Strong'}),
+      afterSeq: 0,
+      requestedEpoch: null,
+    );
+    final s = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(s.feel, 8);
+    expect(s.note, 'Strong');
+    expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
+  });
+
+  test('a restored workout without them has feel 0 and an empty note', () {
+    importer.applyPage(feed(), afterSeq: 0, requestedEpoch: null);
+    final s = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(s.feel, 0);
+    expect(s.note, '');
+  });
+
+  test('restore applies an edit to an existing workout', () {
+    importer.applyPage(feed(), afterSeq: 0, requestedEpoch: null);
+    final first = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(first.revision, 1);
+    importer.applyPage(
+      feed(
+        after: 1,
+        requestedEpoch: epochA,
+        seq: 2,
+        revision: 2,
+        workoutExtra: {'feel': 6, 'note': 'Added later'},
+      ),
+      afterSeq: 1,
+      requestedEpoch: epochA,
+    );
+    final s = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(s.revision, 2);
+    expect(s.feel, 6);
+    expect(s.note, 'Added later');
+    // A later edit that removes them clears both.
+    importer.applyPage(
+      feed(after: 2, requestedEpoch: epochA, seq: 3, revision: 3),
+      afterSeq: 2,
+      requestedEpoch: epochA,
+    );
+    final cleared = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(cleared.feel, 0);
+    expect(cleared.note, '');
+    expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
+  });
+
+  test('a remote tombstone clears feel and note', () {
+    importer.applyPage(
+      feed(workoutExtra: {'feel': 8, 'note': 'Strong'}),
+      afterSeq: 0,
+      requestedEpoch: null,
+    );
+    importer.applyPage(
+      feed(
+        after: 1,
+        requestedEpoch: epochA,
+        seq: 2,
+        revision: 2,
+        tombstone: true,
+      ),
+      afterSeq: 1,
+      requestedEpoch: epochA,
+    );
+    final s = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(s.deletedAtMs, isNotNull);
+    expect(s.feel, 0);
+    expect(s.note, '');
   });
 
   test('restored activity keeps its summary', () {

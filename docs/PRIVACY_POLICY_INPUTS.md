@@ -44,6 +44,7 @@ Only **completed** workouts are uploaded (ADR-0005, `docs/CLOUD_SYNC.md`). The s
 - Exercise: `id`, `name` (free text), `position`, `muscle`, `equipment`.
 - Set: `id`, `position`, `kind`, `status`, `reps`, `load_grams`, `input_unit`, `rpe`, `completed_at_utc`.
 - Activity (ADR-0018, optional, with an empty `exercises` array): `kind`, `indoor`, `distance_meters`, `distance_source` (`gps` or `typed`), `moving_seconds`, `effort`. Never the route, calories or heart rate.
+- Rating and note (ADR-0020, optional, implemented in source, not released): `feel` (1 to 10) and `note`, a free-text note the user types (up to 500 characters). Kept in the user's backup and cloud export; never sent to Health, a watch or telemetry, and never in logs.
 
 Server tables (`public.workout_records`, `public.workout_sync_operations`, `northstar_private.workout_owner_cursors`) also hold revision numbers, change sequence numbers, a deletion tombstone (`deleted_at`) and derived totals (working sets, loaded volume) per workout. Row-level security limits every row to its owner.
 

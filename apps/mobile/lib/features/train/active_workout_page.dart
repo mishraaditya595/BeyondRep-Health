@@ -31,6 +31,7 @@ import 'program_swaps.dart';
 import 'train_library_state.dart';
 import 'active_workout_state.dart';
 import 'rest_bar.dart';
+import 'finish_reflection_fields.dart';
 import 'finish_swaps_sheet.dart';
 import 'swap_exercise_sheet.dart';
 import '../catalog/application/catalog_providers.dart';
@@ -147,19 +148,26 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
       }
     }
     var keepInProgram = false;
-    if (swaps.isEmpty) {
+    int? feel;
+    String? note;
+    if (discard) {
       final yes = await showNsConfirm(
         context,
-        title: discard ? 'Discard workout?' : 'Finish workout?',
-        message: discard
-            ? 'This session will not appear in your completed history.'
-            : 'Only recorded sets count toward workout history.',
+        title: 'Discard workout?',
+        message: 'This session will not appear in your completed history.',
         cancelLabel: 'Keep training',
-        confirmLabel: discard ? 'Discard workout' : 'Finish workout',
+        confirmLabel: 'Discard workout',
       );
       if (!yes || !mounted) {
         return;
       }
+    } else if (swaps.isEmpty) {
+      final choice = await showFinishWorkoutSheet(context);
+      if (choice == null || !mounted) {
+        return;
+      }
+      feel = choice.feel;
+      note = choice.note;
     } else {
       final choice = await showFinishWithSwapsSheet(
         context,
@@ -169,10 +177,14 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
       if (choice == null || !mounted) {
         return;
       }
-      keepInProgram = choice;
+      keepInProgram = choice.keepInProgram;
+      feel = choice.feel;
+      note = choice.note;
     }
     await _perform(
-      (a) => discard ? a.discard(workout) : a.finish(workout),
+      (a) => discard
+          ? a.discard(workout)
+          : a.finish(workout, feel: feel, note: note),
       leaveOnSuccess: true,
       completedWorkoutUuid: discard ? null : workout.uuid,
       afterCommit: keepInProgram

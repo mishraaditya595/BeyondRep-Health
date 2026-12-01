@@ -185,6 +185,10 @@ class _BoundAccountWorkoutAppState extends State<BoundAccountWorkoutApp> {
             workoutSyncFlagsProvider.overrideWith(
               (ref) => ref.watch(workoutOutboxProvider).syncFlags(),
             ),
+            workoutUntrackedProvider.overrideWith(
+              (ref) =>
+                  ref.watch(workoutOutboxProvider).untrackedCompletedWorkouts(),
+            ),
           ],
           child: const AccountWorkoutUploadHost(
             child: WatchSyncHost(

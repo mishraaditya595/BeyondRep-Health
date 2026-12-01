@@ -5,6 +5,7 @@ import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../core/units/load_units.dart';
 import '../../../objectbox.g.dart';
 import '../domain/workout_models.dart';
+import '../domain/workout_reflection.dart';
 import '../domain/workout_repository.dart';
 import '../domain/workout_status_codec.dart';
 import 'activity_entity_mapper.dart';
@@ -195,6 +196,8 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
         programUuid: s.programUuid,
         programDayLocalDate: s.programDayLocalDate,
         activity: activitySummaryOf(s),
+        feel: s.feel == 0 ? null : s.feel,
+        note: s.note.isEmpty ? null : s.note,
       );
     });
   }
@@ -237,6 +240,8 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
             programUuid: s.programUuid,
             programDayLocalDate: s.programDayLocalDate,
             activity: activitySummaryOf(s),
+            feel: s.feel == 0 ? null : s.feel,
+            note: s.note.isEmpty ? null : s.note,
           ),
     ];
   }
@@ -433,6 +438,56 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           : checkpoint.savedAtMs + 1;
       _checkpoints.put(checkpoint);
     });
+  }
+
+  @override
+  WorkoutSessionRecord updateWorkoutReflection({
+    required String sessionUuid,
+    required int expectedRevision,
+    int? feel,
+    int? effort,
+    String? note,
+  }) {
+    if (expectedRevision < 1) throw ArgumentError.value(expectedRevision);
+    final checkedFeel = checkFeel(feel);
+    final checkedEffort = checkFeel(effort);
+    final checkedNote = normalizeWorkoutNote(note) ?? '';
+    _store.runInTransaction(TxMode.write, () {
+      final s = _one(_sessions, WorkoutSessionEntity_.uuid, sessionUuid);
+      if (s == null ||
+          s.deletedAtMs != null ||
+          s.status != WorkoutStatus.completed.name) {
+        throw StateError('Only a completed workout can be rated');
+      }
+      final isActivity = s.activityKind != null;
+      if (isActivity && checkedFeel != null) {
+        throw ArgumentError('An activity is rated with its effort');
+      }
+      if (!isActivity && checkedEffort != null) {
+        throw ArgumentError('Only an activity has an effort');
+      }
+      if (s.revision != expectedRevision) {
+        throw WorkoutRevisionConflict(expectedRevision, s.revision);
+      }
+      final unchanged =
+          s.note == checkedNote &&
+          (isActivity
+              ? s.activityEffort == checkedEffort
+              : s.feel == (checkedFeel ?? 0));
+      if (unchanged) return;
+      if (isActivity) {
+        s.activityEffort = checkedEffort;
+      } else {
+        s.feel = checkedFeel ?? 0;
+      }
+      s.note = checkedNote;
+      // The revision moves for sync, but updatedAtMs does not: the Health
+      // export versions on it, and no rating value is exported to Health.
+      s.revision += 1;
+      _sessions.put(s);
+      outbox?.enqueueCompletedInTransaction(sessionUuid, requireValid: true);
+    });
+    return getSession(sessionUuid)!;
   }
 
   @override

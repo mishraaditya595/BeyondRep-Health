@@ -4,6 +4,7 @@ import '../../core/units/load_units.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/muscles.dart';
 import '../workouts/domain/workout_models.dart';
+import '../workouts/domain/workout_reflection.dart';
 
 /// A contract violation must never advance a durable restore cursor.
 /// Avoid including server JSON or user-provided workout values in errors.
@@ -95,6 +96,33 @@ ActivitySummary _activity(
     movingSeconds: moving as int?,
     effort: effort as int?,
   );
+}
+
+/// The optional workout `feel`, exactly like the server: absent or null is
+/// none, otherwise an integer 1..10.
+int? _feel(Object? value, {required bool isActivity}) {
+  if (value == null) return null;
+  if (isActivity || value is! int || value < 1 || value > 10) {
+    _invalid('invalid_workout_feel');
+  }
+  return value;
+}
+
+// The server trims these six characters (btrim) before measuring.
+final _noteEdges = RegExp(r'^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$');
+
+/// The optional workout `note`: absent or null is none, otherwise a string of
+/// 1..500 code points after trimming. Returns the text trimmed the way the
+/// phone trims it, so a restored note never later blocks an edit upload; null
+/// when only characters the phone trims are left.
+String? _note(Object? value) {
+  if (value == null) return null;
+  if (value is! String) _invalid('invalid_workout_note');
+  final trimmed = value.replaceAll(_noteEdges, '');
+  if (trimmed.isEmpty || trimmed.runes.length > workoutNoteMaxLength) {
+    _invalid('invalid_workout_note');
+  }
+  return normalizeWorkoutNote(trimmed);
 }
 
 Never _invalid(String code) => throw RestoreContractException(code);
@@ -233,6 +261,8 @@ const _workoutFields = <String>{
   'original_offset_minutes',
   'exercises',
   'activity',
+  'feel',
+  'note',
 };
 const _workoutRequired = <String>{
   'schema_version',
@@ -285,6 +315,8 @@ class RemoteWorkoutSnapshot {
     required this.sets,
     required this.origin,
     this.activity,
+    this.feel,
+    this.note,
   });
 
   final String uuid;
@@ -298,6 +330,12 @@ class RemoteWorkoutSnapshot {
 
   /// The activity details; null for a strength workout.
   final ActivitySummary? activity;
+
+  /// How the workout felt, 1..10; null when not rated. Never on an activity.
+  final int? feel;
+
+  /// The trimmed note, 1..500 characters; null when none.
+  final String? note;
   WorkoutStatus get status => WorkoutStatus.completed;
 }
 
@@ -495,6 +533,8 @@ class WorkoutRestorePage {
             hasExercises: exerciseRows.isNotEmpty,
           )
         : null;
+    final feel = _feel(data['feel'], isActivity: activity != null);
+    final note = _note(data['note']);
     final exercises = <WorkoutExerciseRecord>[];
     final sets = <WorkoutSetRecord>[];
     // PostgreSQL requires uniqueness within exercises and within sets,
@@ -611,6 +651,8 @@ class WorkoutRestorePage {
       exercises: List.unmodifiable(exercises),
       sets: List.unmodifiable(sets),
       activity: activity,
+      feel: feel,
+      note: note,
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/inputs.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/ids/uuid_factory.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
@@ -8,6 +9,7 @@ import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
+import 'package:beyondrep/features/train/finish_reflection_fields.dart';
 import 'package:beyondrep/features/train/finish_swaps_sheet.dart';
 import 'package:beyondrep/features/train/program_swaps.dart';
 import 'package:beyondrep/features/train/train_library_state.dart';
@@ -127,6 +129,7 @@ void main() {
     double textScale = 1,
     Size size = const Size(800, 3000),
     WorkoutActions? actions,
+    Brightness brightness = Brightness.light,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -141,7 +144,7 @@ void main() {
             workoutActionsProvider.overrideWithValue(actions),
         ],
         child: MaterialApp.router(
-          theme: BeyondRepTheme.build(Brightness.light),
+          theme: BeyondRepTheme.build(brightness),
           routerConfig: router,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
@@ -424,5 +427,213 @@ void main() {
     expect(find.byType(FinishSwapsSheet), findsOneWidget);
     expect(find.text('Keep training'), findsOneWidget);
     expect(find.text('Finish workout'), findsOneWidget);
+  });
+
+  group('finish reflection', () {
+    Finder noteField() => find.descendant(
+      of: find.byType(FinishReflectionFields),
+      matching: find.byType(EditableText),
+    );
+
+    testWidgets('Finish asks how it felt and takes a note', (tester) async {
+      final uuid = startDay([_press]);
+      await show(tester);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(find.text('How did it feel?'), findsOneWidget);
+      expect(find.text('Note'), findsWidgets);
+      await tester.tap(find.text('7'));
+      await tester.pumpAndSettle();
+      await tester.enterText(noteField(), '  Synthetic note  ');
+      await tester.tap(find.text('Finish workout'));
+      await tester.pumpAndSettle();
+      final done = repository.getSession(uuid)!;
+      expect(done.status, WorkoutStatus.completed);
+      expect(done.feel, 7);
+      expect(done.note, 'Synthetic note');
+    });
+
+    testWidgets('skipping both finishes with no rating', (tester) async {
+      final uuid = startDay([_press]);
+      await show(tester);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Finish workout'));
+      await tester.pumpAndSettle();
+      final done = repository.getSession(uuid)!;
+      expect(done.status, WorkoutStatus.completed);
+      expect(done.feel, isNull);
+      expect(done.note, isNull);
+    });
+
+    testWidgets('tapping the chosen number again clears it', (tester) async {
+      final uuid = startDay([_press]);
+      await show(tester);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('4'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('4'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Finish workout'));
+      await tester.pumpAndSettle();
+      expect(repository.getSession(uuid)!.feel, isNull);
+    });
+
+    testWidgets('a whitespace-only note finishes with no note', (tester) async {
+      final uuid = startDay([_press]);
+      await show(tester);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      await tester.enterText(noteField(), '   ');
+      await tester.tap(find.text('Finish workout'));
+      await tester.pumpAndSettle();
+      final done = repository.getSession(uuid)!;
+      expect(done.status, WorkoutStatus.completed);
+      expect(done.note, isNull);
+    });
+
+    testWidgets('the note is capped at 500 characters', (tester) async {
+      final uuid = startDay([_press]);
+      await show(tester);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      await tester.enterText(noteField(), 'a' * 600);
+      await tester.tap(find.text('Finish workout'));
+      await tester.pumpAndSettle();
+      expect(repository.getSession(uuid)!.note, hasLength(500));
+    });
+
+    testWidgets('with swaps the choice still shows and the rating saves', (
+      tester,
+    ) async {
+      final uuid = startDay([_press]);
+      await show(tester);
+      await openFinishSheet(tester);
+      expect(find.text('Just today'), findsOneWidget);
+      expect(find.text('How did it feel?'), findsOneWidget);
+      await tester.tap(find.text('Update Day A'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('9'));
+      await tester.enterText(noteField(), 'Swapped and happy');
+      await tester.tap(find.text('Finish workout'));
+      await tester.pumpAndSettle();
+      final done = repository.getSession(uuid)!;
+      expect(done.feel, 9);
+      expect(done.note, 'Swapped and happy');
+      expect(rowExercise(uuid), _fly);
+    });
+
+    testWidgets('Keep training saves nothing', (tester) async {
+      final uuid = startDay([_press]);
+      await show(tester);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('7'));
+      await tester.tap(find.text('Keep training'));
+      await tester.pumpAndSettle();
+      final s = repository.getSession(uuid)!;
+      expect(s.status, WorkoutStatus.inProgress);
+      expect(s.feel, isNull);
+      expect(s.note, isNull);
+    });
+
+    testWidgets('the rating chips are one labelled group', (tester) async {
+      startDay([_press]);
+      await show(tester);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      final group = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'How did it feel?',
+      );
+      expect(
+        find.descendant(of: group, matching: find.byType(NsChip)),
+        findsNWidgets(10),
+      );
+    });
+
+    testWidgets('a 300 emoji note finishes and a longer one is capped', (
+      tester,
+    ) async {
+      final uuid = startDay([_press]);
+      await show(tester);
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      await tester.enterText(noteField(), '\u{1F4AA}' * 501);
+      await tester.pump();
+      expect(
+        tester.widget<EditableText>(noteField()).controller.text.runes,
+        hasLength(500),
+      );
+      await tester.enterText(noteField(), '\u{1F4AA}' * 300);
+      await tester.tap(find.text('Finish workout'));
+      await tester.pumpAndSettle();
+      final done = repository.getSession(uuid)!;
+      expect(done.status, WorkoutStatus.completed);
+      expect(done.note, '\u{1F4AA}' * 300);
+    });
+
+    testWidgets('the sheet fits a tablet width', (tester) async {
+      startDay([_press]);
+      await show(tester, size: const Size(1000, 800));
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('How did it feel?'), findsOneWidget);
+      expect(find.text('Finish workout'), findsOneWidget);
+      expect(find.text('Keep training'), findsOneWidget);
+    });
+
+    for (final swaps in [false, true]) {
+      for (final brightness in Brightness.values) {
+        testWidgets('sheet fits 2x text, swaps $swaps, $brightness', (
+          tester,
+        ) async {
+          final uuid = startDay([_press]);
+          if (swaps) {
+            final session = repository.getSession(uuid)!;
+            RepositoryWorkoutActions(
+              engine,
+              repository,
+              library,
+              SecureUuidFactory(),
+              programs: programs,
+            ).swapExercise(
+              session,
+              session.exercises.single,
+              swapChoice(_fly),
+              4,
+            );
+          }
+          await show(
+            tester,
+            textScale: 2,
+            size: const Size(360, 780),
+            brightness: brightness,
+          );
+          await tester.scrollUntilVisible(
+            find.text('Finish'),
+            300,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.tap(find.text('Finish'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await tester.scrollUntilVisible(
+            find.text('How did it feel?'),
+            100,
+            scrollable: find
+                .descendant(
+                  of: find.byType(BottomSheet),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          expect(find.text('How did it feel?'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          expect(find.text('Finish workout'), findsOneWidget);
+        });
+      }
+    }
   });
 }

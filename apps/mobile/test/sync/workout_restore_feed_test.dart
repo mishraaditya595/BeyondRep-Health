@@ -927,6 +927,111 @@ void main() {
     });
   });
 
+  group('reflection', () {
+    RemoteWorkoutSnapshot decodeWith(Map<String, Object?> extra) => decode(
+      page(
+        changes: [change()..['payload'] = (mutableSnapshot()..addAll(extra))],
+      ),
+    ).changes.single.snapshot!;
+
+    void expectInvalid(Map<String, Object?> extra) => expect(
+      () => decodeWith(extra),
+      throwsA(isA<RestoreContractException>()),
+      reason: '$extra',
+    );
+
+    test('a workout with neither restores with no feel or note', () {
+      final snap = decode(page()).changes.single.snapshot!;
+      expect(snap.feel, isNull);
+      expect(snap.note, isNull);
+    });
+
+    test('restore parses feel and note', () {
+      final snap = decodeWith({'feel': 7, 'note': 'Strong'});
+      expect(snap.feel, 7);
+      expect(snap.note, 'Strong');
+    });
+
+    test('a restored note is trimmed the way the phone trims it', () {
+      final snap = decodeWith({'note': '\u00A0Strong\u00A0'});
+      expect(snap.note, 'Strong');
+      expect(decodeWith({'note': '\u00A0'}).note, isNull);
+    });
+
+    test('null feel and note are the same as absent', () {
+      final snap = decodeWith({'feel': null, 'note': null});
+      expect(snap.feel, isNull);
+      expect(snap.note, isNull);
+    });
+
+    test('accepts feel 1 and 10 and a 500 character note', () {
+      expect(decodeWith({'feel': 1}).feel, 1);
+      expect(decodeWith({'feel': 10}).feel, 10);
+      expect(decodeWith({'note': 'a' * 500}).note, hasLength(500));
+    });
+
+    test('restore rejects feel 11', () {
+      expectInvalid({'feel': 11});
+    });
+
+    test('rejects bad feel and note values', () {
+      for (final bad in <Map<String, Object?>>[
+        {'feel': 0},
+        {'feel': -1},
+        {'feel': 7.5},
+        {'feel': '7'},
+        {'feel': true},
+        {'note': 7},
+        {'note': ''},
+        {'note': '   '},
+        {'note': 'a' * 501},
+        {
+          'note': ['x'],
+        },
+      ]) {
+        expectInvalid(bad);
+      }
+    });
+
+    test('an activity with feel is rejected', () {
+      final raw = mutableSnapshot()
+        ..['exercises'] = <Object?>[]
+        ..['activity'] = {
+          'kind': 'run',
+          'indoor': true,
+          'distance_meters': null,
+          'distance_source': null,
+          'moving_seconds': null,
+          'effort': 6,
+        }
+        ..['feel'] = 7;
+      expect(
+        () => decode(page(changes: [change()..['payload'] = raw])),
+        throwsA(isA<RestoreContractException>()),
+      );
+    });
+
+    test('an activity may carry a note', () {
+      final raw = mutableSnapshot()
+        ..['exercises'] = <Object?>[]
+        ..['activity'] = {
+          'kind': 'run',
+          'indoor': true,
+          'distance_meters': null,
+          'distance_source': null,
+          'moving_seconds': null,
+          'effort': 6,
+        }
+        ..['note'] = 'Windy';
+      final snap = decode(page(changes: [change()..['payload'] = raw]))
+          .changes
+          .single
+          .snapshot!;
+      expect(snap.note, 'Windy');
+      expect(snap.feel, isNull);
+    });
+  });
+
   group('activity', () {
     Map<String, dynamic> activityPayload([
       Map<String, Object?> over = const {},

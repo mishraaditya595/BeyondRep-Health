@@ -183,6 +183,8 @@ class ObjectBoxWorkoutHistoryRepository implements WorkoutHistoryRepository {
             exercises: List.unmodifiable(workoutExercises),
             sets: List.unmodifiable(workoutSets),
             activity: activitySummaryOf(s),
+            feel: s.feel == 0 ? null : s.feel,
+            note: s.note.isEmpty ? null : s.note,
           ),
         );
       }

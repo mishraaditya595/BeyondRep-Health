@@ -10,6 +10,7 @@ import '../workouts/domain/activity_format.dart';
 import '../progress/domain/progress_overview.dart';
 import 'objectbox_workout_restore_importer.dart';
 import 'workout_conflict_resolution.dart';
+import 'workout_restore_feed.dart';
 import 'workout_review_choices.dart';
 import 'workout_upload_coordinator.dart';
 
@@ -66,6 +67,7 @@ class _WorkoutConflictReviewPageState
                   'If another device changes this workout during review, '
                   'you may need to review it again.',
                 ),
+                WorkoutConflictRatings(candidate: candidate, remote: remote),
                 WorkoutReviewDeletionHint(candidate: candidate, remote: remote),
               ],
             ),
@@ -302,4 +304,44 @@ String activityConflictSummary(String name, ActivitySummary activity) {
       : formatDurationClock(Duration(seconds: seconds));
   return '$name (${activity.kind.label}, '
       '${formatDistanceKm(activity.distanceMeters)}, $time)';
+}
+
+/// How the workout felt, and its note, in each version. Shows nothing for a
+/// version without a rating or note, and nothing at all when neither has one.
+class WorkoutConflictRatings extends StatelessWidget {
+  const WorkoutConflictRatings({
+    super.key,
+    required this.candidate,
+    required this.remote,
+  });
+
+  final WorkoutConflictCandidate candidate;
+  final WorkoutRemoteReview remote;
+
+  @override
+  Widget build(BuildContext context) {
+    final change = remote.change;
+    final cloud = change == null || change.deleted ? null : change.snapshot;
+    final lines = [
+      if (!candidate.deletedLocally)
+        ..._lines('This device', candidate.feel, candidate.note),
+      ..._lines('Cloud', cloud?.feel, cloud?.note),
+    ];
+    if (lines.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [for (final line in lines) Text(line)],
+      ),
+    );
+  }
+
+  static List<String> _lines(String label, int? feel, String? note) {
+    final parts = [
+      if (feel != null) 'Felt $feel/10',
+      if (note != null && note.isNotEmpty) 'Note: $note',
+    ];
+    return parts.isEmpty ? const [] : ['$label: ${parts.join('. ')}'];
+  }
 }

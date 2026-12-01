@@ -795,6 +795,23 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] VoiceOver and TalkBack read each day, for example "3 December, 45 minutes, 2 workouts, 1 from another app", and "3 December, no workout".
 - [ ] Light mode, dark mode and 200% text keep the calendar, legend and stars readable.
 
+## Workout rating (#126, device checks, none run)
+
+**Before any TestFlight build that uploads a rating or note, the owner must run the manual Codemagic `supabase-database` job (preview, then apply, with the full reviewed commit SHA) for migration `20261201100000_workout_feel_note.sql`.** Until then an upload carrying `feel` or `note` is rejected by the server. Nothing here has run on a device (ADR-0020, implemented in source).
+
+- [ ] Finish a strength workout, pick 7 and type a note: history shows "Felt 7/10" and the note; the backup contains both after sync.
+- [ ] Finish and skip both: the workout is saved as before and shows "Add how it felt".
+- [ ] Finish an activity: the sheet asks for effort and a note, with no 1 to 10 "feel" row; the note shows in history.
+- [ ] Edit the rating and note from history: "Saved." shows after the local save, and the edit uploads as the next revision.
+- [ ] Edit while offline, then go online: the edit uploads once.
+- [ ] Edit the same workout on two phones: conflict review shows the notes (and "Felt N/10") for both versions; "Keep mine" and "take theirs" still work. While it waits, Edit shows "Resolve the backup conflict first".
+- [ ] Restore on a second phone: the rating and note appear; restoring an edit onto a phone that has the older version updates them.
+- [ ] The cloud JSON export contains `feel` and `note` once the edit has uploaded (an edit not yet uploaded is not in it).
+- [ ] Delete the workout: both values are gone locally and on a restored copy.
+- [ ] An older build restoring a workout with a rating or note shows the unknown-key pause; update every install.
+- [ ] The rating and note appear nowhere in Apple Health, Health Connect, the watch apps or telemetry.
+- [ ] Light mode, dark mode, 200% text and an iPad: the Finish sheet with the keyboard up, the history section and the edit sheet stay readable and Finish stays reachable.
+
 ## Input sheet device QA (owner actions, none done)
 
 The text input sheet (Start an empty workout, Rename workout, Rename program, Description, New and Edit exercise) is implemented in source, **not released or device-verified**. Every row is not run.

@@ -158,3 +158,7 @@ References: https://docs.objectbox.io/advanced/data-model-updates and https://do
 ## Favourite exercises (#124)
 
 `TrainingPreferenceEntity` gains the additive field `favouriteExerciseIds` (list of `ExerciseChoice.id`: catalogue id, or definition uuid for a custom exercise), with a fresh UID and every existing UID kept. It is local only: never in the sync outbox payload, cloud snapshot, export or restore, and it goes when the account's store goes. Saving equipment keeps the favourites and starring keeps the equipment (one row, both fields written together). Old databases read the field as empty (`test/objectbox_favourites_migration_test.dart`).
+
+## Workout rating and note (#126)
+
+`WorkoutSessionEntity` gains the additive fields `feel` (int, 0 = none, else 1 to 10, never set on an activity) and `note` (string, `''` = none, trimmed, at most 500 characters), with fresh UIDs and every existing UID kept. Unlike favourites they are backed up: they go in the completed-workout payload only when set (ADR-0020), a finished-workout edit raises the revision and writes the outbox entry in the same transaction, and deleting a workout resets both. Old databases read them as none (`test/workouts/objectbox_rating_migration_test.dart`, frozen `objectbox_pre_rating.g.dart`).
