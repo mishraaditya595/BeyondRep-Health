@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/charts/line_chart.dart';
+import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/trend_label.dart';
 import '../application/health_details.dart';
 import '../application/health_overview.dart';
@@ -169,6 +170,7 @@ class _HeartView extends ConsumerWidget {
         DetailHeadline(
           value?.toString(),
           unit: latest == null ? null : 'bpm ${_when(latest.day)}',
+          metric: NsMetric.heart,
           trend: trend == null
               ? null
               : healthTrendLabel(TrendMetric.restingHr, trend),
@@ -220,6 +222,7 @@ class _HeartView extends ConsumerWidget {
         DetailHeadline(
           value?.toString(),
           unit: latest == null ? null : 'ms ${_when(latest.day)}',
+          metric: NsMetric.heart,
           trend: trend == null
               ? null
               : healthTrendLabel(TrendMetric.hrv, trend),
@@ -269,7 +272,12 @@ class _HeartView extends ConsumerWidget {
       );
     }
     if (latest == null) {
-      return const DetailStat(_vo2Name, '—', 'None in the last 90 days');
+      return const DetailStat(
+        _vo2Name,
+        '—',
+        caption: 'None in the last 90 days',
+        metric: NsMetric.heart,
+      );
     }
     final earlier = earlierReading(heart.vo2MaxDaily, 30);
     final trend = earlier == null
@@ -282,7 +290,8 @@ class _HeartView extends ConsumerWidget {
         DetailStat(
           _vo2Name,
           latest.value.toStringAsFixed(1),
-          'ml/kg/min · ${formatHealthDate(latest.day)}',
+          caption: 'ml/kg/min · ${formatHealthDate(latest.day)}',
+          metric: NsMetric.heart,
         ),
         if (t != null)
           Padding(
@@ -311,13 +320,13 @@ class _HeartView extends ConsumerWidget {
       SectionData(:final value) => DetailStat(
         _walkingName,
         '${value.value.round()} bpm',
-        'avg ${_when(value.day)}',
-        null,
-        metricInfoButton(
+        caption: 'avg ${_when(value.day)}',
+        info: metricInfoButton(
           context,
           MetricKey.walkingHeartRate,
           platform: overview.platform,
         ),
+        metric: NsMetric.heart,
       ),
       SectionGap(:final gap) => DetailUnavailableTile(
         label: _walkingName,

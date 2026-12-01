@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/beyondrep_theme.dart';
+import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/sleep_stages.dart';
 import '../application/health_overview.dart';
 import '../data/health_reader.dart';
@@ -159,7 +160,7 @@ class SleepCard extends StatelessWidget {
           spacing: 8,
           runSpacing: 2,
           children: [
-            HealthValue(asleep),
+            HealthValue(asleep, metric: NsMetric.sleep),
             if (trend != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),

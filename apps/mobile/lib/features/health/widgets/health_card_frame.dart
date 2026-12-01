@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/beyondrep_theme.dart';
+import '../../../core/design/metric_colors.dart';
+import '../../../core/design/metric_value.dart';
 import '../domain/health_types.dart';
 
 /// Shared shell of the overview cards: icon, title, optional trailing text
@@ -256,37 +258,15 @@ class HealthCardPlaceholder extends StatelessWidget {
 
 /// Big value line: `—` in muted colour when missing, never `0`.
 class HealthValue extends StatelessWidget {
-  const HealthValue(this.value, {this.unit, super.key});
+  const HealthValue(this.value, {this.unit, this.metric, super.key});
 
   final String? value;
   final String? unit;
+  final NsMetric? metric;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final v = value;
-    final style = theme.textTheme.headlineSmall?.copyWith(
-      fontWeight: FontWeight.w800,
-      color: v == null ? theme.mutedColor : null,
-    );
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.end,
-      spacing: 4,
-      children: [
-        Text(v ?? '—', style: style),
-        if (v != null && unit != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text(
-              unit!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) =>
+      NsMetricValue(value, unit: unit, metric: metric);
 }
 
 /// Muted caption line under a value.

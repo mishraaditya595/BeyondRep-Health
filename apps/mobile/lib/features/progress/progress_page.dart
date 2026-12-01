@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/design/inputs.dart';
 import '../../core/design/layout.dart';
+import '../../core/design/metric_colors.dart';
+import '../../core/design/metric_value.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
@@ -200,6 +202,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                 label: 'Volume',
                 value: volume == null ? '—' : _volume(volume, unit),
                 unit: volume == null ? null : unitLabel,
+                metric: NsMetric.training,
                 trend: volumeTrend,
                 trendLabel: volumeTrend == null
                     ? null
@@ -214,6 +217,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
               child: StatTile(
                 label: 'Workout time',
                 value: formatDurationShort(week.workoutTime),
+                metric: NsMetric.time,
                 trend: timeTrend,
                 trendLabel: timeTrend == null
                     ? null
@@ -517,12 +521,14 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                   '${summary.completedWorkouts}',
                   'workouts',
                   Icons.check_circle_outline,
+                  metric: NsMetric.training,
                 ),
                 _SummaryCard(
                   'Working sets',
                   '${summary.completedWorkingSets}',
                   'recorded',
                   Icons.fitness_center,
+                  metric: NsMetric.training,
                 ),
                 _SummaryCard(
                   'Loaded volume',
@@ -533,6 +539,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                       ? 'No loaded sets'
                       : '${displayUnit == LoadUnit.lb ? 'lb' : 'kg'} × reps',
                   Icons.insights_outlined,
+                  metric: NsMetric.training,
                 ),
               ];
               return Wrap(
@@ -682,11 +689,18 @@ String _mass(int grams, LoadUnit unit) =>
     '${_decimalLoad(grams, unit)} ${unit == LoadUnit.lb ? 'lb' : 'kg'}';
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard(this.heading, this.value, this.note, this.icon);
+  const _SummaryCard(
+    this.heading,
+    this.value,
+    this.note,
+    this.icon, {
+    this.metric,
+  });
   final String heading;
   final String value;
   final String note;
   final IconData icon;
+  final NsMetric? metric;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -717,11 +731,7 @@ class _SummaryCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w900),
-            ),
+            child: NsMetricValue(value == '—' ? null : value, metric: metric),
           ),
           Text(note, style: Theme.of(context).textTheme.labelSmall),
         ],
@@ -731,9 +741,10 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact(this.value, this.label);
+  const _Fact(this.value, this.label, {this.metric});
   final String value;
   final String label;
+  final NsMetric? metric;
 
   @override
   Widget build(BuildContext context) {
@@ -741,12 +752,7 @@ class _Fact extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          value,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+        NsMetricValue(value == '—' ? null : value, metric: metric),
         Text(
           label,
           style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
@@ -829,6 +835,7 @@ class _SessionSummaryCard extends StatelessWidget {
                         duration.isNegative ? Duration.zero : duration,
                       ),
                       'Duration',
+                      metric: NsMetric.time,
                     ),
                   ),
                   if (activity == null)
@@ -840,6 +847,7 @@ class _SessionSummaryCard extends StatelessWidget {
                       child: _Fact(
                         formatDistanceKm(activity.distanceMeters),
                         'Distance',
+                        metric: NsMetric.distance,
                       ),
                     )
                   else
@@ -854,16 +862,25 @@ class _SessionSummaryCard extends StatelessWidget {
                       child: _Fact(
                         '${countWorkingSets(session)}',
                         'Working sets',
+                        metric: NsMetric.training,
                       ),
                     ),
-                    Expanded(child: _Fact(volume, 'Volume')),
+                    Expanded(
+                      child: _Fact(volume, 'Volume', metric: NsMetric.training),
+                    ),
                   ],
                 ),
               ] else if (pace != null) ...[
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: _Fact(pace, paceLabel(activity.kind))),
+                    Expanded(
+                      child: _Fact(
+                        pace,
+                        paceLabel(activity.kind),
+                        metric: NsMetric.distance,
+                      ),
+                    ),
                     const Spacer(),
                   ],
                 ),

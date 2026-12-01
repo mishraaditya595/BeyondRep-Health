@@ -7,6 +7,7 @@ import '../../core/design/dialogs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/layout.dart';
+import '../../core/design/metric_colors.dart';
 import '../../core/design/stats.dart';
 import '../../core/design/section.dart';
 import '../../core/design/beyondrep_theme.dart';
@@ -175,12 +176,17 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                   label: 'Volume',
                   value: volume ?? '—',
                   unit: volume == null ? null : (lb ? 'lb' : 'kg'),
+                  metric: NsMetric.training,
                   caption: volume == null ? 'No loaded sets' : null,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: StatTile(label: 'Sets', value: '${sets.length}'),
+                child: StatTile(
+                  label: 'Sets',
+                  value: '${sets.length}',
+                  metric: NsMetric.training,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -335,14 +341,21 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         StatTile(
           label: 'Distance',
           value: formatDistanceKm(activity.distanceMeters),
+          metric: NsMetric.distance,
         ),
-      if (pace != null) StatTile(label: paceLabel(activity.kind), value: pace),
+      if (pace != null)
+        StatTile(
+          label: paceLabel(activity.kind),
+          value: pace,
+          metric: NsMetric.distance,
+        ),
       if (activity.movingSeconds != null)
         StatTile(
           label: 'Moving time',
           value: formatDurationClock(
             Duration(seconds: activity.movingSeconds!),
           ),
+          metric: NsMetric.time,
         ),
       if (activity.effort != null)
         StatTile(label: 'Effort', value: '${activity.effort} / 10'),

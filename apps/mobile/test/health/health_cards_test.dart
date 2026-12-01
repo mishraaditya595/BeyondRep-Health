@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:beyondrep/app/beyondrep_app.dart';
 import 'package:beyondrep/app/floating_nav_bar.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
+import 'package:beyondrep/features/health/widgets/health_card_frame.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/data/health_reader.dart';
@@ -120,6 +123,58 @@ void main() {
     expect(find.text('Body fat 17.2%'), findsOneWidget);
   });
 
+  testWidgets('card values use their metric colours in dark', (tester) async {
+    await pumpHealth(tester, overview(), brightness: Brightness.dark);
+    Color? colorOf(String start) {
+      final rich = tester.widget<RichText>(
+        find
+            .descendant(
+              of: find.byType(NsMetricValue),
+              matching: find.byWidgetPredicate(
+                (w) =>
+                    w is RichText &&
+                    (w.text as TextSpan).toPlainText().startsWith(start),
+              ),
+            )
+            .first,
+      );
+      Color? color;
+      (rich.text as TextSpan).visitChildren((s) {
+        if (s is TextSpan && s.text != null) {
+          color = s.style?.color;
+          return false;
+        }
+        return true;
+      });
+      return color;
+    }
+
+    expect(colorOf('54'), const Color(0xFFFF6B6B));
+    expect(colorOf('6h 12m'), const Color(0xFFC1A9FF));
+    expect(colorOf('8,214'), const Color(0xFFFFA24A));
+    expect(colorOf('78.4'), const Color(0xFFFF8AC2));
+  });
+
+  testWidgets('a missing HealthValue stays muted', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BeyondRepTheme.build(Brightness.dark),
+        home: const Scaffold(body: HealthValue(null, metric: NsMetric.heart)),
+      ),
+    );
+    final rich = tester.widget<RichText>(find.byType(RichText));
+    final spans = <TextSpan>[];
+    (rich.text as TextSpan).visitChildren((s) {
+      if (s is TextSpan && s.text != null) spans.add(s);
+      return true;
+    });
+    expect(spans.single.text, '—');
+    expect(
+      spans.single.style!.color,
+      BeyondRepTheme.build(Brightness.dark).mutedColor,
+    );
+  });
+
   testWidgets('phone-only shows explanations not zeros', (tester) async {
     await pumpHealth(tester, phoneOnly());
     expect(
@@ -141,7 +196,7 @@ void main() {
     expect(find.text('0'), findsNothing);
     expect(find.text('6,930'), findsOneWidget);
     expect(find.text('Active calories need a watch'), findsOneWidget);
-    expect(find.text('81.0'), findsOneWidget);
+    expect(find.text('81.0\u2009kg'), findsOneWidget);
   });
 
   testWidgets('Health Connect phone-only names the platform', (tester) async {

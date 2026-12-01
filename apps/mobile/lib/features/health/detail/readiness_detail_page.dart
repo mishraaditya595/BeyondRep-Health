@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/design/charts/bar_series.dart';
+import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/score_ring.dart';
 import '../../../core/design/charts/trend_label.dart';
 import '../application/health_details.dart';
@@ -407,7 +408,7 @@ class _RangeView extends ConsumerWidget {
           spacing: 8,
           runSpacing: 2,
           children: [
-            HealthValue(avgText, unit: 'avg'),
+            HealthValue(avgText, unit: 'avg', metric: NsMetric.energy),
             if (trend != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),

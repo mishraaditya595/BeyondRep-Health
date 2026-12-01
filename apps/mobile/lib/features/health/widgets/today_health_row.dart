@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/design/beyondrep_theme.dart';
+import '../../../core/design/metric_colors.dart';
 import '../../../core/design/page_header.dart';
 import '../../../core/design/stats.dart';
 import '../../../core/design/status_line.dart';
@@ -139,6 +140,12 @@ class _TodayHealthRowState extends ConsumerState<TodayHealthRow>
       label: t.label,
       value: t.value ?? '—',
       unit: t.value == null ? null : t.unit,
+      metric: switch (t.label) {
+        'Sleep' => NsMetric.sleep,
+        'Steps' => NsMetric.activity,
+        'Resting HR' => NsMetric.heart,
+        _ => null,
+      },
       caption: t.caption,
       icon: t.icon,
       iconColor: t.sleepTint

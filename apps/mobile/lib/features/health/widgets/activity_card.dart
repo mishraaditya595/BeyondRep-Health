@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/beyondrep_theme.dart';
+import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/bar_series.dart';
 import '../application/health_overview.dart';
 import '../data/health_reader.dart';
@@ -106,7 +107,7 @@ class ActivityCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            Flexible(child: HealthValue(stepsText)),
+            Flexible(child: HealthValue(stepsText, metric: NsMetric.activity)),
             const HealthInfoAnchor(index: 0),
           ],
         ),

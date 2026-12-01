@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/inputs.dart';
 import '../../../core/design/layout.dart';
+import '../../../core/design/metric_colors.dart';
+import '../../../core/design/metric_value.dart';
 import '../../../core/design/page_header.dart';
 import '../application/health_overview.dart';
 import '../application/health_summary_controller.dart';
@@ -203,10 +205,17 @@ class DetailGapPanel extends StatelessWidget {
 
 /// Big value, unit and optional trend on one wrapping line.
 class DetailHeadline extends StatelessWidget {
-  const DetailHeadline(this.value, {this.unit, this.trend, super.key});
+  const DetailHeadline(
+    this.value, {
+    this.unit,
+    this.metric,
+    this.trend,
+    super.key,
+  });
 
   final String? value;
   final String? unit;
+  final NsMetric? metric;
   final Widget? trend;
 
   @override
@@ -216,7 +225,7 @@ class DetailHeadline extends StatelessWidget {
       spacing: 8,
       runSpacing: 2,
       children: [
-        HealthValue(value, unit: unit),
+        HealthValue(value, unit: unit, metric: metric),
         if (trend != null)
           Padding(padding: const EdgeInsets.only(bottom: 4), child: trend),
       ],
@@ -339,12 +348,23 @@ class DetailPanel extends StatelessWidget {
   }
 }
 
+const _missing = '—';
+
 /// Label on the left, value on the right; wraps under large text.
 class DetailRow extends StatelessWidget {
-  const DetailRow(this.label, this.value, {this.info, super.key});
+  const DetailRow(
+    this.label,
+    this.value, {
+    this.unit,
+    this.metric,
+    this.info,
+    super.key,
+  });
 
   final String label;
   final String value;
+  final String? unit;
+  final NsMetric? metric;
 
   /// Explain button right of [label].
   final Widget? info;
@@ -373,11 +393,13 @@ class DetailRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: NsMetricValue(
+                value == _missing ? null : value,
+                unit: unit,
+                metric: metric,
+                size: NsMetricSize.small,
               ),
             ),
           ),
@@ -389,11 +411,20 @@ class DetailRow extends StatelessWidget {
 
 /// Small label, bold value, optional caption.
 class DetailStat extends StatelessWidget {
-  const DetailStat(this.label, this.value, [this.caption, Key? key, this.info])
-    : super(key: key);
+  const DetailStat(
+    this.label,
+    this.value, {
+    this.caption,
+    this.info,
+    this.unit,
+    this.metric,
+    super.key,
+  });
 
   final String label;
   final String value;
+  final String? unit;
+  final NsMetric? metric;
   final String? caption;
 
   /// Explain button right of [label].
@@ -418,11 +449,11 @@ class DetailStat extends StatelessWidget {
             ?info,
           ],
         ),
-        Text(
-          value,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+        NsMetricValue(
+          value == _missing ? null : value,
+          unit: unit,
+          metric: metric,
+          size: NsMetricSize.small,
         ),
         if (caption != null) HealthCaption(caption!),
       ],
