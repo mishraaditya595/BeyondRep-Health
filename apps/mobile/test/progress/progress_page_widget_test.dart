@@ -199,8 +199,11 @@ void main() {
     expect(find.text('Workout time'), findsOneWidget);
     expect(find.text('30m'), findsWidgets); // this week's workout time
     expect(find.text('October 2026'), findsOneWidget);
-    expect(find.bySemanticsLabel('22 October, trained'), findsOneWidget);
-    expect(find.bySemanticsLabel('24 October, today'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('22 October, 30 minutes, 1 workout'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('24 October, no workout'), findsOneWidget);
     expect(find.text('Total sessions'), findsOneWidget);
     expect(find.text('Week streak'), findsOneWidget);
     expect(find.text('Muscle Recovery'), findsOneWidget);
@@ -367,12 +370,18 @@ void main() {
       find.widgetWithIcon(IconButton, Icons.chevron_right).first,
     );
     expect(next().onPressed, isNull);
-    expect(find.bySemanticsLabel('10 September, trained'), findsNothing);
+    expect(
+      find.bySemanticsLabel('10 September, 30 minutes, 1 workout'),
+      findsNothing,
+    );
 
     await tester.tap(find.byTooltip('Previous month'));
     await tester.pumpAndSettle();
     expect(find.text('September 2026'), findsOneWidget);
-    expect(find.bySemanticsLabel('10 September, trained'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('10 September, 30 minutes, 1 workout'),
+      findsOneWidget,
+    );
     expect(next().onPressed, isNotNull);
 
     await tester.tap(find.byTooltip('Next month'));

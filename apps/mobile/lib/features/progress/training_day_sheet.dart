@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+
+import '../../core/design/dialogs.dart';
+import '../../core/design/section.dart';
+import '../health/domain/outside_workouts.dart';
+import '../health/health_format.dart';
+import '../health/widgets/outside_workout_ui.dart';
+import '../workouts/domain/workout_models.dart';
+import 'domain/progress_overview.dart';
+
+/// The workouts of one day, BeyondRep and from other apps, by start time. A row
+/// closes the sheet and passes its page route to [open].
+Future<void> showTrainingDaySheet(
+  BuildContext context, {
+  required DateTime date,
+  required List<WorkoutSessionRecord> sessions,
+  required List<OutsideWorkout> outside,
+  required void Function(String route) open,
+}) {
+  final rows =
+      <({DateTime start, String route, Widget Function(VoidCallback tap) row})>[
+        for (final s in sessions)
+          (
+            start: s.startedAtUtc,
+            route: '/progress/workouts/${s.uuid}',
+            row: (tap) {
+              final start = s.startedAtUtc.toLocal();
+              return WorkoutRowCard(
+                icon: Icons.fitness_center,
+                title: s.name,
+                subtitle: [
+                  formatHealthDate(start),
+                  formatClockTime(start),
+                  formatDurationShort(sessionDuration(s)),
+                ].join(' · '),
+                onTap: tap,
+              );
+            },
+          ),
+        for (final w in outside)
+          (
+            start: w.start,
+            route: '/progress/health-workouts/${w.id}',
+            row: (tap) {
+              final start = w.start.toLocal();
+              return WorkoutRowCard(
+                icon: outsideWorkoutIcon(w.kind),
+                title: outsideWorkoutName(w.kind),
+                subtitle: [
+                  formatHealthDate(start),
+                  formatClockTime(start),
+                  '${w.minutes} min',
+                ].join(' · '),
+                source: w.source,
+                onTap: tap,
+              );
+            },
+          ),
+      ]..sort((a, b) => a.start.compareTo(b.start));
+  return showNsSheet<void>(
+    context,
+    heightFactor: 0.6,
+    builder: (sheetContext) => ListView(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        8,
+        16,
+        24 + MediaQuery.paddingOf(sheetContext).bottom,
+      ),
+      children: [
+        SectionHeading(formatHealthDate(date)),
+        for (final r in rows) ...[
+          r.row(() {
+            Navigator.of(sheetContext).pop();
+            open(r.route);
+          }),
+          const SizedBox(height: 12),
+        ],
+      ],
+    ),
+  );
+}

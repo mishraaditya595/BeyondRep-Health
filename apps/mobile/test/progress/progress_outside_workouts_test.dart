@@ -474,4 +474,189 @@ void main() {
       expect(find.byType(NsBackButton), findsOneWidget);
     });
   });
+
+  group('training calendar', () {
+    // 20 Nov: Session A, 60 min (level 3). 15 Nov: run, 30 min (level 2).
+    // 12 Nov: short walk, 10 min (level 1, dot).
+    final walk = _outside(
+      'walk',
+      DateTime(2026, 11, 12, 9).toUtc(),
+      minutes: 10,
+      kind: OutsideWorkoutKind.walking,
+    );
+    final second = _outside(
+      'second',
+      DateTime(2026, 11, 20, 18).toUtc(),
+      kind: OutsideWorkoutKind.cycling,
+    );
+
+    testWidgets('calendar shades from history and outside workouts', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        sessions: [a],
+        workouts: SectionData(WorkoutsOverview(outside: [run, walk])),
+      );
+      expect(
+        find.bySemanticsLabel('20 November, 60 minutes, 1 workout'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          '15 November, 30 minutes, 1 workout, 1 from another app',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          '12 November, 10 minutes, 1 workout, 1 from another app',
+        ),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('3 November, no workout'), findsOneWidget);
+    });
+
+    testWidgets('outside day shows the dot legend', (tester) async {
+      await show(
+        tester,
+        sessions: [a],
+        workouts: SectionData(WorkoutsOverview(outside: [run])),
+      );
+      expect(find.textContaining('from another app'), findsWidgets);
+    });
+
+    testWidgets('tap a day with one workout opens it', (tester) async {
+      await show(
+        tester,
+        width: 500,
+        sessions: [a],
+        workouts: SectionData(WorkoutsOverview(outside: [run])),
+      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^20 November')));
+      await tester.pumpAndSettle();
+      expect(find.text('session Session A'), findsOneWidget);
+    });
+
+    testWidgets('tap an outside day opens the outside detail', (tester) async {
+      await show(
+        tester,
+        width: 500,
+        sessions: [a],
+        workouts: SectionData(WorkoutsOverview(outside: [run])),
+      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^15 November')));
+      await tester.pumpAndSettle();
+      expect(find.byType(OutsideWorkoutDetailPage), findsOneWidget);
+    });
+
+    testWidgets('tap a day with several opens the day sheet and a row opens '
+        'its page', (tester) async {
+      await show(
+        tester,
+        width: 500,
+        sessions: [a],
+        workouts: SectionData(WorkoutsOverview(outside: [second])),
+      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^20 November')));
+      await tester.pumpAndSettle();
+      expect(find.text('Cycling'), findsWidgets);
+      expect(find.text('Session A'), findsWidgets);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Session A'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('session Session A'), findsOneWidget);
+    });
+
+    testWidgets('tablet day tap opens the pane', (tester) async {
+      await show(
+        tester,
+        width: 1000,
+        sessions: [a],
+        workouts: SectionData(WorkoutsOverview(outside: [run])),
+      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^15 November')));
+      await tester.pumpAndSettle();
+      expect(find.byType(OutsideWorkoutDetailPage), findsOneWidget);
+      expect(find.byType(ProgressPage), findsOneWidget);
+    });
+
+    testWidgets('progress without health is unchanged', (tester) async {
+      await show(tester, sessions: [a, b], connected: false);
+      expect(
+        find.bySemanticsLabel('20 November, 60 minutes, 1 workout'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('10 November, 60 minutes, 1 workout'),
+        findsOneWidget,
+      );
+      expect(find.text('2'), findsWidgets); // total sessions
+      expect(find.textContaining('another app'), findsNothing);
+      expect(find.textContaining('Could not'), findsNothing);
+    });
+
+    testWidgets('workout time and sessions include outside', (tester) async {
+      // 24 Nov 2026 is a Tuesday; this week starts Sunday 22 Nov.
+      final today = _outside(
+        'today',
+        DateTime.utc(2026, 11, 23, 9),
+        minutes: 45,
+      );
+      await show(
+        tester,
+        sessions: [a],
+        workouts: SectionData(WorkoutsOverview(outside: [today])),
+      );
+      expect(find.text('Total sessions'), findsOneWidget);
+      expect(find.text('45m'), findsOneWidget); // this week's workout time
+      expect(
+        tester
+            .widget<Text>(
+              find
+                  .descendant(
+                    of: find
+                        .ancestor(
+                          of: find.text('Total sessions'),
+                          matching: find.byType(Column),
+                        )
+                        .first,
+                    matching: find.byType(Text),
+                  )
+                  .first,
+            )
+            .data,
+        '2',
+      );
+    });
+
+    testWidgets('volume ignores outside', (tester) async {
+      await show(
+        tester,
+        sessions: [a],
+        workouts: SectionData(WorkoutsOverview(outside: [run, walk])),
+      );
+      expect(find.text('Volume'), findsWidgets);
+      expect(find.text('—'), findsWidgets);
+    });
+
+    for (final dark in [false, true]) {
+      testWidgets('${dark ? 'dark' : 'light'} at 200% text has no overflow', (
+        tester,
+      ) async {
+        await show(
+          tester,
+          width: 360,
+          textScale: 2,
+          sessions: [a],
+          workouts: SectionData(WorkoutsOverview(outside: [run, second])),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 }
