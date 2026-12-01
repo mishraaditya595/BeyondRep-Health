@@ -80,8 +80,8 @@ import { SITE } from '../site';
   <ul>
     <li>Your route is saved only on your phone, to measure the distance and to show it on the activity afterwards. It is deleted when you delete the activity or your account.</li>
     <li>Your route is never backed up to your account, included in exports, saved to Apple Health or Health Connect, logged or sent to anyone. Only the distance is backed up, with the activity.</li>
-    <li>To draw the route on a map, BeyondRep loads map data (tiles) and map fonts from <a href="https://openfreemap.org/privacy/">OpenFreeMap</a>, built on <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> data. Like any website, the OpenFreeMap servers receive your IP address, the app’s name and which map area is shown. They say they anonymise their access logs and keep no IP addresses there by default. They never receive your route or your account.</li>
-    <li>Map data is kept in your phone’s cache (up to about 50 MB) so they don’t have to be downloaded again, and are deleted when you delete your account.</li>
+    <li>To draw the route on a map, BeyondRep loads map data (tiles) and map fonts from <a href="https://openfreemap.org/privacy/">OpenFreeMap</a>, built on <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> data. Like any website, the OpenFreeMap servers receive your IP address, the app’s name and which map area is shown. They say they anonymise their access logs and keep no IP addresses there by default; error logs may hold the IP address and the requested address for up to 7 days, and security-incident logs up to 30 days. They never receive your route or your account.</li>
+    <li>Map data is kept in your phone’s cache (up to about 50 MB) so it doesn’t have to be downloaded again, and is deleted when you delete your account.</li>
   </ul>
 
   <h2>Apple Health and Health Connect</h2>
@@ -132,7 +132,7 @@ import { SITE } from '../site';
       <tr><td><a href="https://www.brevo.com/legal/privacypolicy/">Brevo</a></td><td>Sends sign-in code emails</td><td>Email address, the code email, and delivery and open logs</td></tr>
       <tr><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Hosts this website and receives email sent to our addresses</td><td>Website visitors’ IP addresses and browser details in request logs; emails you send us, which it forwards</td></tr>
       <tr><td><a href="https://www.zoho.com/privacy.html">Zoho Mail</a></td><td>Stores emails you send us and our replies</td><td>Your email address and what you write to us</td></tr>
-      <tr><td><a href="https://openfreemap.org/privacy/">OpenFreeMap</a></td><td>Provides the map data and fonts that show the route of an outdoor activity</td><td>Your IP address, the app’s name and the map area shown. It says access logs are anonymised without IP addresses, and error logs, which can hold an IP address, are deleted after 7 days. Never your route or your account.</td></tr>
+      <tr><td><a href="https://openfreemap.org/privacy/">OpenFreeMap</a></td><td>Provides the map data and fonts that show the route of an outdoor activity</td><td>Your IP address, the app’s name and the map area shown. It says access logs are anonymised without IP addresses, and error logs, which can hold your IP address and the requested address, are kept up to 7 days, and security-incident logs up to 30 days. Never your route or your account.</td></tr>
       <tr><td>Apple and Google</td><td>App distribution, and Apple Health or Health Connect on your phone</td><td>Handled under their own privacy policies. Health data stays on your phone.</td></tr>
     </tbody>
   </table>
@@ -169,7 +169,7 @@ import { SITE } from '../site';
   <h2>Where data is processed</h2>
   <p>
     BeyondRep is offered in India, and this policy is written for India’s Digital Personal Data Protection Act, 2023.
-    Account and workout data is stored in India. Our sign-in email provider, Brevo, is based in the European Union. Map data comes from OpenFreeMap, operated from Hungary.
+    Account and workout data is stored in India. Our sign-in email provider, Brevo, is based in the European Union. Map data comes from OpenFreeMap, run by a company based in Hungary. It does not say where its servers are, and Cloudflare may deliver the data.
   </p>
 
   <h2>Your choices and rights</h2>

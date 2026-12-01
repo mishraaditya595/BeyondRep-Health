@@ -33,8 +33,8 @@ The IP address, the User-Agent `BeyondRep (in.beyondrep.app)`, the tile coordina
 
 ## Alternatives
 
-- **`maplibre_gl` (3D, native map).** A native view per card, heavier on low-end Android, platform views in a scroll list, and a larger dependency with native code. Kept as an option for stage 3 if the full-screen map needs it, with a new decision then.
-- **`vector_map_tiles`.** The older package that `flutter_map_vector_tiles` descends from; the latter is the one built for `flutter_map` 8, so it was chosen (compatibility not re-verified against `vector_map_tiles` here).
+- **`maplibre_gl` (3D, native map).** Version 0.27.1 bundles MapLibre Android 13.5.0 (about 4.5 MB extra download, 11-12 MB installed on arm64) and MapLibre iOS 6.28.0 (about 3-4 MB download, about 9 MB installed), and renders through a platform view, which costs in scrolling lists and in widget tests. The owner set 3D aside on 2026-12-01. A later full-screen 3D view needs a new decision then.
+- **`vector_map_tiles`.** A separate package. Its stable 8.0.0 requires `flutter_map` ^7 (we are on 8.3.2) and its 10.0 betas need `flutter_gpu` (Flutter main channel only), so it was rejected (measured 2026-12-01).
 - **Keep raster tiles.** Would need the colour matrix or a second raster style, still labels everything, and the OSM tile policy blocks a public launch.
 
 ## Self-hosting before public launch (open owner item)

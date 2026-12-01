@@ -645,6 +645,8 @@ Owner tasks before any Play release: the Play Console foreground service (locati
 
 ## Phone activities, stage 3 (route view on OpenStreetMap tiles, ADR-0018, device checks, none run)
 
+Superseded by "Vector route map, stage 1" below; do not run these.
+
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.
 
 - [ ] A 5 km outdoor run shows its route on the map with the start and finish markers in the right places and 5 splits.
