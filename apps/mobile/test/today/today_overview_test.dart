@@ -59,4 +59,38 @@ void main() {
       expect(counts, [1, 0, 2, 0, 0, 0, 0]);
     });
   });
+
+  group('timePerWeek', () {
+    final today = DateTime.utc(2026, 11, 24);
+
+    test('sums this week finished sessions, skipping other weeks', () {
+      final time = timePerWeek(
+        WorkoutHistorySnapshot(
+          sessions: [
+            finished('a', DateTime.utc(2026, 11, 22, 9)),
+            finished('b', DateTime.utc(2026, 11, 24, 7)),
+            finished('last-week', DateTime.utc(2026, 11, 21, 9)),
+          ],
+        ),
+        today,
+      );
+      expect(time, const Duration(minutes: 60));
+    });
+
+    test('ignores unfinished sessions', () {
+      final time = timePerWeek(
+        WorkoutHistorySnapshot(
+          sessions: [
+            finished(
+              'paused',
+              DateTime.utc(2026, 11, 23, 9),
+              status: WorkoutStatus.paused,
+            ),
+          ],
+        ),
+        today,
+      );
+      expect(time, Duration.zero);
+    });
+  });
 }

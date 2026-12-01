@@ -7,6 +7,8 @@ import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/action_card.dart';
 import 'package:beyondrep/core/design/hero_frame.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/features/account/account_auth_controller.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
@@ -114,6 +116,7 @@ void main() {
     WidgetTester tester, {
     Future<List<WorkoutPlanRecord>>? plans,
     Future<List<WorkoutSessionRecord>>? sessions,
+    Future<List<WorkoutSessionRecord>> Function()? loadSessions,
     AsyncValue<ActiveWorkoutView?> unfinished = const AsyncData(null),
     bool settle = true,
     bool programsFail = false,
@@ -134,6 +137,7 @@ void main() {
           builder: (_, _) => const Scaffold(body: TodayPage()),
         ),
         for (final path in [
+          '/progress',
           '/train',
           '/train/workout',
           '/train/programs',
@@ -175,7 +179,10 @@ void main() {
           ),
           completedWorkoutHistoryProvider.overrideWith(
             (ref) async => WorkoutHistorySnapshot(
-              sessions: await (sessions ?? Future.value(const [])),
+              sessions:
+                  await (loadSessions?.call() ??
+                      sessions ??
+                      Future.value(const [])),
             ),
           ),
           fakeHealthSummary(
@@ -543,8 +550,12 @@ void main() {
         _done('last-week', DateTime.utc(2026, 11, 19, 9)),
       ]),
     );
-    expect(find.text('2 workouts finished this week'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Workouts'), findsOneWidget);
+    expect(find.text('Time'), findsOneWidget);
+    expect(find.text('1h 20m'), findsOneWidget);
     expect(find.textContaining('planned sessions'), findsNothing);
+    expect(find.textContaining('Sunday to Saturday'), findsNothing);
     // The card reads as one node: each day says whether it was trained.
     expect(
       find.bySemanticsLabel(
@@ -554,10 +565,78 @@ void main() {
     );
   });
 
-  testWidgets('an empty week says so instead of inventing sessions', (
+  testWidgets('week values use the training and time colours', (tester) async {
+    await show(
+      tester,
+      sessions: Future.value([_done('tue', DateTime.utc(2026, 11, 24, 9))]),
+    );
+    final theme = BeyondRepTheme.build(Brightness.dark);
+    Color colourOf(String text) {
+      final rich = tester.widget<RichText>(
+        find.descendant(
+          of: find.byType(NsMetricValue),
+          matching: find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText() == text,
+          ),
+        ),
+      );
+      final outer = (rich.text as TextSpan).children!.first as TextSpan;
+      return outer.children!.first.style!.color!;
+    }
+
+    expect(colourOf('1'), theme.metricColor(NsMetric.training));
+    expect(colourOf('40m'), theme.metricColor(NsMetric.time));
+  });
+
+  testWidgets('a trained day dot is filled with the training colour', (
     tester,
   ) async {
+    await show(
+      tester,
+      sessions: Future.value([_done('tue', DateTime.utc(2026, 11, 24, 9))]),
+    );
+    final training = BeyondRepTheme.build(Brightness.dark)
+        .metricColor(NsMetric.training);
+    final dots = tester
+        .widgetList<Container>(find.byType(Container))
+        .where(
+          (c) =>
+              c.decoration is BoxDecoration &&
+              (c.decoration as BoxDecoration).shape == BoxShape.circle &&
+              (c.decoration as BoxDecoration).color == training,
+        );
+    expect(dots, hasLength(1));
+  });
+
+  testWidgets('tapping the week card opens Progress', (tester) async {
     await show(tester);
-    expect(find.text('No workouts finished yet this week'), findsOneWidget);
+    await tester.tap(find.text('This week'));
+    await tester.pumpAndSettle();
+    expect(pushed, ['/progress']);
+  });
+
+  testWidgets('a history that cannot load offers Try again', (tester) async {
+    var reads = 0;
+    await show(
+      tester,
+      loadSessions: () async {
+        reads++;
+        throw StateError('history');
+      },
+    );
+    expect(
+      find.text("Couldn't load finished workouts.", findRichText: true),
+      findsOneWidget,
+    );
+    final before = reads;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(reads, greaterThan(before));
+  });
+
+  testWidgets('an empty week shows no workouts and zero time', (tester) async {
+    await show(tester);
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('0m'), findsOneWidget);
   });
 }

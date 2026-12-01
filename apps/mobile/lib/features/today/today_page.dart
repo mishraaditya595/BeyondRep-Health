@@ -7,7 +7,10 @@ import '../../core/date_labels.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/action_card.dart';
+import '../../core/design/card_title.dart';
 import '../../core/design/metric_colors.dart';
+import '../../core/design/metric_value.dart';
+import '../../core/formats.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
@@ -180,7 +183,9 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final weekCard = _WeekCard(
       today: today,
       perDay: history.hasValue ? sessionsPerDay(history.value!, today) : null,
+      time: history.hasValue ? timePerWeek(history.value!, today) : null,
       failed: !history.hasValue && history.hasError,
+      onRetry: () => ref.invalidate(completedWorkoutHistoryProvider),
     );
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,13 +236,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           NsSplitColumns(
             mainFlex: 1,
             sideFlex: 1,
-            main: [
-              hero,
-              activityButton,
-              const SizedBox(height: 27),
-              const SectionHeading('This week'),
-              weekCard,
-            ],
+            main: [hero, activityButton, const SizedBox(height: 27), weekCard],
             side: [healthHeading, const TodayHealthRow()],
           ),
           const WatchStatusFooter(),
@@ -258,7 +257,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         healthHeading,
         const TodayHealthRow(),
         const SizedBox(height: 27),
-        const SectionHeading('This week'),
         weekCard,
         const WatchStatusFooter(),
       ],
@@ -270,65 +268,99 @@ class _WeekCard extends StatelessWidget {
   const _WeekCard({
     required this.today,
     required this.perDay,
+    required this.time,
     required this.failed,
+    required this.onRetry,
   });
 
   final DateTime today;
 
   /// Finished sessions per day, Sunday first; null while loading.
   final List<int>? perDay;
+  final Duration? time;
   final bool failed;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
+    if (failed) {
+      return InsightCard(
+        icon: Icons.warning_amber_rounded,
+        text: const TextSpan(text: "Couldn't load finished workouts."),
+        actionLabel: 'Try again',
+        onAction: onRetry,
+      );
+    }
     final theme = Theme.of(context);
-    final colors = theme.extension<BeyondRepColors>()!;
     final counts = perDay;
     final total = counts?.fold(0, (a, b) => a + b) ?? 0;
     final days = weekDays(today);
+    void open() => context.go('/progress');
+    Widget stat(String label, Widget value) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.mutedColor,
+            ),
+          ),
+          value,
+        ],
+      ),
+    );
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              failed
-                  ? 'Could not load finished workouts'
-                  : counts == null
-                  ? 'Loading finished workouts…'
-                  : total == 0
-                  ? 'No workouts finished yet this week'
-                  : '$total ${total == 1 ? 'workout' : 'workouts'} finished this week',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w800,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              NsCardTitle('This week', onTap: open),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  stat(
+                    'Workouts',
+                    NsMetricValue(
+                      counts == null ? null : '$total',
+                      metric: NsMetric.training,
+                    ),
+                  ),
+                  stat(
+                    'Time',
+                    NsMetricValue(
+                      time == null ? null : formatTotalDuration(time!),
+                      metric: NsMetric.time,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Sunday to Saturday · finished workouts on this device',
-              style: theme.textTheme.labelSmall?.copyWith(color: colors.muted),
-            ),
-            if (counts != null) ...[
-              const SizedBox(height: 13),
-              SizedBox(
-                width: double.infinity,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  runSpacing: 8,
-                  children: [
-                    for (var i = 0; i < days.length; i++)
-                      _Day(
-                        name: weekdayName(days[i]),
-                        isToday: days[i] == today,
-                        trained: counts[i] > 0,
-                      ),
-                  ],
+              if (counts != null) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    runSpacing: 8,
+                    children: [
+                      for (var i = 0; i < days.length; i++)
+                        _Day(
+                          name: weekdayName(days[i]),
+                          isToday: days[i] == today,
+                          trained: counts[i] > 0,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -349,32 +381,39 @@ class _Day extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
     return Semantics(
       label: [name, if (isToday) 'today', if (trained) 'trained'].join(', '),
       excludeSemantics: true,
       child: Column(
         children: [
+          // Every day has the same ring box so today's ring shifts nothing.
           Container(
-            width: 9,
-            height: 9,
+            width: 18,
+            height: 18,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: trained ? primary : null,
-              border: Border.all(
-                color: trained || isToday ? primary : theme.colorScheme.outline,
-                width: isToday ? 2 : 1,
+              border: isToday
+                  ? Border.all(color: theme.colorScheme.onSurface, width: 2)
+                  : null,
+            ),
+            child: Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: trained ? theme.metricColor(NsMetric.training) : null,
+                border: trained
+                    ? null
+                    : Border.all(color: theme.colorScheme.outline),
               ),
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 3),
           Text(
             name.substring(0, 3),
             style: theme.textTheme.labelSmall?.copyWith(
-              color: isToday
-                  ? theme.colorScheme.onSurface
-                  : theme.extension<BeyondRepColors>()!.muted,
-              fontWeight: isToday ? FontWeight.w800 : null,
+              color: isToday ? theme.colorScheme.onSurface : theme.mutedColor,
             ),
           ),
         ],

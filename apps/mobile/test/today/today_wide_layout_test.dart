@@ -45,7 +45,10 @@ void main() {
     final health = tester.getTopLeft(find.text('Health'));
     final week = tester.getTopLeft(find.text('This week'));
     expect(health.dy, lessThan(week.dy));
-    expect(health.dx, week.dx);
+    final weekCard = tester.getTopLeft(
+      find.ancestor(of: find.text('This week'), matching: find.byType(Card)),
+    );
+    expect(health.dx, weekCard.dx);
     // Narrow order: the Next card is above Health.
     expect(tester.getTopLeft(find.text('Today').first).dy, lessThan(health.dy));
   });
