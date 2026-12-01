@@ -1231,7 +1231,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
     final warm = kind == WorkoutSetKind.warmup;
     final number = widget.number ?? s.position + 1;
     final badgeColor = warm
-        ? const Color(0xFFE5A92B)
+        ? (dark ? BeyondRepPalette.amberDark : BeyondRepPalette.amberLight)
         : theme.colorScheme.onSurface;
     final previous = widget.previous;
     final hintStyle = TextStyle(

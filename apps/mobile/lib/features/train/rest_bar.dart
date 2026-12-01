@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/design/beyondrep_theme.dart';
 import '../workouts/domain/live_workout_engine.dart';
 
 /// Rest countdown bar at the bottom of the logger, with -15 s, +15 s and Skip.
@@ -116,7 +117,7 @@ class _RestBarState extends State<RestBar> with WidgetsBindingObserver {
     return Material(
       key: const Key('rest-bar'),
       elevation: 8,
-      shadowColor: Colors.black54,
+      shadowColor: BeyondRepPalette.navShadow.withValues(alpha: .54),
       color: theme.colorScheme.surface,
       shape: RoundedRectangleBorder(
         side: BorderSide(color: theme.colorScheme.outline),

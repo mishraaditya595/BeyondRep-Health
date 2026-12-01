@@ -282,7 +282,9 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: set.kind == WorkoutSetKind.warmup
-                                      ? const Color(0xFFE5A92B)
+                                      ? (theme.brightness == Brightness.dark
+                                            ? BeyondRepPalette.amberDark
+                                            : BeyondRepPalette.amberLight)
                                       : theme.colorScheme.onSurface,
                                 ),
                               ),
