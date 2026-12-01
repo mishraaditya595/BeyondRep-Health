@@ -25,9 +25,9 @@ void main() {
     expect(formatCount(12), '12');
   });
 
-  test('formatDuration pads minutes after hours', () {
+  test('formatDuration does not pad minutes after hours', () {
     expect(formatDuration(const Duration(minutes: 372)), '6h 12m');
-    expect(formatDuration(const Duration(minutes: 63)), '1h 03m');
+    expect(formatDuration(const Duration(minutes: 63)), '1h 3m');
     expect(formatDuration(const Duration(minutes: 45)), '45m');
     expect(formatDuration(Duration.zero), '0m');
   });

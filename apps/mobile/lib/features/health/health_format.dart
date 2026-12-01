@@ -1,5 +1,6 @@
 import '../../core/design/charts/trend_label.dart';
 import '../../core/design/stats.dart';
+import '../../core/formats.dart';
 import 'data/health_reader.dart';
 import 'domain/trend.dart';
 
@@ -52,13 +53,8 @@ String formatOverviewDateLine(DateTime readAt, HealthPlatformKind platform) =>
     '${_weekdays[readAt.weekday - 1]} ${_date(readAt)} · '
     '${healthPlatformName(platform)} · updated ${_time(readAt)}';
 
-/// `6h 12m`, `1h 03m`, `45m`.
-String formatDuration(Duration d) {
-  final minutes = d.inMinutes;
-  final h = minutes ~/ 60;
-  final m = minutes % 60;
-  return h == 0 ? '${m}m' : '${h}h ${m.toString().padLeft(2, '0')}m';
-}
+/// `6h 12m`, `1h 3m`, `45m`, `2h`.
+String formatDuration(Duration d) => formatTotalDuration(d);
 
 /// `8,214`.
 String formatCount(double v) => _grouped(v.round());

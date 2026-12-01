@@ -27,6 +27,7 @@ import '../workouts/domain/workout_models.dart';
 import 'domain/progress_overview.dart';
 import 'domain/training_calendar.dart';
 import 'muscle_map.dart';
+import '../../core/formats.dart';
 import 'outside_workout_detail_page.dart';
 import 'training_day_sheet.dart';
 import 'workout_history_detail_page.dart';
@@ -216,7 +217,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
             Expanded(
               child: StatTile(
                 label: 'Workout time',
-                value: formatDurationShort(week.workoutTime),
+                value: formatTotalDuration(week.workoutTime),
                 metric: NsMetric.time,
                 trend: timeTrend,
                 trendLabel: timeTrend == null
@@ -385,6 +386,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
           _SessionSummaryCard(
             session: session,
             unit: unit,
+            today: _localToday(ref.watch(progressNowProvider)),
             syncFlag: ref.watch(workoutSyncFlagsProvider)[session.uuid],
             merged: merged[session.uuid] ?? const [],
             onOpen: () => openListItem(
@@ -618,7 +620,11 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                       ],
                     ),
                     const SizedBox(height: 10),
-                    _RecentLoadBars(trend: selected, unit: displayUnit),
+                    _RecentLoadBars(
+                      trend: selected,
+                      unit: displayUnit,
+                      today: _localToday(nowUtc),
+                    ),
                     const SizedBox(height: 8),
                     const Text(
                       'Top working-set weight per workout · actual logs, '
@@ -681,6 +687,12 @@ bool _outsideInPeriod(
 
 /// User-facing values are rounded for readability. Integer grams remain the
 /// canonical source of truth; never round and re-store displayed values.
+/// The calendar day of the page clock in the phone's time zone.
+DateTime _localToday(DateTime nowUtc) {
+  final local = nowUtc.toLocal();
+  return DateTime.utc(local.year, local.month, local.day);
+}
+
 String _decimalLoad(int grams, LoadUnit unit) => formatLoadAmount(grams, unit);
 
 String _volume(int gramReps, LoadUnit unit) => _decimalLoad(gramReps, unit);
@@ -767,6 +779,7 @@ class _SessionSummaryCard extends StatelessWidget {
   const _SessionSummaryCard({
     required this.session,
     required this.unit,
+    required this.today,
     required this.onOpen,
     this.syncFlag,
     this.merged = const [],
@@ -777,6 +790,7 @@ class _SessionSummaryCard extends StatelessWidget {
   /// Workouts from other apps that merged into this session.
   final List<OutsideWorkout> merged;
   final LoadUnit unit;
+  final DateTime today;
   final VoidCallback onOpen;
   final WorkoutSyncFlag? syncFlag;
 
@@ -820,7 +834,7 @@ class _SessionSummaryCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                formatWorkoutDay(originalLocalDay(session)),
+                formatDayLabel(originalLocalDay(session), today: today),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.mutedColor,
                 ),
@@ -831,7 +845,7 @@ class _SessionSummaryCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _Fact(
-                      formatDurationClock(
+                      formatElapsedClock(
                         duration.isNegative ? Duration.zero : duration,
                       ),
                       'Duration',
@@ -962,9 +976,14 @@ class _EmptyProgress extends StatelessWidget {
 
 /// Simple low-GPU bar chart with grounded labels; accessible as text too.
 class _RecentLoadBars extends StatelessWidget {
-  const _RecentLoadBars({required this.trend, required this.unit});
+  const _RecentLoadBars({
+    required this.trend,
+    required this.unit,
+    required this.today,
+  });
   final ExerciseStrengthTrend trend;
   final LoadUnit unit;
+  final DateTime today;
 
   @override
   Widget build(BuildContext context) {
@@ -975,7 +994,7 @@ class _RecentLoadBars extends StatelessWidget {
     return Semantics(
       label:
           'Recent best working-set loads for ${trend.name}: '
-          '${points.map((p) => '${formatWorkoutDay(p.originalLocalDay)}: '
+          '${points.map((p) => '${formatDayLabel(p.originalLocalDay, today: today)}: '
               '${_mass(p.grams, unit)} for ${p.reps} reps').join('; ')}',
       child: SizedBox(
         height: 224,
@@ -998,7 +1017,7 @@ class _RecentLoadBars extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 5),
                         child: Tooltip(
                           message:
-                              '${formatWorkoutDay(point.originalLocalDay)} · '
+                              '${formatDayLabel(point.originalLocalDay, today: today)} · '
                               '${_mass(point.grams, unit)} × ${point.reps} reps',
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.end,

@@ -7,6 +7,7 @@ import '../../core/design/inputs.dart';
 import '../../core/design/section.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/page_header.dart';
+import '../../core/formats.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,7 +18,6 @@ import '../workouts/domain/workout_library_models.dart';
 import '../workouts/domain/live_workout_engine.dart';
 import '../workouts/domain/workout_models.dart';
 import '../programs/application/program_providers.dart';
-import '../progress/domain/progress_overview.dart';
 import '../progress/workout_history_state.dart';
 import '../watch/application/phone_live_session.dart';
 import '../watch/application/watch_status_provider.dart';
@@ -1483,7 +1483,7 @@ class _ElapsedTextState extends ConsumerState<_ElapsedText> {
     return Text(
       paused
           ? 'Paused'
-          : formatDurationClock(elapsed.isNegative ? Duration.zero : elapsed),
+          : formatElapsedClock(elapsed.isNegative ? Duration.zero : elapsed),
       key: const Key('logger-elapsed'),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,

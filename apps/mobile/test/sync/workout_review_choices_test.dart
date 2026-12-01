@@ -309,7 +309,7 @@ void main() {
       movingSeconds: 1800,
     );
     final text = activityConflictSummary('Outdoor run', run);
-    expect(text, 'Outdoor run (Run, 5.20 km, 00:30:00)');
+    expect(text, 'Outdoor run (Run, 5.20 km, 30:00)');
     expect(text, isNot(contains('exercises')));
     const sport = ActivitySummary(kind: ActivityKind.tennis, indoor: true);
     expect(activityConflictSummary('Tennis', sport), 'Tennis (Tennis, —, —)');

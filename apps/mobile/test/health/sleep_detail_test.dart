@@ -222,7 +222,7 @@ void main() {
       FakeHealthReader(),
     );
 
-    expect(find.text('In bed 6h 00m · 100% efficient'), findsOneWidget);
+    expect(find.text('In bed 6h · 100% efficient'), findsOneWidget);
     expect(find.textContaining('Sleep span'), findsNothing);
     expect(find.textContaining('109%'), findsNothing);
   });
@@ -239,8 +239,8 @@ void main() {
       FakeHealthReader(),
     );
 
-    expect(find.text('7h 00m asleep'), findsOneWidget);
-    expect(find.text('Sleep span 7h 00m'), findsOneWidget);
+    expect(find.text('7h asleep'), findsOneWidget);
+    expect(find.text('Sleep span 7h'), findsOneWidget);
     expect(find.textContaining('efficient'), findsNothing);
   });
 

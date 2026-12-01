@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/metric_colors.dart';
 import '../../core/design/stats.dart';
+import '../../core/formats.dart';
 import '../../core/design/section.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../watch/domain/watch_platform.dart';
@@ -19,7 +20,6 @@ import '../health/domain/own_workout_health.dart';
 import 'activity_route_map.dart';
 import 'activity_route_state.dart';
 import 'activity_splits_card.dart';
-import 'domain/progress_overview.dart';
 import '../../core/units/load_units.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
 import '../sync/workout_upload_coordinator.dart';
@@ -112,6 +112,9 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     final started = session.startedAtUtc.toUtc().add(
       Duration(minutes: session.originalOffsetMinutes),
     );
+    final nowLocal = ref.watch(progressNowProvider).toLocal();
+    final today = DateTime.utc(nowLocal.year, nowLocal.month, nowLocal.day);
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final lb = sets.any(
       (s) => s.loadGrams != null && s.inputUnit == LoadUnit.lb,
     );
@@ -131,11 +134,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            NsTag(
-              'started at '
-              '${started.hour.toString().padLeft(2, '0')}:'
-              '${started.minute.toString().padLeft(2, '0')}',
-            ),
+            NsTag('started at ${formatTimeOfDay(started, use24h: use24h)}'),
             if (session.activity != null) NsTag(session.activity!.kind.label),
             if (session.origin == WorkoutOrigin.watch)
               NsTag(watchName(defaultTargetPlatform)),
@@ -144,7 +143,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          formatDurationShort(duration.isNegative ? Duration.zero : duration),
+          formatElapsedClock(duration.isNegative ? Duration.zero : duration),
           style: theme.textTheme.displaySmall,
         ),
         const SizedBox(height: 4),
@@ -156,12 +155,17 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          formatWorkoutDay(day),
+          formatDayLabel(day, today: today),
           style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
         ),
         const SizedBox(height: 2),
         Text(
-          _friendlyFinish(finished, session.originalOffsetMinutes),
+          _friendlyFinish(
+            finished,
+            session.originalOffsetMinutes,
+            use24h: use24h,
+            phoneOffsetMinutes: nowLocal.timeZoneOffset.inMinutes,
+          ),
           style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
         ),
         const SizedBox(height: 18),
@@ -352,9 +356,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       if (activity.movingSeconds != null)
         StatTile(
           label: 'Moving time',
-          value: formatDurationClock(
-            Duration(seconds: activity.movingSeconds!),
-          ),
+          value: formatElapsedClock(Duration(seconds: activity.movingSeconds!)),
           metric: NsMetric.time,
         ),
       if (activity.effort != null)
@@ -531,11 +533,17 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     fontWeight: FontWeight.w800,
   );
 
-  String _friendlyFinish(DateTime finished, int offsetMinutes) {
+  /// "Finished at 6:05 PM"; the "(UTC±hh:mm)" suffix only when the workout was
+  /// saved in a different offset than the phone's current one.
+  String _friendlyFinish(
+    DateTime finished,
+    int offsetMinutes, {
+    required bool use24h,
+    required int phoneOffsetMinutes,
+  }) {
     final local = finished.toUtc().add(Duration(minutes: offsetMinutes));
-    final time =
-        '${local.hour.toString().padLeft(2, '0')}:'
-        '${local.minute.toString().padLeft(2, '0')}';
+    final time = formatTimeOfDay(local, use24h: use24h);
+    if (offsetMinutes == phoneOffsetMinutes) return 'Finished at $time';
     final hours = offsetMinutes.abs() ~/ 60;
     final minutes = offsetMinutes.abs() % 60;
     final offset =

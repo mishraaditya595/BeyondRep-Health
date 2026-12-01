@@ -72,7 +72,8 @@ void main() {
     await h.show(tester, size: const Size(800, 2400));
     expect(find.text('5.20 km'), findsOneWidget);
     expect(find.text('Moving time'), findsOneWidget);
-    expect(find.text('00:30:00'), findsOneWidget);
+    // The headline duration and the Moving time tile.
+    expect(find.text('30:00'), findsNWidgets(2));
     expect(find.text('Effort'), findsOneWidget);
     expect(find.text('7 / 10'), findsOneWidget);
     expect(find.text('Pace'), findsOneWidget);

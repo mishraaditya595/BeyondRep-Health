@@ -34,10 +34,6 @@ List<WorkoutSessionRecord> workoutsInPeriod(
       .toList();
 }
 
-String formatWorkoutDay(DateTime day) =>
-    '${day.day.toString().padLeft(2, '0')}/'
-    '${day.month.toString().padLeft(2, '0')}/${day.year}';
-
 class WorkoutHistorySummary {
   const WorkoutHistorySummary({
     required this.completedWorkouts,

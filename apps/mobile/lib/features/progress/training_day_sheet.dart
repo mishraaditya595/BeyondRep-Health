@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/design/dialogs.dart';
 import '../../core/design/section.dart';
+import '../../core/formats.dart';
 import '../health/domain/outside_workouts.dart';
 import '../health/health_format.dart';
 import '../health/widgets/outside_workout_ui.dart';
@@ -31,7 +32,7 @@ Future<void> showTrainingDaySheet(
                 subtitle: [
                   formatHealthDate(start),
                   formatClockTime(start),
-                  formatDurationShort(sessionDuration(s)),
+                  formatElapsedClock(sessionDuration(s)),
                 ].join(' · '),
                 onTap: tap,
               );

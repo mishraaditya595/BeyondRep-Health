@@ -154,25 +154,4 @@ void main() {
       expect(streak.trainedDays, isEmpty);
     });
   });
-
-  group('duration formats', () {
-    test('short form for tiles', () {
-      expect(formatDurationShort(Duration.zero), '0m');
-      expect(formatDurationShort(const Duration(seconds: 59)), '0m');
-      expect(formatDurationShort(const Duration(minutes: 26)), '26m');
-      expect(formatDurationShort(const Duration(minutes: 60)), '1h');
-      expect(formatDurationShort(const Duration(minutes: 75)), '1h 15m');
-    });
-
-    test('clock form for summaries', () {
-      expect(
-        formatDurationClock(const Duration(minutes: 26, seconds: 44)),
-        '00:26:44',
-      );
-      expect(
-        formatDurationClock(const Duration(hours: 2, seconds: 5)),
-        '02:00:05',
-      );
-    });
-  });
 }

@@ -7,7 +7,7 @@ import '../account/account_auth_provider.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/activity_format.dart';
-import '../progress/domain/progress_overview.dart';
+import '../../core/formats.dart';
 import 'objectbox_workout_restore_importer.dart';
 import 'workout_conflict_resolution.dart';
 import 'workout_review_choices.dart';
@@ -299,7 +299,7 @@ String activityConflictSummary(String name, ActivitySummary activity) {
   final seconds = activity.movingSeconds;
   final time = seconds == null
       ? '—'
-      : formatDurationClock(Duration(seconds: seconds));
+      : formatElapsedClock(Duration(seconds: seconds));
   return '$name (${activity.kind.label}, '
       '${formatDistanceKm(activity.distanceMeters)}, $time)';
 }
