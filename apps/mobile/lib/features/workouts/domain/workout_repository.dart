@@ -71,6 +71,21 @@ abstract interface class WorkoutRepository {
     required int expectedRevision,
   });
 
+  /// Changes only the rating of a completed, non-deleted workout: [feel] and
+  /// [note] for a strength workout, [effort] and [note] for an activity (null
+  /// clears). The fields, the revision advance and the outbox entry for the
+  /// new revision commit in one transaction. Unchanged values return without
+  /// a write; a stale revision throws [WorkoutRevisionConflict]; a workout
+  /// that is missing, deleted or not completed throws [StateError]; [feel] on
+  /// an activity or [effort] on a strength workout throws [ArgumentError].
+  WorkoutSessionRecord updateWorkoutReflection({
+    required String sessionUuid,
+    required int expectedRevision,
+    int? feel,
+    int? effort,
+    String? note,
+  });
+
   /// Legacy primitive: use LiveWorkoutEngine.finishWorkout in production.
   /// The caller's observed session revision is always required.
   @Deprecated('Use LiveWorkoutEngine.finishWorkout')

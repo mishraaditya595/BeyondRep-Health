@@ -16,6 +16,7 @@ import '../health/application/workout_health_export_controller.dart';
 import '../health/data/health_workout_writer.dart';
 import '../health/domain/own_workout_health.dart';
 import 'activity_route_map.dart';
+import 'edit_reflection_sheet.dart';
 import 'activity_route_state.dart';
 import 'activity_splits_card.dart';
 import 'domain/progress_overview.dart';
@@ -219,6 +220,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                     )
                     .value,
         ),
+        ..._reflectionSection(context, ref, session, syncFlag),
         if (session.activity == null) ...[
           const SizedBox(height: 24),
           SectionHeading(
@@ -326,6 +328,84 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  /// How it felt: the rating and note that were saved, or a way to add them.
+  /// Nothing is shown for a missing rating, never 0.
+  List<Widget> _reflectionSection(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutSessionRecord session,
+    WorkoutSyncFlag? syncFlag,
+  ) {
+    final theme = Theme.of(context);
+    final isActivity = session.activity != null;
+    final rating = isActivity ? session.activity!.effort : session.feel;
+    final note = session.note;
+    final empty = rating == null && note == null;
+    final blocked = syncFlag == WorkoutSyncFlag.needsReview
+        ? 'Resolve the backup conflict first'
+        : ref.watch(workoutUntrackedProvider).contains(session.uuid)
+        ? 'This older workout has no backup record, so it cannot be edited.'
+        : null;
+    final edit = blocked == null ? () => _edit(context, ref, session) : null;
+    return [
+      const SizedBox(height: 24),
+      const SectionHeading('How it felt'),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!isActivity && rating != null)
+                Text(
+                  'Felt $rating/10',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              if (note != null) ...[
+                if (!isActivity && rating != null) const SizedBox(height: 6),
+                Text(note),
+              ],
+              if (!empty) const SizedBox(height: 4),
+              TextButton(
+                onPressed: edit,
+                child: Text(empty ? 'Add how it felt' : 'Edit'),
+              ),
+              if (blocked != null)
+                Text(
+                  blocked,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.mutedColor,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Future<void> _edit(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutSessionRecord session,
+  ) async {
+    final saved = await showEditReflectionSheet(context, session: session);
+    // The sheet pops true only after the local commit.
+    if (saved != true) return;
+    ref.invalidate(completedWorkoutHistoryProvider);
+    ref.invalidate(workoutSyncFlagsProvider);
+    ref.invalidate(workoutUntrackedProvider);
+    try {
+      ref.read(workoutUploadCoordinatorProvider).kick();
+    } catch (_) {
+      // The durable outbox keeps the change; the next foreground retry
+      // uploads it.
+    }
+    if (context.mounted) showNsMessage(context, 'Saved.');
   }
 
   /// Distance, pace or speed, moving time and effort: only what was saved.

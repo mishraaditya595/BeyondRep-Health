@@ -78,7 +78,8 @@ void main() {
     expect(find.text('Pace'), findsOneWidget);
     expect(find.textContaining('xercise'), findsNothing);
     expect(find.text('Volume'), findsNothing);
-    expect(find.textContaining('Edit'), findsNothing);
+    // Only how it felt can be edited, never the recorded facts (issue #126).
+    expect(find.text('Edit'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Delete workout'), 200);
     await tester.tap(find.text('Delete workout'));

@@ -42,6 +42,11 @@ final workoutSyncFlagsProvider = Provider<Map<String, WorkoutSyncFlag>>(
   (ref) => const {},
 );
 
+/// Completed workouts that have no backup record (see
+/// [ObjectBoxWorkoutOutbox.untrackedCompletedWorkouts]); history cannot edit
+/// their rating. Overridden in account scope like [workoutSyncFlagsProvider].
+final workoutUntrackedProvider = Provider<Set<String>>((ref) => const {});
+
 /// These are durable queued *local* operations, not network acknowledgements.
 /// A server worker in a later PR must send them in localRevision order and
 /// supply the server's latest acknowledged revision to each RPC call.
@@ -608,6 +613,31 @@ class ObjectBoxWorkoutOutbox {
           mark(skip.workoutUuid, WorkoutSyncFlag.needsReview);
         }
         return flags;
+      });
+
+  /// Completed workouts with no outbox row and no remote state: an old local
+  /// workout that never had a backup record. Editing its rating would queue
+  /// an upload the server has no earlier revision for, so history disables it.
+  Set<String> untrackedCompletedWorkouts() =>
+      _store.runInTransaction(TxMode.read, () {
+        final tracked = {
+          for (final op in _operations.getAll()) op.sessionUuid,
+          for (final r in _store.box<WorkoutRemoteStateEntity>().getAll())
+            r.workoutUuid.toLowerCase(),
+        };
+        final query = _sessions
+            .query(WorkoutSessionEntity_.status.equals('completed'))
+            .build();
+        try {
+          return {
+            for (final s in query.find())
+              if (s.deletedAtMs == null &&
+                  !tracked.contains(s.uuid.toLowerCase()))
+                s.uuid,
+          };
+        } finally {
+          query.close();
+        }
       });
 
   /// A local-only blocked record stays durable and never reaches the RPC.
