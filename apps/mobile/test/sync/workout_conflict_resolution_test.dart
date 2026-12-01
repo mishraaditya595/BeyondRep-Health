@@ -626,6 +626,26 @@ void main() {
     },
   );
 
+  test('a conflict candidate carries the local feel and note', () {
+    seed();
+    final box = store.box<WorkoutSessionEntity>();
+    box.put(
+      box.getAll().single
+        ..feel = 6
+        ..note = 'Felt strong',
+    );
+    store.runInTransaction(TxMode.write, () {
+      outbox.enqueueCompletedInTransaction(workout);
+    });
+    final op = store.box<WorkoutSyncOutboxEntity>().getAll().single;
+    op.state = 'blocked';
+    op.errorCode = 'invalid_snapshot';
+    store.box<WorkoutSyncOutboxEntity>().put(op);
+    final candidate = importer.readConflictCandidates().single;
+    expect(candidate.feel, 6);
+    expect(candidate.note, 'Felt strong');
+  });
+
   test('unsent blocked upload can be kept locally with details intact', () {
     seed();
     store.runInTransaction(TxMode.write, () {

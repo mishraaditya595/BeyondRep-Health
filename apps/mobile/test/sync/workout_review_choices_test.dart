@@ -21,6 +21,8 @@ WorkoutConflictCandidate candidate({
   bool deleted = false,
   bool orphaned = false,
   bool skippedDeletion = false,
+  int? feel,
+  String? note,
 }) => WorkoutConflictCandidate(
   workoutUuid: workout,
   name: deleted ? 'Deleted workout' : 'Row',
@@ -32,32 +34,40 @@ WorkoutConflictCandidate candidate({
   canKeepLocalOnly: localOnly,
   canDismissMissing: orphaned,
   skippedDeletion: skippedDeletion,
+  feel: feel,
+  note: note,
 );
 
-WorkoutRemoteReview review({bool present = false, bool deleted = false}) =>
-    WorkoutRemoteReview(
-      cursorEpoch: epoch,
-      change: !present
-          ? null
-          : RemoteWorkoutChange(
-              workoutId: workout,
-              serverRevision: 2,
-              changeSeq: 3,
-              deleted: deleted,
-              snapshot: deleted
-                  ? null
-                  : RemoteWorkoutSnapshot(
-                      origin: WorkoutOrigin.phone,
-                      uuid: workout,
-                      name: 'Cloud row',
-                      startedAtUtc: DateTime.utc(2026, 10, 20),
-                      completedAtUtc: DateTime.utc(2026, 10, 20, 1),
-                      originalOffsetMinutes: 330,
-                      exercises: const [],
-                      sets: const [],
-                    ),
-            ),
-    );
+WorkoutRemoteReview review({
+  bool present = false,
+  bool deleted = false,
+  int? feel,
+  String? note,
+}) => WorkoutRemoteReview(
+  cursorEpoch: epoch,
+  change: !present
+      ? null
+      : RemoteWorkoutChange(
+          workoutId: workout,
+          serverRevision: 2,
+          changeSeq: 3,
+          deleted: deleted,
+          snapshot: deleted
+              ? null
+              : RemoteWorkoutSnapshot(
+                  origin: WorkoutOrigin.phone,
+                  uuid: workout,
+                  name: 'Cloud row',
+                  startedAtUtc: DateTime.utc(2026, 10, 20),
+                  completedAtUtc: DateTime.utc(2026, 10, 20, 1),
+                  originalOffsetMinutes: 330,
+                  exercises: const [],
+                  sets: const [],
+                  feel: feel,
+                  note: note,
+                ),
+        ),
+);
 
 void main() {
   Future<List<WorkoutResolutionAction>> showChoices(
@@ -299,6 +309,52 @@ void main() {
     );
     expect(find.text('Cloud restore paused'), findsOneWidget);
     expect(find.text('Retry restore'), findsOneWidget);
+  });
+
+  group('rating in conflict review', () {
+    Future<void> pump(
+      WidgetTester tester,
+      WorkoutConflictCandidate local,
+      WorkoutRemoteReview cloud,
+    ) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: WorkoutConflictRatings(candidate: local, remote: cloud),
+        ),
+      ),
+    );
+
+    testWidgets('review shows a note difference', (tester) async {
+      await pump(
+        tester,
+        candidate(note: 'Knee felt tight'),
+        review(present: true, note: 'Great session'),
+      );
+      expect(find.textContaining('Knee felt tight'), findsOneWidget);
+      expect(find.textContaining('Great session'), findsOneWidget);
+      expect(find.textContaining('This device'), findsOneWidget);
+      expect(find.textContaining('Cloud'), findsOneWidget);
+    });
+
+    testWidgets('review shows feel per version', (tester) async {
+      await pump(tester, candidate(feel: 7), review(present: true, feel: 9));
+      expect(find.textContaining('Felt 7/10'), findsOneWidget);
+      expect(find.textContaining('Felt 9/10'), findsOneWidget);
+    });
+
+    testWidgets('no feel or note shows nothing extra', (tester) async {
+      await pump(tester, candidate(), review(present: true));
+      expect(find.textContaining('Felt'), findsNothing);
+      expect(find.textContaining('Note'), findsNothing);
+      expect(find.textContaining('0/10'), findsNothing);
+      expect(find.byType(Text), findsNothing);
+    });
+
+    testWidgets('only the version with a rating shows one', (tester) async {
+      await pump(tester, candidate(feel: 4), review(present: true));
+      expect(find.textContaining('Felt 4/10'), findsOneWidget);
+      expect(find.textContaining('Cloud'), findsNothing);
+    });
   });
 
   test('an activity copy is summarised without exercise or set counts', () {
