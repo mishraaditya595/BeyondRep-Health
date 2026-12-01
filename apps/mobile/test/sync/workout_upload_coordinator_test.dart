@@ -88,6 +88,16 @@ class EmptyRestoreTransport implements WorkoutRestoreTransport {
   );
 }
 
+class _Ids implements UuidFactory {
+  _Ids(Iterable<String> ids) : _it = ids.iterator;
+  final Iterator<String> _it;
+  @override
+  String newId() {
+    _it.moveNext();
+    return _it.current;
+  }
+}
+
 class MalformedFirstOperationId implements UuidFactory {
   var calls = 0;
   @override
@@ -240,6 +250,101 @@ void main() {
     await uploader.drain();
     expect(transport.expected, [0, 1]);
     expect(outbox.pending(), isEmpty);
+  });
+
+  test('edit uploads as revision 2', () async {
+    store.box<WorkoutSessionEntity>().put(
+      WorkoutSessionEntity(
+        uuid: workoutId,
+        name: 'Rows',
+        status: 'completed',
+        revision: 1,
+        startedAtMs: DateTime.utc(2026, 10, 25, 9).millisecondsSinceEpoch,
+        completedAtMs: DateTime.utc(2026, 10, 25, 10).millisecondsSinceEpoch,
+        originalOffsetMinutes: 330,
+        updatedAtMs: 1,
+      ),
+    );
+    final ids = ['1', '2'].map((n) => '00000000-0000-4000-8000-00000000030$n');
+    final queuing = ObjectBoxWorkoutOutbox(store, uuidFactory: _Ids(ids));
+    void enqueue() => store.runInTransaction(
+      TxMode.write,
+      () => queuing.enqueueCompletedInTransaction(workoutId),
+    );
+    enqueue();
+    // A fake server that enforces compare-and-set and replays by operation.
+    var serverRevision = 0;
+    final applied = <String, Map<String, dynamic>>{};
+    final payloads = <String, Map<String, dynamic>>{};
+    transport.handler = (op, expectedRevision) async {
+      final replay = applied[op.operationUuid];
+      if (replay != null) return {...replay, 'replay': true};
+      if (expectedRevision != serverRevision) {
+        return {
+          'result': 'conflict',
+          'revision': serverRevision,
+          'change_seq': serverRevision,
+          'replay': false,
+          'processing': 'not_applied',
+        };
+      }
+      serverRevision += 1;
+      payloads[op.operationUuid] =
+          jsonDecode(op.payloadJson) as Map<String, dynamic>;
+      return applied[op.operationUuid] = {
+        'result': 'applied',
+        'revision': serverRevision,
+        'change_seq': serverRevision,
+        'replay': false,
+        'processing': 'processed',
+      };
+    };
+    await uploader.drain();
+    expect(serverRevision, 1);
+    expect(payloads.values.single.containsKey('note'), isFalse);
+
+    // The user edits the saved workout: one commit, revision 2 and its entry.
+    store.runInTransaction(TxMode.write, () {
+      final box = store.box<WorkoutSessionEntity>();
+      final s = box.getAll().single;
+      s.feel = 7;
+      s.note = 'Strong';
+      s.revision = 2;
+      box.put(s);
+      queuing.enqueueCompletedInTransaction(workoutId);
+    });
+    await uploader.drain();
+    expect(transport.expected, [0, 1]);
+    expect(serverRevision, 2);
+    final second = store.box<WorkoutSyncOutboxEntity>().getAll().firstWhere(
+      (o) => o.localRevision == 2,
+    );
+    expect(second.state, 'acknowledged');
+    expect(second.serverRevision, 2);
+    final dto = payloads[second.operationUuid]!;
+    expect(dto['feel'], 7);
+    expect(dto['note'], 'Strong');
+
+    // A lost acknowledgement replays the same operation with no new revision.
+    second.state = 'pending';
+    second.serverRevision = null;
+    second.serverChangeSeq = null;
+    second.attemptedAtMs = null;
+    store.box<WorkoutSyncOutboxEntity>().put(second);
+    await uploader.drain();
+    expect(
+      transport.sent.where((id) => id == second.operationUuid),
+      hasLength(2),
+    );
+    expect(transport.expected.last, 1);
+    expect(serverRevision, 2);
+    expect(payloads, hasLength(2));
+    expect(
+      store.box<WorkoutSyncOutboxEntity>().getAll().every(
+        (o) => o.state == 'acknowledged',
+      ),
+      isTrue,
+    );
   });
 
   test('a conflict stays local and blocks dependent revisions', () async {

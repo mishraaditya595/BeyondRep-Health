@@ -1231,4 +1231,28 @@ void main() {
     expect(record.feel, 8);
     expect(record.note, 'Synthetic note');
   });
+
+  test('program sessions carry feel and note', () {
+    start();
+    final box = store.box<WorkoutSessionEntity>();
+    box.put(
+      box.getAll().single
+        ..status = 'completed'
+        ..completedAtMs = DateTime.utc(2026, 10, 24, 10).millisecondsSinceEpoch
+        ..programUuid = 'program-1'
+        ..feel = 6
+        ..note = 'Synthetic note',
+    );
+    final listed = repository.listProgramSessions('program-1').single;
+    expect(listed.feel, 6);
+    expect(listed.note, 'Synthetic note');
+    box.put(
+      box.getAll().single
+        ..feel = 0
+        ..note = '',
+    );
+    final plain = repository.listProgramSessions('program-1').single;
+    expect(plain.feel, isNull);
+    expect(plain.note, isNull);
+  });
 }

@@ -185,6 +185,22 @@ void main() {
     },
   );
 
+  test('history carries feel and note and defaults to none', () {
+    create('s1', DateTime.utc(2026, 10, 23, 8));
+    create('s2', DateTime.utc(2026, 10, 24, 8));
+    final box = store.box<WorkoutSessionEntity>();
+    box.put(
+      box.getAll().firstWhere((s) => s.uuid == 's1')
+        ..feel = 9
+        ..note = 'Synthetic note',
+    );
+    final byId = {for (final s in history.readCompleted().sessions) s.uuid: s};
+    expect(byId['s1']!.feel, 9);
+    expect(byId['s1']!.note, 'Synthetic note');
+    expect(byId['s2']!.feel, isNull);
+    expect(byId['s2']!.note, isNull);
+  });
+
   test('completed native sessions survive Store restart with actual sets', () {
     create('s1', DateTime.utc(2026, 10, 23, 8));
     var results = history.readCompleted().sessions;

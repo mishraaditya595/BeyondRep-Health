@@ -45,3 +45,10 @@ void clearActivityValues(WorkoutSessionEntity e) {
   e.activityPausedMs = 0;
   e.activityPausedAtMs = null;
 }
+
+/// Removes the rating and note from a session being turned into a tombstone,
+/// so a deleted workout leaves no free text behind.
+void clearReflectionValues(WorkoutSessionEntity e) {
+  e.feel = 0;
+  e.note = '';
+}

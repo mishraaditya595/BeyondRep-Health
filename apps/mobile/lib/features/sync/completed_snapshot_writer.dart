@@ -89,6 +89,8 @@ int writeCompletedSnapshot(
   session.activityDistanceSource = activity?.distanceSource?.wire;
   session.activityMovingSeconds = activity?.movingSeconds;
   session.activityEffort = activity?.effort;
+  session.feel = snapshot.feel ?? 0;
+  session.note = snapshot.note ?? '';
   // A completed session needs no pause state, and it is never restored.
   session.activityPausedMs = 0;
   session.activityPausedAtMs = null;

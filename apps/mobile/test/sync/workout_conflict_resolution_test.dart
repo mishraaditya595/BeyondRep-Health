@@ -281,6 +281,27 @@ void main() {
     expect(s.activityPausedAtMs, isNull);
   });
 
+  test('a reviewed cloud deletion clears feel and note', () {
+    seed();
+    final sessions = store.box<WorkoutSessionEntity>();
+    sessions.put(
+      sessions.getAll().single
+        ..feel = 7
+        ..note = 'Strong',
+    );
+    conflict();
+    importer.resolveReviewedWorkout(
+      workoutUuid: workout,
+      expectedLocalRevision: 1,
+      review: review(deleted: true),
+      action: WorkoutResolutionAction.useCloud,
+    );
+    final s = sessions.getAll().single;
+    expect(s.deletedAtMs, isNotNull);
+    expect(s.feel, 0);
+    expect(s.note, '');
+  });
+
   test('retryLocal works for a watch-origin workout', () {
     seed();
     final sessions = store.box<WorkoutSessionEntity>();

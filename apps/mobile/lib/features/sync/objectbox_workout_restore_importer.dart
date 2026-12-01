@@ -554,6 +554,7 @@ class ObjectBoxWorkoutRestoreImporter {
         local.name = 'Deleted workout';
         local.planUuid = null;
         clearActivityValues(local);
+        clearReflectionValues(local);
         deleteActivityRouteInTransaction(_store, local.uuid);
         _sessions.put(local);
         localRevision = local.revision;
@@ -864,6 +865,7 @@ class ObjectBoxWorkoutRestoreImporter {
           local.name = 'Deleted workout';
           local.planUuid = null;
           clearActivityValues(local);
+          clearReflectionValues(local);
           deleteActivityRouteInTransaction(_store, local.uuid);
           _sessions.put(local);
           importedRevision = local.revision;
