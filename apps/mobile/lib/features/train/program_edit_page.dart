@@ -96,7 +96,12 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
       draft: next,
       expectedUpdatedAtMs: program.updatedAtMs,
     );
-    if (error != null) showNsMessage(context, error);
+    if (error != null) {
+      showNsMessage(
+        context,
+        error == programChangedText ? programReloadedText : error,
+      );
+    }
     _reload();
   }
 

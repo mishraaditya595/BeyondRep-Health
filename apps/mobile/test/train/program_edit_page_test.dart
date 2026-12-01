@@ -426,7 +426,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
     expect(
-      find.text('This program changed on another phone. Reopen it to edit.'),
+      find.text('This program changed on another phone. It has been reloaded.'),
       findsOneWidget,
     );
     expect(names(), ['Pull', 'Legs']);

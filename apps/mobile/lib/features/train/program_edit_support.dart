@@ -13,6 +13,8 @@ import 'program_builder_state.dart';
 const programLimitText = 'Up to $maxProgramWorkouts workouts';
 const programChangedText =
     'This program changed on another phone. Reopen it to edit.';
+const programReloadedText =
+    'This program changed on another phone. It has been reloaded.';
 
 /// The stored program as a clean draft, or null when it is missing or archived.
 ({TrainingProgramRecord program, ProgramBuilderDraft draft})? loadProgramDraft(

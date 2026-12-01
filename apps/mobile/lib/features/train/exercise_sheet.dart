@@ -20,23 +20,40 @@ final class ExerciseSwapRequested extends ExerciseSheetResult {}
 final class ExerciseRemoveRequested extends ExerciseSheetResult {}
 
 /// Sets, reps (or seconds), rest, note, Swap and Remove for one exercise row.
-/// Returns null on dismiss.
+/// Dismissing keeps what was changed (as [ExerciseEdited]); null when nothing
+/// changed.
 Future<ExerciseSheetResult?> showExerciseSheet(
   BuildContext context, {
   required String exerciseName,
   required PlanExerciseRecord row,
   required bool timed,
   required bool canSwap,
-}) => showNsSheet<ExerciseSheetResult>(
-  context,
-  heightFactor: 0.85,
-  builder: (_) => _ExerciseSheetBody(
-    name: exerciseName,
-    row: row,
-    timed: timed,
-    canSwap: canSwap,
-  ),
-);
+}) async {
+  final holder = _EditHolder();
+  final result = await showNsSheet<ExerciseSheetResult>(
+    context,
+    heightFactor: 0.85,
+    builder: (_) => _ExerciseSheetBody(
+      name: exerciseName,
+      row: row,
+      timed: timed,
+      canSwap: canSwap,
+      holder: holder,
+    ),
+  );
+  if (result != null) return result;
+  final initial = holder.initial;
+  final latest = holder.latest;
+  if (initial == null || latest == null) return null;
+  final same = latest.targets == initial.targets && latest.note == initial.note;
+  return same ? null : latest;
+}
+
+/// The sheet body's current and starting values, read after it closes.
+class _EditHolder {
+  ExerciseEdited? initial;
+  ExerciseEdited? latest;
+}
 
 class _ExerciseSheetBody extends StatefulWidget {
   const _ExerciseSheetBody({
@@ -44,8 +61,10 @@ class _ExerciseSheetBody extends StatefulWidget {
     required this.row,
     required this.timed,
     required this.canSwap,
+    required this.holder,
   });
 
+  final _EditHolder holder;
   final String name;
   final PlanExerciseRecord row;
   final bool timed;
@@ -68,6 +87,21 @@ class _ExerciseSheetBodyState extends State<_ExerciseSheetBody> {
   /// A row saved without rest keeps none until the person changes it.
   late bool _restSet = widget.row.restSeconds != null;
 
+  ExerciseEdited _current() => ExerciseEdited((
+    sets: _sets,
+    repsMin: widget.timed ? null : _min,
+    repsMax: widget.timed ? null : _max,
+    durationSeconds: widget.timed ? _seconds : null,
+    restSeconds: _restSet ? _rest : null,
+  ), _note.text.trim());
+
+  @override
+  void initState() {
+    super.initState();
+    widget.holder.initial = widget.holder.latest = _current();
+    _note.addListener(() => widget.holder.latest = _current());
+  }
+
   @override
   void dispose() {
     _note.dispose();
@@ -76,6 +110,7 @@ class _ExerciseSheetBodyState extends State<_ExerciseSheetBody> {
 
   @override
   Widget build(BuildContext context) {
+    widget.holder.latest = _current();
     final colors = Theme.of(context).colorScheme;
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -181,16 +216,8 @@ class _ExerciseSheetBodyState extends State<_ExerciseSheetBody> {
         ),
         const SizedBox(height: 16),
         FilledButton(
-          onPressed: () => Navigator.pop<ExerciseSheetResult>(
-            context,
-            ExerciseEdited((
-              sets: _sets,
-              repsMin: widget.timed ? null : _min,
-              repsMax: widget.timed ? null : _max,
-              durationSeconds: widget.timed ? _seconds : null,
-              restSeconds: _restSet ? _rest : null,
-            ), _note.text.trim()),
-          ),
+          onPressed: () =>
+              Navigator.pop<ExerciseSheetResult>(context, _current()),
           style: FilledButton.styleFrom(
             minimumSize: const Size(double.infinity, 48),
           ),

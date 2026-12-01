@@ -411,9 +411,7 @@ void main() {
       );
       expect(added.isActive, isFalse);
       expect(
-        find.text(
-          'Added Synthetic three-day. Make it active from Program options.',
-        ),
+        find.text('Added Synthetic three-day. Make it active from the ⋯ menu.'),
         findsOneWidget,
       );
     });

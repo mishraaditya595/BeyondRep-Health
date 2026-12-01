@@ -730,7 +730,7 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] On the workout page tap an exercise: the sheet changes sets, reps, rest and the note; Done, then Save; the targets read "1 set" and "3 sets × 8-12 reps" and survive killing the app.
 - [ ] Reorder workouts on the program page (long-press drag, and Move up and Move down with VoiceOver and TalkBack); the order survives a restart.
 - [ ] Add workout: Empty workout opens a new workout page; Use a ready-made workout adds one straight away.
-- [ ] New program: name it, Create, then the program page opens; Cancel creates nothing.
+- [ ] New program: name it, Create, then the program page opens; Going back creates nothing.
 - [ ] The last row stays visible above the tab bar on Train, the program page and the workout page.
 - [ ] All three pages at 200% text, in dark mode, and on an iPad (centred, up to 900 dp wide).
 

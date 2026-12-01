@@ -153,12 +153,24 @@ void main() {
     expect(find.text('Remove'), findsOneWidget);
   });
 
-  testWidgets('dismissing returns null', (tester) async {
+  testWidgets('dismissing without changes returns null', (tester) async {
     await open(tester, _row());
     await tester.tapAt(const Offset(195, 20));
     await tester.pumpAndSettle();
     expect(find.text('Done'), findsNothing);
     expect(result, isNull);
+  });
+
+  testWidgets('dismissing after a change keeps it', (tester) async {
+    await open(tester, _row());
+    await tap(tester, 'Increase Sets');
+    await tester.enterText(find.widgetWithText(TextField, 'Note'), ' Slow ');
+    await tester.tapAt(const Offset(195, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Done'), findsNothing);
+    final edited = result! as ExerciseEdited;
+    expect(edited.targets.sets, 4);
+    expect(edited.note, 'Slow');
   });
 
   testWidgets('fits at 2x text on a 390 wide screen', (tester) async {

@@ -213,6 +213,31 @@ void main() {
     expect(find.text('open'), findsOneWidget);
   });
 
+  testWidgets('a dismissed sheet keeps its edit and Save writes it', (
+    tester,
+  ) async {
+    seed();
+    await pump(tester, plan: _id(2));
+    await tapText(tester, 'Synthetic move 1');
+    await tapTip(tester, 'Increase Sets');
+    await tester.tapAt(const Offset(195, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('4 sets × 8–12 reps · rest 1:30'), findsOneWidget);
+    await tapText(tester, 'Save');
+    expect(repo().programPlans(_programId)[1].exercises.single.targetSets, 4);
+  });
+
+  testWidgets('system back with changes asks to discard', (tester) async {
+    seed();
+    await pump(tester, plan: _id(2));
+    await tapText(tester, 'Add exercises');
+    await tapText(tester, 'Lat pulldown');
+    await tapText(tester, 'Add 1');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+  });
+
   testWidgets('the sheet note is saved', (tester) async {
     seed();
     await pump(tester, plan: _id(2));
