@@ -119,7 +119,7 @@ class _WorkoutConflictReviewPageState
       context,
       title: 'Retry cloud restore?',
       message:
-          'The last restore stopped because its data could not be safely '
+          'The last restore stopped because its data couldn\'t be safely '
           'reconciled. This retries the same position without skipping '
           'workouts. If the issue still exists, restore will pause again. '
           'Your local workouts will be kept.',
@@ -149,7 +149,11 @@ class _WorkoutConflictReviewPageState
   Widget build(BuildContext context) {
     final auth = ref.watch(accountAuthControllerProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Sync conflicts')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const NsBackButton(),
+        title: const Text('Sync conflicts'),
+      ),
       body: auth == null
           ? const Center(child: Text('Sign in to review workout conflicts.'))
           : ListenableBuilder(
@@ -212,15 +216,15 @@ class _WorkoutConflictReviewPageState
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Cloud restore paused',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                        ),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium,
                                       ),
                                       const SizedBox(height: 8),
                                       const Text(
-                                        'A cloud change could not be safely '
+                                        'A cloud change couldn\'t be safely '
                                         'reconciled. Local workouts are intact. '
                                         'Review conflicts below, or explicitly '
                                         'retry the saved restore position.',
@@ -240,7 +244,7 @@ class _WorkoutConflictReviewPageState
                             if (candidates.isEmpty)
                               const Card(
                                 child: Padding(
-                                  padding: EdgeInsets.all(18),
+                                  padding: EdgeInsets.all(16),
                                   child: Text(
                                     'No workouts currently need conflict review.',
                                   ),
@@ -249,7 +253,7 @@ class _WorkoutConflictReviewPageState
                             for (final candidate in candidates)
                               Card(
                                 child: Padding(
-                                  padding: const EdgeInsets.all(14),
+                                  padding: const EdgeInsets.all(16),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
@@ -265,7 +269,7 @@ class _WorkoutConflictReviewPageState
                                         candidate.deletedLocally
                                             ? 'Deleted here; cloud deletion needs review'
                                             : candidate.canKeepLocalOnly
-                                            ? 'Could not be backed up. Keep it on this device.'
+                                            ? 'Couldn\'t be backed up. Keep it on this device.'
                                             : candidate.hasLocalWorkout
                                             ? 'Local copy protected until review'
                                             : 'Remote change was skipped',

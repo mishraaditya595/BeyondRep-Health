@@ -85,13 +85,13 @@ String workoutReviewFailureMessage(Object error) {
       'resolution_not_deleted' =>
         'This workout is not deleted locally. Refresh before choosing.',
       'resolution_cannot_dismiss' => 'This workout still has saved data or a pending upload. Refresh the review before dismissing it.',
-      _ => 'This conflict could not be resolved safely. Your workout was not changed.',
+      _ => 'This conflict couldn\'t be resolved safely. Your workout was not changed.',
     };
   }
   if (error is RestoreContractException) {
     return 'The cloud response was invalid. Your local workout is unchanged.';
   }
-  return 'Could not verify the cloud workout. No changes were made; check your sign-in and connection.';
+  return 'Couldn\'t verify the cloud workout. No changes were made; check your sign-in and connection.';
 }
 
 /// A skipped cloud tombstone may be older than the current lookup, because

@@ -488,9 +488,9 @@ class AccountAuthController extends ChangeNotifier {
     } on AuthApiException catch (error) {
       _error = error.statusCode == '429'
           ? 'Too many email codes requested. Wait before trying again.'
-          : 'Could not send deletion code. Check your connection and retry.';
+          : 'Couldn\'t send deletion code. Check your connection and retry.';
     } catch (_) {
-      _error = 'Could not send deletion code. Check your connection and retry.';
+      _error = 'Couldn\'t send deletion code. Check your connection and retry.';
     } finally {
       _busy = false;
       notifyListeners();
@@ -560,7 +560,7 @@ class AccountAuthController extends ChangeNotifier {
       await _binding.clear();
     } catch (_) {
       _error =
-          'Could not lock this device securely. '
+          'Couldn\'t lock this device securely. '
           'Account deletion has not been requested.';
       _busy = false;
       notifyListeners();
@@ -582,7 +582,7 @@ class AccountAuthController extends ChangeNotifier {
     } catch (_) {
       // No remote deletion occurred. The original partition stays locked.
       _error =
-          'Could not save safe deletion recovery on this device. '
+          'Couldn\'t save safe deletion recovery on this device. '
           'Account deletion has not been requested. Sign in again.';
       _busy = false;
       notifyListeners();
@@ -627,7 +627,7 @@ class AccountAuthController extends ChangeNotifier {
               'are unchanged. Request a new verification code to retry.';
         } catch (_) {
           _error =
-              'Deletion was refused, but local access could not be '
+              'Deletion was refused, but local access couldn\'t be '
               'restored securely. Recover the original account to unlock.';
         }
       } else {
@@ -639,9 +639,9 @@ class AccountAuthController extends ChangeNotifier {
       // A response can disappear AFTER the server commit. Only a confirmed
       // receipt is permitted to authorize local file erasure.
       _error = serverConfirmed
-          ? 'Cloud deletion confirmed, but local cleanup could not be '
+          ? 'Cloud deletion confirmed, but local cleanup couldn\'t be '
                 'secured. Data stays locked; contact support.'
-          : 'Account deletion could not be confirmed. This device is '
+          : 'Account deletion couldn\'t be confirmed. This device is '
                 'locked. Recover only the original account if it still exists; '
                 'otherwise contact support. Recovery never creates an account.';
     } finally {
@@ -673,9 +673,9 @@ class AccountAuthController extends ChangeNotifier {
     } on AuthApiException catch (error) {
       _error = error.statusCode == '429'
           ? 'Too many email codes requested. Wait before trying again.'
-          : 'Could not send a code. Check your connection and retry.';
+          : 'Couldn\'t send a code. Check your connection and retry.';
     } catch (_) {
-      _error = 'Could not send a code. Check your connection and retry.';
+      _error = 'Couldn\'t send a code. Check your connection and retry.';
     } finally {
       _busy = false;
       notifyListeners();
@@ -724,7 +724,7 @@ class AccountAuthController extends ChangeNotifier {
         }
       } catch (_) {
         _error =
-            'This device could not save your sign-in securely. '
+            'This device couldn\'t save your sign-in securely. '
             'Send a new code to retry.';
         _codeSent = false;
         return;
@@ -736,7 +736,7 @@ class AccountAuthController extends ChangeNotifier {
     } catch (_) {
       _error = _recoveryOwner == null
           ? 'Verification failed. Check the code and try again.'
-          : 'Could not recover the original account. No new account was '
+          : 'Couldn\'t recover the original account. No new account was '
                 'created. Check the email and code, or contact support.';
     } finally {
       _busy = false;
@@ -784,9 +784,9 @@ class AccountAuthController extends ChangeNotifier {
       }
     } catch (_) {
       _error = eraseLocalData
-          ? 'Could not erase local workouts or finish recovery securely. '
+          ? 'Couldn\'t erase local workouts or finish recovery securely. '
                 'Data is still locked; retry or contact support.'
-          : 'Could not leave recovery securely. Old local data remains '
+          : 'Couldn\'t leave recovery securely. Old local data remains '
                 'locked; retry or contact support.';
     } finally {
       _busy = false;
@@ -806,7 +806,7 @@ class AccountAuthController extends ChangeNotifier {
       // error. Never present a successful sign-out while the grant persists.
       await _binding.clear();
     } catch (_) {
-      _error = 'Could not finish signing out. Retry before sharing the device.';
+      _error = 'Couldn\'t finish signing out. Retry before sharing the device.';
       _busy = false;
       notifyListeners();
       return;

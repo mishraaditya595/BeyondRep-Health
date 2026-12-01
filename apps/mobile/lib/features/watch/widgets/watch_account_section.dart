@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/page_header.dart';
+import '../../../core/design/section.dart';
 import '../application/watch_status_provider.dart';
 import '../domain/watch_platform.dart';
 import '../domain/watch_status.dart';
@@ -22,7 +23,6 @@ class WatchAccountSection extends ConsumerWidget {
     if (status is WatchHidden) return const SizedBox.shrink();
     final now = ref.watch(localNowProvider);
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
     final stale = status is WatchStale;
     final lastSynced = switch (status) {
       WatchSynced(:final at) || WatchStale(:final at) => at,
@@ -34,12 +34,8 @@ class WatchAccountSection extends ConsumerWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(
-            watchName(defaultTargetPlatform),
-            style: theme.textTheme.labelSmall,
-          ),
+          child: SectionHeading(watchName(defaultTargetPlatform)),
         ),
-        const SizedBox(height: 18),
         NsListCard(
           icon: Icons.watch_outlined,
           title: switch (status) {
@@ -68,9 +64,7 @@ class WatchAccountSection extends ConsumerWidget {
               ? Icon(
                   Icons.error_outline,
                   semanticLabel: 'Not synced recently',
-                  color: dark
-                      ? BeyondRepPalette.amberDark
-                      : BeyondRepPalette.amberLight,
+                  color: theme.cautionColor,
                 )
               : null,
         ),
@@ -82,7 +76,7 @@ class WatchAccountSection extends ConsumerWidget {
             subtitle: 'Sent to watch',
           ),
         ],
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
       ],
     );
   }

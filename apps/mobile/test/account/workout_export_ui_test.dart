@@ -96,6 +96,7 @@ void main() {
     await tester.ensureVisible(
       find.text('Export cloud workout history (JSON)'),
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Export cloud workout history (JSON)'));
     await tester.pumpAndSettle();
     expect(writer.saves, 1);
@@ -181,6 +182,7 @@ void main() {
     await tester.ensureVisible(
       find.text('Export cloud workout history (JSON)'),
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Export cloud workout history (JSON)'));
     await tester.pump();
     expect(find.text('Preparing export…'), findsOneWidget);
@@ -234,6 +236,7 @@ void main() {
     await tester.ensureVisible(
       find.text('Export cloud workout history (JSON)'),
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Export cloud workout history (JSON)'));
     await tester.pump();
     expect(find.text('Preparing export…'), findsOneWidget);

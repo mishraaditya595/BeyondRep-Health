@@ -71,8 +71,7 @@ class _AccountSignInPageState extends State<AccountSignInPage> {
                                 : auth.deletionRecoveryPending
                                 ? 'Recover original account'
                                 : 'Show up. Get strong.',
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
+                            style: Theme.of(context).textTheme.titleLarge,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 12),
