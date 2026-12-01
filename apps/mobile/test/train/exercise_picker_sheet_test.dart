@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/inputs.dart';
+import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
@@ -124,7 +125,14 @@ void main() {
     await tester.tap(find.text('Back squat'));
     await tester.pump();
     expect(find.widgetWithText(FilledButton, 'Add 2'), findsOneWidget);
-    expect(find.text('Add exercises'), findsOneWidget, reason: 'sheet stays');
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.widgetWithText(FilledButton, 'Add 2'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Add exercises'), findsOneWidget, reason: 'page stays');
 
     await tester.tap(find.widgetWithText(FilledButton, 'Add 2'));
     await tester.pumpAndSettle();
@@ -148,7 +156,7 @@ void main() {
     await tester.tap(find.text('Hip thrust'));
     await tester.pump();
     expect(find.widgetWithText(FilledButton, 'Add 1'), findsOneWidget);
-    await tester.tapAt(const Offset(10, 10));
+    await tester.tap(find.byType(NsBackButton));
     await tester.pumpAndSettle();
     expect(pickedMany, isEmpty);
     expect(definitions(), before, reason: 'nothing was copied');
@@ -318,7 +326,7 @@ void main() {
   ) async {
     await open(tester, ready());
     final before = definitions();
-    await tester.tapAt(const Offset(10, 10));
+    await tester.tap(find.byType(NsBackButton));
     await tester.pumpAndSettle();
     expect(pickedCalls, 1);
     expect(picked, isNull);
@@ -394,6 +402,103 @@ void main() {
     snapshot: manyExercisesSnapshot(),
     status: CatalogStatus.ready,
   );
+
+  testWidgets('the picker is a full page over the tabs', (tester) async {
+    await open(tester, ready(), many: true);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(NsListRow), findsWidgets);
+    expect(find.byType(NsListCard), findsNothing);
+  });
+
+  Future<void> keyboardUp(
+    WidgetTester tester, {
+    double textScale = 1,
+    Brightness brightness = Brightness.light,
+  }) async {
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    addTearDown(tester.view.resetViewInsets);
+    await open(
+      tester,
+      many(),
+      many: true,
+      size: const Size(390, 844),
+      textScale: textScale,
+      brightness: brightness,
+    );
+  }
+
+  testWidgets('shows at least 5 exercises with the keyboard up', (
+    tester,
+  ) async {
+    await keyboardUp(tester);
+    final listTop = tester.getTopLeft(find.byType(ListView)).dy;
+    var visible = 0;
+    for (final row in find.byType(NsListRow).evaluate()) {
+      final rect = tester.getRect(find.byElementPredicate((e) => e == row));
+      if (rect.top >= listTop && rect.bottom <= 844 - 336) visible++;
+    }
+    expect(visible, greaterThanOrEqualTo(5));
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('text scale 2 with the keyboard up has no overflow and '
+        'scrolls, ${brightness.name}', (tester) async {
+      await keyboardUp(tester, textScale: 2, brightness: brightness);
+      expect(tester.takeException(), isNull);
+      await tester.drag(listScrollable, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('back with ticks returns nothing and copies nothing', (
+    tester,
+  ) async {
+    await open(tester, ready(), many: true);
+    final before = definitions();
+    await tester.tap(find.text('Hip thrust'));
+    await tester.pump();
+    await tester.tap(find.byType(NsBackButton));
+    await tester.pumpAndSettle();
+    expect(pickedMany, isEmpty);
+    expect(definitions(), before);
+  });
+
+  testWidgets('a ticked exercise stays ticked when filtered out and is still '
+      'added', (tester) async {
+    await open(tester, ready(), many: true);
+    await tester.tap(find.text('Hip thrust'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'squat');
+    await tester.pumpAndSettle();
+    expect(find.text('Hip thrust'), findsNothing);
+    await tester.tap(find.text('Back squat'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 2'));
+    await tester.pumpAndSettle();
+    expect(pickedMany!.map((e) => e.uuid), [
+      'builtin.v1.hip-thrust',
+      'builtin.v1.squat',
+    ]);
+  });
+
+  testWidgets('single mode has no Add button and a tap returns the exercise', (
+    tester,
+  ) async {
+    await open(tester, ready());
+    expect(find.widgetWithText(FilledButton, 'Add'), findsNothing);
+    await tester.tap(find.text('Hip thrust'));
+    await tester.pumpAndSettle();
+    expect(picked?.uuid, 'builtin.v1.hip-thrust');
+  });
+
+  testWidgets('content is at most 640 wide on a tablet', (tester) async {
+    await open(tester, ready(), size: const Size(1280, 900));
+    expect(
+      tester.getSize(find.byType(NsTextField)).width,
+      lessThanOrEqualTo(640),
+    );
+  });
 
   Future<void> pickLegsAndDumbbell(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(NsChip, 'Legs'));

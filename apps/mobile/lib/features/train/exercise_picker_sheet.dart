@@ -72,9 +72,8 @@ Future<ExerciseRecord?> showExercisePicker(
   WidgetRef ref, {
   required String title,
 }) async {
-  final choice = await showNsSheet<ExerciseChoice>(
+  final choice = await pushNsFullPage<ExerciseChoice>(
     context,
-    heightFactor: 0.9,
     builder: (_) => _ExercisePickerBody(title: title),
   );
   if (choice == null || !context.mounted) return null;
@@ -83,15 +82,14 @@ Future<ExerciseRecord?> showExercisePicker(
 
 /// The same picker with ticks: tap exercises to select them, then "Add n".
 /// Returns the account's own definitions in tick order, or an empty list on
-/// dismiss. An exercise that cannot be copied is left out.
+/// back. An exercise that cannot be copied is left out.
 Future<List<ExerciseRecord>> showExercisesPicker(
   BuildContext context,
   WidgetRef ref, {
   required String title,
 }) async {
-  final choices = await showNsSheet<List<ExerciseChoice>>(
+  final choices = await pushNsFullPage<List<ExerciseChoice>>(
     context,
-    heightFactor: 0.9,
     builder: (_) => _ExercisePickerBody(title: title, multiple: true),
   );
   if (choices == null || !context.mounted) return const [];
@@ -137,126 +135,143 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
     final status = safeCatalogState(() => ref.watch(catalogStateProvider))
         .status;
     final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.title,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 12),
-              NsTextField(
-                onChanged: (text) => setState(() => query = text),
-                prefixIcon: Icons.search,
-                hint: 'Search exercises',
-              ),
-              const SizedBox(height: 8),
-              ExerciseFilterBar(
-                group: group,
-                equipment: equipment,
-                equipmentChoices: equipmentChoices,
-                onGroup: (value) => setState(() => group = value),
-                onEquipment: (value) => setState(() => equipment = value),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: choices.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) =>
-                const Center(child: Text('Exercise library could not load.')),
-            data: (all) {
-              final filter = ExerciseFilter(
-                group: group,
-                equipment: equipmentChoices.contains(equipment)
-                    ? equipment
-                    : null,
-              );
-              final visible = all
-                  .where(
-                    (choice) =>
-                        filter.matches(choice) &&
-                        matchesExerciseQuery(choice, query),
-                  )
-                  .toList();
-              // The status note scrolls with the list so large text never
-              // squeezes the list out of a short sheet.
-              final notes = <Widget>[
-                if (status == CatalogStatus.unavailable) ...[
-                  Text(catalogUnavailableCopy, style: TextStyle(color: muted)),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: () => retryCatalogDownload(ref),
-                      child: const Text('Retry'),
-                    ),
-                  ),
-                ],
-                if (visible.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Center(child: Text('No matching exercises.')),
-                  ),
-              ];
-              return ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                itemCount: notes.length + visible.length,
-                itemBuilder: (context, index) {
-                  if (index < notes.length) return notes[index];
-                  final choice = visible[index - notes.length];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: NsListCard(
-                      icon: choice.isCustom
-                          ? Icons.edit_note
-                          : Icons.fitness_center,
-                      title: choice.name,
-                      subtitle: [
-                        choice.muscleGroup,
-                        choice.equipment,
-                      ].where((s) => s.isNotEmpty).join(' · '),
-                      trailing: widget.multiple
-                          ? Icon(
-                              selected.any((c) => c.id == choice.id)
-                                  ? Icons.check_circle
-                                  : Icons.radio_button_unchecked,
-                            )
-                          : const Icon(Icons.add_circle_outline),
-                      onTap: widget.multiple
-                          ? () => _toggle(choice)
-                          : () => Navigator.pop(context, choice),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-        ),
-        if (widget.multiple)
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: selected.isEmpty
-                      ? null
-                      : () => Navigator.pop(context, List.of(selected)),
-                  child: Text(
-                    selected.isEmpty ? 'Add' : 'Add ${selected.length}',
-                  ),
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        leading: const NsBackButton(),
+        leadingWidth: 64,
+        title: Text(widget.title),
+        actions: [
+          if (widget.multiple)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: FilledButton(
+                onPressed: selected.isEmpty
+                    ? null
+                    : () => Navigator.pop(context, List.of(selected)),
+                child: Text(
+                  selected.isEmpty ? 'Add' : 'Add ${selected.length}',
                 ),
               ),
             ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  child: NsTextField(
+                    onChanged: (text) => setState(() => query = text),
+                    prefixIcon: Icons.search,
+                    hint: 'Search exercises',
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  child: ExerciseFilterBar(
+                    group: group,
+                    equipment: equipment,
+                    equipmentChoices: equipmentChoices,
+                    onGroup: (value) => setState(() => group = value),
+                    onEquipment: (value) => setState(() => equipment = value),
+                  ),
+                ),
+                Expanded(
+                  child: choices.when(
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (_, _) => const Center(
+                      child: Text('Exercise library could not load.'),
+                    ),
+                    data: (all) {
+                      final filter = ExerciseFilter(
+                        group: group,
+                        equipment: equipmentChoices.contains(equipment)
+                            ? equipment
+                            : null,
+                      );
+                      final visible = all
+                          .where(
+                            (choice) =>
+                                filter.matches(choice) &&
+                                matchesExerciseQuery(choice, query),
+                          )
+                          .toList();
+                      // The status note scrolls with the list so large text
+                      // never squeezes the list out of a short screen.
+                      final notes = <Widget>[
+                        if (status == CatalogStatus.unavailable) ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              catalogUnavailableCopy,
+                              style: TextStyle(color: muted),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: TextButton(
+                                onPressed: () => retryCatalogDownload(ref),
+                                child: const Text('Retry'),
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (visible.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(20),
+                            child: Center(
+                              child: Text('No matching exercises.'),
+                            ),
+                          ),
+                      ];
+                      return ListView.builder(
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.only(bottom: 16),
+                        itemCount: notes.length + visible.length,
+                        itemBuilder: (context, index) {
+                          if (index < notes.length) return notes[index];
+                          final choice = visible[index - notes.length];
+                          final ticked = selected.any((c) => c.id == choice.id);
+                          return NsListRow(
+                            icon: choice.isCustom
+                                ? Icons.edit_note
+                                : Icons.fitness_center,
+                            title: choice.name,
+                            subtitle: [
+                              choice.muscleGroup,
+                              choice.equipment,
+                            ].where((s) => s.isNotEmpty).join(' · '),
+                            trailing: widget.multiple
+                                ? Icon(
+                                    ticked
+                                        ? Icons.check_circle
+                                        : Icons.radio_button_unchecked,
+                                    color: ticked ? scheme.primary : null,
+                                  )
+                                : const Icon(Icons.add_circle_outline),
+                            onTap: widget.multiple
+                                ? () => _toggle(choice)
+                                : () => Navigator.pop(context, choice),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }
