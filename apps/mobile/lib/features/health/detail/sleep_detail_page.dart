@@ -602,7 +602,7 @@ class _RangeView extends ConsumerWidget {
         DetailRow(
           'Sleep heart rate',
           stats.sleepHr == null ? '—' : '${stats.sleepHr!.round()} bpm',
-          metric: NsMetric.sleep,
+          metric: NsMetric.heart,
           info: _about(context, MetricKey.sleepHeartRate, overview.platform),
         ),
         DetailRow(

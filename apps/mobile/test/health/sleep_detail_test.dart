@@ -1,6 +1,8 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/charts/bar_series.dart';
 import 'package:beyondrep/core/design/charts/trend_label.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/features/health/application/health_details.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
@@ -430,6 +432,12 @@ void main() {
 
     expect(find.text('Sleep heart rate'), findsOneWidget);
     expect(find.text('65 bpm'), findsOneWidget);
+    expect(
+      tester
+          .widget<NsMetricValue>(find.widgetWithText(NsMetricValue, '65 bpm'))
+          .metric,
+      NsMetric.heart,
+    );
     expect(find.text('Sleep heart rate is on the 7-day view.'), findsNothing);
 
     // The score average uses the sleep HR contributor again.
