@@ -28,6 +28,7 @@ class NsTextField extends StatelessWidget {
     this.autocorrect = true,
     this.clearable = false,
     this.floatingLabel = true,
+    this.tabular = false,
     this.onChanged,
     this.onEditingComplete,
     this.onSubmitted,
@@ -40,6 +41,9 @@ class NsTextField extends StatelessWidget {
   /// False shows [label] as the placeholder instead of a floating label;
   /// screen readers still read it as the field's name when it has text.
   final bool floatingLabel;
+
+  /// Aligns digits in columns (weights, reps).
+  final bool tabular;
 
   /// Replaces the default done-key behaviour (which closes the keyboard).
   final VoidCallback? onEditingComplete;
@@ -131,8 +135,13 @@ class NsTextField extends StatelessWidget {
           ? const EdgeInsets.symmetric(horizontal: 12, vertical: 14)
           : null,
     );
+    final style = tabular
+        ? Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])
+        : null;
     if (initialValue != null && controller == null) {
       return TextFormField(
+        style: style,
         initialValue: initialValue,
         enabled: enabled,
         autofocus: autofocus,
@@ -153,6 +162,7 @@ class NsTextField extends StatelessWidget {
       );
     }
     return TextField(
+      style: style,
       controller: controller,
       enabled: enabled,
       autofocus: autofocus,

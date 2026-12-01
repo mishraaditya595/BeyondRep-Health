@@ -185,7 +185,8 @@ class NsListCard extends StatelessWidget {
 /// optional subtitle and trailing, at least 56 dp tall and growing with text scale.
 class NsListRow extends StatelessWidget {
   const NsListRow({
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     required this.subtitle,
     this.action,
@@ -193,13 +194,19 @@ class NsListRow extends StatelessWidget {
     this.onTap,
     this.selected,
     super.key,
-  });
+  }) : assert(
+         (icon == null) != (leading == null),
+         'give exactly one of icon and leading',
+       );
 
   /// Key of the 48 dp slot that holds [action].
   @visibleForTesting
   static const actionSlotKey = ValueKey('nsListRowActionSlot');
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// Replaces the glyph box (for example a set number).
+  final Widget? leading;
   final String title;
   final String subtitle;
 
@@ -264,21 +271,22 @@ class NsListRow extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: dark
-                            ? BeyondRepPalette.forestSoftDark
-                            : BeyondRepPalette.forestSoftLight,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 18,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
+                    leading ??
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? BeyondRepPalette.forestSoftDark
+                                : BeyondRepPalette.forestSoftLight,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 18,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
                     const SizedBox(width: 12),
                     text,
                     ?trailing,

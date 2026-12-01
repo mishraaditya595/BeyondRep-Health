@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/action_card.dart';
-import 'package:beyondrep/core/design/hero_frame.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/core/design/page_header.dart';
@@ -355,7 +354,6 @@ void main() {
       find.text('A program gives you a workout each time you train.'),
       findsOneWidget,
     );
-    expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.text('Build your own'), findsOneWidget);
     expect(find.text('Quick workout'), findsOneWidget);
     final semantics = tester.ensureSemantics();
@@ -454,7 +452,6 @@ void main() {
     tester,
   ) async {
     await show(tester, programsFail: true);
-    expect(find.byType(NsHeroFrame), findsNothing);
     expect(
       find.text(
         "Couldn't load your program. Your local workouts were not changed.",
@@ -509,7 +506,6 @@ void main() {
       ),
     );
     expect(find.text('UNFINISHED WORKOUT'), findsNothing);
-    expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.text('Unfinished'), findsOneWidget);
     expect(find.text('Morning lift'), findsOneWidget);
     expect(
@@ -536,7 +532,6 @@ void main() {
       plans: Future.value([_plan('a', 'Push day', 2)]),
       unfinished: AsyncError(StateError('checkpoint'), StackTrace.empty),
     );
-    expect(find.byType(NsHeroFrame), findsNothing);
     expect(
       find.text(
         "Couldn't recover your unfinished workout. No local data was deleted.",

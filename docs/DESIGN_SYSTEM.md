@@ -89,7 +89,7 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 
 | Need | Use | File |
 |---|---|---|
-| Text input (forms, sheets, search). With `maxLength` the counter stays hidden until 20 or fewer characters remain; `clearable` (needs a controller) adds a 48 dp Clear button | `NsTextField` | `inputs.dart` |
+| Text input (forms, sheets, search). With `maxLength` the counter stays hidden until 20 or fewer characters remain; `clearable` (needs a controller) adds a 48 dp Clear button; `tabular` aligns digits (weights, reps) | `NsTextField` | `inputs.dart` |
 | Single choice select | `NsDropdown<T>` + `NsOption` | `inputs.dart` |
 | Selectable pill / filter / unit toggle | `NsChip` | `inputs.dart` |
 | Menu chip that opens a choice list, shows the chosen value (button and selected semantics) | `NsMenuChip` | `inputs.dart` |
@@ -106,25 +106,26 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Tab/page title, theme switch, avatar | `PageHeader` | `page_header.dart` |
 | Sub-page back control | `NsBackButton` (in `AppBar`) | `page_header.dart` |
 | Row with glyph, title, subtitle (optional `action` replaces the glyph box with a 48 dp control, its own semantics node) | `NsListCard` | `page_header.dart` |
-| Slim pick-list row (glyph, title, subtitle, trailing; min 56 dp, button semantics, optional `selected` state; optional `action` replaces the glyph box with a 48 dp control, its own semantics node, for example a favourite star, while the rest of the row stays the tap target) | `NsListRow` | `page_header.dart` |
+| Slim pick-list row (glyph, title, subtitle, trailing; min 56 dp, button semantics, optional `selected` state; `leading` (a widget, for example a set number) replaces the glyph box and is used instead of `icon`; optional `action` replaces the glyph box with a 48 dp control, its own semantics node, for example a favourite star, while the rest of the row stays the tap target) | `NsListRow` | `page_header.dart` |
 | Status pill (`warning: true` for attention states, prototype amber) | `NsTag` | `page_header.dart` |
 | Tinted note or hint (optional second, quieter action under the text, optional whole-card tap with ink) | `InsightCard` | `page_header.dart` |
 | Quiet one-line status with a dot, optional 48 dp tap | `NsStatusLine` | `status_line.dart` |
 | Workout card with title, optional tag, two-line preview, ⋯ menu and one full-width Start (lime only when `primary`) | `NsStartCard` | `start_card.dart` |
-| Section title with right label, optional 48 dp action | `SectionHeading` | `section.dart` |
+| Section title with right label, optional 48 dp action, or a centred `trailing` widget such as `NsMoreButton` (not with `action`) | `SectionHeading` | `section.dart` |
 | Card title (17, w700) with optional leading and a muted chevron when the card is tappable; the card owns the tap | `NsCardTitle` | `card_title.dart` |
-| One workout or next step: metric-coloured icon circle, tag, title, subtitle, a round 48 dp primary (full-width labelled button from 1.6x text) and optional outlined secondary buttons | `NsActionCard`, `NsActionCardButton` | `action_card.dart` |
+| One workout or next step: metric-coloured icon circle, tag, title, subtitle, a round 48 dp primary (full-width labelled button from 1.6x text) optional outlined secondary buttons, `filled: false` for an outlined primary (round or full width), `tapHint` for the body hint, and `moreActions` + `onMore`: a visible 48 dp ⋯ button opens the action sheet (long press also does) and screen readers get each action as a custom action | `NsActionCard`, `NsActionCardButton` | `action_card.dart` |
 | Label over a medium value, two columns, one at large text | `NsFact`, `NsFactGrid` | `fact_grid.dart` |
 | One finished session in a list: icon, name, one value, day | `NsSessionRow` | `session_row.dart` |
 | Loading placeholder on tab pages (static, no shimmer) | `NsSkeletonCard` | `skeleton.dart` |
-| Headline number card with optional trend (drawn with `NsTrendLabel`), icon, info button and `metric` colour; optional `trendTone` (an `NsTrendTone`) overrides the default up-better, down-worse tone, and Progress passes `NsTrendTone.neutral` for week changes | `StatTile` + `NsTrend` | `stats.dart` |
+| Headline number card with optional trend (drawn with `NsTrendLabel`) and `metric` colour; optional `trendTone` (an `NsTrendTone`) overrides the default up-better, down-worse tone, and Progress passes `NsTrendTone.neutral` for week changes | `StatTile` + `NsTrend` | `stats.dart` |
+| Short card that jumps to one place: 36 dp metric-coloured icon circle and a `titleMedium` label, min 64 dp, one button node | `NsShortcutCard` | `action_card.dart` |
+| Theme getters: `cautionColor` (warm-up and watch notices), `accentSoftColor` (done set fill), `strongSpan` (inline w700 span) | `ThemeData` extension | `beyondrep_theme.dart` |
 | Headline number with unit in a metric colour (34, 24 or 17 dp, tabular figures, unit at 0.55, muted "—" when missing, one spoken phrase) | `NsMetricValue` | `metric_value.dart` |
 | Metric colour for a kind of number (`NsMetric`: training, time, distance, heart, energy, sleep, activity, body), read with `Theme.of(context).metricColor(metric)`. `HealthValue`, `DetailStat` and `DetailRow` take `metric` (`DetailStat` and `DetailRow` also a separate `unit`) and draw through `NsMetricValue` | `NsMetric`, `ThemeData.metricColor` | `metric_colors.dart` |
 | Date ("Tue 24 Nov"), time of day (follows the 12 or 24 hour setting), elapsed clock ("47:12"), total duration ("1h 15m") and distance value ("5.20"): `formatDayLabel`, `formatTimeOfDay`, `formatElapsedClock`, `formatTotalDuration`, `formatDistanceValue`; never hand-format these in a feature | `formats.dart` | `lib/core/formats.dart` |
 | Outlined "i" explain button (48 dp target) | `NsInfoButton` | `info_button.dart` |
 | Usual-range bar with optional today marker | `NsRangeBar` | `charts/range_bar.dart` |
 | Month grid filled with the training metric colour by `levels` (day to 1..3, lightness steps), `marked` days with a dot, today ring, one-line legend ("Less", "More", "from another app"), optional `onDay` for trained days and `dayLabel` for each cell's spoken label; day numbers keep one baseline in a row | `NsMonthCalendar` | `stats.dart` |
-| Dark hero card with eyebrow, title, optional leading widget, child and actions | `NsHeroFrame` + `NsHeroAction` | `hero_frame.dart` |
 | Check control for a logged row | `NsCheckButton` | `inputs.dart` |
 | On/off setting row (label, optional subtitle, 48 dp target, switch semantics; no raw `Switch`/`SwitchListTile` in features) | `NsSwitchRow` | `inputs.dart` |
 | Whole-number target with minus and plus (sets, reps, seconds; 48 dp buttons, disabled at the bounds, increase/decrease semantics, optional `format` such as 1:30) | `NsStepper` | `inputs.dart` |

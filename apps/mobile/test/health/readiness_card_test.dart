@@ -2,7 +2,6 @@ import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/charts/score_ring.dart';
 import 'package:beyondrep/core/design/card_title.dart';
-import 'package:beyondrep/core/design/hero_frame.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/core/design/page_header.dart';
@@ -582,7 +581,6 @@ void main() {
     expect(find.bySemanticsLabel('Loading energy'), findsOneWidget);
     expect(find.byType(NsSkeletonCard), findsWidgets);
     expect(find.byType(NsScoreRing), findsNothing);
-    expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Good to train'), findsNothing);
   });

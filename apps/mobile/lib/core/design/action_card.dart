@@ -1,6 +1,8 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/material.dart';
 
 import 'beyondrep_theme.dart';
+import 'dialogs.dart';
 import 'metric_colors.dart';
 import 'page_header.dart';
 
@@ -11,6 +13,7 @@ class NsActionCardButton {
     this.onPressed, {
     this.icon,
     this.semanticsLabel,
+    this.filled = true,
   });
 
   final String label;
@@ -20,6 +23,10 @@ class NsActionCardButton {
   /// Replaces the round primary's default "<label> <title>" name, for when
   /// the label is already part of the title.
   final String? semanticsLabel;
+
+  /// False draws the primary as an outline, for a card that is not the next
+  /// step.
+  final bool filled;
 }
 
 /// One workout or next step: a metric-coloured icon circle, text and a round
@@ -35,6 +42,9 @@ class NsActionCard extends StatelessWidget {
     this.secondary = const [],
     this.onTap,
     this.semanticsLabel,
+    this.tapHint,
+    this.moreActions = const [],
+    this.onMore,
     super.key,
   });
 
@@ -48,24 +58,54 @@ class NsActionCard extends StatelessWidget {
   final VoidCallback? onTap;
   final String? semanticsLabel;
 
+  /// Screen reader hint for the body tap.
+  final String? tapHint;
+
+  /// Extra actions behind a visible more button (and a long press). Screen
+  /// readers also get each one as a custom action.
+  final List<NsAction<String>> moreActions;
+  final ValueChanged<String>? onMore;
+
+  Future<void> _openMore(BuildContext context) async {
+    final value = await showNsActionSheet<String>(
+      context,
+      title: title,
+      actions: moreActions,
+    );
+    if (value != null) onMore?.call(value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hasMore = moreActions.isNotEmpty && onMore != null;
     final color = theme.metricColor(metric);
     final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
     final primary = this.primary;
     final primaryName = primary?.semanticsLabel ?? '${primary?.label} $title';
 
-    Widget labelled(Widget child) => semanticsLabel == null
-        ? child
-        : Semantics(
-            container: true,
-            label: semanticsLabel,
-            excludeSemantics: true,
-            button: onTap != null,
-            onTap: onTap,
-            child: child,
-          );
+    Widget labelled(Widget child) {
+      final named = semanticsLabel == null && tapHint == null
+          ? child
+          : Semantics(
+              container: true,
+              label: semanticsLabel,
+              hint: tapHint,
+              excludeSemantics: semanticsLabel != null,
+              button: onTap != null,
+              onTap: onTap,
+              child: child,
+            );
+      if (!hasMore) return named;
+      return Semantics(
+        customSemanticsActions: {
+          for (final action in moreActions)
+            CustomSemanticsAction(label: action.label): () =>
+                onMore!(action.value),
+        },
+        child: named,
+      );
+    }
 
     Widget body = Padding(
       padding: const EdgeInsets.all(16),
@@ -125,28 +165,45 @@ class NsActionCard extends StatelessWidget {
                 child: SizedBox(
                   width: 48,
                   height: 48,
-                  child: FilledButton(
-                    onPressed: primary.onPressed,
-                    style: FilledButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(48, 48),
-                      fixedSize: const Size(48, 48),
-                      shape: const CircleBorder(),
-                    ),
-                    child: Icon(primary.icon ?? Icons.play_arrow),
-                  ),
+                  child: primary.filled
+                      ? FilledButton(
+                          onPressed: primary.onPressed,
+                          style: FilledButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(48, 48),
+                            fixedSize: const Size(48, 48),
+                            shape: const CircleBorder(),
+                          ),
+                          child: Icon(primary.icon ?? Icons.play_arrow),
+                        )
+                      : OutlinedButton(
+                          onPressed: primary.onPressed,
+                          style: OutlinedButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(48, 48),
+                            fixedSize: const Size(48, 48),
+                            shape: const CircleBorder(),
+                          ),
+                          child: Icon(primary.icon ?? Icons.play_arrow),
+                        ),
                 ),
               ),
             ),
           ],
+          if (hasMore)
+            NsMoreButton(
+              tooltip: 'More actions for $title',
+              onPressed: () => _openMore(context),
+            ),
         ],
       ),
     );
 
-    if (onTap != null) {
+    if (onTap != null || hasMore) {
       body = InkWell(
         borderRadius: BorderRadius.circular(22),
         onTap: onTap,
+        onLongPress: hasMore ? () => _openMore(context) : null,
         child: body,
       );
     }
@@ -161,14 +218,23 @@ class NsActionCard extends StatelessWidget {
             label: primaryName,
             excludeSemantics: true,
             onTap: primary.onPressed,
-            child: FilledButton.icon(
-              onPressed: primary.onPressed,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-              icon: Icon(primary.icon ?? Icons.play_arrow),
-              label: Text(primary.label),
-            ),
+            child: primary.filled
+                ? FilledButton.icon(
+                    onPressed: primary.onPressed,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    icon: Icon(primary.icon ?? Icons.play_arrow),
+                    label: Text(primary.label),
+                  )
+                : OutlinedButton.icon(
+                    onPressed: primary.onPressed,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    icon: Icon(primary.icon ?? Icons.play_arrow),
+                    label: Text(primary.label),
+                  ),
           ),
         ),
       if (secondary.isNotEmpty)
@@ -213,6 +279,65 @@ class NsActionCard extends StatelessWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// A short card that jumps to one place: a metric-coloured icon circle and a
+/// label. One button for screen readers.
+class NsShortcutCard extends StatelessWidget {
+  const NsShortcutCard({
+    required this.icon,
+    required this.metric,
+    required this.label,
+    required this.onTap,
+    super.key,
+  });
+
+  final IconData icon;
+  final NsMetric metric;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.metricColor(metric);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Semantics(
+        container: true,
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: color.withValues(alpha: 0.16),
+                    ),
+                    child: Icon(icon, size: 20, color: color),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(label, style: theme.textTheme.titleMedium),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

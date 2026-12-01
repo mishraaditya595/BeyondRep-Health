@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:beyondrep/core/clock.dart';
-import 'package:beyondrep/core/design/hero_frame.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/account/account_auth_controller.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
@@ -188,7 +187,6 @@ void main() {
     'the hero shows Next with the program and Start opens the logger',
     (tester) async {
       await show(tester, routine: _routine());
-      expect(find.byType(NsHeroFrame), findsNothing);
       expect(find.text('Next'), findsOneWidget);
       expect(find.text('Pull day'), findsOneWidget);
       expect(find.text('Next: Pull day'), findsNothing);
@@ -275,7 +273,6 @@ void main() {
   ) async {
     await show(tester, routine: _routine(routine: const [], next: null));
     expect(find.text('Add a workout to Synthetic program'), findsOneWidget);
-    expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.text('Your program has no workouts yet.'), findsOneWidget);
     expect(find.byTooltip('Start Pull day'), findsNothing);
     final semantics = tester.ensureSemantics();
@@ -335,7 +332,6 @@ void main() {
     expect(find.text('Start with a program'), findsOneWidget);
     expect(find.text('No program yet'), findsNothing);
     expect(find.byType(FilledButton), findsOneWidget);
-    expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.text('Build your own'), findsOneWidget);
     expect(find.text('Quick workout'), findsOneWidget);
     expect(find.text('Own plan'), findsNothing);

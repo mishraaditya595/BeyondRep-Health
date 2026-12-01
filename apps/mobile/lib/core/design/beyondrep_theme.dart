@@ -304,6 +304,19 @@ extension BeyondRepThemeData on ThemeData {
   Color get mutedColor =>
       extension<BeyondRepColors>()?.muted ?? colorScheme.onSurfaceVariant;
 
+  /// Warm notice colour (warm-up, watch notices).
+  Color get cautionColor => brightness == Brightness.dark
+      ? BeyondRepPalette.amberDark
+      : BeyondRepPalette.amberLight;
+
+  /// Soft accent fill (done sets, glyph boxes).
+  Color get accentSoftColor => brightness == Brightness.dark
+      ? BeyondRepPalette.forestSoftDark
+      : BeyondRepPalette.forestSoftLight;
+
+  /// Inline bold span.
+  TextStyle get strongSpan => const TextStyle(fontWeight: FontWeight.w700);
+
   /// The 9 pt, muted map credit line (deliberately below the type minimums).
   TextStyle? get mapCreditStyle =>
       textTheme.labelSmall?.copyWith(fontSize: 9, color: mutedColor);

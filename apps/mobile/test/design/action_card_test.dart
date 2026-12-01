@@ -1,7 +1,9 @@
 import 'package:beyondrep/core/design/action_card.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/dialogs.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _host(
@@ -196,4 +198,177 @@ void main() {
     expect(find.byTooltip('Add a workout to Push'), findsOneWidget);
     handle.dispose();
   });
+
+  testWidgets('outlined primary is a round OutlinedButton', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day',
+          primary: NsActionCardButton('Start', () {}, filled: false),
+        ),
+      ),
+    );
+    expect(find.bySubtype<OutlinedButton>(), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+    expect(
+      tester.getSize(find.bySubtype<OutlinedButton>()),
+      const Size(48, 48),
+    );
+
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day',
+          primary: NsActionCardButton('Start', () {}, filled: false),
+        ),
+        textScale: 1.6,
+      ),
+    );
+    expect(find.bySubtype<OutlinedButton>(), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+    expect(
+      tester.getSize(find.bySubtype<OutlinedButton>()).width,
+      tester.getSize(find.byType(Card)).width - 32,
+    );
+  });
+
+  testWidgets('more button is visible and long press also opens the sheet', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final chosen = <String>[];
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day',
+          moreActions: const [
+            NsAction(value: 'edit', label: 'Edit'),
+            NsAction(value: 'remove', label: 'Remove from program'),
+          ],
+          onMore: chosen.add,
+        ),
+      ),
+    );
+    final more = find.byType(NsMoreButton);
+    expect(more, findsOneWidget);
+    expect(tester.getSize(more).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(more).height, greaterThanOrEqualTo(48));
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Remove from program'), findsOneWidget);
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(chosen, ['edit']);
+
+    await tester.longPress(find.text('Pull day'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove from program'), findsOneWidget);
+    await tester.tap(find.text('Remove from program'));
+    await tester.pumpAndSettle();
+    expect(chosen, ['edit', 'remove']);
+
+    final semantics = tester.getSemantics(find.text('Pull day'));
+    final actions = <String>[];
+    SemanticsNode? cursor = semantics;
+    while (cursor != null) {
+      actions.addAll(
+        cursor
+                .getSemanticsData()
+                .customSemanticsActionIds
+                ?.map((id) => CustomSemanticsAction.getAction(id)?.label)
+                .whereType<String>() ??
+            const [],
+      );
+      cursor = cursor.parent;
+    }
+    expect(actions, contains('Remove from program'));
+    handle.dispose();
+  });
+
+  testWidgets('tapHint is the body semantics hint', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day',
+          semanticsLabel: 'Pull day, 5 exercises',
+          tapHint: 'Open workout',
+          onTap: () {},
+        ),
+      ),
+    );
+    final node = tester.getSemantics(
+      find.bySemanticsLabel('Pull day, 5 exercises'),
+    );
+    expect(node.hint, 'Open workout');
+    expect(node.flagsCollection.isButton, isTrue);
+    handle.dispose();
+  });
+
+  group('NsShortcutCard', () {
+    testWidgets('looks and reads as one button', (tester) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      await tester.pumpWidget(
+        _host(
+          NsShortcutCard(
+            icon: Icons.directions_run,
+            metric: NsMetric.distance,
+            label: 'Start activity',
+            onTap: () => taps++,
+          ),
+        ),
+      );
+      final theme = Theme.of(tester.element(find.byType(NsShortcutCard)));
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.directions_run)).color,
+        theme.metricColor(NsMetric.distance),
+      );
+      expect(tester.widget<Icon>(find.byIcon(Icons.directions_run)).size, 20);
+      expect(
+        tester.widget<Text>(find.text('Start activity')).style,
+        theme.textTheme.titleMedium,
+      );
+      expect(
+        tester.getSize(find.byType(Card)).height,
+        greaterThanOrEqualTo(64),
+      );
+      expect(find.bySemanticsLabel('Start activity'), findsOneWidget);
+      await tester.tap(find.text('Start activity'));
+      expect(taps, 1);
+      handle.dispose();
+    });
+
+    testWidgets('does not overflow at 2x text and 160 dp', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 160,
+              child: NsShortcutCard(
+                icon: Icons.directions_run,
+                metric: NsMetric.distance,
+                label: 'Start activity',
+                onTap: _noop,
+              ),
+            ),
+          ),
+          textScale: 2,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
+
+void _noop() {}

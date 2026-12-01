@@ -98,4 +98,11 @@ void main() {
     await tester.tap(find.byTooltip('Workout options'));
     expect(taps, 1);
   });
+
+  testWidgets('sheet title is the plain titleMedium', (tester) async {
+    await open(tester, const [NsAction(value: 'rest', label: 'Rest time')]);
+    final style = tester.widget<Text>(find.text('Options')).style;
+    expect(style?.fontSize, 17);
+    expect(style?.fontWeight, FontWeight.w700);
+  });
 }
