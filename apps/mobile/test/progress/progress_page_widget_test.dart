@@ -3,6 +3,12 @@ import 'dart:io';
 
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
+import 'package:beyondrep/core/design/charts/bar_series.dart';
+import 'package:beyondrep/core/design/charts/trend_label.dart';
+import 'package:beyondrep/core/design/fact_grid.dart';
+import 'package:beyondrep/core/design/page_header.dart';
+import 'package:beyondrep/core/design/session_row.dart';
+import 'package:beyondrep/core/design/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,7 +94,9 @@ void main() {
     int? loadGrams = 62500,
     int? reps = 8,
     int? seconds,
+    bool warmup = false,
     DateTime? startedAtUtc,
+    List<WorkoutSetRecord Function(String exerciseUuid)> extraSets = const [],
   }) {
     final started =
         startedAtUtc ??
@@ -138,6 +146,29 @@ void main() {
         completedAtUtc: started.add(const Duration(minutes: 5)),
       ),
     );
+    if (warmup) {
+      editor.saveSet(
+        sessionUuid: sessionId,
+        expectedRevision: editor.getSession(sessionId)!.revision,
+        set: WorkoutSetRecord(
+          uuid: 'warm-$id',
+          exerciseUuid: movementId,
+          position: 1,
+          kind: WorkoutSetKind.warmup,
+          status: WorkoutSetStatus.completed,
+          reps: 10,
+          loadGrams: 20000,
+          completedAtUtc: started.add(const Duration(minutes: 6)),
+        ),
+      );
+    }
+    for (final build in extraSets) {
+      editor.saveSet(
+        sessionUuid: sessionId,
+        expectedRevision: editor.getSession(sessionId)!.revision,
+        set: build(movementId),
+      );
+    }
     if (finish) {
       engine.finishWorkout(
         sessionId,
@@ -170,7 +201,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> showProgressAt(WidgetTester tester, DateTime nowUtc) async {
+  Future<void> showProgressAt(
+    WidgetTester tester,
+    DateTime nowUtc, {
+    Brightness brightness = Brightness.light,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -181,7 +216,7 @@ void main() {
           progressNowProvider.overrideWithValue(nowUtc),
         ],
         child: MaterialApp.router(
-          theme: BeyondRepTheme.build(Brightness.light),
+          theme: BeyondRepTheme.build(brightness),
           routerConfig: router,
         ),
       ),
@@ -198,7 +233,8 @@ void main() {
     await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
 
     expect(find.text('Volume'), findsWidgets);
-    expect(find.text('Workout time'), findsOneWidget);
+    expect(find.text('Time'), findsOneWidget);
+    expect(find.text('Workout time'), findsNothing);
     expect(find.text('30m'), findsWidgets); // this week's workout time
     expect(find.text('October 2026'), findsOneWidget);
     expect(
@@ -209,18 +245,179 @@ void main() {
       find.bySemanticsLabel('24 October, no workout, today'),
       findsOneWidget,
     );
-    expect(find.text('Total sessions'), findsOneWidget);
+    expect(find.text('Sessions'), findsNWidgets(2)); // fact and list heading
+    expect(find.text('Total sessions'), findsNothing);
     expect(find.text('Week streak'), findsOneWidget);
-    expect(find.text('Muscle Recovery'), findsOneWidget);
+    expect(find.byIcon(Icons.local_fire_department), findsNothing);
+    expect(find.text('Muscle recovery'), findsOneWidget);
+    expect(find.text('Muscle Recovery'), findsNothing);
     // One set finished about 50 hours before the clock is already below the
     // recovered threshold, so the body map lists no group.
     expect(find.text('Sample data'), findsNothing);
     expect(find.text('Chest'), findsNothing);
     expect(find.text('No muscle group trained recently'), findsOneWidget);
-    expect(find.text('Training summary'), findsOneWidget);
+    expect(find.text('Training summary'), findsNothing);
     expect(find.text('Workout wk'), findsOneWidget);
-    expect(find.text('30:00'), findsOneWidget);
-    expect(find.text('View details'), findsOneWidget);
+    expect(find.byType(NsSessionRow), findsOneWidget);
+    expect(find.text('View details'), findsNothing);
+  });
+
+  testWidgets('week tiles use training and time colours, neutral trends', (
+    tester,
+  ) async {
+    tallView(tester);
+    // This week and last week, so both tiles carry a trend.
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    writeWorkout('prev', startedAtUtc: DateTime.utc(2026, 10, 15, 10));
+    await showProgressAt(
+      tester,
+      DateTime.utc(2026, 10, 24, 12),
+      brightness: Brightness.dark,
+    );
+    final theme = Theme.of(tester.element(find.text('Volume').first));
+    final volume = tester.widget<NsMetricValue>(
+      find
+          .byWidgetPredicate(
+            (w) => w is NsMetricValue && w.unit == 'kg' && w.value == '500',
+          )
+          .first, // the tile; the session row shows the same volume
+    );
+    expect(volume.metric, NsMetric.training);
+    final time = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '30m'),
+    );
+    expect(time.metric, NsMetric.time);
+    final labels = tester
+        .widgetList<NsTrendLabel>(find.byType(NsTrendLabel))
+        .toList();
+    expect(labels, hasLength(2));
+    for (final label in labels) {
+      expect(label.tone, NsTrendTone.neutral);
+      final text = tester.widget<Text>(
+        find.descendant(of: find.byWidget(label), matching: find.byType(Text)),
+      );
+      expect(text.style?.color, theme.mutedColor);
+    }
+  });
+
+  testWidgets('calendar card facts read as one phrase each', (tester) async {
+    tallView(tester);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    expect(find.byType(NsFact), findsWidgets);
+    expect(find.bySemanticsLabel('Sessions, 1'), findsOneWidget);
+    expect(find.bySemanticsLabel('Week streak, 1 week'), findsOneWidget);
+  });
+
+  testWidgets('a zero streak keeps the muted dash', (tester) async {
+    tallView(tester);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 9, 1, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    expect(find.bySemanticsLabel('Week streak, no data'), findsOneWidget);
+  });
+
+  testWidgets('strength trend card shows the best load and a bar chart', (
+    tester,
+  ) async {
+    tallView(tester);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    expect(find.text('Strength trend'), findsOneWidget);
+    expect(find.text('Last 30 days'), findsOneWidget);
+    expect(find.text('Best logged load'), findsOneWidget);
+    final best = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '62.5'),
+    );
+    expect(best.unit, 'kg');
+    expect(best.metric, NsMetric.training);
+    expect(find.byType(NsBarChart), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp('Recent best working-set loads for .*62.5 kg for 8 reps'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('8 reps'), findsNothing);
+    expect(find.text('22/10'), findsOneWidget);
+    expect(find.text('Last: 62.5 kg × 8 reps · Thu 22 Oct'), findsOneWidget);
+    expect(
+      find.text(
+        'Top working-set weight per workout · actual logs, '
+        'not an estimated 1-rep maximum',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('90 days'));
+    await tester.pumpAndSettle();
+    expect(find.text('Last 90 days'), findsOneWidget);
+    await tester.tap(find.text('All time'));
+    await tester.pumpAndSettle();
+    expect(find.text('Last 30 days'), findsNothing);
+    expect(find.text('All time'), findsNWidgets(2));
+    await tester.tap(find.text('lb'));
+    await tester.pumpAndSettle();
+    final lb = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '137.79'),
+    );
+    expect(lb.unit, 'lb');
+  });
+
+  testWidgets('loading shows skeleton cards and no spinner', (tester) async {
+    tallView(tester);
+    final gate = Completer<WorkoutHistorySnapshot>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          objectBoxStoreProvider.overrideWithValue(store),
+          workoutHistoryRepositoryProvider.overrideWithValue(
+            _GatedHistoryRepository(gate),
+          ),
+        ],
+        child: MaterialApp.router(
+          theme: BeyondRepTheme.build(Brightness.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(NsSkeletonCard), findsNWidgets(3));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Progress'), findsOneWidget);
+    gate.complete(const WorkoutHistorySnapshot(sessions: []));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a failed load shows an InsightCard with Try again', (
+    tester,
+  ) async {
+    tallView(tester);
+    final gate = Completer<WorkoutHistorySnapshot>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          objectBoxStoreProvider.overrideWithValue(store),
+          workoutHistoryRepositoryProvider.overrideWithValue(
+            _GatedHistoryRepository(gate),
+          ),
+        ],
+        child: MaterialApp.router(
+          theme: BeyondRepTheme.build(Brightness.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump();
+    gate.completeError(StateError('boom'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InsightCard), findsOneWidget);
+    expect(
+      find.text(
+        "Couldn't load your finished workouts. "
+        'Your local workout records were not changed.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('View details opens the session with its exercises', (
@@ -229,19 +426,36 @@ void main() {
     tallView(tester);
     writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
     await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
-    await tester.ensureVisible(find.text('View details'));
+    await tester.ensureVisible(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('View details'));
+    await tester.tap(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
+    // The name is the page title; "Workout details" is the card title.
     expect(find.text('Workout details'), findsOneWidget);
-    expect(find.text('started at 3:30 PM'), findsOneWidget); // 10:00Z at +05:30
-    expect(find.text('30:00'), findsOneWidget);
+    expect(find.text('Workout wk'), findsOneWidget);
+    expect(find.textContaining('started at'), findsNothing);
+    expect(find.textContaining('Finished at'), findsNothing);
+    // The headline is the volume in the training colour.
     final headline = tester.widget<NsMetricValue>(
-      find.widgetWithText(NsMetricValue, '30:00'),
+      find.byWidgetPredicate(
+        (w) => w is NsMetricValue && w.size == NsMetricSize.large,
+      ),
     );
-    expect(headline.metric, NsMetric.time);
+    expect(headline.value, '500');
+    expect(headline.unit, 'kg');
+    expect(headline.metric, NsMetric.training);
     expect(headline.size, NsMetricSize.large);
-    expect(find.text('Thu 22 Oct'), findsOneWidget);
+    expect(
+      find.textContaining('Thu 22 Oct · 3:30 PM–4:00 PM'),
+      findsOneWidget,
+    ); // 10:00Z at +05:30
+    expect(find.textContaining('· iPhone'), findsNothing);
+    expect(find.bySemanticsLabel('Workout time, 30:00'), findsOneWidget);
+    expect(find.bySemanticsLabel('Volume, 500 kg'), findsOneWidget);
+    expect(find.bySemanticsLabel('Working sets, 1'), findsOneWidget);
+    expect(find.bySemanticsLabel('Exercises, 1'), findsOneWidget);
+    expect(find.textContaining('From Apple Health'), findsNothing);
+    expect(find.text('Historical snapshots are read-only.'), findsNothing);
     // Saved at +05:30; the suffix shows unless this machine is also at +05:30
     // at that instant.
     final machineOffset = DateTime.utc(
@@ -257,9 +471,249 @@ void main() {
           ? findsNothing
           : findsOneWidget,
     );
-    expect(find.text('1 exercise'), findsOneWidget);
+    expect(find.text('1 exercise'), findsNothing);
+    expect(find.text('Exercises'), findsNWidgets(2)); // grid label and heading
     expect(find.text('Bench press'), findsOneWidget);
-    expect(find.textContaining('8 reps'), findsOneWidget);
+    expect(find.textContaining('Historical snapshots'), findsNothing);
+    // The best set's value is training colour and carries one Best tag.
+    final set = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate(
+        (w) => w is NsMetricValue && w.value == '8 × 62.5',
+      ),
+    );
+    expect(set.unit, 'kg');
+    expect(set.metric, NsMetric.training);
+    expect(set.size, NsMetricSize.small);
+    expect(
+      find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a warm-up row says Warm-up in muted text and is never Best', (
+    tester,
+  ) async {
+    tallView(tester);
+    writeWorkout(
+      'wk',
+      warmup: true,
+      startedAtUtc: DateTime.utc(2026, 10, 22, 10),
+    );
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    await tester.ensureVisible(find.byType(NsSessionRow).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(NsSessionRow).first);
+    await tester.pumpAndSettle();
+    expect(find.text('W'), findsNothing);
+    final label = tester.widget<Text>(find.text('Warm-up'));
+    expect(
+      label.style?.color,
+      Theme.of(tester.element(find.text('Warm-up'))).mutedColor,
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
+      findsOneWidget,
+    );
+    final warm = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate(
+        (w) => w is NsMetricValue && w.value == '10 × 20.0',
+      ),
+    );
+    expect(warm.metric, isNull);
+  });
+
+  testWidgets('Progress with sessions at 2x text on 320 wide has no overflow', (
+    tester,
+  ) async {
+    tallView(tester, width: 320);
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    await tester.scrollUntilVisible(
+      find.byType(NsSessionRow),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(NsSessionRow), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('empty Progress at 2x text on 320 wide has no overflow', (
+    tester,
+  ) async {
+    tallView(tester, width: 320);
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    expect(find.text('Nothing logged yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('strength detail with warm-up at 2x text on 320 wide fits', (
+    tester,
+  ) async {
+    tallView(tester, width: 320);
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    writeWorkout(
+      'wk',
+      warmup: true,
+      startedAtUtc: DateTime.utc(2026, 10, 22, 10),
+    );
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    router.go('/progress/workouts/wk');
+    await tester.pumpAndSettle();
+    expect(find.text('Warm-up'), findsOneWidget);
+    // The label stays on one line instead of being squeezed into 64 dp.
+    final style = tester.widget<Text>(find.text('Warm-up')).style!;
+    final oneLine = TextPainter(
+      text: TextSpan(text: 'Warm-up', style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: const TextScaler.linear(2),
+    )..layout();
+    expect(
+      tester.getSize(find.text('Warm-up')).height,
+      closeTo(oneLine.height, 1),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('planned and skipped set rows read on the exercise card', (
+    tester,
+  ) async {
+    tallView(tester);
+    WorkoutSetRecord Function(String) extra(
+      String id,
+      int position,
+      WorkoutSetStatus status, {
+      double? rpe,
+    }) =>
+        (exerciseUuid) => WorkoutSetRecord(
+          uuid: id,
+          exerciseUuid: exerciseUuid,
+          position: position,
+          kind: WorkoutSetKind.working,
+          status: status,
+          rpe: rpe,
+        );
+    writeWorkout(
+      'wk',
+      startedAtUtc: DateTime.utc(2026, 10, 22, 10),
+      extraSets: [
+        extra('planned', 1, WorkoutSetStatus.planned),
+        extra('skipped', 2, WorkoutSetStatus.skipped),
+      ],
+    );
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    router.go('/progress/workouts/wk');
+    await tester.pumpAndSettle();
+    expect(find.text('Not recorded'), findsOneWidget);
+    expect(find.text('Skipped'), findsOneWidget);
+    final muted = Theme.of(tester.element(find.text('Skipped'))).mutedColor;
+    expect(tester.widget<Text>(find.text('Skipped')).style?.color, muted);
+    expect(tester.widget<Text>(find.text('Not recorded')).style?.color, muted);
+    expect(
+      find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the workout name is a header', (tester) async {
+    tallView(tester);
+    final handle = tester.ensureSemantics();
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    router.go('/progress/workouts/wk');
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.text('Workout wk')),
+      matchesSemantics(label: 'Workout wk', isHeader: true),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a set with RPE shows it muted after the value', (tester) async {
+    tallView(tester);
+    writeWorkout(
+      'wk',
+      startedAtUtc: DateTime.utc(2026, 10, 22, 10),
+      extraSets: [
+        (ex) => WorkoutSetRecord(
+          uuid: 'rpe-set',
+          exerciseUuid: ex,
+          position: 1,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.completed,
+          reps: 5,
+          loadGrams: 40000,
+          rpe: 8,
+          completedAtUtc: DateTime.utc(2026, 10, 22, 10, 20),
+        ),
+      ],
+    );
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    router.go('/progress/workouts/wk');
+    await tester.pumpAndSettle();
+    final rpe = tester.widget<Text>(find.textContaining('RPE'));
+    expect(rpe.data, contains('RPE 8'));
+    expect(
+      rpe.style?.color,
+      Theme.of(tester.element(find.textContaining('RPE'))).mutedColor,
+    );
+  });
+
+  testWidgets('the quiet when line uses 24 hour time when the system does', (
+    tester,
+  ) async {
+    tallView(tester);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 14));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          objectBoxStoreProvider.overrideWithValue(store),
+          workoutHistoryRepositoryProvider.overrideWithValue(
+            _ImmediateHistoryRepository(store),
+          ),
+          progressNowProvider.overrideWithValue(DateTime.utc(2026, 10, 24, 12)),
+        ],
+        child: MaterialApp(
+          theme: BeyondRepTheme.build(Brightness.light),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+            child: child!,
+          ),
+          home: const WorkoutHistoryDetailPage(sessionUuid: 'wk'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // 14:00 UTC at +05:30 is 19:30.
+    expect(find.textContaining('19:30–20:00'), findsOneWidget);
+    expect(find.textContaining('PM'), findsNothing);
+  });
+
+  testWidgets('a bodyweight set shows reps and no Best tag', (tester) async {
+    tallView(tester);
+    writeWorkout(
+      'wk',
+      loadGrams: null,
+      startedAtUtc: DateTime.utc(2026, 10, 22, 10),
+    );
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    await tester.ensureVisible(find.byType(NsSessionRow).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(NsSessionRow).first);
+    await tester.pumpAndSettle();
+    final set = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '8'),
+    );
+    expect(set.unit, 'reps');
+    expect(set.metric, isNull);
+    expect(
+      find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
+      findsNothing,
+    );
   });
 
   testWidgets('a timed set shows its seconds in the session detail', (
@@ -272,9 +726,9 @@ void main() {
       startedAtUtc: DateTime.utc(2026, 10, 22, 10),
     );
     await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
-    await tester.ensureVisible(find.text('View details'));
+    await tester.ensureVisible(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('View details'));
+    await tester.tap(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
     expect(find.textContaining('45 s'), findsOneWidget);
     expect(find.textContaining('reps'), findsNothing);
@@ -309,12 +763,14 @@ void main() {
     expect(find.text('Not synced'), findsOneWidget);
     expect(find.text('Local only'), findsOneWidget);
     expect(find.text('Needs review'), findsOneWidget);
-    await tester.ensureVisible(find.text('View details').first);
+    await tester.ensureVisible(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('View details').first);
+    await tester.tap(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
     expect(find.text('Workout details'), findsOneWidget);
     expect(find.text('Not synced'), findsOneWidget);
+    final tag = tester.widget<NsTag>(find.widgetWithText(NsTag, 'Not synced'));
+    expect(tag.warning, isTrue);
   });
 
   void markWatch(String id) {
@@ -333,12 +789,14 @@ void main() {
     markWatch('wk');
     await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
     expect(find.text('Apple Watch'), findsOneWidget);
-    await tester.ensureVisible(find.text('View details'));
+    await tester.ensureVisible(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('View details'));
+    await tester.tap(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
     expect(find.text('Workout details'), findsOneWidget);
     expect(find.text('Apple Watch'), findsOneWidget);
+    // The watch is the tag; the line carries no source.
+    expect(find.textContaining('· iPhone'), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('on Android a watch workout shows the Watch tag', (tester) async {
@@ -348,11 +806,53 @@ void main() {
     await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
     expect(find.text('Watch'), findsOneWidget);
     expect(find.text('Apple Watch'), findsNothing);
-    await tester.ensureVisible(find.text('View details'));
+    await tester.ensureVisible(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('View details'));
+    await tester.tap(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
     expect(find.text('Watch'), findsOneWidget);
+  });
+
+  testWidgets('a phone workout on iOS names the iPhone in the line', (
+    tester,
+  ) async {
+    tallView(tester);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    await tester.ensureVisible(find.byType(NsSessionRow).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(NsSessionRow).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('· iPhone'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a failed history shows the card and Try again re-reads', (
+    tester,
+  ) async {
+    tallView(tester);
+    final fake = _FlakyHistoryRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          objectBoxStoreProvider.overrideWithValue(store),
+          workoutHistoryRepositoryProvider.overrideWithValue(fake),
+        ],
+        child: const MaterialApp(
+          home: WorkoutHistoryDetailPage(sessionUuid: 'none'),
+        ),
+      ),
+    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    fake.initialRead.completeError(StateError('synthetic read failure'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Couldn't load this workout. Your workout was not changed."),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(fake.calls, 2);
+    expect(find.text('This completed workout is unavailable.'), findsOneWidget);
   });
 
   testWidgets('a phone workout shows no Apple Watch tag', (tester) async {
@@ -360,9 +860,9 @@ void main() {
     writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
     await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
     expect(find.text('Apple Watch'), findsNothing);
-    await tester.ensureVisible(find.text('View details'));
+    await tester.ensureVisible(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('View details'));
+    await tester.tap(find.byType(NsSessionRow).first);
     await tester.pumpAndSettle();
     expect(find.text('Workout details'), findsOneWidget);
     expect(find.text('Apple Watch'), findsNothing);
@@ -431,13 +931,29 @@ void main() {
     tallView(tester);
     writeWorkout('first');
     await showProgress(tester);
-    expect(find.text('500'), findsOneWidget); // 8 × 62.5 kg
+    // 8 × 62.5 kg, in the week tile and in the session row.
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is NsMetricValue &&
+            w.value == '500' &&
+            w.unit == 'kg' &&
+            w.metric == NsMetric.training,
+      ),
+      findsNWidgets(2),
+    );
     await tester.scrollUntilVisible(
       find.textContaining('Best logged load'),
       180,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.textContaining('Best logged load · 62.5 kg'), findsOneWidget);
+    expect(find.text('Best logged load'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is NsMetricValue && w.value == '62.5' && w.unit == 'kg',
+      ),
+      findsOneWidget,
+    );
     await tester.scrollUntilVisible(
       find.text('Workout first'),
       180,
@@ -448,7 +964,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Workout details'), findsOneWidget);
     expect(find.text('Bench press'), findsOneWidget);
-    expect(find.textContaining('8 reps'), findsOneWidget);
+    expect(find.textContaining('8 × 62.5'), findsOneWidget);
   });
 
   testWidgets('paused workout is excluded even when a set was completed', (
@@ -490,7 +1006,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1'), findsWidgets);
     expect(find.byType(ChoiceChip), findsAtLeastNWidgets(3));
-    expect(find.textContaining('Best logged load · 62.5 kg'), findsOneWidget);
+    expect(find.text('Best logged load'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Workout wide'),
       180,
@@ -506,10 +1022,16 @@ void main() {
       tallView(tester);
       writeWorkout('unloaded', loadGrams: null);
       await showProgress(tester);
-      expect(find.text('No loaded sets'), findsOneWidget);
       // Missing volume shows as a dash wherever it appears, never as zero.
       expect(find.text('—'), findsWidgets);
-      expect(find.text('No loaded working sets yet'), findsOneWidget);
+      expect(find.text('Strength trend'), findsOneWidget);
+      expect(
+        find.text(
+          'Record a completed working set with weight to see '
+          'exercise-level load history.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('0'), findsNothing);
       expect(find.textContaining('0 kg'), findsNothing);
     },
@@ -521,9 +1043,8 @@ void main() {
     tallView(tester);
     writeWorkout('zero', loadGrams: 0);
     await showProgress(tester);
-    expect(find.text('No loaded sets'), findsOneWidget);
     expect(find.textContaining('recorded with 0 kg'), findsOneWidget);
-    expect(find.text('Best logged load · 0 kg'), findsNothing);
+    expect(find.text('Best logged load'), findsNothing);
   });
 
   testWidgets('date and reps are visible on trend, with an lb toggle', (
@@ -541,28 +1062,26 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('8 reps'), findsOneWidget);
+    expect(find.text('8 reps'), findsNothing);
     final session = ObjectBoxWorkoutRepository(store).getSession('trend')!;
     final local = session.completedAtUtc!.add(const Duration(minutes: 330));
+    expect(find.text('${local.day}/${local.month}'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'lb'));
+    await tester.pumpAndSettle();
     expect(
-      find.text(
-        '${local.day.toString().padLeft(2, '0')}/'
-        '${local.month.toString().padLeft(2, '0')}',
+      find.byWidgetPredicate(
+        (w) => w is NsMetricValue && w.value == '137.79' && w.unit == 'lb',
       ),
       findsOneWidget,
     );
-    await tester.tap(find.widgetWithText(ChoiceChip, 'lb'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Best logged load · 137.79 lb'), findsOneWidget);
     expect(find.textContaining('lb'), findsWidgets);
-    await tester.scrollUntilVisible(
-      find.text('Loaded volume'),
-      -200,
-      scrollable: find.byType(Scrollable).first,
+    // The week tile and the session row follow the chosen unit.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is NsMetricValue && w.value == '1102.31' && w.unit == 'lb',
+      ),
+      findsNWidgets(2),
     );
-    expect(find.text('lb × reps'), findsOneWidget);
-    expect(find.text('1102.31'), findsOneWidget);
-    expect(find.text('kg × reps'), findsNothing);
   });
 
   testWidgets('period filter honors injected UTC clock and boundary', (
@@ -847,17 +1366,17 @@ void main() {
         ),
       ),
     );
-    // A pending first read must show a loading indicator, not an empty
-    // history or invented numbers.
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    // A pending first read must show skeleton cards, not an empty history or
+    // invented numbers.
+    expect(find.byType(NsSkeletonCard), findsNWidgets(3));
     expect(find.text('Nothing logged yet'), findsNothing);
     fake.initialRead.completeError(StateError('synthetic read failure'));
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('Could not load completed workouts'),
+      find.textContaining("Couldn't load your finished workouts"),
       findsOneWidget,
     );
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Nothing logged yet'), findsOneWidget);
     expect(fake.calls, 2);
@@ -915,4 +1434,13 @@ class _CountingLoadedHistoryRepository implements WorkoutHistoryRepository {
     calls++;
     return readCompleted();
   }
+}
+
+class _GatedHistoryRepository implements WorkoutHistoryRepository {
+  _GatedHistoryRepository(this.gate);
+  final Completer<WorkoutHistorySnapshot> gate;
+  @override
+  WorkoutHistorySnapshot readCompleted() => throw UnimplementedError();
+  @override
+  Future<WorkoutHistorySnapshot> readCompletedAsync() => gate.future;
 }

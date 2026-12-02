@@ -1,4 +1,5 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/units/load_units.dart';
 import 'package:beyondrep/features/health/domain/outside_workouts.dart';
 import 'package:beyondrep/features/progress/training_day_sheet.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
@@ -41,6 +42,7 @@ void main() {
                 date: DateTime.utc(2026, 11, 20),
                 sessions: [late],
                 outside: [run],
+                unit: LoadUnit.kg,
                 open: (route) => opened = route,
               ),
               child: const Text('go'),
@@ -57,6 +59,8 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Late lift')).dy),
     );
     expect(find.text('From Synthetic app'), findsOneWidget);
+    expect(find.text('7:00 AM'), findsOneWidget);
+    expect(find.text('6:00 PM'), findsOneWidget);
     await tester.tap(find.text('Late lift'));
     await tester.pumpAndSettle();
     expect(opened, '/progress/workouts/u-Late lift');

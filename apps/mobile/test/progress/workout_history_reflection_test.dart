@@ -116,6 +116,7 @@ void main() {
   testWidgets('detail shows Felt 7/10 and the note', (tester) async {
     seed(feel: 7, note: 'Strong lifts');
     await mount(tester);
+    expect(find.text('How it felt'), findsOneWidget);
     expect(find.text('Felt 7/10'), findsOneWidget);
     expect(find.text('Strong lifts'), findsOneWidget);
     expect(find.text('Edit'), findsOneWidget);

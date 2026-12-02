@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/beyondrep_theme.dart';
+import '../../core/design/card_title.dart';
+import '../../core/design/metric_colors.dart';
 import 'muscle_recovery.dart';
 
 /// Which side of the body a [MuscleMap] draws.
@@ -110,7 +112,8 @@ class MuscleMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return AspectRatio(
       aspectRatio: 100 / 215,
       child: CustomPaint(
@@ -119,7 +122,7 @@ class MuscleMap extends StatelessWidget {
           recovery: recovery,
           silhouette: scheme.onSurface.withValues(alpha: .09),
           idle: scheme.onSurface.withValues(alpha: .2),
-          worked: scheme.primary,
+          worked: theme.metricColor(NsMetric.training),
           outline: scheme.surface,
           detail: scheme.onSurface.withValues(alpha: .22),
         ),
@@ -252,7 +255,7 @@ class _BodyPainter extends CustomPainter {
       old.detail != detail;
 }
 
-/// "Muscle Recovery" card: front and back figures, labels, legend and the
+/// "Muscle recovery" card: front and back figures, labels, legend and the
 /// muscle groups trained recently. Reads [muscleRecoveryProvider].
 class MuscleRecoveryCard extends ConsumerWidget {
   const MuscleRecoveryCard({super.key});
@@ -285,22 +288,11 @@ class MuscleRecoveryCard extends ConsumerWidget {
     );
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Muscle Recovery',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            const NsCardTitle('Muscle recovery'),
             const SizedBox(height: 14),
             Semantics(
               label:
@@ -331,7 +323,7 @@ class MuscleRecoveryCard extends ConsumerWidget {
                     label: 'Recovered',
                   ),
                   _Legend(
-                    color: theme.colorScheme.primary,
+                    color: theme.metricColor(NsMetric.training),
                     label: 'Recently trained',
                   ),
                 ],
@@ -344,9 +336,7 @@ class MuscleRecoveryCard extends ConsumerWidget {
                     ? 'No muscle group trained recently'
                     : workedText,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: theme.textTheme.titleSmall,
               ),
             ),
             const SizedBox(height: 8),
