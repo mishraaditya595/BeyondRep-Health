@@ -304,6 +304,35 @@ public struct WatchMessage {
                 workout["origin"] as? String == "beyondrep_watch",
                 let workoutId = workout["workout_id"] as? String
             else { throw ContractError("invalid_value") }
+            if workout.keys.contains("activity") {
+                let w = try StrictObject(workout, required: [
+                    "schema_version", "workout_id", "origin", "status", "name", "started_at_utc",
+                    "completed_at_utc", "original_offset_minutes", "exercises", "activity",
+                ])
+                _ = try w.int("schema_version", min: 1, max: 1)
+                _ = try w.uuid("workout_id")
+                _ = try w.oneOf("status", ["completed"])
+                _ = try w.string("name", max: 160)
+                _ = try w.int("original_offset_minutes", min: -840, max: 840)
+                guard let start = WatchTimestamp.milliseconds(try w.dateTime("started_at_utc")),
+                    let end = WatchTimestamp.milliseconds(try w.dateTime("completed_at_utc")), end >= start
+                else { throw ContractError("invalid_value") }
+                let a = try w.object("activity", required: [
+                    "kind", "indoor", "distance_meters", "distance_source", "moving_seconds", "effort",
+                ])
+                let kind = try a.oneOf("kind", ["walk", "run", "cycle", "hike"])
+                let indoor = try a.bool("indoor")
+                let distance: Int? = a.dict["distance_meters"] is NSNull ? nil : try a.int("distance_meters", min: 1, max: 1000000)
+                let source: String? = a.dict["distance_source"] is NSNull ? nil : try a.oneOf("distance_source", ["gps", "typed", "platform_measured"])
+                let moving: Int? = a.dict["moving_seconds"] is NSNull ? nil : try a.int("moving_seconds", max: 9999999)
+                if !(a.dict["effort"] is NSNull) { _ = try a.int("effort", min: 1, max: 10) }
+                let exercises = try w.array("exercises", max: 0)
+                guard (distance == nil) == (source == nil),
+                    !(indoor && (kind == "hike" || source == "gps")),
+                    Int64(moving ?? 0) <= (end - start) / 1000,
+                    exercises.isEmpty, !b.has("program_day")
+                else { throw ContractError("invalid_value") }
+            }
             let lastSequence = try b.int("last_sequence")
             let healthkitUuid = try b.has("healthkit_workout_uuid") ? b.uuid("healthkit_workout_uuid") : nil
             if b.has("program_day") {
