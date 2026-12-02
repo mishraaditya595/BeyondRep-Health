@@ -17,24 +17,16 @@ class NsFloatingIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        label: tooltip,
-        child: IconButton(
-          tooltip: tooltip,
-          onPressed: onPressed,
-          icon: Icon(icon, size: 20),
-          style: IconButton.styleFrom(
-            fixedSize: const Size(48, 48),
-            backgroundColor: scheme.surface,
-            foregroundColor: scheme.onSurface,
-            side: BorderSide(color: scheme.outline),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-        ),
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      style: IconButton.styleFrom(
+        fixedSize: const Size(48, 48),
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.onSurface,
+        side: BorderSide(color: scheme.outline),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
   }

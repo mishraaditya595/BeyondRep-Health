@@ -1,7 +1,7 @@
 import 'package:beyondrep/core/design/floating_icon_button.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/features/progress/activity_route_map.dart'
-    show routePaceLegend;
+    show routeMapLabel, routePaceLegend;
 import 'package:beyondrep/features/progress/route_map_full_page.dart';
 import 'package:beyondrep/features/progress/route_map_tiles.dart';
 import 'package:beyondrep/features/workouts/domain/route_pace.dart';
@@ -46,6 +46,7 @@ Future<void> _open(
   List<List<RouteFix>>? segments,
   double width = 360,
   double textScale = 1,
+  bool disableAnimations = false,
 }) async {
   await tester.pumpWidget(const SizedBox());
   tester.view.physicalSize = Size(width, 800);
@@ -69,8 +70,10 @@ Future<void> _open(
       ],
       child: MaterialApp(
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: disableAnimations,
+          ),
           child: child!,
         ),
         home: Builder(
@@ -129,9 +132,32 @@ void main() {
     expect(InteractiveFlag.hasPinchZoom(flags), isTrue);
     expect(InteractiveFlag.hasDoubleTapZoom(flags), isTrue);
     expect(InteractiveFlag.hasRotate(flags), isFalse);
-    expect(InteractiveFlag.hasPinchMove(flags), isFalse);
+    expect(InteractiveFlag.hasPinchMove(flags), isTrue);
+    expect(InteractiveFlag.hasScrollWheelZoom(flags), isTrue);
     expect(options.minZoom, 3);
     expect(options.maxZoom, 18);
+  });
+
+  testWidgets('double-tap zoom animates, and jumps with reduced motion', (
+    tester,
+  ) async {
+    await _open(tester);
+    expect(
+      _map(tester).options.interactionOptions.doubleTapZoomDuration,
+      isNot(Duration.zero),
+    );
+    await _open(tester, disableAnimations: true);
+    expect(
+      _map(tester).options.interactionOptions.doubleTapZoomDuration,
+      Duration.zero,
+    );
+  });
+
+  testWidgets('the map label is routeMapLabel', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _open(tester, pace: _pace());
+    expect(find.bySemanticsLabel(routeMapLabel(_pace())), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('re-centre hides until a drag, then refits and hides', (

@@ -58,9 +58,7 @@ class _RouteMapFullPageState extends ConsumerState<RouteMapFullPage> {
           Positioned.fill(
             child: Semantics(
               container: true,
-              label: pace == null
-                  ? 'Route map with start and finish marked'
-                  : 'Route map, coloured by pace',
+              label: routeMapLabel(pace),
               excludeSemantics: true,
               child: RouteMapView(
                 segments: widget.segments,

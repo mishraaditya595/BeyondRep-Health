@@ -51,10 +51,11 @@ void main() {
         ),
       ),
     );
-    final semantics = tester.getSemantics(
-      find.bySemanticsLabel('Re-centre map'),
+    expect(
+      tester.getSemantics(find.byType(IconButton)),
+      isSemantics(tooltip: 'Re-centre map', isButton: true, hasTapAction: true),
     );
-    expect(semantics.flagsCollection.isButton, isTrue);
+    expect(find.bySemanticsLabel('Re-centre map'), findsNothing);
     handle.dispose();
   });
 

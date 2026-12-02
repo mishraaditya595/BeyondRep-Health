@@ -1,3 +1,4 @@
+import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/progress/activity_route_map.dart';
 import 'package:beyondrep/features/progress/route_map_full_page.dart';
 import 'package:beyondrep/features/progress/route_map_tiles.dart';
@@ -358,6 +359,18 @@ void main() {
       await tester.pump();
     }
 
+    for (final b in Brightness.values) {
+      testWidgets('the credit has a surface halo in $b', (tester) async {
+        final theme = BeyondRepTheme.build(b);
+        final shadows = theme.mapCreditStyle!.shadows;
+        expect(shadows, isNotEmpty);
+        expect(
+          shadows!.every((s) => s.color == theme.colorScheme.surface),
+          isTrue,
+        );
+      });
+    }
+
     testWidgets('tiny credit with no box', (tester) async {
       await pumpWithStyle(tester);
       final text = tester.widget<Text>(_credit());
@@ -541,6 +554,25 @@ void main() {
           matching: find.text('Morning run'),
         ),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('back from the full page restores a still card', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(null, title: 'Morning run'));
+      await tester.tap(find.byType(ActivityRouteMap));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(RouteMapFullPage), findsNothing);
+      expect(
+        tester
+            .widget<FlutterMap>(find.byType(FlutterMap))
+            .options
+            .interactionOptions
+            .flags,
+        InteractiveFlag.none,
       );
     });
 

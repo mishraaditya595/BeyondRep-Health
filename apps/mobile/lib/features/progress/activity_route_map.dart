@@ -111,9 +111,14 @@ class RouteMapView extends ConsumerWidget {
             flags: interactive
                 ? InteractiveFlag.drag |
                       InteractiveFlag.pinchZoom |
+                      InteractiveFlag.pinchMove |
                       InteractiveFlag.doubleTapZoom |
                       InteractiveFlag.scrollWheelZoom
                 : InteractiveFlag.none,
+            // Reduced motion: a double tap jumps instead of animating.
+            doubleTapZoomDuration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
             keyboardOptions: KeyboardOptions.disabled(),
             cursorKeyboardRotationOptions:
                 CursorKeyboardRotationOptions.disabled(),
@@ -313,6 +318,11 @@ class RouteMapCredit extends StatelessWidget {
 /// The pace legend line shared by the card and the full-screen map.
 const routePaceLegend = 'Green is your faster pace, orange your slower';
 
+/// The screen-reader label of the map, shared by the card and the full page.
+String routeMapLabel(RoutePace? pace) => pace == null
+    ? 'Route map with start and finish marked'
+    : 'Route map, coloured by pace';
+
 /// A still map of a recorded route on vector tiles: one line per segment (a
 /// gap is never bridged), a start and a finish marker, and a tiny credit
 /// that opens the full credits when tiles show. With a [title] the whole card
@@ -343,9 +353,7 @@ class ActivityRouteMap extends ConsumerWidget {
     final pace = this.pace;
     final title = this.title;
     final view = RouteMapView(segments: segments, pace: pace);
-    final label = pace == null
-        ? 'Route map with start and finish marked'
-        : 'Route map, coloured by pace';
+    final label = routeMapLabel(pace);
     final card = ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(

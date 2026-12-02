@@ -105,6 +105,7 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Capture the messenger before opening a sheet | `nsMessengerOf(context)` | `dialogs.dart` |
 | Tab/page title, theme switch, avatar | `PageHeader` | `page_header.dart` |
 | Sub-page back control | `NsBackButton` (in `AppBar`) | `page_header.dart` |
+| Free-standing 48 dp icon control on a map or canvas (surface fill, outline, 16 radius, tooltip is its label) | `NsFloatingIconButton` | `floating_icon_button.dart` |
 | Row with glyph, title, subtitle (optional `action` replaces the glyph box with a 48 dp control, its own semantics node) | `NsListCard` | `page_header.dart` |
 | Slim pick-list row (glyph, title, subtitle, trailing; min 56 dp, button semantics, optional `selected` state; optional `action` replaces the glyph box with a 48 dp control, its own semantics node, for example a favourite star, while the rest of the row stays the tap target) | `NsListRow` | `page_header.dart` |
 | Status pill (`warning: true` for attention states, prototype amber) | `NsTag` | `page_header.dart` |
