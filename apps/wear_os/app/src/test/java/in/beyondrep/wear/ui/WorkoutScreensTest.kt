@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performRotaryScrollInput
@@ -297,8 +298,19 @@ class WorkoutScreensTest {
         finishWithOneSet()
         showRoot()
         waitForText("Done")
-        compose.onNodeWithText("71 avg").assertExists()
-        assertTrue(compose.onAllNodesWithText("Heart rate").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithContentDescription("Average heart rate 71 beats per minute").assertExists()
+        // The row speaks as one phrase, so its number is read in the unmerged tree.
+        assertTrue(compose.onAllNodesWithText("71", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun summaryReadsTimeAsOnePhrase() {
+        startQuickWorkout()
+        finishWithOneSet()
+        showRoot()
+        waitForText("Done")
+        compose.onNodeWithContentDescription("Time ", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Sets 1").assertExists()
     }
 
     @Test
@@ -308,7 +320,7 @@ class WorkoutScreensTest {
         finishWithOneSet()
         showRoot()
         waitForText("Done")
-        assertEquals(0, compose.onAllNodesWithText("Heart rate").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithContentDescription("Average heart rate", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test

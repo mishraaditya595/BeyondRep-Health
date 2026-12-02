@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import `in`.beyondrep.wear.core.look.WatchLook
 import `in`.beyondrep.wear.ui.BrText
 import `in`.beyondrep.wear.ui.Palette
 import `in`.beyondrep.wear.workout.RunnerState
@@ -161,7 +162,7 @@ private fun AmbientWorkout(running: RunnerState.Running, ui: WorkoutUi) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BrText(
-            formatClock(Duration.between(controller.startedAt, ui.now)),
+            WatchLook.clock(Duration.between(controller.startedAt, ui.now)),
             color = Palette.secondary, size = 22, weight = FontWeight.Bold,
         )
         BrText("${cursor.completedCount} / ${cursor.plannedCount} sets", color = Palette.secondary, size = 13)

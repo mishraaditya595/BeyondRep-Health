@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import `in`.beyondrep.wear.core.contracts.SetValues
+import `in`.beyondrep.wear.core.look.WatchLook
 import `in`.beyondrep.wear.core.session.SetInput
 import `in`.beyondrep.wear.core.session.WorkoutController
 import `in`.beyondrep.wear.ui.BrButton
@@ -94,8 +95,8 @@ fun SetPage(
             Row(Modifier.fillMaxWidth(0.7f), horizontalArrangement = Arrangement.SpaceBetween) {
                 HeartRateText(heartRate)
                 BrText(
-                    formatClock(Duration.between(controller.startedAt, ui.now)),
-                    color = Palette.secondary, size = 11,
+                    WatchLook.clock(Duration.between(controller.startedAt, ui.now)),
+                    color = Palette.time, size = 11,
                 )
             }
         }
@@ -180,7 +181,7 @@ private fun ValueBox(
     }
     Surface(
         adjustable, description = if (focused) "$description, selected" else description, onClick = onClick,
-        borderColor = if (focused) Palette.performance else null,
+        radius = 10, borderColor = if (focused) Palette.performance else null,
     ) {
         androidx.compose.foundation.layout.Column(
             Modifier.fillMaxWidth().padding(vertical = 4.dp),

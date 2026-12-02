@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import `in`.beyondrep.wear.core.look.WatchLook
 import `in`.beyondrep.wear.core.session.WorkoutController
 import `in`.beyondrep.wear.ui.BrButton
 import `in`.beyondrep.wear.ui.BrText
@@ -40,8 +41,8 @@ fun OverviewPage(
                     BrText("Paused", color = Palette.caution, size = 13, weight = FontWeight.SemiBold)
                 } else {
                     BrText(
-                        formatClock(Duration.between(controller.startedAt, ui.now)),
-                        size = 13, weight = FontWeight.SemiBold,
+                        WatchLook.clock(Duration.between(controller.startedAt, ui.now)),
+                        color = Palette.time, size = 13, weight = FontWeight.SemiBold,
                     )
                 }
             }
@@ -67,7 +68,7 @@ private fun StatRow(title: String, description: String? = null, value: @Composab
     androidx.compose.foundation.layout.Row(
         m, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
     ) {
-        BrText(title, color = Palette.secondary, size = 11)
+        BrText(title, size = 11)
         value()
     }
 }

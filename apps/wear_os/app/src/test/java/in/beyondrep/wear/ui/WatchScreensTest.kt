@@ -266,6 +266,26 @@ class WatchScreensTest {
     }
 
     @Test
+    fun trainNextCardShowsTheNextTag() {
+        bind(); saveFullHealth()
+        savePlans(listOf("Synthetic push day", "Synthetic pull day"), today = "Week 1 day 1")
+        showRoot(initialPage = 1)
+        waitForText("Week 1 day 1")
+        // The tag is hidden from screen readers, so only the unmerged tree holds its text.
+        compose.onNodeWithText("Next", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Next, Week 1 day 1, 2 exercises").assertExists()
+    }
+
+    @Test
+    fun largeFontScaleShowsTheNextTagAndName() {
+        bind(); saveFullHealth()
+        savePlans(listOf("Synthetic push day", "Synthetic pull day"), today = "Week 1 day 1")
+        showRoot(initialPage = 1, fontScale = 1.3f)
+        waitForText("Week 1 day 1")
+        compose.onNodeWithText("Week 1 day 1").assertIsDisplayed()
+    }
+
+    @Test
     fun tappingAPlanOpensItsPreviewWithAStartButton() {
         bind(); saveFullHealth()
         savePlans(listOf("Synthetic push day", "Synthetic pull day"), today = "Week 1 day 1")
