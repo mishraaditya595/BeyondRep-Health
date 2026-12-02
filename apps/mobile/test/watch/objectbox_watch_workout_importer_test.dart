@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:beyondrep/features/sync/workout_restore_feed.dart';
 import 'package:beyondrep/features/watch/data/objectbox_watch_workout_importer.dart';
 import 'package:beyondrep/features/watch/data/watch_workout_receipt_entity.dart';
+import 'package:beyondrep/features/workouts/data/activity_route_entities.dart';
+import 'package:beyondrep/features/workouts/data/activity_route_store.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_outbox.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
@@ -135,6 +138,69 @@ void main() {
     expect(payload['activity'], json['activity']);
     expect(payload['origin'], 'beyondrep_watch');
     expect(payload.containsKey('route'), isFalse);
+  });
+
+  test('route import is separate, atomic, idempotent and account bound', () {
+    final json = fixtureWorkoutJson()
+      ..['exercises'] = <Object?>[]
+      ..['activity'] = {
+        'kind': 'run',
+        'indoor': false,
+        'distance_meters': 5000,
+        'distance_source': 'platform_measured',
+        'moving_seconds': 2200,
+        'effort': null,
+      };
+    final started = DateTime.parse(json['started_at_utc']! as String);
+    final ended = DateTime.parse(json['completed_at_utc']! as String);
+    final packet = ActivityRoutePacket.encode([
+      Int32List.fromList([100, -100, 0, 50, 200, -200, 10, 60]),
+      Int32List.fromList([-300, 300, 500, 70]),
+    ]);
+
+    CompletedRouteImport receive(Uint8List bytes) =>
+        importer.importCompletedRoute(
+          workoutUuid: fixtureWorkout,
+          startedAtMs: started.millisecondsSinceEpoch,
+          completedAtMs: ended.millisecondsSinceEpoch,
+          packet: bytes,
+          sha256Hex: ActivityRoutePacket.digest(bytes),
+        );
+
+    expect(receive(packet), CompletedRouteImport.unknown);
+    expect(store.box<ActivityRouteEntity>().count(), 0);
+    expect(importIt(json: json), WatchImportResult.stored);
+    final before = counts();
+    final payload = store.box<WorkoutSyncOutboxEntity>().getAll().single;
+    expect(receive(packet), CompletedRouteImport.stored);
+    expect(receive(packet), CompletedRouteImport.duplicate);
+    final conflict = ActivityRoutePacket.encode([
+      Int32List.fromList([0, 0, 0, 50]),
+    ]);
+    expect(receive(conflict), CompletedRouteImport.rejected);
+    expect(
+      ObjectBoxActivityRouteStore(store)
+          .readSegments(fixtureWorkout)
+          .map((s) => s.length),
+      [2, 1],
+    );
+    expect(counts(), before);
+    expect(
+      store.box<WorkoutSyncOutboxEntity>().getAll().single.payloadJson,
+      payload.payloadJson,
+    );
+    active = accountB;
+    expect(() => receive(packet), throwsStateError);
+    active = accountA;
+    final session = store.box<WorkoutSessionEntity>().getAll().single;
+    store.box<WorkoutSessionEntity>().put(
+      session..deletedAtMs = ended.millisecondsSinceEpoch,
+    );
+    expect(receive(packet), CompletedRouteImport.rejected);
+    expect(
+      ObjectBoxActivityRouteStore(store).readSegments(fixtureWorkout),
+      isEmpty,
+    );
   });
 
   test('same message twice is a duplicate with no writes', () {

@@ -64,7 +64,9 @@ void deleteActivityRouteInTransaction(Store store, String sessionUuid) {
   }
 }
 
-/// Phone-only GPS route storage for outdoor activities. Nothing here is ever
+enum CompletedRouteImport { stored, duplicate, unknown, rejected }
+
+/// Local GPS route storage for outdoor activities. Nothing here is ever
 /// part of an outbox payload, export or log.
 class ObjectBoxActivityRouteStore {
   ObjectBoxActivityRouteStore(Store store)
@@ -164,6 +166,111 @@ class ObjectBoxActivityRouteStore {
     });
   }
 
+  /// Import a completed watch-owned route into the already account-bound
+  /// store. Only call from the account-checking importer in a write
+  /// transaction. A committed header and its exact chunks are the durable
+  /// evidence for an independent route receipt; never replace existing data.
+  CompletedRouteImport importCompletedWatchRouteInTransaction({
+    required String sessionUuid,
+    required int startedAtMs,
+    required int completedAtMs,
+    required Uint8List packet,
+    required String sha256Hex,
+    required int nowMs,
+  }) {
+    final query = _sessions
+        .query(WorkoutSessionEntity_.uuid.equals(sessionUuid))
+        .build();
+    final WorkoutSessionEntity? session;
+    try {
+      session = query.findFirst();
+    } finally {
+      query.close();
+    }
+    if (session == null) return CompletedRouteImport.unknown;
+    if (session.deletedAtMs != null ||
+        session.origin != 'beyondrep_watch' ||
+        session.status != WorkoutStatus.completed.name ||
+        session.activityIndoor != false ||
+        !(ActivityKind.fromWire(session.activityKind)?.hasRoute ?? false) ||
+        session.startedAtMs != startedAtMs ||
+        session.completedAtMs != completedAtMs ||
+        completedAtMs < startedAtMs) {
+      return CompletedRouteImport.rejected;
+    }
+    final elapsed = (completedAtMs - startedAtMs) ~/ 100;
+    final List<Int32List> segments;
+    try {
+      segments = ActivityRoutePacket.decode(
+        packet,
+        sha256Hex: sha256Hex,
+        maxElapsedDeciseconds: elapsed,
+      );
+    } on FormatException {
+      return CompletedRouteImport.rejected;
+    }
+
+    final existing = _header(sessionUuid);
+    final chunkQuery = _chunks
+        .query(ActivityRouteChunkEntity_.sessionUuid.equals(sessionUuid))
+        .order(ActivityRouteChunkEntity_.sequence)
+        .build();
+    final List<ActivityRouteChunkEntity> chunks;
+    try {
+      chunks = chunkQuery.find();
+    } finally {
+      chunkQuery.close();
+    }
+    if (existing != null || chunks.isNotEmpty) {
+      if (existing == null ||
+          existing.chunkCount != chunks.length ||
+          chunks.length != segments.length) {
+        return CompletedRouteImport.rejected;
+      }
+      for (var i = 0; i < chunks.length; i++) {
+        final chunk = chunks[i];
+        final segment = segments[i];
+        if (chunk.sequence != i ||
+            !chunk.startsSegment ||
+            chunk.points.length != segment.length) {
+          return CompletedRouteImport.rejected;
+        }
+        for (var j = 0; j < segment.length; j++) {
+          if (chunk.points[j] != segment[j]) {
+            return CompletedRouteImport.rejected;
+          }
+        }
+      }
+      return CompletedRouteImport.duplicate;
+    }
+
+    for (var i = 0; i < segments.length; i++) {
+      _chunks.put(
+        ActivityRouteChunkEntity(
+          sessionUuid: sessionUuid,
+          sequence: i,
+          startsSegment: true,
+          points: segments[i],
+        ),
+      );
+    }
+    final tail = segments.last;
+    final last = tail.length - 4;
+    _headers.put(
+      ActivityRouteEntity(
+        sessionUuid: sessionUuid,
+        distanceMeters: session.activityDistanceMeters?.toDouble() ?? 0,
+        chunkCount: segments.length,
+        lastLatitude: tail[last] / 1e7,
+        lastLongitude: tail[last + 1] / 1e7,
+        lastFixAtMs: startedAtMs + tail[last + 2] * 100,
+        lastAccuracyMeters: tail[last + 3] / 10,
+        updatedAtMs: nowMs,
+      ),
+    );
+    return CompletedRouteImport.stored;
+  }
+
   /// The tracker state last written for [sessionUuid], or null when none.
   RouteTrackerSnapshot? readSnapshot(String sessionUuid) {
     final header = _header(sessionUuid);
@@ -197,7 +304,7 @@ class ObjectBoxActivityRouteStore {
     } finally {
       sessionQuery.close();
     }
-    if (session == null) return const [];
+    if (session == null || session.deletedAtMs != null) return const [];
     final chunkQuery = _chunks
         .query(ActivityRouteChunkEntity_.sessionUuid.equals(sessionUuid))
         .order(ActivityRouteChunkEntity_.sequence)
