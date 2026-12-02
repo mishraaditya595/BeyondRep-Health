@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/features/workouts/data/activity_route_entities.dart';
@@ -71,6 +72,49 @@ void main() {
     RoutePoint(fix(12.9716, 77.5946, 0), startsSegment: true),
     RoutePoint(fix(12.9717, 77.5947, 5000)),
   ];
+
+  test('shared route packet preserves segments and rejects corruption', () {
+    final fixture =
+        jsonDecode(
+              File(
+                '../../contracts/activity_route/v1/fixtures/route_packet.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    final bytes = base64Decode(fixture['base64'] as String);
+    final digest = fixture['sha256'] as String;
+    final segments = ActivityRoutePacket.decode(
+      bytes,
+      sha256Hex: digest,
+      maxElapsedDeciseconds: 600,
+    );
+    expect(segments.map((s) => s.length), [8, 4]);
+    expect(segments.first, [100, -100, 0, 50, 200, -200, 10, 60]);
+    expect(segments.last, [-300, 300, 500, 70]);
+    expect(ActivityRoutePacket.encode(segments), bytes);
+    expect(
+      () => ActivityRoutePacket.decode(
+        bytes,
+        sha256Hex: digest,
+        maxElapsedDeciseconds: 499,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => ActivityRoutePacket.decode(
+        Uint8List.fromList([...bytes, 0]),
+        sha256Hex: digest,
+        maxElapsedDeciseconds: 600,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => ActivityRoutePacket.encode([
+        Int32List.fromList([900000001, 0, 0, 50]),
+      ]),
+      throwsFormatException,
+    );
+  });
 
   test('codec round-trips within 1 cm, 100 ms and 0.1 m', () {
     final start = t0.millisecondsSinceEpoch;

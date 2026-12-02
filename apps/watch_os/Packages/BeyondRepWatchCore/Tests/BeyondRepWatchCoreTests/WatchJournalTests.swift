@@ -161,6 +161,30 @@ final class WatchJournalTests: XCTestCase {
         XCTAssertNil(raw["rest_deadline_utc"])
     }
 
+    func testRoutePacketValidatesSegmentsAndDigest() throws {
+        // Cross-platform golden: 2 segments, 3 synthetic points, big endian.
+        let fixture = try FixtureLoader.json("contracts/activity_route/v1/fixtures/route_packet.json")
+        let golden = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        let bytes = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(golden["base64"] as? String)))
+        let digest = try XCTUnwrap(golden["sha256"] as? String)
+        let route = try ActivityRoutePacket.decode(bytes, sha256: digest, maxElapsedDeciseconds: 600)
+        XCTAssertEqual(route.map { $0.count }, [2, 1])
+        XCTAssertEqual(route[0][0], ActivityRoutePacket.Point(latitudeE7: 100, longitudeE7: -100,
+                                                            elapsedDeciseconds: 0, accuracyDm: 50))
+        XCTAssertEqual(route[1][0].elapsedDeciseconds, 500)
+        XCTAssertEqual(try ActivityRoutePacket.encode(route), bytes)
+        XCTAssertThrowsError(try ActivityRoutePacket.decode(bytes, sha256: digest, maxElapsedDeciseconds: 499))
+        XCTAssertThrowsError(try ActivityRoutePacket.decode(bytes + Data([0]), sha256: digest, maxElapsedDeciseconds: 600))
+        XCTAssertThrowsError(try ActivityRoutePacket.decode(bytes, sha256: String(repeating: "0", count: 64), maxElapsedDeciseconds: 600))
+        XCTAssertThrowsError(try ActivityRoutePacket.encode([[
+            .init(latitudeE7: 900_000_001, longitudeE7: 0, elapsedDeciseconds: 0, accuracyDm: 50)
+        ]]))
+        XCTAssertThrowsError(try ActivityRoutePacket.encode([[
+            .init(latitudeE7: 0, longitudeE7: 0, elapsedDeciseconds: 2, accuracyDm: 50),
+            .init(latitudeE7: 0, longitudeE7: 0, elapsedDeciseconds: 1, accuracyDm: 50),
+        ]]))
+    }
+
     func testRecordIsAtomic() throws {
         let journal = try WatchJournal(url: url)
         try recordSession(journal, sets: 0)
