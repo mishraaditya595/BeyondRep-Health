@@ -365,8 +365,11 @@ class WatchRouteSync {
         _receiptLoaded = true;
       }
       final device = await link.status();
-      if (_current && epoch == _epoch && device.supported &&
-          device.paired && device.installed) {
+      if (_current &&
+          epoch == _epoch &&
+          device.supported &&
+          device.paired &&
+          device.installed) {
         await _pumpBackground(enabled, epoch);
         // The durable channel already reconciles missing copies. Avoid a
         // second live offer loop (and charging-policy bypass) on this peer.
@@ -514,8 +517,8 @@ class WatchRouteSync {
   }
 
   Future<void> _drainBackground(String grant, String liveEpoch) async {
-    bool current() => _current && !_locking && liveEpoch == _epoch &&
-        grant == _backgroundEpoch;
+    bool current() =>
+        _current && !_locking && liveEpoch == _epoch && grant == _backgroundEpoch;
     final ids = await transport.call<List<Object?>>('backgroundInbox', _key);
     if (!current() || ids == null) return;
     for (final id in ids.whereType<String>().take(16)) {
@@ -617,7 +620,9 @@ class WatchRouteSync {
         consume = true;
       }
       if (!current()) return;
-      if (consume) await transport.call<bool>('backgroundFinish', args);
+      if (consume) {
+        await transport.call<bool>('backgroundFinish', args);
+      }
     }
   }
 

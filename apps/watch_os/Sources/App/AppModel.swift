@@ -1,7 +1,6 @@
 import Foundation
 import HealthKit
 import CoreLocation
-import WatchKit
 import SwiftUI
 import WatchKit
 #if canImport(BeyondRepWatchCore)
@@ -705,6 +704,8 @@ final class AppModel: ObservableObject {
             let archive = try protectedRouteArchive()
             for job in jobs {
                 link?.cancelBackgroundRoutes()
+                link?.cancelRouteFiles()
+                if let directory = routeDirectory { link?.cleanOrphanRouteStaging(directory:directory) }
                 try archive.clearAccount(job.accountKey, wipe: job.wipe)
                 try journal.finishRouteAccountCleanup(accountKey: job.accountKey, wipe: job.wipe)
             }
@@ -976,6 +977,7 @@ final class AppModel: ObservableObject {
               let entries = try? archive.entries(accountKey:key),
               let completed = try? journal?.completedActivities(accountKey:key)
         else { return }
+        if let directory = routeDirectory { link?.cleanOrphanRouteStaging(directory:directory) }
         let ids = Set(completed.filter { !$0.indoor }.map { $0.id })
         for entry in entries.filter({ !$0.delivered && ids.contains($0.id) }).prefix(4) {
             queueBackgroundRoute(entry,grant:grant,origin:"beyondrep_watch")

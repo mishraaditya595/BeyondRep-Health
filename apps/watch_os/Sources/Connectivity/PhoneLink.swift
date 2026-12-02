@@ -43,7 +43,10 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
         if userInfo.count == 1, let json = userInfo["route_bg_v1"] as? String,
            json.utf8.count <= 2048, session.activationState == .activated, session.isCompanionAppInstalled {
-            onMain { $0.receiveBackgroundRouteControl(json) }
+            let work = { [weak model] in
+                MainActor.assumeIsolated { model?.receiveBackgroundRouteControl(json) }
+            }
+            if Thread.isMainThread { _ = work() } else { _ = DispatchQueue.main.sync(execute: work) }
             return
         }
         onMain { $0.receive(userInfo: userInfo) }
@@ -137,6 +140,17 @@ final class PhoneLink: NSObject, WCSessionDelegate {
             _ = session.transferFile(url,metadata:["route_bg_v1":json])
             return true
         } catch { try? FileManager.default.removeItem(at:url); return false }
+    }
+
+    @MainActor
+    func cleanOrphanRouteStaging(directory: URL) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        let paths = Set(WCSession.default.outstandingFileTransfers.map { $0.file.fileURL.path })
+        if let files = try? FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil) {
+            for file in files where file.pathExtension == "route" && !paths.contains(file.path) {
+                try? FileManager.default.removeItem(at:file)
+            }
+        }
     }
 
     @MainActor
