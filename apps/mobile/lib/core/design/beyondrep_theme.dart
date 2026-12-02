@@ -317,9 +317,30 @@ extension BeyondRepThemeData on ThemeData {
   /// Inline bold span.
   TextStyle get strongSpan => const TextStyle(fontWeight: FontWeight.w700);
 
-  /// The 9 pt, muted map credit line (deliberately below the type minimums).
-  TextStyle? get mapCreditStyle =>
-      textTheme.labelSmall?.copyWith(fontSize: 9, color: mutedColor);
+  /// The 9 pt, muted map credit line (deliberately below the type minimums),
+  /// with a surface-coloured halo like a map label so it stays legible over
+  /// the map's own labels.
+  TextStyle? get mapCreditStyle => textTheme.labelSmall?.copyWith(
+    fontSize: 9,
+    color: mutedColor,
+    shadows: [
+      for (final (dx, dy) in const [
+        (-1.0, 0.0),
+        (1.0, 0.0),
+        (0.0, -1.0),
+        (0.0, 1.0),
+        (-1.0, -1.0),
+        (1.0, -1.0),
+        (-1.0, 1.0),
+        (1.0, 1.0),
+      ])
+        Shadow(
+          color: colorScheme.surface,
+          offset: Offset(dx, dy),
+          blurRadius: 2,
+        ),
+    ],
+  );
 }
 
 @immutable

@@ -1,4 +1,6 @@
+import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/progress/activity_route_map.dart';
+import 'package:beyondrep/features/progress/route_map_full_page.dart';
 import 'package:beyondrep/features/progress/route_map_tiles.dart';
 import 'package:beyondrep/features/workouts/domain/route_pace.dart';
 import 'package:beyondrep/features/workouts/domain/route_tracking.dart';
@@ -66,6 +68,7 @@ Widget _app(
   double textScale = 1,
   bool loading = false,
   RoutePace? pace,
+  String? title,
 }) {
   return ProviderScope(
     overrides: [
@@ -92,6 +95,7 @@ Widget _app(
             child: ActivityRouteMap(
               segments: segments ?? _segments,
               pace: pace,
+              title: title,
               openLink: openLink ?? (_) async => true,
             ),
           ),
@@ -355,6 +359,18 @@ void main() {
       await tester.pump();
     }
 
+    for (final b in Brightness.values) {
+      testWidgets('the credit has a surface halo in $b', (tester) async {
+        final theme = BeyondRepTheme.build(b);
+        final shadows = theme.mapCreditStyle!.shadows;
+        expect(shadows, isNotEmpty);
+        expect(
+          shadows!.every((s) => s.color == theme.colorScheme.surface),
+          isTrue,
+        );
+      });
+    }
+
     testWidgets('tiny credit with no box', (tester) async {
       await pumpWithStyle(tester);
       final text = tester.widget<Text>(_credit());
@@ -492,6 +508,86 @@ void main() {
         findsOneWidget,
       );
       handle.dispose();
+    });
+  });
+
+  group('tappable card', () {
+    testWidgets('a titled card is a button with the tap label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_app(null, title: 'Morning run'));
+      expect(
+        find.bySemanticsLabel(
+          'Route map with start and finish marked. Tap to open the full map.',
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(_app(null, title: 'Morning run', pace: _pace()));
+      expect(
+        find.bySemanticsLabel(
+          'Route map, coloured by pace. Tap to open the full map.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(RegExp('Tap to open'))),
+        isSemantics(isButton: true),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('without a title the card is not a button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_app(null));
+      expect(find.byType(InkWell), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Tap to open')), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('tapping the card opens the full page', (tester) async {
+      await tester.pumpWidget(_app(null, title: 'Morning run'));
+      await tester.tap(find.byType(ActivityRouteMap));
+      await tester.pumpAndSettle();
+      expect(find.byType(RouteMapFullPage), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Morning run'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('back from the full page restores a still card', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(null, title: 'Morning run'));
+      await tester.tap(find.byType(ActivityRouteMap));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(RouteMapFullPage), findsNothing);
+      expect(
+        tester
+            .widget<FlutterMap>(find.byType(FlutterMap))
+            .options
+            .interactionOptions
+            .flags,
+        InteractiveFlag.none,
+      );
+    });
+
+    testWidgets('the credit opens its sheet, not the full page', (
+      tester,
+    ) async {
+      final style = await _style(tester, Brightness.light);
+      await tester.pumpWidget(
+        _app(_tiles(), styles: {Brightness.light: style}, title: 'Run'),
+      );
+      await tester.pump();
+      await tester.tap(_credit());
+      await tester.pumpAndSettle();
+      expect(find.text('Map credits'), findsOneWidget);
+      expect(find.byType(RouteMapFullPage), findsNothing);
     });
   });
 
