@@ -107,6 +107,13 @@ void main() {
       outdoor();
       await open(tester, _view(_splits3));
       expect(find.byType(ActivityRouteMap), findsOneWidget);
+      // The card opens the full map under the session's name.
+      final title = tester
+          .widget<ActivityRouteMap>(find.byType(ActivityRouteMap))
+          .title;
+      final name = h.store.box<WorkoutSessionEntity>().getAll().single.name;
+      expect(name, isNotEmpty);
+      expect(title, name);
       expect(find.widgetWithText(NsCardTitle, 'Route'), findsOneWidget);
       expect(find.byType(NsCardTitle), findsWidgets);
       expect(

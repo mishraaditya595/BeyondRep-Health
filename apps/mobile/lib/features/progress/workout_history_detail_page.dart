@@ -257,7 +257,13 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         if (session.activity != null &&
             !session.activity!.indoor &&
             session.activity!.kind.hasRoute)
-          ..._routeSection(context, ref, session.uuid, session.activity!),
+          ..._routeSection(
+            context,
+            ref,
+            session.uuid,
+            session.name,
+            session.activity!,
+          ),
         ..._reflectionSection(context, ref, session, syncFlag),
         if (session.activity == null) ...[
           const SizedBox(height: 24),
@@ -407,6 +413,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     String uuid,
+    String title,
     ActivitySummary activity,
   ) {
     final muted = Theme.of(context).textTheme.bodySmall
@@ -451,6 +458,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               ActivityRouteMap(
                 segments: route.segments,
                 pace: route.pace,
+                title: title,
                 height: isWideWindow(context) ? 320 : 220,
               ),
               const SizedBox(height: 8),
