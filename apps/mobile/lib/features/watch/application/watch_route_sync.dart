@@ -1,0 +1,469 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/ids/uuid_factory.dart';
+import '../../account/account_auth_controller.dart';
+import '../../account/account_auth_provider.dart';
+import '../../progress/workout_history_state.dart';
+import '../../workouts/data/activity_route_store.dart';
+import '../../workouts/data/workout_entities.dart';
+import '../data/objectbox_watch_workout_importer.dart';
+import '../data/watch_link.dart';
+import '../domain/watch_account_key.dart';
+
+/// Closed metadata protocol. No route points in control messages.
+class RouteWire {
+  RouteWire._(this.fields);
+  final Map<String, Object?> fields;
+
+  static final _uuid = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  );
+  static final _hex = RegExp(r'^[0-9a-f]{64}$');
+  static const _base = {
+    'v', 'type', 'account_key', 'epoch', 'transfer_id', 'workout_id',
+  };
+  static const _detail = {
+    'origin', 'kind', 'start_ms', 'end_ms', 'sha256', 'size',
+  };
+
+  factory RouteWire.parse(String json) {
+    if (utf8.encode(json).length > 2048) {
+      throw const FormatException('Invalid route metadata');
+    }
+    final raw = jsonDecode(json);
+    if (raw is! Map<String, dynamic>) {
+      throw const FormatException('Invalid route metadata');
+    }
+    final map = Map<String, Object?>.of(raw);
+    bool uuid(Object? value) => value is String && _uuid.hasMatch(value);
+    bool hex(Object? value) => value is String && _hex.hasMatch(value);
+    bool keys(Set<String> expected) =>
+        map.length == expected.length && map.keys.every(expected.contains);
+    Never invalid() => throw const FormatException('Invalid route metadata');
+    if (map['v'] is! int ||
+        map['v'] != 1 ||
+        !hex(map['account_key']) ||
+        !uuid(map['epoch']) ||
+        !uuid(map['transfer_id']) ||
+        !uuid(map['workout_id'])) {
+      invalid();
+    }
+    final type = map['type'];
+    if (type == 'hello') {
+      if (!keys({..._base, 'enabled'}) || map['enabled'] is! bool) invalid();
+    } else if (type == 'delete' || type == 'deleted') {
+      if (!keys(_base)) invalid();
+    } else {
+      if (!const {'manifest', 'request', 'file', 'receipt'}.contains(type) ||
+          !keys({..._base, ..._detail}) ||
+          !const {'northstar_phone', 'beyondrep_watch'}.contains(map['origin']) ||
+          !const {'walk', 'run', 'cycle', 'hike'}.contains(map['kind'])) {
+        invalid();
+      }
+      final start = map['start_ms'];
+      final end = map['end_ms'];
+      if (start is! int ||
+          end is! int ||
+          start < 0 ||
+          end < start ||
+          end > 9007199254740991 ||
+          (end - start) ~/ 100 > ActivityRoutePacket.maxElapsedDeciseconds) {
+        invalid();
+      }
+      if (type != 'manifest' ||
+          map['sha256'] != null ||
+          map['size'] != null) {
+        final size = map['size'];
+        if (!hex(map['sha256']) ||
+            size is! int ||
+            size < 36 ||
+            size > ActivityRoutePacket.maxBytes) {
+          invalid();
+        }
+      }
+    }
+    return RouteWire._(Map.unmodifiable(map));
+  }
+
+  String get type => fields['type']! as String;
+  String get account => fields['account_key']! as String;
+  String get epoch => fields['epoch']! as String;
+  String get transferId => fields['transfer_id']! as String;
+  String get workoutId => fields['workout_id']! as String;
+  String? get digest => fields['sha256'] as String?;
+  int? get size => fields['size'] as int?;
+
+  bool sameWorkout(RouteWire other) => const {
+    'account_key', 'epoch', 'transfer_id', 'workout_id', 'origin',
+    'kind', 'start_ms', 'end_ms',
+  }.every((key) => fields[key] == other.fields[key]);
+
+  RouteWire reply(String type, {Uint8List? packet}) => RouteWire.parse(
+    jsonEncode({
+      ...fields,
+      'type': type,
+      if (packet != null) ...{
+        'sha256': ActivityRoutePacket.digest(packet),
+        'size': packet.length,
+      },
+    }),
+  );
+
+  String encode() => jsonEncode(fields);
+}
+
+/// Off at every authenticated app launch. This is independent of workout
+/// recording, Health permissions, summary sync and existing route history.
+class RouteTransferSetting extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void setEnabled(bool enabled) => state = enabled;
+}
+
+final routeTransferEnabledProvider =
+    NotifierProvider<RouteTransferSetting, bool>(RouteTransferSetting.new);
+
+const _channel = MethodChannel('beyondrep/watch_routes');
+const _zero = '00000000-0000-4000-8000-000000000000';
+
+/// Separate transport and durable native receipt markers. The native bridge
+/// restricts traffic to the active paired Apple Watch and current epoch.
+class WatchRouteTransport {
+  const WatchRouteTransport([this.channel = _channel]);
+  final MethodChannel channel;
+
+  Future<T?> call<T>(String method, [Object? arguments]) async {
+    try {
+      return await channel.invokeMethod<T>(method, arguments);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  Future<bool> control(RouteWire wire) async =>
+      await call<bool>('control', wire.encode()) == true;
+
+  Future<bool> file(RouteWire wire, Uint8List bytes) async =>
+      await call<bool>('file', {'metadata': wire.encode(), 'packet': bytes}) ==
+      true;
+}
+
+final watchRouteTransportProvider = Provider<WatchRouteTransport>(
+  (ref) => const WatchRouteTransport(),
+);
+
+/// The phone offers only workouts already present in its bound local store.
+/// It rotates bounded pages of manifests (including durable workout
+/// tombstones). A missing route requests the surviving peer copy; an equal
+/// digest is a receipt; a different digest is never overwritten.
+class WatchRouteSync {
+  WatchRouteSync(this.ref)
+    : auth = ref.read(accountAuthControllerProvider),
+      owner = ref.read(accountAuthControllerProvider)?.userId,
+      transport = ref.read(watchRouteTransportProvider),
+      link = ref.read(watchLinkProvider),
+      routes = ref.read(activityRouteStoreProvider),
+      factory = ref.read(watchWorkoutImporterProvider) {
+    if (owner == null) return;
+    auth?.addListener(_accountChanged);
+    transport.channel.setMethodCallHandler(_receive);
+    ref.listen(routeTransferEnabledProvider, (_, _) => _reset());
+    ref.listen(completedWorkoutHistoryProvider, (_, _) => _schedule());
+    _peer = link.watchStateChanges.listen((_) => _reset());
+    _reach = link.watchReachabilityChanges.listen((_) => _schedule());
+    _lifecycle = AppLifecycleListener(onResume: _schedule);
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _schedule());
+    _schedule();
+  }
+
+  final Ref ref;
+  final AccountAuthController? auth;
+  final String? owner;
+  final WatchRouteTransport transport;
+  final WatchLink link;
+  final ObjectBoxActivityRouteStore routes;
+  final ObjectBoxWatchWorkoutImporter Function(String, String? Function())
+  factory;
+  final _ids = SecureUuidFactory();
+  final _pending = <String, RouteWire>{};
+  final _receipts = <String>{};
+  String _epoch = SecureUuidFactory().newId();
+  Timer? _timer;
+  Timer? _scheduled;
+  AppLifecycleListener? _lifecycle;
+  StreamSubscription<void>? _peer;
+  StreamSubscription<void>? _reach;
+  bool _closed = false;
+  bool _running = false;
+  bool _configured = false;
+  bool _receiptLoaded = false;
+  int _cursor = 0;
+
+  String? get _user => auth?.userId;
+  bool get _current => !_closed && owner != null && _user == owner;
+  String get _key => watchAccountKey(owner!);
+  bool get _enabled => _current && ref.read(routeTransferEnabledProvider);
+
+  Map<String, Object?> _base(String type, String id, String transfer) => {
+    'v': 1,
+    'type': type,
+    'account_key': _key,
+    'epoch': _epoch,
+    'transfer_id': transfer,
+    'workout_id': id,
+  };
+
+  void _reset() {
+    if (!_current) return;
+    _pending.clear();
+    _configured = false;
+    _epoch = _ids.newId();
+    _cursor = 0;
+    _schedule();
+  }
+
+  void _schedule() {
+    if (!_current) return;
+    _scheduled?.cancel();
+    _scheduled = Timer(const Duration(milliseconds: 200), () {
+      unawaited(_pump());
+    });
+  }
+
+  RouteWire _manifest(WorkoutSessionEntity session, Uint8List? packet) =>
+      RouteWire.parse(
+        jsonEncode({
+          ..._base('manifest', session.uuid, _ids.newId()),
+          'origin': session.origin,
+          'kind': session.activityKind,
+          'start_ms': session.startedAtMs,
+          'end_ms': session.completedAtMs,
+          'sha256': packet == null ? null : ActivityRoutePacket.digest(packet),
+          'size': packet?.length,
+        }),
+      );
+
+  Future<void> _pump() async {
+    if (!_current || _running) return;
+    _running = true;
+    final epoch = _epoch;
+    try {
+      final enabled = _enabled;
+      _configured = await transport.call<bool>('configure', {
+            'account_key': _key,
+            'epoch': epoch,
+            'enabled': enabled,
+          }) ==
+          true;
+      if (!_current || epoch != _epoch || !_configured) return;
+      if (!_receiptLoaded) {
+        final ids = await transport.call<List<Object?>>('receiptIds');
+        if (!_current || epoch != _epoch || ids == null) return;
+        _receipts.addAll(ids.whereType<String>().where(RouteWire._uuid.hasMatch));
+        _receiptLoaded = true;
+      }
+      final device = await link.status();
+      if (!_current || epoch != _epoch ||
+          !device.supported || !device.paired || !device.installed ||
+          !device.reachable) {
+        return;
+      }
+      final hello = RouteWire.parse(jsonEncode({
+        ..._base('hello', _zero, _ids.newId()),
+        'enabled': enabled,
+      }));
+      if (!await transport.control(hello) ||
+          !_current || epoch != _epoch) return;
+      final entries = routes.routeManifest();
+      if (entries.isEmpty) return;
+      // Even with route exchange off, propagate known workout deletions.
+      final eligible = enabled
+          ? entries
+          : entries.where((s) => s.deletedAtMs != null).toList();
+      if (eligible.isEmpty) return;
+      final count = eligible.length < 12 ? eligible.length : 12;
+      for (var i = 0; i < count; i++) {
+        if (!_current || epoch != _epoch || enabled != _enabled) return;
+        final session = eligible[(_cursor + i) % eligible.length];
+        if (session.deletedAtMs != null) {
+          final deletion = RouteWire.parse(jsonEncode(
+            _base('delete', session.uuid, _ids.newId()),
+          ));
+          await transport.control(deletion);
+          continue;
+        }
+        final packet = routes.completedPacket(session);
+        RouteWire wire;
+        try {
+          wire = _manifest(session, packet);
+        } on FormatException {
+          continue;
+        }
+        if (_pending.length >= 128) _pending.remove(_pending.keys.first);
+        _pending[wire.transferId] = wire;
+        await transport.control(wire);
+      }
+      _cursor = (_cursor + count) % eligible.length;
+    } on Object {
+      // Retry on a later peer change or heartbeat. No private data in logs.
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<void> _markReceipt(String id) async {
+    if (!_current) return;
+    final epoch = _epoch;
+    if (await transport.call<bool>('markReceipt', id) == true &&
+        _current && epoch == _epoch) {
+      _receipts.add(id);
+    }
+  }
+
+  Future<Object?> _receive(MethodCall call) async {
+    if (!_current) return null;
+    if (call.method == 'peerChanged') {
+      _reset();
+      return null;
+    }
+    if (!_configured || !_receiptLoaded || !_enabled) return null;
+    try {
+      final args = call.arguments;
+      final json = call.method == 'control'
+          ? args as String
+          : call.method == 'file' && args is Map
+          ? args['metadata'] as String
+          : null;
+      if (json == null) return null;
+      final wire = RouteWire.parse(json);
+      if (wire.account != _key || wire.epoch != _epoch) return null;
+      final expected = _pending[wire.transferId];
+      if (expected == null || !wire.sameWorkout(expected)) return null;
+      // Re-read the bound session/tombstone, never trust a stale manifest.
+      final session = routes.routeManifest()
+          .where((s) => s.uuid == wire.workoutId).firstOrNull;
+      if (session == null ||
+          session.deletedAtMs != null ||
+          session.origin != wire.fields['origin'] ||
+          session.activityKind != wire.fields['kind'] ||
+          session.startedAtMs != wire.fields['start_ms'] ||
+          session.completedAtMs != wire.fields['end_ms']) {
+        return null;
+      }
+      final epoch = _epoch;
+      if (call.method == 'control' && wire.type == 'request') {
+        final packet = routes.completedPacket(session);
+        if (packet != null &&
+            expected.digest == wire.digest &&
+            expected.size == wire.size &&
+            wire.digest == ActivityRoutePacket.digest(packet) &&
+            wire.size == packet.length) {
+          await transport.file(wire.reply('file'), packet);
+        }
+      } else if (call.method == 'control' && wire.type == 'receipt') {
+        final packet = routes.completedPacket(session);
+        if (packet != null &&
+            wire.digest == ActivityRoutePacket.digest(packet) &&
+            wire.size == packet.length) {
+          await _markReceipt(wire.workoutId);
+        }
+      } else if (call.method == 'file' &&
+          wire.type == 'file' &&
+          expected.digest == null &&
+          args is Map &&
+          args['packet'] is Uint8List) {
+        final bytes = args['packet'] as Uint8List;
+        if (wire.size != bytes.length) return null;
+        final result = factory(owner!, () => _user).importCompletedRoute(
+          workoutUuid: wire.workoutId,
+          startedAtMs: session.startedAtMs,
+          completedAtMs: session.completedAtMs!,
+          packet: bytes,
+          sha256Hex: wire.digest!,
+        );
+        if (result == CompletedRouteImport.stored ||
+            result == CompletedRouteImport.duplicate) {
+          await _markReceipt(wire.workoutId);
+          if (_current && epoch == _epoch &&
+              _receipts.contains(wire.workoutId)) {
+            await transport.control(wire.reply('receipt'));
+            if (_current && result == CompletedRouteImport.stored) {
+              ref.invalidate(completedWorkoutHistoryProvider);
+            }
+          }
+        }
+      }
+    } on Object {
+      // No receipt for invalid, stale, unbound or failed imports.
+    }
+    return null;
+  }
+
+  void _accountChanged() {
+    if (_user != owner) dispose();
+  }
+
+  void dispose() {
+    if (_closed) return;
+    // The account store is still open while its auth listener runs. Purge
+    // acknowledged copies only. Unsent routes stay in the locked partition.
+    if (owner != null && _user != owner) {
+      for (final id in _receipts) {
+        try {
+          routes.purgeRoute(id);
+          unawaited(transport.call<bool>('forgetReceipt', id));
+        } on Object {
+          // A failed purge retains the marker, never erases an unsent copy.
+        }
+      }
+    }
+    _closed = true;
+    _timer?.cancel();
+    _scheduled?.cancel();
+    _lifecycle?.dispose();
+    auth?.removeListener(_accountChanged);
+    unawaited(_peer?.cancel());
+    unawaited(_reach?.cancel());
+    _pending.clear();
+    transport.channel.setMethodCallHandler(null);
+    unawaited(transport.call<void>('stop', {
+      'account_key': owner == null ? null : _key,
+      'epoch': _epoch,
+    }));
+  }
+}
+
+final watchRouteSyncProvider = Provider<WatchRouteSync?>((ref) {
+  if (defaultTargetPlatform != TargetPlatform.iOS) return null;
+  final controller = WatchRouteSync(ref);
+  ref.onDispose(controller.dispose);
+  return controller;
+});
+
+class WatchRouteSyncHost extends ConsumerWidget {
+  const WatchRouteSyncHost({required this.child, super.key});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(watchRouteSyncProvider);
+    return child;
+  }
+});
+
+/// The account deletion flow erases ObjectBox separately, and must also
+/// erase protected native transfer staging and receipt markers.
+Future<void> erasePairedRouteAccount(String owner) async {
+  if (defaultTargetPlatform != TargetPlatform.iOS) return;
+  final erased = await const WatchRouteTransport()
+      .call<bool>('eraseAccount', watchAccountKey(owner));
+  if (erased != true) throw StateError('route_cleanup_failed');
+}
