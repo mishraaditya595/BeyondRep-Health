@@ -76,6 +76,10 @@ class ObjectBoxWatchWorkoutImporter {
     final message = messageId.toLowerCase();
     final workoutUuid = snapshot.uuid;
     _checkAccount();
+    if (snapshot.origin != WorkoutOrigin.watch ||
+        (snapshot.activity != null && programDay != null)) {
+      return WatchImportResult.invalid;
+    }
     try {
       return _store.runInTransaction(TxMode.write, () {
         final byMessage = _one(

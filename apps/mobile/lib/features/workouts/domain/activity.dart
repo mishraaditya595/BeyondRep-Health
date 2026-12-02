@@ -57,6 +57,9 @@ enum ActivityKind {
 
   bool get takesDistance => !isSport;
 
+  /// Standalone wearable activities are deliberately narrower than phone.
+  bool get supportsWatchRecording => hasRoute;
+
   double get defaultIntensity => switch (this) {
     walk => 0.5,
     hike => 0.6,
@@ -92,7 +95,8 @@ enum ActivityKind {
 /// Where a distance came from. `wire` is the cloud payload value.
 enum DistanceSource {
   gps('gps'),
-  typed('typed');
+  typed('typed'),
+  platformMeasured('platform_measured');
 
   const DistanceSource(this.wire);
   final String wire;

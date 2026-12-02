@@ -453,7 +453,11 @@ class ObjectBoxWorkoutOutbox {
       final moving = activity.movingSeconds;
       final effort = activity.effort;
       if (items.isNotEmpty ||
-          workout.origin != 'northstar_phone' ||
+          (source == DistanceSource.platformMeasured &&
+              workout.origin != WorkoutOrigin.watch.wire) ||
+          (workout.origin == WorkoutOrigin.watch.wire &&
+              (!activity.kind.supportsWatchRecording ||
+                  (activity.kind == ActivityKind.hike && activity.indoor))) ||
           (distance == null) != (source == null) ||
           (distance != null &&
               (distance < 1 || distance > maxActivityDistanceMeters)) ||
