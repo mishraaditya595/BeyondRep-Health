@@ -10,12 +10,13 @@ import '../../core/design/dialogs.dart';
 import '../../core/design/page_header.dart';
 import '../workouts/domain/route_pace.dart';
 import '../workouts/domain/route_tracking.dart';
+import 'route_map_full_page.dart';
 import 'route_map_tiles.dart';
 
 /// Opens [uri] outside the app; returns false when nothing could open it.
 typedef RouteLinkOpener = Future<bool> Function(Uri uri);
 
-Future<bool> _openInBrowser(Uri uri) =>
+Future<bool> defaultRouteLinkOpener(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
 
 const _routeLight = BeyondRepPalette.mapRouteLight;
@@ -48,24 +49,177 @@ List<(String, Uri)> _credits(RouteMapTiles tiles) => [
   ('© OpenStreetMap contributors', tiles.attributionUrl),
 ];
 
-/// A still map of a recorded route on vector tiles: one line per segment (a
-/// gap is never bridged), a start and a finish marker, and a tiny credit
-/// that opens the full credits when tiles show.
-class ActivityRouteMap extends ConsumerWidget {
-  const ActivityRouteMap({
+/// The lines of [segments] (empty segments dropped, a gap never bridged).
+List<List<LatLng>> _routeLines(List<List<RouteFix>> segments) => [
+  for (final s in segments)
+    if (s.isNotEmpty) [for (final f in s) LatLng(f.latitude, f.longitude)],
+];
+
+/// Every point of [segments], in order.
+List<LatLng> routeMapPoints(List<List<RouteFix>> segments) => [
+  for (final l in _routeLines(segments)) ...l,
+];
+
+/// The camera fit shared by the card and the full-screen map.
+CameraFit routeMapFit(List<LatLng> points) => CameraFit.coordinates(
+  coordinates: points,
+  padding: const EdgeInsets.all(28),
+  maxZoom: 17,
+);
+
+/// The map itself: background, vector tiles, route lines and the start and
+/// finish markers. Still (no gestures) unless [interactive]. It never takes
+/// keyboard focus.
+class RouteMapView extends ConsumerWidget {
+  const RouteMapView({
     required this.segments,
     this.pace,
-    this.height = 220,
-    this.openLink = _openInBrowser,
+    this.interactive = false,
+    this.controller,
+    this.onMovedByGesture,
     super.key,
   });
 
   final List<List<RouteFix>> segments;
   final RoutePace? pace;
-  final double height;
+  final bool interactive;
+  final MapController? controller;
+  final VoidCallback? onMovedByGesture;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final style = ref.watch(routeMapStyleProvider(theme.brightness)).value;
+    final core = dark ? _routeDark : _routeLight;
+    final outline = dark ? _routeOutlineDark : _routeOutlineLight;
+    final lines = _routeLines(segments);
+    final points = [for (final l in lines) ...l];
+    if (points.isEmpty) return const SizedBox.shrink();
+    final fade = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 150);
+    final pace = this.pace;
+    return ExcludeFocus(
+      child: FlutterMap(
+        mapController: controller,
+        options: MapOptions(
+          initialCameraFit: routeMapFit(points),
+          minZoom: interactive ? 3 : null,
+          maxZoom: interactive ? 18 : null,
+          interactionOptions: InteractionOptions(
+            flags: interactive
+                ? InteractiveFlag.drag |
+                      InteractiveFlag.pinchZoom |
+                      InteractiveFlag.doubleTapZoom |
+                      InteractiveFlag.scrollWheelZoom
+                : InteractiveFlag.none,
+            keyboardOptions: KeyboardOptions.disabled(),
+            cursorKeyboardRotationOptions:
+                CursorKeyboardRotationOptions.disabled(),
+          ),
+          onPositionChanged: (_, hasGesture) {
+            if (hasGesture) onMovedByGesture?.call();
+          },
+          // The style's land colour: what shows while tiles load, offline,
+          // or when the style never loaded.
+          backgroundColor: dark ? routeMapLandDark : routeMapLandLight,
+        ),
+        children: [
+          if (style != null)
+            vt.VectorTileLayer(
+              key: ValueKey(style),
+              theme: style.theme,
+              tileProviders: style.providers,
+              rasterSources: style.rasterSources,
+              sprites: style.sprites,
+              glyphs: style.glyphs,
+              cachePath: routeMapCachePath,
+              diskCacheMaximumSizeInBytes: routeMapCacheBytes,
+              tileFadeDuration: fade,
+              labelFadeDuration: fade,
+            ),
+          PolylineLayer(
+            polylines: [
+              for (final l in lines) ...[
+                if (dark)
+                  Polyline(
+                    points: l,
+                    color: _routeDark.withValues(alpha: .35),
+                    strokeWidth: 14,
+                  ),
+                Polyline(points: l, color: outline, strokeWidth: 6.5),
+                if (pace == null)
+                  Polyline(points: l, color: core, strokeWidth: 3.5),
+              ],
+              if (pace != null)
+                for (final c in pace.chunks)
+                  Polyline(
+                    points: [
+                      for (final f in c.points) LatLng(f.latitude, f.longitude),
+                    ],
+                    color: routePaceColor(c.t),
+                    strokeWidth: 3.5,
+                  ),
+            ],
+          ),
+          MarkerLayer(
+            markers: [
+              Marker(
+                point: points.first,
+                width: 14,
+                height: 14,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: pace == null
+                        ? core
+                        : routePaceColor(pace.chunks.first.t),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: BeyondRepPalette.mapMarkerWhite,
+                      width: 3,
+                    ),
+                  ),
+                ),
+              ),
+              Marker(
+                point: points.last,
+                width: 18,
+                height: 18,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: BeyondRepPalette.mapMarkerWhite,
+                      width: 2,
+                    ),
+                  ),
+                  child: ClipOval(
+                    child: CustomPaint(painter: const _ChequerPainter()),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The tiny credit line that opens the full credits sheet. Callers show it
+/// only while tiles are drawn: the credit is for their data.
+class RouteMapCredit extends StatelessWidget {
+  const RouteMapCredit({
+    required this.tiles,
+    required this.openLink,
+    super.key,
+  });
+
+  final RouteMapTiles tiles;
   final RouteLinkOpener openLink;
 
-  void _openCredits(BuildContext context, RouteMapTiles tiles) {
+  void _openCredits(BuildContext context) {
     showNsSheet<void>(
       context,
       heightFactor: 0.45,
@@ -112,24 +266,86 @@ class ActivityRouteMap extends ConsumerWidget {
   }
 
   @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.bottomRight,
+      child: Semantics(
+        link: true,
+        excludeSemantics: true,
+        label: 'Map credits',
+        onTap: () => _openCredits(context),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () => _openCredits(context),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Align(
+                  alignment: Alignment.bottomRight,
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    // The licence text must show in full: it shrinks to fit
+                    // instead of being cut.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.bottomRight,
+                      child: Text(
+                        tiles.attribution,
+                        maxLines: 1,
+                        style: Theme.of(context).mapCreditStyle,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The pace legend line shared by the card and the full-screen map.
+const routePaceLegend = 'Green is your faster pace, orange your slower';
+
+/// A still map of a recorded route on vector tiles: one line per segment (a
+/// gap is never bridged), a start and a finish marker, and a tiny credit
+/// that opens the full credits when tiles show. With a [title] the whole card
+/// opens the full-screen map.
+class ActivityRouteMap extends ConsumerWidget {
+  const ActivityRouteMap({
+    required this.segments,
+    this.pace,
+    this.height = 220,
+    this.title,
+    this.openLink = defaultRouteLinkOpener,
+    super.key,
+  });
+
+  final List<List<RouteFix>> segments;
+  final RoutePace? pace;
+  final double height;
+  final String? title;
+  final RouteLinkOpener openLink;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tiles = ref.watch(routeMapTilesProvider);
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
     final style = ref.watch(routeMapStyleProvider(theme.brightness)).value;
-    final core = dark ? _routeDark : _routeLight;
-    final outline = dark ? _routeOutlineDark : _routeOutlineLight;
-    final lines = [
-      for (final s in segments)
-        if (s.isNotEmpty) [for (final f in s) LatLng(f.latitude, f.longitude)],
-    ];
-    final points = [for (final l in lines) ...l];
-    if (points.isEmpty) return SizedBox(height: height);
-    final fade = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 150);
+    if (routeMapPoints(segments).isEmpty) return SizedBox(height: height);
 
     final pace = this.pace;
+    final title = this.title;
+    final view = RouteMapView(segments: segments, pace: pace);
+    final label = pace == null
+        ? 'Route map with start and finish marked'
+        : 'Route map, coloured by pace';
     final card = ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
@@ -139,120 +355,27 @@ class ActivityRouteMap extends ConsumerWidget {
             Positioned.fill(
               child: Semantics(
                 container: true,
-                label: pace == null
-                    ? 'Route map with start and finish marked'
-                    : 'Route map, coloured by pace',
+                button: title != null,
+                label: title == null
+                    ? label
+                    : '$label. Tap to open the full map.',
                 excludeSemantics: true,
-                child: ExcludeFocus(
-                  child: FlutterMap(
-                    options: MapOptions(
-                      initialCameraFit: CameraFit.coordinates(
-                        coordinates: points,
-                        padding: const EdgeInsets.all(28),
-                        maxZoom: 17,
-                      ),
-                      interactionOptions: InteractionOptions(
-                        flags: InteractiveFlag.none,
-                        keyboardOptions: KeyboardOptions.disabled(),
-                        cursorKeyboardRotationOptions:
-                            CursorKeyboardRotationOptions.disabled(),
-                      ),
-                      // The style's land colour: what shows while tiles
-                      // load, offline, or when the style never loaded.
-                      backgroundColor: dark
-                          ? routeMapLandDark
-                          : routeMapLandLight,
-                    ),
-                    children: [
-                      if (style != null)
-                        vt.VectorTileLayer(
-                          key: ValueKey(style),
-                          theme: style.theme,
-                          tileProviders: style.providers,
-                          rasterSources: style.rasterSources,
-                          sprites: style.sprites,
-                          glyphs: style.glyphs,
-                          cachePath: routeMapCachePath,
-                          diskCacheMaximumSizeInBytes: routeMapCacheBytes,
-                          tileFadeDuration: fade,
-                          labelFadeDuration: fade,
-                        ),
-                      PolylineLayer(
-                        polylines: [
-                          for (final l in lines) ...[
-                            if (dark)
-                              Polyline(
-                                points: l,
-                                color: _routeDark.withValues(alpha: .35),
-                                strokeWidth: 14,
-                              ),
-                            Polyline(
-                              points: l,
-                              color: outline,
-                              strokeWidth: 6.5,
-                            ),
-                            if (pace == null)
-                              Polyline(
-                                points: l,
-                                color: core,
-                                strokeWidth: 3.5,
-                              ),
-                          ],
-                          if (pace != null)
-                            for (final c in pace.chunks)
-                              Polyline(
-                                points: [
-                                  for (final f in c.points)
-                                    LatLng(f.latitude, f.longitude),
-                                ],
-                                color: routePaceColor(c.t),
-                                strokeWidth: 3.5,
-                              ),
-                        ],
-                      ),
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: points.first,
-                            width: 14,
-                            height: 14,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: pace == null
-                                    ? core
-                                    : routePaceColor(pace.chunks.first.t),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: BeyondRepPalette.mapMarkerWhite,
-                                  width: 3,
-                                ),
-                              ),
-                            ),
-                          ),
-                          Marker(
-                            point: points.last,
-                            width: 18,
-                            height: 18,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: BeyondRepPalette.mapMarkerWhite,
-                                  width: 2,
-                                ),
-                              ),
-                              child: ClipOval(
-                                child: CustomPaint(
-                                  painter: const _ChequerPainter(),
-                                ),
+                onTap: title == null ? null : () => _openFull(context, title),
+                child: title == null
+                    ? view
+                    : Stack(
+                        children: [
+                          Positioned.fill(child: IgnorePointer(child: view)),
+                          Positioned.fill(
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: InkWell(
+                                onTap: () => _openFull(context, title),
                               ),
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
               ),
             ),
             // Only when tiles are drawn: the credit is for their data.
@@ -261,49 +384,7 @@ class ActivityRouteMap extends ConsumerWidget {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: Align(
-                  alignment: Alignment.bottomRight,
-                  child: Semantics(
-                    link: true,
-                    excludeSemantics: true,
-                    label: 'Map credits',
-                    onTap: () => _openCredits(context, tiles),
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(
-                        onTap: () => _openCredits(context, tiles),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minWidth: 48,
-                            minHeight: 48,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Align(
-                              alignment: Alignment.bottomRight,
-                              widthFactor: 1,
-                              heightFactor: 1,
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                // The licence text must show in full: it
-                                // shrinks to fit instead of being cut.
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.bottomRight,
-                                  child: Text(
-                                    tiles.attribution,
-                                    maxLines: 1,
-                                    style: theme.mapCreditStyle,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                child: RouteMapCredit(tiles: tiles, openLink: openLink),
               ),
           ],
         ),
@@ -316,12 +397,22 @@ class ActivityRouteMap extends ConsumerWidget {
         card,
         const SizedBox(height: 6),
         Text(
-          'Green is your faster pace, orange your slower',
+          routePaceLegend,
           style: theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor),
         ),
       ],
     );
   }
+
+  void _openFull(BuildContext context, String title) => pushNsFullPage<void>(
+    context,
+    builder: (_) => RouteMapFullPage(
+      title: title,
+      segments: segments,
+      pace: pace,
+      openLink: openLink,
+    ),
+  );
 }
 
 /// A 2 by 2 chequered flag face: ink in the top-left and bottom-right.

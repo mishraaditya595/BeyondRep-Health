@@ -202,7 +202,13 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         if (session.activity != null &&
             !session.activity!.indoor &&
             session.activity!.kind.hasRoute)
-          ..._routeSection(context, ref, session.uuid, session.activity!),
+          ..._routeSection(
+            context,
+            ref,
+            session.uuid,
+            session.name,
+            session.activity!,
+          ),
         // iOS: any workout with a receipt holds an HKWorkout the watch saved:
         // its own, or the one it saved while following this phone workout.
         // Android: only a watch workout has heart rate and calories in Health
@@ -461,6 +467,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     String uuid,
+    String title,
     ActivitySummary activity,
   ) {
     final muted = Theme.of(context).textTheme.bodySmall
@@ -484,6 +491,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       ActivityRouteMap(
         segments: route.segments,
         pace: route.pace,
+        title: title,
         height: isWideWindow(context) ? 320 : 220,
       ),
       const SizedBox(height: 6),

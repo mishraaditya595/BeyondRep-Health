@@ -104,6 +104,12 @@ void main() {
       outdoor();
       await open(tester, _view(_splits3));
       expect(find.byType(ActivityRouteMap), findsOneWidget);
+      // The card opens the full map under the session's name.
+      final title = tester
+          .widget<ActivityRouteMap>(find.byType(ActivityRouteMap))
+          .title;
+      expect(title, isNotNull);
+      expect(find.text(title!), findsWidgets);
       expect(find.text('Route'), findsOneWidget);
       expect(
         find.text('Your route is kept only on this phone.'),
