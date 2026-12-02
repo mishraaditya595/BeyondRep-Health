@@ -140,7 +140,7 @@ class WatchEmbeddingTest(unittest.TestCase):
             "WKBackgroundModes": ["workout-processing"],
             "NSLocationWhenInUseUsageDescription": "BeyondRep uses your location during an outdoor activity to measure distance for your Apple Health workout.",
         })
-        share = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch and during a workout."
+        share = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch, and walking, running and cycling distance for your workouts."
         update = "BeyondRep saves workouts you record or follow on your watch to Apple Health."
         configs = re.findall(
             r"isa = XCBuildConfiguration;.*?buildSettings = \{(.*?)\n\t\t\t\};", self.pbx, re.S

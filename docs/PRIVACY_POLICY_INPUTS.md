@@ -230,3 +230,5 @@ The policy and the app must show that:
 Update the policy, the App Privacy answers and the Data safety form before shipping any of: Phase 3 health reads (this branch), Cloudflare Turnstile (#53), Firebase Crashlytics/Analytics, Phase 4 health write-back, Phase 5 saving workouts to Apple Health / Health Connect (ADR-0014), watch workout recording, a new processor, a new map tile provider (OpenFreeMap now, or a self-hosted source later), or a change to what is synced.
 
 **ADR-0022 follower addition (not released or device-verified):** Apple Watch when-in-use location permission for outdoor walk/run/cycle/hike followed from phone. Native HealthKit distance belongs to the watch's authorized Health workout only; BeyondRep phone distance/route remain authoritative. No watch route transfer or new cloud data. Recheck actual HealthKit behavior and store declarations on device before release.
+
+ADR-0022 review follow-up: watch HealthKit read permissions include distanceWalkingRunning and distanceCycling for native workout measurement; the watch Health usage description includes distance. No new share types, raw sample backup or transfer. Device verification pending.

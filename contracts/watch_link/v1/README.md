@@ -94,3 +94,5 @@ The Kotlin core in `apps/wear_os/core` runs the same fixtures and cases (`:core:
 ## Phone activity live state (ADR-0022)
 
 An optional activity object distinguishes an activity from strength. Required kind and indoor flag; optional integer distance_meters (0..1000000), moving_seconds (0..9999999), pace_seconds_per_km (1..9999999), and numeric speed_meters_per_second (0..100). Unknown measurements are omitted (not zero or null). Pace/speed require positive known distance. Hike is outdoor only; swim is excluded. Exercises remains required and empty; current_set_id and rest_deadline_utc forbidden. Raw GPS and health values are forbidden. Only lifecycle commands are allowed for an activity (owner returns not_allowed for strength commands). Active states use 15-second cadence, immediate lifecycle/join/command replies, and latest-wins ordering; no durable live-state queue.
+
+Paused activities retain the 30-second phone heartbeat (unchanged moving time) so the follower's 90-second stale cutoff does not disable controls during a normal pause. Active activity cadence remains 15 seconds.

@@ -985,8 +985,8 @@ Draft source changes in #156; no new database migration. Install matched iPhone/
 | Physical check | Result |
 |---|---|
 | Start indoor walk/run/cycle, outdoor walk/run/cycle/hike and sports from phone; watch shows correct type, no strength sets, owner metrics and ticking clock | not run |
-| Outdoor walk with location grant/denial/revocation on Apple Watch: phone keeps recording, watch Health distance when available, no fabricated distance or raw route transfer | not run |
-| Watch follows pause/resume/finish/discard; paused command reply, disconnect/rejoin, 15-second active state cadence, terminal cannot reopen | not run |
+| Outdoor walk/run and cycling with location and new HealthKit distance read permissions granted/denied/revoked on Apple Watch (first prompt and existing install): phone keeps recording, saved watch Health workout has native distance when available, no fabricated distance or raw route transfer | not run |
+| Watch follows pause/resume/finish/discard; pause for at least 2 minutes, verify 30-second paused heartbeat and working Resume, disconnect/rejoin, 15-second active cadence, terminal cannot reopen | not run |
 | Watch finish while GPS tracking holds/checkpoints route at tap; phone history has one summary with GPS provenance; optional manual distance/effort/note absent when watch finishes | not run |
 | Swim remains phone-only; phone saves correct swim type; strength following unchanged | not run |
 | Phone finish with watch offline >10 min; fallback Health entry later reconciles via workout_link to one correctly typed Health workout; BeyondRep distance remains phone distance | not run |

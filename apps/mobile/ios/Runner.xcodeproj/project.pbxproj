@@ -663,7 +663,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ../../watch_os/Sources/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = BeyondRep;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch and during a workout.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch, and walking, running and cycling distance for your workouts.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "BeyondRep saves workouts you record or follow on your watch to Apple Health.";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = in.beyondrep.app;
@@ -693,7 +693,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ../../watch_os/Sources/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = BeyondRep;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch and during a workout.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch, and walking, running and cycling distance for your workouts.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "BeyondRep saves workouts you record or follow on your watch to Apple Health.";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = in.beyondrep.app;
@@ -1003,7 +1003,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ../../watch_os/Sources/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = BeyondRep;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch and during a workout.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch, and walking, running and cycling distance for your workouts.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "BeyondRep saves workouts you record or follow on your watch to Apple Health.";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = in.beyondrep.app;

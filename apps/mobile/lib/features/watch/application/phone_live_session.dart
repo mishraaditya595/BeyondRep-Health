@@ -571,7 +571,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
         ? null
         : session?.activity != null
         ? (session!.status == WorkoutStatus.paused
-              ? null
+              ? phoneStateEvery
               : phoneActivityStateEvery)
         : (session != null || _endedJson != null ? phoneStateEvery : null);
     if (interval == _timerInterval) return;

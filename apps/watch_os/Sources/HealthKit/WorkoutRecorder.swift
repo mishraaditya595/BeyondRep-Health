@@ -10,7 +10,7 @@ enum SavedWorkoutLookup: Equatable {
 }
 
 /// The one HealthKit permission request of the watch app: share
-/// `workoutType()`; read heart rate and active energy (during a workout) and
+/// `workoutType()`; read heart rate, active energy and activity distance (during a workout) and
 /// steps, sleep, HRV and resting heart rate (the Home tiles, see
 /// `HealthGlanceReader`). One request covers all of them, so the person sees
 /// one prompt, and asking again once decided does nothing.
@@ -18,6 +18,7 @@ enum HealthAccess {
     static let share: Set<HKSampleType> = [HKObjectType.workoutType()]
     static let read: Set<HKObjectType> = [
         HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned),
+        HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling),
         HKQuantityType(.stepCount), HKCategoryType(.sleepAnalysis),
         HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.restingHeartRate),
     ]
