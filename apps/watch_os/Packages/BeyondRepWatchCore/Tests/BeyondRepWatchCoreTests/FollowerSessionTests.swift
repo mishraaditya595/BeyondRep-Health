@@ -68,6 +68,45 @@ final class FollowerSessionTests: XCTestCase {
             body: .sessionState(sessionId: sessionId ?? self.sessionId, raw: body))
     }
 
+    private func activityState(at: TimeInterval, distance: Int, status: String = "active") -> WatchMessage {
+        var body: [String: Any] = [
+            "session_id": sessionId, "owner": "phone", "status": status,
+            "name": "Synthetic run", "started_at_utc": iso(t0), "last_sequence": 3,
+            "exercises": [],
+            "activity": ["kind": "run", "indoor": false, "distance_meters": distance,
+                         "moving_seconds": 300, "pace_seconds_per_km": 300] as [String: Any],
+        ]
+        if status == "ended" { body["end_reason"] = "completed" }
+        return WatchMessage(
+            messageId: UUID().uuidString.lowercased(), sentAtUtc: iso(t0.addingTimeInterval(at)),
+            accountKey: keyA, body: .sessionState(sessionId: sessionId, raw: body))
+    }
+
+    func testActivityReadsOwnerMetricsAndRejectsStrengthCommands() throws {
+        let follower = session()
+        XCTAssertEqual(follower.receive(activityState(at: 15, distance: 1000), now: t0), .accepted)
+        let activity = try XCTUnwrap(follower.state?.activity)
+        XCTAssertEqual(activity.kind, "run")
+        XCTAssertFalse(activity.indoor)
+        XCTAssertEqual(activity.distanceMeters, 1000)
+        XCTAssertEqual(activity.movingSeconds, 300)
+        XCTAssertEqual(activity.paceSecondsPerKm, 300)
+        XCTAssertNil(follower.startRest(seconds: 60, now: t0))
+        XCTAssertNil(follower.clearRest(now: t0))
+        XCTAssertNotNil(follower.pause(now: t0))
+    }
+
+    func testActivityLatestWinsAtEqualRevisionAndTerminalCannotReopen() {
+        let follower = session()
+        XCTAssertEqual(follower.receive(activityState(at: 30, distance: 1500), now: t0), .accepted)
+        XCTAssertEqual(follower.receive(activityState(at: 15, distance: 1000), now: t0), .ignored)
+        XCTAssertEqual(follower.receive(activityState(at: 30, distance: 900), now: t0), .ignored)
+        XCTAssertEqual(follower.state?.activity?.distanceMeters, 1500)
+        XCTAssertEqual(follower.receive(activityState(at: 45, distance: 1600, status: "ended"), now: t0),
+                       .ended(.finish(sessionId: sessionId)))
+        XCTAssertEqual(follower.receive(activityState(at: 60, distance: 1700), now: t0), .ignored)
+    }
+
     // MARK: Reading a state
 
     func testReadsASetsRestAndTimedExercises() throws {
