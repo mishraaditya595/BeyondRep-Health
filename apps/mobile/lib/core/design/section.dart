@@ -34,7 +34,12 @@ class SectionHeading extends StatelessWidget {
             : CrossAxisAlignment.center,
         textBaseline: trailing == null ? TextBaseline.alphabetic : null,
         children: [
-          Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: theme.textTheme.titleLarge),
+            ),
+          ),
           ?trailing,
           if (action != null)
             onAction == null

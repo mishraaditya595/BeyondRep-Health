@@ -1,3 +1,4 @@
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/features/train/workout_state_cards.dart';
@@ -44,6 +45,26 @@ void main() {
     );
     expect(find.widgetWithText(NsTag, 'Unfinished'), findsOneWidget);
     expect(find.text('Morning lift'), findsOneWidget);
+  });
+
+  testWidgets('a paused activity says time is paused, not counting', (
+    tester,
+  ) async {
+    final activity = WorkoutSessionRecord(
+      uuid: 'a',
+      name: 'Morning run',
+      status: WorkoutStatus.paused,
+      startedAtUtc: DateTime.utc(2026, 11, 24, 8),
+      originalOffsetMinutes: 0,
+      revision: 1,
+      activity: const ActivitySummary(kind: ActivityKind.run, indoor: false),
+    );
+    await _show(
+      tester,
+      UnfinishedWorkoutCard(session: activity, onResume: () {}),
+    );
+    expect(find.textContaining('Time is paused'), findsOneWidget);
+    expect(find.textContaining('keeps counting'), findsNothing);
   });
 
   testWidgets('recovery and load errors say Couldn\'t with Try again', (

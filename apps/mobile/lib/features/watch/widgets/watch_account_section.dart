@@ -32,10 +32,7 @@ class WatchAccountSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: SectionHeading(watchName(defaultTargetPlatform)),
-        ),
+        SectionHeading(watchName(defaultTargetPlatform)),
         NsListCard(
           icon: Icons.watch_outlined,
           title: switch (status) {

@@ -33,6 +33,20 @@ void main() {
     );
   });
 
+  testWidgets('the title is a header to a screen reader', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BeyondRepTheme.build(Brightness.light),
+        home: const Scaffold(body: SectionHeading('PPL', action: 'All')),
+      ),
+    );
+    final node = tester.getSemantics(find.text('PPL'));
+    expect(node.flagsCollection.isHeader, isTrue);
+    expect(node.label, 'PPL');
+    handle.dispose();
+  });
+
   test('trailing cannot be combined with action', () {
     expect(
       () => SectionHeading('PPL', action: 'All', trailing: const SizedBox()),

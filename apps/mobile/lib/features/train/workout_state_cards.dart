@@ -19,13 +19,15 @@ class UnfinishedWorkoutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activity = session.activity != null;
+    final paused = session.status == WorkoutStatus.paused;
     return NsActionCard(
       icon: activity ? Icons.directions_run : Icons.fitness_center,
       metric: NsMetric.training,
-      tag: session.status == WorkoutStatus.paused ? 'Paused' : 'Unfinished',
+      tag: paused ? 'Paused' : 'Unfinished',
       title: session.name,
       subtitle: activity
-          ? 'Saved on this device. Time keeps counting.'
+          ? 'Saved on this device. '
+                '${paused ? 'Time is paused.' : 'Time keeps counting.'}'
           : 'Saved on this device. Pick up where you left off.',
       primary: NsActionCardButton('Resume', onResume, icon: Icons.play_arrow),
       onTap: onResume,

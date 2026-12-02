@@ -147,7 +147,7 @@ class _Detail extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
-        Semantics(header: true, child: SectionHeading(template.name)),
+        SectionHeading(template.name),
         const SizedBox(height: 8),
         Text(template.description, style: TextStyle(color: theme.mutedColor)),
         const SizedBox(height: 12),

@@ -126,8 +126,8 @@ class TrainPage extends ConsumerWidget {
       title: card.name,
       subtitle: card.preview,
       semanticsLabel:
-          '${card.isNext ? 'Next, ' : ''}${card.name}. '
-          '${card.preview}',
+          '${card.isNext ? 'Next, ' : ''}${card.name}'
+          '${card.preview.isEmpty ? '' : '. ${card.preview}'}',
       primary: resumeShown
           ? null
           : NsActionCardButton(

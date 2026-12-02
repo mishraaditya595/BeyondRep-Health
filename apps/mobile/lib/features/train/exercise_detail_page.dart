@@ -169,7 +169,7 @@ class _Detail extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
-        Semantics(header: true, child: SectionHeading(choice.name)),
+        SectionHeading(choice.name),
         if (choice.aliases.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),

@@ -14,6 +14,7 @@ import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/program_edit_page.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/train/programs_page.dart';
+import 'package:beyondrep/features/train/routine_cards.dart';
 import 'package:beyondrep/features/train/train_page.dart';
 import 'package:beyondrep/features/train/workout_edit_page.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
@@ -245,6 +246,34 @@ void main() {
       expect(find.text('Synthetic move 1, Synthetic hold'), findsOneWidget);
       expect(find.text('Synthetic move 2, Synthetic move 3'), findsOneWidget);
       expect(find.text('Next'), findsOneWidget);
+    });
+
+    testWidgets('a card with no preview reads just its name', (tester) async {
+      final semantics = tester.ensureSemantics();
+      seedProgram();
+      await open(
+        tester,
+        health: _today(_ready(82)),
+        overrides: [
+          routineCardsProvider.overrideWith((ref) {
+            final real = ref.watch(programRoutineProvider)!;
+            return (
+              program: real.program,
+              cards: [
+                RoutineCardData(
+                  planUuid: real.plans.first.uuid,
+                  name: 'Synthetic empty',
+                  preview: '',
+                  exerciseCount: 0,
+                  isNext: false,
+                ),
+              ],
+            );
+          }),
+        ],
+      );
+      expect(find.bySemanticsLabel('Synthetic empty'), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets('only Next is lime and the page has exactly one FilledButton', (
