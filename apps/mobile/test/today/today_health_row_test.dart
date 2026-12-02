@@ -1,22 +1,20 @@
-import 'dart:async';
-
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/info_button.dart';
+import 'package:beyondrep/core/design/charts/bar_series.dart';
+import 'package:beyondrep/core/design/charts/line_chart.dart';
 import 'package:beyondrep/core/design/charts/score_ring.dart';
-import 'package:beyondrep/core/design/stats.dart';
-import 'package:beyondrep/core/design/status_line.dart';
+import 'package:beyondrep/core/design/charts/sleep_stages.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/data/health_reader.dart';
 import 'package:beyondrep/features/health/domain/energy.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
+import 'package:beyondrep/features/health/widgets/today_energy_card.dart';
 import 'package:beyondrep/features/health/widgets/today_health_row.dart';
-import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
-import 'package:beyondrep/features/progress/workout_history_state.dart';
-import 'package:beyondrep/features/health/domain/outside_workouts.dart';
-import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -37,8 +35,6 @@ Future<void> pumpRow(
   List<String>? pushed,
   double width = 390,
   Brightness brightness = Brightness.dark,
-  List<WorkoutSessionRecord> sessions = const [],
-  Future<WorkoutHistorySnapshot> Function()? history,
   String? owner,
   DateTime? clock,
 }) async {
@@ -55,7 +51,7 @@ Future<void> pumpRow(
         '/health/sleep',
         '/health/activity',
         '/health/heart',
-        '/progress',
+        '/health/body',
       ])
         GoRoute(
           path: path,
@@ -82,11 +78,6 @@ Future<void> pumpRow(
         if (owner != null) healthOwnerIdProvider.overrideWithValue(owner),
         healthClockProvider.overrideWithValue(() => clock ?? now),
         localNowProvider.overrideWithValue(clock ?? now),
-        completedWorkoutHistoryProvider.overrideWith(
-          (ref) =>
-              history?.call() ??
-              Future.value(WorkoutHistorySnapshot(sessions: sessions)),
-        ),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -128,6 +119,53 @@ Section<ReadinessOverview> _ready(int value) => SectionData(
 );
 
 void main() {
+  group('tile screen reader node', () {
+    testWidgets('a data tile is one node with the tap and the spoken text', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final pushed = <String>[];
+      await pumpRow(
+        tester,
+        FakeHealthSummaryController(connectedAt(now)),
+        pushed: pushed,
+      );
+      final node = tester.getSemantics(
+        find.bySemanticsLabel(RegExp(r'^Weight, Today, 78\.4 kg')),
+      );
+      expect(node.label, contains('78.4 kg'));
+      expect(node.label, contains('Down 0.9 kg in 30 days'));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      tester.semantics.tap(
+        find.semantics.byLabel(RegExp(r'^Weight, Today, 78\.4 kg')),
+      );
+      await tester.pumpAndSettle();
+      expect(pushed, contains('/health/body'));
+      handle.dispose();
+    });
+
+    testWidgets('a gap tile is one node with the tap and its caption', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final summary = FakeHealthSummaryController(connectedAt(now));
+      await pumpRow(
+        tester,
+        summary,
+        overviewController: FakeHealthOverviewController(
+          overview(heart: const SectionGap(MetricGap.notAllowed)),
+        ),
+      );
+      final label = RegExp(r'^Resting HR.*Not allowed · Manage');
+      final node = tester.getSemantics(find.bySemanticsLabel(label));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      tester.semantics.tap(find.semantics.byLabel(label));
+      await tester.pumpAndSettle();
+      expect(summary.manageCalls, 1);
+      handle.dispose();
+    });
+  });
+
   testWidgets('a stale reading is re-read when the row is shown', (
     tester,
   ) async {
@@ -162,7 +200,7 @@ void main() {
     expect(c.connectCalls, 1);
   });
 
-  testWidgets('grid shows Sleep, Steps, Resting HR and Workouts from the '
+  testWidgets('grid shows Sleep, Steps, Resting HR and Weight from the '
       'overview without its own reads', (tester) async {
     final reader = FakeHealthReader();
     final overviewController = FakeHealthOverviewController(overview());
@@ -176,42 +214,19 @@ void main() {
     expect(find.text('Sleep'), findsOneWidget);
     expect(find.text('Steps'), findsOneWidget);
     expect(find.text('Resting HR'), findsOneWidget);
-    expect(find.text('Workouts'), findsOneWidget);
-    expect(find.text('Weight'), findsNothing);
-    expect(find.text('6h 12m'), findsOneWidget);
-    expect(find.text('8,214'), findsOneWidget);
-    expect(find.text('54\u2009bpm'), findsOneWidget);
+    expect(find.text('Weight'), findsOneWidget);
+    expect(find.text('Workouts'), findsNothing);
+    expect(find.textContaining('6h 12m'), findsOneWidget);
+    expect(find.textContaining('8,214'), findsOneWidget);
+    expect(find.textContaining('54'), findsWidgets);
+    expect(find.textContaining('78.4'), findsOneWidget);
     expect(find.text('Ended 6:31 AM'), findsOneWidget);
     expect(find.text('As of 7:42 AM'), findsOneWidget);
-    expect(find.text('None yet today'), findsOneWidget);
     expect(find.text('From Apple Health · Apple Watch'), findsOneWidget);
     expect(reader.seriesCalls, isEmpty);
     expect(reader.sleepCalls, isEmpty);
     expect(reader.totalsCalls, isEmpty);
     expect(overviewController.refreshIfStaleCalls, 1);
-  });
-
-  testWidgets('Workouts shows a dash and no claim while history loads', (
-    tester,
-  ) async {
-    final never = Completer<WorkoutHistorySnapshot>();
-    await pumpRow(
-      tester,
-      FakeHealthSummaryController(connectedAt(now)),
-      history: () => never.future,
-    );
-    expect(find.text('Workouts'), findsOneWidget);
-    expect(find.text('None yet today'), findsNothing);
-  });
-
-  testWidgets('Workouts shows no claim after a history error', (tester) async {
-    await pumpRow(
-      tester,
-      FakeHealthSummaryController(connectedAt(now)),
-      history: () => Future.error(StateError('synthetic')),
-    );
-    expect(find.text('Workouts'), findsOneWidget);
-    expect(find.text('None yet today'), findsNothing);
   });
 
   testWidgets('the footer names no device when sleep and steps differ', (
@@ -288,8 +303,8 @@ void main() {
         ),
       ),
     );
-    // Three gaps plus Workouts with none today.
-    expect(find.text('—'), findsNWidgets(4));
+    // Three gaps; weight has data.
+    expect(find.text('—'), findsNWidgets(3));
     expect(find.text('No sleep recorded last night'), findsOneWidget);
     expect(find.text('Not allowed · Manage'), findsOneWidget);
     expect(find.text("Couldn't read · Try again"), findsOneWidget);
@@ -325,7 +340,7 @@ void main() {
       ),
     );
     expect(find.text('No sleep recorded last night'), findsOneWidget);
-    expect(find.text('58\u2009bpm'), findsOneWidget);
+    expect(find.textContaining('58'), findsWidgets);
     expect(find.text('21 Nov'), findsOneWidget);
     expect(find.text('Not available on this device'), findsOneWidget);
   });
@@ -416,17 +431,15 @@ void main() {
       ),
     );
     expect(find.text('ENERGY NOW · FAIR'), findsNothing);
-    expect(
-      find.text('Energy 55 · Train as planned, watch effort'),
-      findsOneWidget,
-    );
+    expect(find.byType(TodayEnergyCard), findsOneWidget);
+    expect(find.text('Train as planned, watch effort'), findsOneWidget);
     expect(find.bySemanticsLabel('About Energy'), findsNothing);
     // The grid keeps all four tiles under the line.
     expect(find.text('Resting HR'), findsOneWidget);
-    expect(find.text('Workouts'), findsOneWidget);
+    expect(find.text('Weight'), findsOneWidget);
   });
 
-  group('energy line', () {
+  group('energy card', () {
     Energy energyOf(int value, int start) => Energy(
       value: value,
       band: readinessBandOf(value),
@@ -471,13 +484,10 @@ void main() {
       tester,
     ) async {
       await pumpWith(tester, withEnergy(62, 78));
-      expect(
-        find.text('Energy 62 · Train as planned, watch effort'),
-        findsOneWidget,
-      );
-      expect(find.byType(NsStatusLine), findsOneWidget);
+      expect(find.text('Train as planned, watch effort'), findsOneWidget);
+      expect(find.byType(TodayEnergyCard), findsOneWidget);
       expect(find.textContaining('Started today at'), findsNothing);
-      expect(find.byType(NsScoreRing), findsNothing);
+      expect(find.byType(NsScoreRing), findsOneWidget);
     });
 
     testWidgets('Today shows no full energy hero and no learning line', (
@@ -491,7 +501,7 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('Gets more accurate')), findsNothing);
     });
 
-    testWidgets('a building start shows no energy line', (tester) async {
+    testWidgets('a building start shows no energy card', (tester) async {
       await pumpWith(
         tester,
         overview(
@@ -510,7 +520,7 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(NsStatusLine), findsNothing);
+      expect(find.byType(TodayEnergyCard), findsNothing);
       expect(find.textContaining('Energy starts'), findsNothing);
       expect(find.byType(NsScoreRing), findsNothing);
     });
@@ -556,10 +566,8 @@ void main() {
           ),
         ),
       );
-      expect(
-        find.text('Energy 62 · Train as planned, watch effort'),
-        findsOneWidget,
-      );
+      expect(find.byType(TodayEnergyCard), findsOneWidget);
+      expect(find.text('Train as planned, watch effort'), findsOneWidget);
     });
 
     testWidgets('text scale 2.0 at 320 dp with the learning line', (
@@ -584,7 +592,7 @@ void main() {
     });
   });
 
-  testWidgets('the energy line opens /health', (tester) async {
+  testWidgets('the energy card opens /health', (tester) async {
     final pushed = <String>[];
     await pumpRow(
       tester,
@@ -594,12 +602,12 @@ void main() {
         overview(readiness: _ready(82)),
       ),
     );
-    await tester.tap(find.text('Energy 82 · Good to train'));
+    await tester.tap(find.byType(TodayEnergyCard));
     await tester.pumpAndSettle();
     expect(pushed, ['/health']);
   });
 
-  testWidgets('the energy line at 2x text has no overflow and is 48 dp', (
+  testWidgets('the energy card at 2x text has no overflow and is 48 dp', (
     tester,
   ) async {
     await pumpRow(
@@ -623,7 +631,7 @@ void main() {
         overview(readiness: _ready(41)),
       ),
     );
-    expect(find.text('Energy 41 · Take it easier'), findsOneWidget);
+    expect(find.text('Take it easier'), findsOneWidget);
   });
 
   testWidgets('building baseline shows no line and no number', (tester) async {
@@ -694,82 +702,6 @@ void main() {
       ),
     );
     expect(find.byType(NsScoreRing), findsNothing);
-  });
-
-  testWidgets("Workouts counts today's finished sessions and opens Progress", (
-    tester,
-  ) async {
-    final pushed = <String>[];
-    final started = DateTime(2026, 11, 24, 7, 30);
-    await pumpRow(
-      tester,
-      FakeHealthSummaryController(connectedAt(now)),
-      pushed: pushed,
-      sessions: [
-        WorkoutSessionRecord(
-          uuid: 'a',
-          name: 'Push day',
-          status: WorkoutStatus.completed,
-          startedAtUtc: started.toUtc(),
-          originalOffsetMinutes: 0,
-          revision: 1,
-          completedAtUtc: started.add(const Duration(minutes: 32)).toUtc(),
-        ),
-      ],
-    );
-    expect(find.text('Push day · 32 min'), findsOneWidget);
-    await tester.tap(find.text('Push day · 32 min'));
-    await tester.pumpAndSettle();
-    expect(pushed, ['/progress']);
-  });
-
-  testWidgets('a merged outside workout does not raise the Workouts count, a '
-      'standalone one does', (tester) async {
-    final started = DateTime(2026, 11, 24, 7, 30);
-    OutsideWorkout outside(String id, DateTime start) => OutsideWorkout(
-      id: id,
-      kind: OutsideWorkoutKind.running,
-      start: start.toUtc(),
-      end: start.add(const Duration(minutes: 30)).toUtc(),
-      source: 'Synthetic app',
-    );
-    await pumpRow(
-      tester,
-      FakeHealthSummaryController(connectedAt(now)),
-      owner: 'synthetic-owner',
-      overviewController: FakeHealthOverviewController(
-        overview(
-          workouts: SectionData(
-            WorkoutsOverview(
-              outside: [
-                // Inside the 07:30 session: merged.
-                outside('merged', started.add(const Duration(minutes: 5))),
-                // Mid-afternoon, no session: standalone.
-                outside('alone', DateTime(2026, 11, 24, 15)),
-              ],
-            ),
-          ),
-        ),
-      ),
-      sessions: [
-        WorkoutSessionRecord(
-          uuid: 'a',
-          name: 'Push day',
-          status: WorkoutStatus.completed,
-          startedAtUtc: started.toUtc(),
-          originalOffsetMinutes: 0,
-          revision: 1,
-          completedAtUtc: started.add(const Duration(minutes: 32)).toUtc(),
-        ),
-      ],
-    );
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is StatTile && w.label == 'Workouts' && w.value == '2',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Push day · 32 min'), findsOneWidget);
   });
 
   testWidgets('data tiles open their Health detail', (tester) async {
@@ -853,5 +785,93 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tiles are in order and Workouts is gone', (tester) async {
+    await pumpRow(tester, FakeHealthSummaryController(connectedAt(now)));
+    final ys = [
+      for (final l in ['Sleep', 'Steps', 'Resting HR', 'Weight'])
+        tester.getTopLeft(find.text(l)),
+    ];
+    expect(ys[1].dx, greaterThan(ys[0].dx));
+    expect(ys[1].dy, ys[0].dy);
+    expect(ys[2].dy, greaterThan(ys[0].dy));
+    expect(ys[3].dx, greaterThan(ys[2].dx));
+    expect(ys[3].dy, ys[2].dy);
+    expect(find.text('Workouts'), findsNothing);
+  });
+
+  testWidgets('data tiles show their small pictures', (tester) async {
+    await pumpRow(tester, FakeHealthSummaryController(connectedAt(now)));
+    expect(find.byType(NsStageBar), findsOneWidget);
+    expect(find.byType(NsBarChart), findsOneWidget);
+    expect(find.byType(NsSparkline), findsOneWidget);
+    expect(find.text('Last night'), findsOneWidget);
+  });
+
+  testWidgets('a no-data tile shows words and no picture', (tester) async {
+    await pumpRow(
+      tester,
+      FakeHealthSummaryController(connectedAt(now)),
+      overviewController: FakeHealthOverviewController(
+        overview(
+          sleep: const SectionGap(MetricGap.noData),
+          activity: const SectionGap(MetricGap.noData),
+          heart: const SectionGap(MetricGap.noData),
+          body: const SectionGap(MetricGap.noData),
+        ),
+      ),
+    );
+    expect(find.byType(NsBarChart), findsNothing);
+    expect(find.byType(NsSparkline), findsNothing);
+    expect(find.byType(NsStageBar), findsNothing);
+    expect(find.text('No weight in 30 days'), findsOneWidget);
+    expect(find.text('No sleep recorded last night'), findsOneWidget);
+  });
+
+  testWidgets('steps bars fade except today', (tester) async {
+    await pumpRow(tester, FakeHealthSummaryController(connectedAt(now)));
+    final theme = Theme.of(tester.element(find.byType(TodayHealthRow)));
+    final full = theme.metricColor(NsMetric.activity);
+    final bars = tester.widget<NsBarChart>(find.byType(NsBarChart)).bars;
+    expect(bars, hasLength(7));
+    for (final b in bars.take(6)) {
+      expect(b.segments.single.color.a, closeTo(0.25 * full.a, 0.01));
+    }
+    expect(bars.last.segments.single.color, full);
+  });
+
+  testWidgets('weight opens Body', (tester) async {
+    final pushed = <String>[];
+    await pumpRow(
+      tester,
+      FakeHealthSummaryController(connectedAt(now)),
+      pushed: pushed,
+    );
+    await tester.tap(find.text('Weight'));
+    await tester.pumpAndSettle();
+    expect(pushed, ['/health/body']);
+  });
+
+  testWidgets('values use their metric colour', (tester) async {
+    await pumpRow(tester, FakeHealthSummaryController(connectedAt(now)));
+    final theme = Theme.of(tester.element(find.byType(TodayHealthRow)));
+    Color? colorOf(String text) {
+      final w = tester.widget<Text>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Text &&
+              (w.textSpan?.toPlainText() ?? '').startsWith(text) &&
+              w.textSpan is TextSpan &&
+              (w.textSpan! as TextSpan).children != null,
+        ),
+      );
+      return (w.textSpan! as TextSpan).children!.first.style?.color;
+    }
+
+    expect(colorOf('6h 12m'), theme.metricColor(NsMetric.sleep));
+    expect(colorOf('8,214'), theme.metricColor(NsMetric.activity));
+    expect(colorOf('54'), theme.metricColor(NsMetric.heart));
+    expect(colorOf('78.4'), theme.metricColor(NsMetric.body));
   });
 }

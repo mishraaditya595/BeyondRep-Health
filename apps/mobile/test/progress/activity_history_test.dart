@@ -1,4 +1,3 @@
-import 'package:beyondrep/features/health/widgets/today_health_tiles.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,12 +87,5 @@ void main() {
     await tester.tap(find.text('Delete workout').last);
     await tester.pumpAndSettle();
     expect(h.history().sessions, isEmpty);
-  });
-
-  test('Today Workouts tile names an activity with its minutes', () {
-    final s = h.finishedActivity(meters: 5000, minutes: 30);
-    final tile = workoutsTile([s], const [], h.now.toLocal());
-    expect(tile.value, '1');
-    expect(tile.caption, 'Indoor run · 30 min');
   });
 }

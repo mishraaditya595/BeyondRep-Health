@@ -1,0 +1,199 @@
+import 'package:beyondrep/core/design/action_card.dart';
+import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _host(
+  Widget child, {
+  Brightness brightness = Brightness.light,
+  double textScale = 1,
+}) => MaterialApp(
+  theme: BeyondRepTheme.build(brightness),
+  home: MediaQuery(
+    data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+    child: Scaffold(body: child),
+  ),
+);
+
+void main() {
+  testWidgets('round primary is 48 dp and announces label + title', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    var taps = 0;
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day',
+          subtitle: '5 exercises',
+          primary: NsActionCardButton('Start', () => taps++),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(FilledButton)), const Size(48, 48));
+    expect(find.bySemanticsLabel('Start Pull day'), findsOneWidget);
+    await tester.tap(find.byType(FilledButton));
+    expect(taps, 1);
+    handle.dispose();
+  });
+
+  testWidgets('body tap calls onTap, not primary', (tester) async {
+    var body = 0;
+    var primary = 0;
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day',
+          onTap: () => body++,
+          primary: NsActionCardButton('Start', () => primary++),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Pull day'));
+    expect(body, 1);
+    expect(primary, 0);
+    await tester.tap(find.byType(FilledButton));
+    expect(body, 1);
+    expect(primary, 1);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('icon uses metric colour in $brightness', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const NsActionCard(
+            icon: Icons.fitness_center,
+            metric: NsMetric.training,
+            title: 'Pull day',
+          ),
+          brightness: brightness,
+        ),
+      );
+      final ctx = tester.element(find.byType(NsActionCard));
+      final icon = tester.widget<Icon>(find.byIcon(Icons.fitness_center));
+      expect(icon.color, Theme.of(ctx).metricColor(NsMetric.training));
+    });
+  }
+
+  testWidgets('at 2x text puts a full-width labelled primary under the text', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day with a long name',
+          subtitle: 'Back, biceps and rear delts',
+          primary: NsActionCardButton('Start', () {}),
+        ),
+        textScale: 2,
+      ),
+    );
+    expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Start Pull day with a long name'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    final button = tester.getSize(find.byType(FilledButton));
+    final card = tester.getSize(find.byType(Card));
+    expect(button.width, greaterThan(card.width - 40));
+    expect(button.height, greaterThanOrEqualTo(48));
+    handle.dispose();
+  });
+
+  testWidgets('secondary buttons render as outlined buttons in order', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day',
+          secondary: [
+            NsActionCardButton('Preview', () {}),
+            NsActionCardButton('Skip', () {}),
+          ],
+        ),
+      ),
+    );
+    expect(find.byType(OutlinedButton), findsNWidgets(2));
+    expect(
+      tester.getTopLeft(find.text('Preview')).dx,
+      lessThan(tester.getTopLeft(find.text('Skip')).dx),
+    );
+  });
+
+  testWidgets('shows tag and subtitle', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day',
+          subtitle: '5 exercises',
+          tag: 'Next',
+        ),
+      ),
+    );
+    expect(find.text('Next'), findsOneWidget);
+    expect(find.text('5 exercises'), findsOneWidget);
+  });
+
+  testWidgets('semanticsLabel keeps the primary separately announced', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.fitness_center,
+          metric: NsMetric.training,
+          title: 'Pull day',
+          semanticsLabel: 'Next, Pull day',
+          onTap: () {},
+          primary: NsActionCardButton('Start', () {}),
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('Start Pull day'), findsOneWidget);
+    expect(find.bySemanticsLabel('Next, Pull day'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('primary semanticsLabel replaces the label + title default', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        NsActionCard(
+          icon: Icons.add,
+          metric: NsMetric.training,
+          title: 'Add a workout to Push',
+          primary: NsActionCardButton(
+            'Add a workout',
+            () {},
+            semanticsLabel: 'Add a workout to Push',
+          ),
+        ),
+      ),
+    );
+    // The title text and the round primary both read this.
+    expect(find.bySemanticsLabel('Add a workout to Push'), findsNWidgets(2));
+    expect(
+      find.bySemanticsLabel('Add a workout Add a workout to Push'),
+      findsNothing,
+    );
+    expect(find.byTooltip('Add a workout to Push'), findsOneWidget);
+    handle.dispose();
+  });
+}

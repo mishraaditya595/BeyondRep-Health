@@ -48,6 +48,12 @@ String readinessBandWords(ReadinessBand band) => switch (band) {
   ReadinessBand.low => 'Take it easier',
 };
 
+String energyBandShort(ReadinessBand band) => switch (band) {
+  ReadinessBand.good => 'Good',
+  ReadinessBand.fair => 'Fair',
+  ReadinessBand.low => 'Low',
+};
+
 String readinessHrvName(bool sdnn) => sdnn ? 'HRV (SDNN)' : 'HRV (RMSSD)';
 
 /// The reasons line under a score, e.g. `HRV (SDNN) above your normal ·

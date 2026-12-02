@@ -45,7 +45,7 @@ void main() {
     h.startActivity(startedAgo: const Duration(minutes: 3));
     h.router.go('/today');
     await h.show(tester, size: const Size(800, 2400));
-    await tester.tap(find.text('Resume'));
+    await tester.tap(find.byTooltip('Resume Indoor run'));
     await tester.pumpAndSettle();
     expect(find.text('Moving time'), findsOneWidget);
     expect(find.byKey(const Key('logger-finish')), findsOneWidget);

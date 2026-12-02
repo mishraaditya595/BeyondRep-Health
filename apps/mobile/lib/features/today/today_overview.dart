@@ -16,3 +16,18 @@ List<int> sessionsPerDay(WorkoutHistorySnapshot snapshot, DateTime today) {
   }
   return counts;
 }
+
+/// Time spent in the finished sessions of [weekDays] for [today], on the same
+/// days as [sessionsPerDay]. Missing or negative durations count as zero.
+Duration timePerWeek(WorkoutHistorySnapshot snapshot, DateTime today) {
+  final days = weekDays(today);
+  var total = Duration.zero;
+  for (final s in snapshot.sessions) {
+    final end = s.completedAtUtc;
+    if (s.status != WorkoutStatus.completed || end == null) continue;
+    if (!days.contains(originalLocalDay(s))) continue;
+    final d = end.difference(s.startedAtUtc);
+    if (!d.isNegative) total += d;
+  }
+  return total;
+}

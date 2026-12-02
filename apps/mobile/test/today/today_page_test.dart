@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -5,7 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/action_card.dart';
 import 'package:beyondrep/core/design/hero_frame.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/features/account/account_auth_controller.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
@@ -23,11 +28,13 @@ import 'package:beyondrep/features/train/train_library_state.dart';
 import 'package:beyondrep/features/watch/application/watch_status_provider.dart';
 import 'package:beyondrep/features/watch/domain/watch_status.dart';
 import 'package:beyondrep/features/watch/widgets/watch_status_banner.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 
 import '../support/fake_account_auth.dart';
+import '../support/health_overview_fixtures.dart';
 import '../support/fake_health_overview.dart';
 import '../support/fake_health_summary.dart';
 
@@ -113,14 +120,17 @@ void main() {
     WidgetTester tester, {
     Future<List<WorkoutPlanRecord>>? plans,
     Future<List<WorkoutSessionRecord>>? sessions,
+    Future<List<WorkoutSessionRecord>> Function()? loadSessions,
     AsyncValue<ActiveWorkoutView?> unfinished = const AsyncData(null),
     bool settle = true,
     bool programsFail = false,
+    double textScale = 1,
+    Size size = const Size(390, 1600),
     HealthOverview? health,
     List<Override> overrides = const [],
   }) async {
     actions = _FakeActions();
-    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -133,9 +143,11 @@ void main() {
           builder: (_, _) => const Scaffold(body: TodayPage()),
         ),
         for (final path in [
+          '/progress',
           '/train',
           '/train/workout',
           '/train/programs',
+          '/train/programs/new',
           '/train/plans/:id/edit',
         ])
           GoRoute(
@@ -173,7 +185,10 @@ void main() {
           ),
           completedWorkoutHistoryProvider.overrideWith(
             (ref) async => WorkoutHistorySnapshot(
-              sessions: await (sessions ?? Future.value(const [])),
+              sessions:
+                  await (loadSessions?.call() ??
+                      sessions ??
+                      Future.value(const [])),
             ),
           ),
           fakeHealthSummary(
@@ -198,6 +213,11 @@ void main() {
         ],
         child: MaterialApp.router(
           theme: BeyondRepTheme.build(Brightness.dark),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           routerConfig: router,
         ),
       ),
@@ -250,7 +270,7 @@ void main() {
   ) async {
     await show(tester);
     expect(
-      tester.getRect(find.byType(NsHeroFrame)).top -
+      tester.getRect(find.byType(NsActionCard)).top -
           tester.getRect(find.text('Tuesday, 24 November')).bottom,
       24,
     );
@@ -282,7 +302,7 @@ void main() {
         matching: find.byType(InsightCard),
       ),
     );
-    final hero = tester.getRect(find.byType(NsHeroFrame));
+    final hero = tester.getRect(find.byType(NsActionCard));
     expect(banner.top - header.bottom, 24);
     expect(hero.top - banner.bottom, 16);
   });
@@ -331,10 +351,30 @@ void main() {
     await show(tester);
     expect(find.text('GET STARTED'), findsNothing);
     expect(find.text('Start with a program'), findsOneWidget);
+    expect(
+      find.text('A program gives you a workout each time you train.'),
+      findsOneWidget,
+    );
+    expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.text('Build your own'), findsOneWidget);
-    await tester.tap(find.text('Pick a program'));
+    expect(find.text('Quick workout'), findsOneWidget);
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Pick a program'), findsOneWidget);
+    semantics.dispose();
+    await tester.tap(find.byTooltip('Pick a program'));
     await tester.pumpAndSettle();
     expect(pushed, ['/train/programs']);
+  });
+
+  testWidgets('without a program the hero offers to build your own', (
+    tester,
+  ) async {
+    await show(tester);
+    await tester.ensureVisible(find.text('Build your own'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Build your own'));
+    await tester.pumpAndSettle();
+    expect(pushed, ['/train/programs/new']);
   });
 
   testWidgets('without a program the hero starts a quick workout', (
@@ -362,7 +402,7 @@ void main() {
     // Under the hero, above Health.
     expect(
       tester.getTopLeft(button).dy,
-      greaterThan(tester.getBottomLeft(find.byType(NsHeroFrame)).dy),
+      greaterThan(tester.getBottomLeft(find.byType(NsActionCard)).dy),
     );
     expect(
       tester.getTopLeft(button).dy,
@@ -414,11 +454,17 @@ void main() {
     tester,
   ) async {
     await show(tester, programsFail: true);
-    expect(find.text('Could not load your program'), findsOneWidget);
-    expect(find.text('Your local workouts were not changed.'), findsOneWidget);
+    expect(find.byType(NsHeroFrame), findsNothing);
+    expect(
+      find.text(
+        "Couldn't load your program. Your local workouts were not changed.",
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Start with a program'), findsNothing);
     expect(find.text('Pick a program'), findsNothing);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('saved workouts outside a program never appear on Today', (
@@ -463,9 +509,20 @@ void main() {
       ),
     );
     expect(find.text('UNFINISHED WORKOUT'), findsNothing);
+    expect(find.byType(NsHeroFrame), findsNothing);
+    expect(find.text('Unfinished'), findsOneWidget);
     expect(find.text('Morning lift'), findsOneWidget);
+    expect(
+      find.text('Saved on this device. Pick up where you left off.'),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.fitness_center), findsOneWidget);
+    expect(find.byIcon(Icons.directions_run), findsNothing);
     expect(find.text('Start workout'), findsNothing);
-    await tester.tap(find.text('Resume'));
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Resume Morning lift'), findsOneWidget);
+    semantics.dispose();
+    await tester.tap(find.byTooltip('Resume Morning lift'));
     await tester.pumpAndSettle();
     expect(actions.started, isEmpty);
     expect(pushed, ['/train/workout']);
@@ -479,7 +536,14 @@ void main() {
       plans: Future.value([_plan('a', 'Push day', 2)]),
       unfinished: AsyncError(StateError('checkpoint'), StackTrace.empty),
     );
-    expect(find.text('Workout recovery needs attention'), findsOneWidget);
+    expect(find.byType(NsHeroFrame), findsNothing);
+    expect(
+      find.text(
+        "Couldn't recover your unfinished workout. No local data was deleted.",
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Start workout'), findsNothing);
     await tester.tap(find.text('Open Train'));
     await tester.pumpAndSettle();
@@ -501,8 +565,12 @@ void main() {
         _done('last-week', DateTime.utc(2026, 11, 19, 9)),
       ]),
     );
-    expect(find.text('2 workouts finished this week'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Workouts'), findsOneWidget);
+    expect(find.text('Time'), findsOneWidget);
+    expect(find.text('1h 20m'), findsOneWidget);
     expect(find.textContaining('planned sessions'), findsNothing);
+    expect(find.textContaining('Sunday to Saturday'), findsNothing);
     // The card reads as one node: each day says whether it was trained.
     expect(
       find.bySemanticsLabel(
@@ -512,10 +580,192 @@ void main() {
     );
   });
 
-  testWidgets('an empty week says so instead of inventing sessions', (
+  testWidgets('while history loads the week values read Loading', (
     tester,
   ) async {
-    await show(tester);
-    expect(find.text('No workouts finished yet this week'), findsOneWidget);
+    final handle = tester.ensureSemantics();
+    await show(
+      tester,
+      sessions: Completer<List<WorkoutSessionRecord>>().future,
+      settle: false,
+    );
+    await tester.pump();
+    expect(find.bySemanticsLabel(RegExp('Loading')), findsWidgets);
+    expect(find.bySemanticsLabel('No data'), findsNothing);
+    handle.dispose();
   });
+
+  testWidgets('week values use the training and time colours', (tester) async {
+    await show(
+      tester,
+      sessions: Future.value([_done('tue', DateTime.utc(2026, 11, 24, 9))]),
+    );
+    final theme = BeyondRepTheme.build(Brightness.dark);
+    Color colourOf(String text) {
+      final rich = tester.widget<RichText>(
+        find.descendant(
+          of: find.byType(NsMetricValue),
+          matching: find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText() == text,
+          ),
+        ),
+      );
+      final outer = (rich.text as TextSpan).children!.first as TextSpan;
+      return outer.children!.first.style!.color!;
+    }
+
+    expect(colourOf('1'), theme.metricColor(NsMetric.training));
+    expect(colourOf('40m'), theme.metricColor(NsMetric.time));
+  });
+
+  testWidgets('a trained day dot is filled with the training colour', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      sessions: Future.value([_done('tue', DateTime.utc(2026, 11, 24, 9))]),
+    );
+    final training = BeyondRepTheme.build(Brightness.dark)
+        .metricColor(NsMetric.training);
+    final dots = tester
+        .widgetList<Container>(find.byType(Container))
+        .where(
+          (c) =>
+              c.decoration is BoxDecoration &&
+              (c.decoration as BoxDecoration).shape == BoxShape.circle &&
+              (c.decoration as BoxDecoration).color == training,
+        );
+    expect(dots, hasLength(1));
+  });
+
+  testWidgets('tapping the week card opens Progress', (tester) async {
+    await show(tester);
+    await tester.tap(find.text('This week'));
+    await tester.pumpAndSettle();
+    expect(pushed, ['/progress']);
+  });
+
+  testWidgets('a history that cannot load offers Try again', (tester) async {
+    var reads = 0;
+    await show(
+      tester,
+      loadSessions: () async {
+        reads++;
+        throw StateError('history');
+      },
+    );
+    expect(
+      find.text("Couldn't load finished workouts.", findRichText: true),
+      findsOneWidget,
+    );
+    final before = reads;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(reads, greaterThan(before));
+  });
+
+  testWidgets('an empty week shows no workouts and zero time', (tester) async {
+    await show(tester);
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('0m'), findsOneWidget);
+  });
+
+  testWidgets('an unfinished activity shows the run icon', (tester) async {
+    await show(
+      tester,
+      unfinished: AsyncData(
+        ActiveWorkoutView(
+          WorkoutSessionRecord(
+            uuid: 'run',
+            name: 'Morning run',
+            status: WorkoutStatus.inProgress,
+            startedAtUtc: DateTime.utc(2026, 11, 24, 7),
+            originalOffsetMinutes: 0,
+            revision: 2,
+            activity: const ActivitySummary(
+              kind: ActivityKind.run,
+              indoor: false,
+            ),
+          ),
+          const WorkoutRecoveryCheckpoint(
+            sessionUuid: 'run',
+            checkpointRevision: 1,
+          ),
+        ),
+      ),
+    );
+    expect(find.byIcon(Icons.directions_run), findsWidgets);
+    expect(find.text('Morning run'), findsOneWidget);
+    expect(
+      find.text('Saved on this device. Time keeps counting.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('day dots: untrained is outlined, today has a 2 px ring', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      sessions: Future.value([_done('mon', DateTime.utc(2026, 11, 23, 9))]),
+    );
+    final theme = BeyondRepTheme.build(Brightness.dark);
+    BoxDecoration decoOf(Container c) => c.decoration! as BoxDecoration;
+    final containers = tester
+        .widgetList<Container>(find.byType(Container))
+        .where((c) => c.decoration is BoxDecoration)
+        .map(decoOf)
+        .where((d) => d.shape == BoxShape.circle)
+        .toList();
+    final untrained = containers.where(
+      (d) =>
+          d.color == null &&
+          d.border != null &&
+          (d.border! as Border).top.color == theme.colorScheme.outline,
+    );
+    // Seven days: one trained (filled), six untrained outlines.
+    expect(untrained, hasLength(6));
+    final rings = containers.where(
+      (d) =>
+          d.color == null &&
+          d.border != null &&
+          (d.border! as Border).top.color == theme.colorScheme.onSurface &&
+          (d.border! as Border).top.width == 2,
+    );
+    expect(rings, hasLength(1));
+  });
+
+  for (final size in [const Size(390, 844), const Size(320, 640)]) {
+    for (final scenario in ['none', 'health', 'unfinished']) {
+      testWidgets('2x text ${size.width.toInt()} dp: $scenario no overflow', (
+        tester,
+      ) async {
+        await show(
+          tester,
+          textScale: 2,
+          size: size,
+          health: scenario == 'health' ? overview() : null,
+          unfinished: scenario == 'unfinished'
+              ? AsyncData(
+                  ActiveWorkoutView(
+                    WorkoutSessionRecord(
+                      uuid: 'open',
+                      name: 'Morning lift',
+                      status: WorkoutStatus.paused,
+                      startedAtUtc: DateTime.utc(2026, 11, 24, 7),
+                      originalOffsetMinutes: 0,
+                      revision: 2,
+                    ),
+                    const WorkoutRecoveryCheckpoint(
+                      sessionUuid: 'open',
+                      checkpointRevision: 1,
+                    ),
+                  ),
+                )
+              : const AsyncData(null),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 }
