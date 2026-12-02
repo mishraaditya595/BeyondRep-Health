@@ -51,6 +51,65 @@ final class WatchJournalTests: XCTestCase {
         try WatchMessage(json: FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/\(name).json"))
     }
 
+    func testStandaloneActivitySurvivesRestartAndCompletionAck() throws {
+        let journal = try WatchJournal(url: url)
+        try journal.saveBinding(TestMessages.binding(key))
+        var activity = try ActivitySession(
+            id: session, accountKey: key, kind: .run, indoor: true,
+            startedAtMs: 1000000, offsetMinutes: 330,
+            completionMessageId: "77777777-3333-4333-8333-000000000721")
+        try journal.startActivity(activity)
+        let prior = activity.revision
+        try activity.checkpoint(atMs: 1060000, distanceMeters: 250, source: .platformMeasured)
+        try journal.updateActivity(activity, expectedRevision: prior)
+        let beforePause = activity.revision
+        try activity.pause(atMs: 1060000)
+        try journal.updateActivity(activity, expectedRevision: beforePause)
+        let reopened = try WatchJournal(url: url)
+        var restored = try XCTUnwrap(reopened.activeActivity(accountKey: key))
+        XCTAssertEqual(restored, activity)
+        XCTAssertEqual(restored.movingSeconds(atMs: 1180000), 60)
+        let beforeResume = restored.revision
+        try restored.resume(atMs: 1180000)
+        try reopened.updateActivity(restored, expectedRevision: beforeResume)
+        let beforeFinish = restored.revision
+        try restored.finish(atMs: 1240000)
+        try reopened.updateActivity(restored, expectedRevision: beforeFinish)
+        XCTAssertEqual(restored.movingSeconds(atMs: 1300000), 120)
+        XCTAssertEqual(try reopened.pendingActivityFinishes(accountKey: key), [restored])
+        let message = try reopened.completeActivity(restored, healthkitWorkoutUuid: nil)
+        XCTAssertEqual(try reopened.completeActivity(restored, healthkitWorkoutUuid: nil).messageId, message.messageId)
+        XCTAssertEqual(try reopened.pendingCompleted(limit: 20).count, 1)
+        XCTAssertNil(try reopened.activeActivity(accountKey: key))
+        XCTAssertEqual(try reopened.applyAck(ackedMessageId: message.messageId, result: "stored"),
+                       .delivered(sessionId: session))
+        XCTAssertEqual(try reopened.pendingCompleted(limit: 20).count, 0)
+        XCTAssertEqual(try reopened.completedActivities(accountKey: key).count, 1)
+        XCTAssertEqual(try reopened.completedActivities(accountKey: key).first?.distanceMeters, 250)
+        try reopened.clearAccount(key, wipeUnsent: true)
+        XCTAssertTrue(try reopened.completedActivities(accountKey: key).isEmpty)
+    }
+
+    func testActivityRejectsStaleRevisionAndWrongAccount() throws {
+        let journal = try WatchJournal(url: url)
+        try journal.saveBinding(TestMessages.binding(key))
+        var activity = try ActivitySession(
+            id: session, accountKey: key, kind: .walk, indoor: false,
+            startedAtMs: 1000000, offsetMinutes: 0,
+            completionMessageId: "77777777-3333-4333-8333-000000000722")
+        try journal.startActivity(activity)
+        XCTAssertNil(activity.distanceMeters)
+        let before = activity.revision
+        try activity.pause(atMs: 1030000)
+        try journal.updateActivity(activity, expectedRevision: before)
+        XCTAssertThrowsError(try journal.updateActivity(activity, expectedRevision: before))
+        XCTAssertThrowsError(try activity.resume(atMs: 1020000))
+        try journal.clearAccount(key, wipeUnsent: false)
+        try journal.saveBinding(TestMessages.binding(TestMessages.keyB))
+        XCTAssertNil(try journal.activeActivity(accountKey: TestMessages.keyB))
+        XCTAssertThrowsError(try journal.updateActivity(activity, expectedRevision: activity.revision))
+    }
+
     func testRecordIsAtomic() throws {
         let journal = try WatchJournal(url: url)
         try recordSession(journal, sets: 0)
@@ -275,7 +334,7 @@ final class WatchJournalTests: XCTestCase {
         try journal.saveBinding(TestMessages.binding())
         XCTAssertEqual(try journal.binding()?.accountKey, TestMessages.keyA)
         let check = try SQLiteDatabase(url: url)
-        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(8))
+        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(9))
     }
 
     func testJournalMigratesAVersion3BindingTableKeepingItsRow() throws {
@@ -318,7 +377,7 @@ final class WatchJournalTests: XCTestCase {
         try journal.recordReceived(atMs: 1_234)
         XCTAssertEqual(try journal.lastReceivedMs(), 1_234)
         let check = try SQLiteDatabase(url: url)
-        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(8))
+        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(9))
     }
 
     func testRecordedReceivedTimeKeepsTheLatestAndSurvivesReopen() throws {
@@ -522,7 +581,7 @@ final class WatchJournalTests: XCTestCase {
         // The old row's type is filled in, so it counts as a queued completed workout.
         XCTAssertEqual(try journal.pendingCompleted(limit: 10).count, 1)
         let check = try SQLiteDatabase(url: url)
-        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(8))
+        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(9))
         XCTAssertTrue(try columns("outbox").contains("type"))
         XCTAssertTrue(try columns("outbox").contains("session_id"))
         XCTAssertTrue(try columns("sessions").contains("delivery"))
@@ -539,7 +598,7 @@ final class WatchJournalTests: XCTestCase {
 
         let journal = try WatchJournal(url: url)
         let check = try SQLiteDatabase(url: url)
-        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(8))
+        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(9))
         for column in ["result", "reason", "applied_at_ms"] {
             XCTAssertTrue(try columns("applied_commands").contains(column), column)
         }
@@ -770,7 +829,7 @@ final class WatchJournalTests: XCTestCase {
 
         let journal = try WatchJournal(url: url)
         let check = try SQLiteDatabase(url: url)
-        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(8))
+        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(9))
         XCTAssertEqual(try journal.pendingCompleted(limit: 10).count, 1)
         XCTAssertNotNil(try journal.commandResult(sessionId: session, commandId: commandId))
         XCTAssertNil(try journal.follower())
