@@ -12,6 +12,7 @@ enum WatchRoute: Hashable {
     case metric(Metric)
     case readiness
     case sync
+    case activities
     /// The Next program workout, or the plan with this id.
     case today
     case plan(String)
@@ -45,6 +46,8 @@ struct RootView: View {
         Group {
             if let summary = model.summary {
                 SummaryView(model: model, summary: summary)
+            } else if let activity = model.activity {
+                StandaloneActivityView(model: model, activity: activity)
             } else if isRecording {
                 WorkoutView(model: model)
             } else if model.follower != nil {
@@ -106,6 +109,8 @@ struct RootView: View {
             }
         case .sync:
             SyncView(line: model.syncLine, waiting: model.waiting)
+        case .activities:
+            ActivityStartView(model: model)
         case .today:
             PlanPreviewView(model: model, planId: nil)
         case .plan(let id):
@@ -124,5 +129,67 @@ struct NoDataView: View {
             .padding()
             .frame(maxHeight: .infinity)
             .background(Palette.canvas)
+    }
+}
+
+/// A standalone activity is owned by this watch; no phone connection needed.
+private struct ActivityStartView: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Start activity").watchTitle()
+                ForEach(ActivitySession.Kind.allCases, id: \.self) { kind in
+                    Button(kind == .hike ? "Hike" : "Outdoor " + kind.rawValue) {
+                        Task { await model.startActivity(kind: kind, indoor: false) }
+                    }
+                    if kind != .hike {
+                        Button("Indoor " + kind.rawValue) {
+                            Task { await model.startActivity(kind: kind, indoor: true) }
+                        }
+                    }
+                }
+                if let error = model.activityError { Text(error).font(.caption2) }
+            }
+            .disabled(model.isStarting || !model.canStart)
+            .padding(.horizontal, 8)
+        }
+    }
+}
+
+private struct StandaloneActivityView: View {
+    @ObservedObject var model: AppModel
+    let activity: ActivitySession
+    @State private var confirming = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(activity.name).watchTitle()
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    let seconds = activity.movingSeconds(atMs: Int64(context.date.timeIntervalSince1970 * 1000))
+                    Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
+                        .font(.title2.monospacedDigit())
+                }
+                Text(activity.distanceMeters.map { String(format: "%.2f km", Double($0) / 1000) } ?? "Distance unavailable")
+                    .font(.headline.monospacedDigit())
+                if let error = model.activityError { Text(error).font(.caption2) }
+                if activity.phase == .finishing {
+                    Button("Retry save") { model.retryActivityFinish() }
+                } else {
+                    Button(activity.phase == .paused ? "Resume" : "Pause") {
+                        model.activityAction(activity.phase == .paused ? "resume" : "pause")
+                    }
+                    Button("Finish activity") { model.activityAction("finish") }
+                    Button("Discard", role: .destructive) { confirming = true }
+                }
+            }
+            .disabled(model.isStarting)
+            .padding(.horizontal, 8)
+        }
+        .confirmationDialog("Discard activity?", isPresented: $confirming) {
+            Button("Discard", role: .destructive) { model.activityAction("discard") }
+        }
     }
 }

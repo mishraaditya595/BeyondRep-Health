@@ -17,6 +17,13 @@ final class AppModel: ObservableObject {
     /// The running (or just finished) workout. The controller is not
     /// observable, so every action bumps `revision` to redraw the screens.
     @Published private(set) var workout: WorkoutController?
+    @Published private(set) var activity: ActivitySession?
+    @Published private(set) var activityError: String?
+    private var finishingActivityId: String?
+    private var activityHeartbeat: Task<Void, Never>?
+    private var activityCadence: UInt64?
+    private var activityTerminal: ActivitySession?
+    private var activityLastSentMs: Int64 = 0
     @Published private(set) var revision = 0
     /// True from a Start tap until the session is running, so a double tap
     /// cannot start two sessions while HealthKit asks for permission.
@@ -99,6 +106,7 @@ final class AppModel: ObservableObject {
 
     deinit {
         liveHeartbeat?.cancel()
+        activityHeartbeat?.cancel()
         midnightTask?.cancel()
         followerTicker?.cancel()
         restHapticTask?.cancel()
@@ -155,6 +163,10 @@ final class AppModel: ObservableObject {
 
     /// Sends the state of the running workout on the live link, if there is one.
     func broadcastLiveState() {
+        if let activity = activity ?? activityTerminal, boundAccount?.accountKey == activity.accountKey {
+            if let message = activityMessage(activity) { liveLink.send(message) }
+            return
+        }
         guard let workout, let message = liveStateMessage(for: workout) else { return }
         liveLink.send(message)
     }
@@ -188,8 +200,17 @@ final class AppModel: ObservableObject {
             receiveFollowerState(phoneState)
             return
         }
-        guard let message = try? WatchMessage(json: data), case .sessionCommand(let command) = message.body,
-            let controller = workout, let outcome = try? controller.apply(message)
+        guard let message = try? WatchMessage(json: data), case .sessionCommand(let command) = message.body else { return }
+        if let activity, message.accountKey == activity.accountKey, command.sessionId.lowercased() == activity.id {
+            handleActivityCommand(command, accountKey: message.accountKey)
+            return
+        }
+        if let terminal = activityTerminal, message.accountKey == terminal.accountKey,
+            command.sessionId.lowercased() == terminal.id {
+            broadcastLiveState()
+            return
+        }
+        guard let controller = workout, let outcome = try? controller.apply(message)
         else { return }
         switch outcome {
         case .needsFinish:
@@ -215,7 +236,7 @@ final class AppModel: ObservableObject {
     /// Drops a binding the phone has not refreshed for 90 days (never during or while
     /// starting a workout, never unsent workouts). Errors are ignored; the next call retries.
     func pruneStale() {
-        guard !isStarting, workout == nil, follower == nil else { return }
+        guard !isStarting, workout == nil, follower == nil, activity == nil else { return }
         _ = try? journal?.pruneStale(nowMs: Int64(Date().timeIntervalSince1970 * 1000))
     }
 
@@ -223,6 +244,15 @@ final class AppModel: ObservableObject {
     /// called when the app becomes active.
     func refresh() {
         guard let journal else { return }
+        if let activity, activity.accountKey != boundAccount?.accountKey {
+            self.activity = nil
+            activityError = nil
+            activityHeartbeat?.cancel()
+            activityHeartbeat = nil
+            activityCadence = nil
+            if finishingActivityId == nil { recorder.discard() }
+        }
+        if activityTerminal?.accountKey != boundAccount?.accountKey { activityTerminal = nil }
         // The phone signed in as someone else: a followed workout is dropped.
         if let follower, boundAccount?.accountKey != follower.accountKey { endFollower(.discard(sessionId: follower.sessionId ?? "")) }
         let now = Date()
@@ -315,7 +345,7 @@ final class AppModel: ObservableObject {
     func joinPhoneWorkout(configuration: HKWorkoutConfiguration) async {
         // A relaunch is still restoring a session of its own: wait for it.
         await restoreTask?.value
-        guard let account = boundAccount, workout == nil, follower == nil, !isStarting, summary == nil else { return }
+        guard let account = boundAccount, workout == nil, activity == nil, finishingActivityId == nil, follower == nil, !isStarting, summary == nil else { return }
         // Set before the first await so a second launch cannot join twice.
         let created = FollowerSession(accountKey: account.accountKey, makeId: { UUID().uuidString.lowercased() })
         follower = created
@@ -555,7 +585,7 @@ final class AppModel: ObservableObject {
     var inputUnit: String { boundAccount?.unit ?? "kg" }
 
     /// Starting needs an account binding (the phone signed in) and no workout running.
-    var canStart: Bool { boundAccount != nil && workout == nil && follower == nil }
+    var canStart: Bool { boundAccount != nil && workout == nil && activity == nil && finishingActivityId == nil && follower == nil }
 
     /// A stable id for this watch install, written into every event.
     private var deviceId: String {
@@ -592,7 +622,8 @@ final class AppModel: ObservableObject {
     }
 
     func startWorkout(_ template: WorkoutTemplate) async {
-        guard let journal, let account = boundAccount, workout == nil, follower == nil, !isStarting else { return }
+        guard let journal, let account = boundAccount, canStart, !isStarting else { return }
+        activityTerminal = nil
         isStarting = true
         defer { isStarting = false }
         // A discard in progress still holds the previous HealthKit session.
@@ -611,6 +642,195 @@ final class AppModel: ObservableObject {
         // heart rate and without a saved HKWorkout.
         try? await recorder.begin(workoutId: controller.workoutId, at: controller.startedAt)
         didAct()
+    }
+
+    // MARK: Standalone activities
+
+    private func activityNow() -> Int64 {
+        Int64((Date().timeIntervalSince1970 * 1000).rounded(.down))
+    }
+
+    private func activityDate(_ ms: Int64) -> Date {
+        Date(timeIntervalSince1970: Double(ms) / 1000)
+    }
+
+    private func activityMessage(_ state: ActivitySession) -> WatchMessage? {
+        guard let journal else { return nil }
+        let log = (try? journal.commandLog(sessionId: state.id)) ?? []
+        let now = max(activityNow(), activityLastSentMs + 1)
+        activityLastSentMs = now
+        return try? state.liveMessage(atMs: now, messageId: UUID().uuidString.lowercased(),
+            appliedCommandIds: log.filter { $0.result == "applied" }.map { $0.commandId },
+            rejectedCommands: log.filter { $0.result == "rejected" }.map {
+                SessionStateBuilder.Rejection(commandId: $0.commandId, reason: $0.reason ?? "not_allowed")
+            })
+    }
+
+    func startActivity(kind: ActivitySession.Kind, indoor: Bool) async {
+        guard let journal, let account = boundAccount, canStart, !isStarting else { return }
+        isStarting = true
+        defer { isStarting = false }
+        await endingTask?.value
+        _ = await recorder.requestAuthorization()
+        guard boundAccount?.accountKey == account.accountKey, canStart else { return }
+        let now = activityNow()
+        do {
+            let state = try ActivitySession(id: UUID().uuidString.lowercased(), accountKey: account.accountKey,
+                kind: kind, indoor: indoor, startedAtMs: now,
+                offsetMinutes: TimeZone.current.secondsFromGMT(for: activityDate(now)) / 60,
+                completionMessageId: UUID().uuidString.lowercased())
+            try journal.startActivity(state)
+            activityTerminal = nil
+            activityLastSentMs = 0
+            activity = state
+            activityError = nil
+            let configuration = HKWorkoutConfiguration()
+            switch kind {
+            case .walk: configuration.activityType = .walking
+            case .run: configuration.activityType = .running
+            case .cycle: configuration.activityType = .cycling
+            case .hike: configuration.activityType = .hiking
+            }
+            configuration.locationType = indoor ? .indoor : .outdoor
+            do {
+                try await recorder.begin(workoutId: state.id, at: activityDate(now), configuration: configuration)
+            } catch {
+                recorder.discard()
+            }
+            guard activity?.id == state.id, boundAccount?.accountKey == account.accountKey else {
+                recorder.discard()
+                return
+            }
+            activityChanged()
+        } catch {
+            activityError = "Could not start activity."
+        }
+    }
+
+    private func checkpointActivity() {
+        guard let journal, var state = activity, state.phase == .active,
+            state.accountKey == boundAccount?.accountKey else { return }
+        let before = state.revision
+        let distance = recorder.activityDistanceMeters
+        do {
+            try state.checkpoint(atMs: max(activityNow(), state.lastAtMs), distanceMeters: distance,
+                source: distance == nil ? nil : .platformMeasured)
+            try journal.updateActivity(state, expectedRevision: before)
+            activity = state
+        } catch {
+            activityError = "Activity checkpoint not saved. Try again."
+        }
+    }
+
+    private func activityChanged() {
+        revision += 1
+        broadcastLiveState()
+        updateActivityHeartbeat()
+    }
+
+    private func updateActivityHeartbeat() {
+        let cadence: UInt64? = activity.flatMap {
+            $0.phase == .active ? 15 : $0.phase == .paused ? 30 : nil
+        }
+        guard cadence != activityCadence else { return }
+        activityHeartbeat?.cancel()
+        activityHeartbeat = nil
+        activityCadence = cadence
+        guard let cadence else { return }
+        activityHeartbeat = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: cadence * 1_000_000_000)
+                guard !Task.isCancelled, let self else { return }
+                self.checkpointActivity()
+                await self.recorder.retryMirroringIfNeeded()
+                guard !Task.isCancelled else { return }
+                self.broadcastLiveState()
+            }
+        }
+    }
+
+    func activityAction(_ command: String) {
+        guard let state = activity, !isStarting else { return }
+        handleActivityCommand(SessionCommand(sessionId: state.id,
+            commandId: UUID().uuidString.lowercased(), command: command), accountKey: state.accountKey)
+    }
+
+    private func handleActivityCommand(_ command: SessionCommand, accountKey: String) {
+        guard let journal, let previous = activity, previous.accountKey == accountKey,
+            boundAccount?.accountKey == accountKey, !isStarting, finishingActivityId == nil else { return }
+        if command.command == "pause" || command.command == "finish" { checkpointActivity() }
+        do {
+            let next = try journal.applyActivityCommand(command, accountKey: accountKey,
+                atMs: max(activityNow(), activity?.lastAtMs ?? previous.lastAtMs))
+            activity = next
+            activityError = nil
+            if next.phase != previous.phase {
+                switch next.phase {
+                case .paused: recorder.pause()
+                case .active: recorder.resume()
+                case .finishing:
+                    finishingActivityId = next.id
+                    Task { await completeActivityFinish(next, recovering: false) }
+                case .discarded:
+                    activityTerminal = next
+                    activity = nil
+                    let ended = activityMessage(next)
+                    let preceding = endingTask
+                    endingTask = Task { [weak self] in
+                        await preceding?.value
+                        if let ended { await self?.liveLink.sendEnded(ended) }
+                        self?.recorder.discard()
+                    }
+                case .completed: break
+                }
+            }
+            activityChanged()
+        } catch {
+            activityError = "Could not save activity change. Try again."
+        }
+    }
+
+    private func completeActivityFinish(_ state: ActivitySession, recovering: Bool) async {
+        defer { finishingActivityId = nil }
+        guard let journal, boundAccount?.accountKey == state.accountKey else { return }
+        let end = activityDate(state.endedAtMs ?? state.lastAtMs)
+        var uuid: String?
+        if recovering {
+            switch await recorder.savedWorkout(workoutId: state.id) {
+            case .found(let found): uuid = found
+            case .failed:
+                activityError = "Health save status unavailable. Retry."
+                return
+            case .notFound:
+                if await recorder.recover(workoutId: state.id, mirror: false) {
+                    guard recorder.matchesActivity(kind: state.kind.rawValue, indoor: state.indoor) else {
+                        recorder.discard()
+                        activityError = "Recovered workout type does not match."
+                        return
+                    }
+                    uuid = await recorder.finish(at: end)
+                }
+            }
+        } else {
+            uuid = await recorder.finish(at: end)
+        }
+        guard boundAccount?.accountKey == state.accountKey else { return }
+        do {
+            _ = try journal.completeActivity(state, healthkitWorkoutUuid: uuid)
+            activityTerminal = try journal.completedActivities(accountKey: state.accountKey).first { $0.id == state.id }
+            activity = nil
+            activityError = nil
+            sendQueued()
+            activityChanged()
+        } catch {
+            activityError = "Activity completion not saved. Retry."
+        }
+    }
+
+    func retryActivityFinish() {
+        guard let state = activity, state.phase == .finishing, finishingActivityId == nil else { return }
+        finishingActivityId = state.id
+        Task { await completeActivityFinish(state, recovering: true) }
     }
 
     /// Runs one controller action. A failed commit leaves the screen as it
@@ -707,6 +927,27 @@ final class AppModel: ObservableObject {
 
     private func performRestore() async {
         guard let journal else { return }
+        if let account = boundAccount, workout == nil, follower == nil, activity == nil {
+            if let restored = try? journal.activeActivity(accountKey: account.accountKey) {
+                activity = restored
+                if await recorder.recover(workoutId: restored.id) {
+                    if recorder.matchesActivity(kind: restored.kind.rawValue, indoor: restored.indoor) {
+                        if restored.phase == .paused { recorder.pause() }
+                    } else {
+                        recorder.discard()
+                    }
+                }
+                activityChanged()
+                return
+            }
+            if let pending = (try? journal.pendingActivityFinishes(accountKey: account.accountKey))?.first {
+                activity = pending
+                finishingActivityId = pending.id
+                await completeActivityFinish(pending, recovering: true)
+                return
+            }
+        }
+        if activity != nil || finishingActivityId != nil { return }
         if let account = boundAccount, workout == nil,
             let restored = try? WorkoutController.restore(
                 journal: journal, accountKey: account.accountKey, unit: account.unit, deviceId: deviceId,

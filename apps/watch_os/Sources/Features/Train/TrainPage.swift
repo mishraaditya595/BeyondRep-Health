@@ -86,6 +86,8 @@ private struct TrainContent: View {
                 .buttonStyle(.plain)
             }
             if canStart {
+                NavigationLink("Start activity", value: WatchRoute.activities)
+                    .disabled(isStarting)
                 Button("+ Quick workout", action: onQuickWorkout)
                     .font(.footnote.weight(.semibold))
                     .disabled(isStarting)

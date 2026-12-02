@@ -53,6 +53,20 @@ enum HealthAccess {
 @MainActor
 final class WorkoutRecorder: NSObject, ObservableObject {
     @Published private(set) var heartRate: Int?
+
+    /// Cumulative native distance of this session only. Denied or missing is nil.
+    var activityDistanceMeters: Int? {
+        guard let builder, let configuration = session?.workoutConfiguration else { return nil }
+        let type: HKQuantityType
+        switch configuration.activityType {
+        case .cycling: type = HKQuantityType(.distanceCycling)
+        case .walking, .running, .hiking: type = HKQuantityType(.distanceWalkingRunning)
+        default: return nil
+        }
+        guard let value = builder.statistics(for: type)?.sumQuantity()?.doubleValue(for: .meter()),
+            value.isFinite, value >= 1, value <= 1_000_000 else { return nil }
+        return Int(value.rounded())
+    }
     @Published private(set) var activeKilocalories: Double?
     /// The average heart rate of the session so far, for the summary only.
     @Published private(set) var averageHeartRate: Int?
