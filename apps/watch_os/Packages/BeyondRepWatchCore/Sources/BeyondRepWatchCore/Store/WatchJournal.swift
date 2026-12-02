@@ -334,6 +334,41 @@ public final class WatchJournal {
         }
     }
 
+    /// Resolve the command and commit its result and state in one transaction.
+    /// The first result wins across duplicates, restarts and delivery paths.
+    public func applyActivityCommand(
+        _ command: SessionCommand, accountKey: String, atMs: Int64
+    ) throws -> ActivitySession {
+        try db.transaction {
+            try requireActivityBinding(accountKey)
+            guard var state = try activityRows(
+                "SELECT state_json FROM activity_sessions WHERE session_id=? AND account_key=?",
+                [.text(command.sessionId.lowercased()), .text(accountKey)]).first
+            else { throw JournalError.unknownSession }
+            if try commandResult(sessionId: state.id, commandId: command.commandId) != nil {
+                return state
+            }
+            let before = state.revision
+            do {
+                switch command.command {
+                case "pause": try state.pause(atMs: atMs)
+                case "resume": try state.resume(atMs: atMs)
+                case "finish": try state.finish(atMs: atMs)
+                case "discard": try state.discard(atMs: atMs)
+                default: throw SessionError.invalidTransition
+                }
+            } catch SessionError.invalidTransition {
+                try insertCommand(sessionId: state.id, commandId: command.commandId,
+                                  result: "rejected", reason: "not_allowed")
+                return state
+            }
+            try updateActivity(state, expectedRevision: before)
+            try insertCommand(sessionId: state.id, commandId: command.commandId,
+                              result: "applied", reason: nil)
+            return state
+        }
+    }
+
     public func activeActivity(accountKey: String) throws -> ActivitySession? {
         guard try binding()?.accountKey == accountKey else { return nil }
         return try activityRows(
@@ -669,6 +704,9 @@ public final class WatchJournal {
                 "DELETE FROM link_state WHERE EXISTS (SELECT 1 FROM binding WHERE account_key = ?)", [.text(key)])
             try db.execute("DELETE FROM binding WHERE account_key = ?", [.text(key)])
             guard wipeUnsent else { return }
+            try db.execute(
+                "DELETE FROM applied_commands WHERE session_id IN (SELECT session_id FROM activity_sessions WHERE account_key = ?)",
+                [.text(key)])
             try db.execute("DELETE FROM activity_sessions WHERE account_key = ?", [.text(key)])
             try db.execute(
                 "DELETE FROM events WHERE session_id IN (SELECT session_id FROM sessions WHERE account_key = ?)",
@@ -700,8 +738,9 @@ public final class WatchJournal {
             {
                 let busy = try db.query(
                     "SELECT 1 FROM sessions WHERE account_key = ? AND status IN ('active','paused') "
-                        + "UNION SELECT 1 FROM follower WHERE account_key = ? LIMIT 1",
-                    [.text(binding.accountKey), .text(binding.accountKey)])
+                        + "UNION SELECT 1 FROM follower WHERE account_key = ? "
+                        + "UNION SELECT 1 FROM activity_sessions WHERE account_key = ? AND phase IN ('active','paused','finishing') LIMIT 1",
+                    [.text(binding.accountKey), .text(binding.accountKey), .text(binding.accountKey)])
                 if busy.isEmpty {
                     try recordCleared(binding.accountKey, sentAtMs: binding.sentAtMs)
                     try clearAccount(binding.accountKey, wipeUnsent: false)

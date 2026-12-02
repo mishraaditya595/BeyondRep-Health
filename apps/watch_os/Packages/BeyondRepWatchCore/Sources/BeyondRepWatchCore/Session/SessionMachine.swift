@@ -374,6 +374,50 @@ public struct ActivitySession: Codable, Equatable {
         return formatter.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
     }
 
+    /// Latest-wins activity snapshot. Finishing is shown as paused until the
+    /// completion and its outbox record are durable; no premature saved state.
+    public func liveMessage(
+        atMs: Int64, messageId: String,
+        appliedCommandIds: [String] = [], rejectedCommands: [SessionStateBuilder.Rejection] = []
+    ) throws -> WatchMessage {
+        let status = phase == .completed || phase == .discarded
+            ? "ended" : phase == .active ? "active" : "paused"
+        let now = max(atMs, lastAtMs)
+        let moving = movingSeconds(atMs: now)
+        var metrics: [String: Any] = [
+            "kind": kind.rawValue, "indoor": indoor, "moving_seconds": moving,
+        ]
+        if let distanceMeters {
+            metrics["distance_meters"] = distanceMeters
+            if moving > 0 {
+                if kind == .cycle {
+                    let speed = Double(distanceMeters) / Double(moving)
+                    if speed <= 100 { metrics["speed_meters_per_second"] = speed }
+                } else {
+                    let pace = Int((Double(moving) * 1000 / Double(distanceMeters)).rounded())
+                    if (1...9_999_999).contains(pace) { metrics["pace_seconds_per_km"] = pace }
+                }
+            }
+        }
+        var raw: [String: Any] = [
+            "session_id": id, "owner": "watch", "status": status, "name": name,
+            "started_at_utc": iso(startedAtMs), "last_sequence": revision,
+            "exercises": [], "activity": metrics,
+        ]
+        if status == "ended" { raw["end_reason"] = phase == .completed ? "completed" : "discarded" }
+        if status == "paused" { raw["paused_at_utc"] = iso(pausedAtMs ?? endedAtMs ?? lastAtMs) }
+        if pausedMs > 0 { raw["paused_seconds"] = Int(pausedMs / 1000) }
+        if !appliedCommandIds.isEmpty { raw["applied_command_ids"] = Array(appliedCommandIds.suffix(20)) }
+        if !rejectedCommands.isEmpty {
+            raw["rejected_commands"] = rejectedCommands.suffix(20).map {
+                ["command_id": $0.commandId, "reason": $0.reason]
+            }
+        }
+        let message = WatchMessage(messageId: messageId, sentAtUtc: iso(now), accountKey: accountKey,
+                                   body: .sessionState(sessionId: id, raw: raw))
+        return try WatchMessage(json: message.jsonData())
+    }
+
     /// Stable final summary; no route, raw health samples, or program day.
     public func completionMessage() throws -> WatchMessage {
         guard phase == .completed, let end = endedAtMs else { throw SessionError.invalidTransition }
