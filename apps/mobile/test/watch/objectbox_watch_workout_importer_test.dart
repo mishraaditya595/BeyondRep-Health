@@ -104,6 +104,36 @@ void main() {
     expect(store.box<WorkoutSetEntity>().count(), 3);
   });
 
+  test('imports native activity and queues one summary without route data', () {
+    final json = fixtureWorkoutJson()
+      ..['exercises'] = <Object?>[]
+      ..['activity'] = {
+        'kind': 'run',
+        'indoor': true,
+        'distance_meters': 5000,
+        'distance_source': 'platform_measured',
+        'moving_seconds': 2200,
+        'effort': null,
+      };
+    expect(importIt(json: json), WatchImportResult.stored);
+    expect(importIt(json: json, messageId: message2), WatchImportResult.duplicate);
+    final session = store.box<WorkoutSessionEntity>().getAll().single;
+    expect(session.activityDistanceSource, 'platform_measured');
+    expect(session.activityDistanceMeters, 5000);
+    expect(counts(), {
+      'sessions': 1,
+      'exercises': 0,
+      'sets': 0,
+      'receipts': 1,
+      'outbox': 1,
+    });
+    final op = store.box<WorkoutSyncOutboxEntity>().getAll().single;
+    final payload = jsonDecode(op.payloadJson) as Map;
+    expect(payload['activity'], json['activity']);
+    expect(payload['origin'], 'beyondrep_watch');
+    expect(payload.containsKey('route'), isFalse);
+  });
+
   test('same message twice is a duplicate with no writes', () {
     importIt();
     final before = counts();

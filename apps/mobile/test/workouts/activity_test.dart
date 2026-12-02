@@ -122,6 +122,7 @@ void main() {
       }
       expect(DistanceSource.gps.wire, 'gps');
       expect(DistanceSource.typed.wire, 'typed');
+      expect(DistanceSource.platformMeasured.wire, 'platform_measured');
       expect(DistanceSource.fromWire('GPS'), isNull);
       expect(DistanceSource.fromWire(null), isNull);
     });
