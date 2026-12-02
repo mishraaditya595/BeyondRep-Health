@@ -74,13 +74,10 @@ void main() {
   ];
 
   test('shared route packet preserves segments and rejects corruption', () {
-    final fixture =
-        jsonDecode(
-              File(
-                '../../contracts/activity_route/v1/fixtures/route_packet.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+    final fixture = jsonDecode(
+      File('../../contracts/activity_route/v1/fixtures/route_packet.json')
+          .readAsStringSync(),
+    ) as Map<String, dynamic>;
     final bytes = base64Decode(fixture['base64'] as String);
     final digest = fixture['sha256'] as String;
     final segments = ActivityRoutePacket.decode(
