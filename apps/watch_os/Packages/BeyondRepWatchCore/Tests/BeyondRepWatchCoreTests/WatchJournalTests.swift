@@ -248,6 +248,32 @@ final class WatchJournalTests: XCTestCase {
         XCTAssertThrowsError(try archive.importReplica(wire,packet:packet))
     }
 
+    func testBackgroundRouteGrantSurvivesRestartAndRejectsOldGeneration() throws {
+        let journal = try WatchJournal(url:url)
+        try journal.saveBinding(TestMessages.binding(key))
+        let path = dir.appendingPathComponent("background-routes.sqlite")
+        let archive = try WatchRouteArchive(url:path,boundAccount:{try journal.binding()?.accountKey})
+        let epoch = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        let next = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        func grant(_ generation: String, _ enabled: Bool, _ time: Int64) throws -> RouteWire {
+            let raw: [String:Any] = ["v":1,"type":"hello","account_key":key,
+                "epoch":generation,"transfer_id":session,"workout_id":"00000000-0000-4000-8000-000000000000",
+                "enabled":enabled,"sent_at_ms":time]
+            return try RouteWire(json:String(decoding:JSONSerialization.data(withJSONObject:raw),as:UTF8.self))
+        }
+        XCTAssertTrue(try archive.saveBackgroundGrant(grant(epoch,true,1000)))
+        let reopened = try WatchRouteArchive(url:path,boundAccount:{try journal.binding()?.accountKey})
+        XCTAssertEqual(try reopened.backgroundGrant(accountKey:key)?.epoch,epoch)
+        XCTAssertTrue(try reopened.saveBackgroundGrant(grant(next,false,2000)))
+        XCTAssertFalse(try reopened.saveBackgroundGrant(grant(epoch,true,1000)))
+        XCTAssertEqual(try reopened.backgroundGrant(accountKey:key)?.enabled,false)
+        try reopened.clearAccount(key,wipe:false)
+        XCTAssertEqual(try reopened.backgroundGrant(accountKey:key)?.enabled,false)
+        XCTAssertFalse(try reopened.saveBackgroundGrant(grant(epoch,true,1000)))
+        try journal.clearAccount(key,wipeUnsent:false)
+        XCTAssertThrowsError(try reopened.backgroundGrant(accountKey:key))
+    }
+
     func testRecordIsAtomic() throws {
         let journal = try WatchJournal(url: url)
         try recordSession(journal, sets: 0)
