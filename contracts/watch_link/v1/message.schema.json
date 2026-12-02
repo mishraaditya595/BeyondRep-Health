@@ -883,6 +883,97 @@
               }
             }
           }
+        },
+        "activity": {
+          "type": "object",
+          "required": [
+            "kind",
+            "indoor"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "walk",
+                "run",
+                "cycle",
+                "hike",
+                "football",
+                "cricket",
+                "basketball",
+                "tennis",
+                "badminton",
+                "other_sport"
+              ]
+            },
+            "indoor": {
+              "type": "boolean"
+            },
+            "distance_meters": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "moving_seconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9999999
+            },
+            "pace_seconds_per_km": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999999
+            },
+            "speed_meters_per_second": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "pace_seconds_per_km"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "speed_meters_per_second"
+                    ]
+                  }
+                ]
+              },
+              "then": {
+                "required": [
+                  "distance_meters"
+                ],
+                "properties": {
+                  "distance_meters": {
+                    "minimum": 1
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "hike"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "indoor": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          ]
         }
       },
       "allOf": [
@@ -925,6 +1016,34 @@
             "not": {
               "required": [
                 "paused_at_utc"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "activity"
+            ]
+          },
+          "then": {
+            "properties": {
+              "exercises": {
+                "maxItems": 0
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "current_set_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "rest_deadline_utc"
+                  ]
+                }
               ]
             }
           }

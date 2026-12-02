@@ -90,3 +90,7 @@ Rules: only exercises with at least one completed or skipped set appear, in temp
 All three implementations (Python `jsonschema`, Dart, Swift) must agree on every fixture. Rules they share: patterns match the whole string (a trailing newline is rejected; the Python tests use `re.fullmatch` for `pattern` because `re.search` lets `$` match before a final newline, see `tool/contract_validation.py`); `date-time` is checked as a real RFC 3339 date-time (`rfc3339-validator` in `tool/requirements-ci.txt`); `minLength`/`maxLength` count Unicode code points (Dart `runes.length`, Swift `unicodeScalars.count`).
 
 The Kotlin core in `apps/wear_os/core` runs the same fixtures and cases (`:core:test`).
+
+## Phone activity live state (ADR-0022)
+
+An optional activity object distinguishes an activity from strength. Required kind and indoor flag; optional integer distance_meters (0..1000000), moving_seconds (0..9999999), pace_seconds_per_km (1..9999999), and numeric speed_meters_per_second (0..100). Unknown measurements are omitted (not zero or null). Pace/speed require positive known distance. Hike is outdoor only; swim is excluded. Exercises remains required and empty; current_set_id and rest_deadline_utc forbidden. Raw GPS and health values are forbidden. Only lifecycle commands are allowed for an activity (owner returns not_allowed for strength commands). Active states use 15-second cadence, immediate lifecycle/join/command replies, and latest-wins ordering; no durable live-state queue.
