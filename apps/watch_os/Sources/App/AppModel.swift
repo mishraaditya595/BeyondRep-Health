@@ -61,6 +61,7 @@ final class AppModel: ObservableObject {
     private var followerTicker: Task<Void, Never>?
     private var followerJoinedAt = Date()
     private var followerPersisted = false
+    private var followerStarting = false
     private var followerLastJoinAt = Date.distantPast
     /// A restore that is running, so a launch by the iPhone waits for it
     /// before it decides whether the watch has its own session.
@@ -318,12 +319,17 @@ final class AppModel: ObservableObject {
         // Set before the first await so a second launch cannot join twice.
         let created = FollowerSession(accountKey: account.accountKey, makeId: { UUID().uuidString.lowercased() })
         follower = created
+        followerStarting = true
+        defer { followerStarting = false }
         followerJoinedAt = Date()
         followerLastJoinAt = .distantPast
         followerPersisted = false
         revision += 1
         await endingTask?.value
+        guard follower === created else { return }
+        recorder.prepareFollower(configuration: configuration)
         _ = await recorder.requestAuthorization()
+        guard follower === created else { return }
         do {
             try await recorder.begin(workoutId: nil, at: Date(), configuration: configuration)
         } catch {
@@ -342,6 +348,7 @@ final class AppModel: ObservableObject {
             recorder.discard()
             return
         }
+        followerStarting = false
         startFollowerTicker()
         // The watch does not know the phone's session yet: ask for its state.
         sendFollowerJoin(sessionId: nil)
@@ -389,7 +396,7 @@ final class AppModel: ObservableObject {
     }
 
     private func receiveFollowerState(_ message: WatchMessage) {
-        guard let follower else { return }
+        guard let follower, !followerStarting else { return }
         if follower.state == nil, let incoming = PhoneWorkoutState(message: message), !incoming.isEnded,
             !FollowerSession.shouldJoin(
                 boundAccountKey: boundAccount?.accountKey, state: incoming, hasOwnSession: workout != nil)

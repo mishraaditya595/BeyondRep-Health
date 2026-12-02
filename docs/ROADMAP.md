@@ -134,3 +134,5 @@ Introduce Firebase Crashlytics/Analytics only after privacy disclosure, separate
 - Platform-workout post-export correction/deletion policy.
 - Health cache time-to-live tuning, secure backup exclusions, encryption requirement, server tombstone retention.
 - More direct wearable provider APIs and beyond-MVP recovery/readiness calculations (none shipped without validity review).
+
+**Unified activity tracking (#127, approved 2026-12-02):** four PRs tracked by #152–#155; first follower PR #156 is draft source work, not verified or released. See [ADR-0022](adr/0022-apple-watch-follows-phone-activities.md) and [approved plan](superpowers/plans/2026-12-02-unified-watch-activities.md). PR 1 has no migration or route transfer. PR 2 feasibility gate remains open.

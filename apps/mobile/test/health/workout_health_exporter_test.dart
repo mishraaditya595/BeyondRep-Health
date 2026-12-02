@@ -408,6 +408,37 @@ void main() {
     expect(writer.deletes, hasLength(1));
   });
 
+  test('activity with distance reconciles a delayed watch Health receipt', () async {
+    watchPaired = true;
+    session(
+      1,
+      finishedAgo: const Duration(minutes: 2),
+      activityKind: 'run',
+      activityIndoor: false,
+      activityDistanceMeters: 5000,
+    );
+    await exporter().runPass();
+    expect(writer.writes, isEmpty);
+    now = now.add(const Duration(minutes: 10));
+    await exporter().runPass();
+    expect(writer.writes.single.activity!.distanceMeters, 5000);
+    expect(receipt(1)!.state, 'confirmed');
+    store.box<WatchWorkoutReceiptEntity>().put(
+      WatchWorkoutReceiptEntity(
+        workoutUuid: _uuid(1),
+        messageId: 'm1',
+        platformWorkoutUuid: 'watch-hk',
+        receivedAtMs: now.millisecondsSinceEpoch,
+      ),
+    );
+    await exporter().runPass();
+    expect(writer.deletes.single.platformRecordId, 'hk-0');
+    expect(receipt(1)!.state, 'supersededByWatch');
+    await exporter().runPass();
+    expect(writer.writes, hasLength(1));
+    expect(writer.deletes, hasLength(1));
+  });
+
   test('deleting a confirmed workout deletes the platform copy and keeps a deleted receipt', () async {
     final s = session(1);
     await exporter().runPass();

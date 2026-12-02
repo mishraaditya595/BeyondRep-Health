@@ -83,3 +83,5 @@ Never log health values, notes, tokens, source IDs, free-form exceptions contain
 ## Tests
 
 Unknown vs zero, cross-device overlap and platform aggregates, changing source priority, stale/denied after cache expiry, permission revoked during workout, daylight-saving and travel, workout export interrupted before/after external write, repeated reconnect, post-export correction, watch-owned HKWorkout not re-exported, guest/account switch, no platform raw data included in Supabase payload.
+
+**Phone activities on Apple Watch (ADR-0022, proposed PR #156, not device-verified):** phone-owned supported activities use an appropriate native watch workout type, independent authorized watch distance for Apple Health and the existing workout_link receipt. No route transfer, raw watch GPS storage or physiological live-state data; phone routes remain phone-only. Swim stays off the watch link. A delayed Health receipt may temporarily create a duplicate which the existing exporter must reconcile.

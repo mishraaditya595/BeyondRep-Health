@@ -71,6 +71,7 @@ final class WorkoutRecorder: NSObject, ObservableObject {
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     private var workoutId: String?
+    private var followerConfiguration: HKWorkoutConfiguration?
     private var isStartingMirror = false
 
     /// Asks once; true when the person allowed saving workouts. Denied or
@@ -112,8 +113,12 @@ final class WorkoutRecorder: NSObject, ObservableObject {
 
     /// Refuse a delayed launch for a different native workout type. Never
     /// attach an activity receipt to a strength session or vice versa.
+    func prepareFollower(configuration: HKWorkoutConfiguration) {
+        followerConfiguration = configuration
+    }
+
     func matchesActivity(kind: String?, indoor: Bool?) -> Bool {
-        guard let configuration = session?.workoutConfiguration else { return false }
+        guard let configuration = session?.workoutConfiguration ?? followerConfiguration else { return false }
         let expected: HKWorkoutActivityType
         switch kind {
         case nil: expected = .traditionalStrengthTraining
@@ -297,6 +302,7 @@ final class WorkoutRecorder: NSObject, ObservableObject {
         session = nil
         builder = nil
         workoutId = nil
+        followerConfiguration = nil
     }
 }
 

@@ -148,11 +148,19 @@ SessionState buildPhoneSessionState({
       ? null
       : (endReason == null ? outdoor?.distanceMeters : null) ??
           activity.distanceMeters;
-  final speed = outdoor?.currentSpeedMps;
-  final hasSpeed = endReason == null && !paused && distance != null &&
-      distance > 0 && speed != null && speed.isFinite && speed > 0;
-  final pace = hasSpeed && activity?.kind != ActivityKind.cycle
-      ? (1000 / speed!).round().clamp(1, 9999999).toInt()
+  final measuredSpeed = outdoor?.currentSpeedMps;
+  final speed = endReason == null &&
+          !paused &&
+          distance != null &&
+          distance > 0 &&
+          measuredSpeed != null &&
+          measuredSpeed.isFinite &&
+          measuredSpeed > 0 &&
+          measuredSpeed <= 100
+      ? measuredSpeed
+      : null;
+  final pace = speed != null && activity?.kind != ActivityKind.cycle
+      ? (1000 / speed).clamp(1, 9999999).round()
       : null;
   return SessionState(
     messageId: messageId,
@@ -187,7 +195,7 @@ SessionState buildPhoneSessionState({
       if (distance != null) 'distance_meters': distance.clamp(0, maxActivityDistanceMeters).toInt(),
       'moving_seconds': ?moving,
       'pace_seconds_per_km': ?pace,
-      if (hasSpeed && activity.kind == ActivityKind.cycle && speed! <= 100)
+      if (speed != null && activity.kind == ActivityKind.cycle)
         'speed_meters_per_second': speed,
     },
     appliedCommandIds: applied,
