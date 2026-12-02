@@ -968,12 +968,16 @@ void main() {
       },
     );
 
-    Future<WorkoutSessionRecord> startAct(_Harness h, String uuid) async {
+    Future<WorkoutSessionRecord> startAct(
+      _Harness h,
+      String uuid, {
+      ActivityKind kind = ActivityKind.swim,
+    }) async {
       final started = h.container
           .read(liveWorkoutEngineProvider)
           .startActivity(
             sessionUuid: uuid,
-            kind: ActivityKind.walk,
+            kind: kind,
             indoor: true,
             startedAtUtc: h.t0,
             originalOffsetMinutes: 0,
@@ -990,7 +994,44 @@ void main() {
       await h.tester.pump();
     }
 
-    testWidgets('an activity never launches or updates the watch', (
+    testWidgets('walk follows with activity state and 15 s cadence', (
+      tester,
+    ) async {
+      final h = _Harness(tester, store: store);
+      await h.start();
+      await startAct(h, _sessionId, kind: ActivityKind.walk);
+      h.sessionUuid = _sessionId;
+      expect(h.link.watchAppStarts, 1);
+      SessionState latest() => WatchMessage.fromJson(
+        jsonDecode(h.link.states.last) as Map<String, Object?>,
+      ) as SessionState;
+      expect(latest().activity?['kind'], 'walk');
+      expect(latest().exercises, isEmpty);
+      final count = h.link.states.length;
+      await h.advance(const Duration(seconds: 14));
+      expect(h.link.states.length, count);
+      await h.advance(const Duration(seconds: 1));
+      expect(h.link.states.length, greaterThan(count));
+      h.link.receive(h.command('pause'));
+      await tester.pump();
+      expect(latest().status, 'paused');
+      final pausedCount = h.link.states.length;
+      await h.advance(const Duration(seconds: 30));
+      expect(h.link.states.length, pausedCount);
+      h.link.receive(h.command('start_rest', restSeconds: 60));
+      await tester.pump();
+      expect(latest().rejectedCommands.last.reason, 'not_allowed');
+      h.link.receive(h.command('resume'));
+      await tester.pump();
+      expect(latest().status, 'active');
+      h.link.receive(h.command('finish'));
+      await tester.pump();
+      expect(h.repo.getSession(_sessionId)!.status, WorkoutStatus.completed);
+      expect(latest().status, 'ended');
+      h.dispose();
+    });
+
+    testWidgets('a swim never launches or updates the watch', (
       tester,
     ) async {
       final h = _Harness(tester, store: store);
@@ -1020,7 +1061,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('a watch command for an activity is not applied', (
+    testWidgets('a watch command for a swim is not applied', (
       tester,
     ) async {
       final h = _Harness(tester, store: store);
@@ -1038,7 +1079,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('a join for a finished activity gets no state', (tester) async {
+    testWidgets('a join for a finished swim gets no state', (tester) async {
       final h = _Harness(tester, store: store);
       await h.start();
       final started = await startAct(h, _sessionId);
@@ -1062,7 +1103,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('a strength workout after an activity launches the watch', (
+    testWidgets('a strength workout after a swim launches the watch', (
       tester,
     ) async {
       final h = _Harness(tester, store: store);
@@ -1083,7 +1124,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('an activity after a strength workout stays silent', (
+    testWidgets('a swim after a strength workout stays silent', (
       tester,
     ) async {
       final h = _Harness(tester, store: store);

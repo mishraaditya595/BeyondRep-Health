@@ -43,6 +43,15 @@ void main() {
     expect(calls.single.method, 'startWatchApp');
   });
 
+  test('startWatchApp sends the owner activity type and indoor flag', () async {
+    answer((_) => true);
+    expect(
+      await link.startWatchApp(activityKind: 'run', indoor: false),
+      isTrue,
+    );
+    expect(calls.single.arguments, {'kind': 'run', 'indoor': false});
+  });
+
   test('a missing plugin or a platform error means no live link', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
