@@ -35,9 +35,7 @@ struct PlanPreviewView: View {
                             Task { if let fresh = model.template(planId: planId) { await model.startWorkout(fresh) } }
                         }
                         .disabled(model.isStarting)
-                        .buttonStyle(.borderedProminent)
-                        .tint(Palette.performance)
-                        .foregroundStyle(Palette.canvas)
+                        .primaryAction()
                         .frame(maxWidth: .infinity, minHeight: 44)
                     }
                 } else {

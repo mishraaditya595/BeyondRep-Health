@@ -77,9 +77,9 @@ struct FollowerHeader: View {
                 Spacer()
                 if !dimmed {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
-                        Text(SetPage.clock(state.elapsed(now: context.date)))
+                        Text(WatchLook.clock(state.elapsed(now: context.date)))
                             .font(.caption2.monospacedDigit())
-                            .foregroundStyle(Palette.secondary)
+                            .foregroundStyle(Palette.time)
                     }
                 }
             }
@@ -174,9 +174,7 @@ struct FollowerSetPage: View {
                     .font(.footnote.weight(.bold))
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Palette.performance)
-            .foregroundStyle(Palette.canvas)
+            .primaryAction()
             .disabled(saving || stale)
         }
     }
@@ -276,9 +274,7 @@ struct FollowerRestPage: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text("Rest")
-                .font(.footnote.weight(.heavy))
-                .foregroundStyle(Palette.secondary)
+            Text("Rest").watchTitle()
             if let deadline = state.restDeadline {
                 TimelineView(.periodic(from: .now, by: dimmed ? 60 : 1)) { context in
                     ring(remaining: max(0, deadline.timeIntervalSince(context.date)))
@@ -309,12 +305,12 @@ struct FollowerRestPage: View {
             Circle().stroke(Palette.surface, lineWidth: 8)
             Circle()
                 .trim(from: 0, to: fraction)
-                .stroke(Palette.performance, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .stroke(Palette.time, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text(dimmed ? "\(max(1, (seconds + 59) / 60)) min" : String(format: "%d:%02d", seconds / 60, seconds % 60))
                 .font(.title2.weight(.bold).monospacedDigit())
                 .minimumScaleFactor(0.6)
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(dimmed ? Palette.secondary : Palette.time)
         }
         .frame(width: 90, height: 90)
         .accessibilityElement(children: .ignore)

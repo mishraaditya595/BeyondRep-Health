@@ -70,9 +70,9 @@ struct SetPage: View {
             Spacer()
             if !dimmed {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(Self.clock(context.date.timeIntervalSince(controller.startedAt)))
+                    Text(WatchLook.clock(context.date.timeIntervalSince(controller.startedAt)))
                         .font(.caption2.monospacedDigit())
-                        .foregroundStyle(Palette.secondary)
+                        .foregroundStyle(Palette.time)
                 }
             }
         }
@@ -114,9 +114,7 @@ struct SetPage: View {
                     .font(.footnote.weight(.bold))
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Palette.performance)
-            .foregroundStyle(Palette.canvas)
+            .primaryAction()
         }
     }
 
@@ -190,14 +188,6 @@ struct SetPage: View {
 
     static func weightText(_ value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)
-    }
-
-    static func clock(_ seconds: TimeInterval) -> String {
-        let total = max(0, Int(seconds))
-        let hours = total / 3600
-        let minutes = (total % 3600) / 60
-        let secs = total % 60
-        return hours > 0 ? String(format: "%d:%02d:%02d", hours, minutes, secs) : String(format: "%d:%02d", minutes, secs)
     }
 }
 
