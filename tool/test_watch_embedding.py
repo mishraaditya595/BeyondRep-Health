@@ -161,6 +161,12 @@ class WatchEmbeddingTest(unittest.TestCase):
         self.assertIn(f"INFOPLIST_KEY_NSHealthUpdateUsageDescription: {update}", yml)
         self.assertIn("Resources/Info.plist", yml.split("sources:")[1].split("dependencies:")[0])
 
+    def test_watch_requests_activity_distance_read_access(self):
+        recorder = (WATCH / "Sources" / "HealthKit" / "WorkoutRecorder.swift").read_text(encoding="utf-8")
+        read = recorder.split("static let read: Set<HKObjectType> = [", 1)[1].split("]", 1)[0]
+        self.assertIn("HKQuantityType(.distanceWalkingRunning)", read)
+        self.assertIn("HKQuantityType(.distanceCycling)", read)
+
     def _bundle_ready(self):
         ruby, bundle = shutil.which("ruby"), shutil.which("bundle")
         if not ruby or not bundle:

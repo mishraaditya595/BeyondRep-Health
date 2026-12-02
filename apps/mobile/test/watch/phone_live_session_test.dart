@@ -1016,8 +1016,17 @@ void main() {
       await tester.pump();
       expect(latest().status, 'paused');
       final pausedCount = h.link.states.length;
-      await h.advance(const Duration(seconds: 30));
+      final pausedMoving = latest().activity?['moving_seconds'];
+      await h.advance(const Duration(seconds: 29));
       expect(h.link.states.length, pausedCount);
+      await h.advance(const Duration(seconds: 1));
+      expect(h.link.states.length, pausedCount + 1);
+      for (var beat = 2; beat <= 4; beat++) {
+        await h.advance(const Duration(seconds: 30));
+        expect(h.link.states.length, pausedCount + beat);
+        expect(latest().status, 'paused');
+        expect(latest().activity?['moving_seconds'], pausedMoving);
+      }
       h.link.receive(h.command('start_rest', rest: 60));
       await tester.pump();
       expect(latest().rejectedCommands.last.reason, 'not_allowed');
