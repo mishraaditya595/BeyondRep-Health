@@ -110,6 +110,57 @@ final class WatchJournalTests: XCTestCase {
         XCTAssertThrowsError(try journal.updateActivity(activity, expectedRevision: activity.revision))
     }
 
+    func testActivityRemoteCommandsAreAtomicAndReplaySafe() throws {
+        let journal = try WatchJournal(url: url)
+        try journal.saveBinding(TestMessages.binding(key))
+        let state = try ActivitySession(
+            id: session, accountKey: key, kind: .run, indoor: false,
+            startedAtMs: 1000000, offsetMinutes: 0,
+            completionMessageId: "77777777-3333-4333-8333-000000000731")
+        try journal.startActivity(state)
+        let pause = SessionCommand(sessionId: session,
+            commandId: "77777777-3333-4333-8333-000000000732", command: "pause")
+        let paused = try journal.applyActivityCommand(pause, accountKey: key, atMs: 1030000)
+        XCTAssertEqual(paused.phase, .paused)
+        let reopened = try WatchJournal(url: url)
+        XCTAssertEqual(try reopened.applyActivityCommand(pause, accountKey: key, atMs: 1120000), paused)
+        XCTAssertEqual(try reopened.commandResult(sessionId: session, commandId: pause.commandId)?.result, "applied")
+        let forbidden = SessionCommand(sessionId: session,
+            commandId: "77777777-3333-4333-8333-000000000733", command: "clear_rest")
+        XCTAssertEqual(try reopened.applyActivityCommand(forbidden, accountKey: key, atMs: 1120000), paused)
+        XCTAssertEqual(try reopened.commandResult(sessionId: session, commandId: forbidden.commandId)?.reason, "not_allowed")
+        XCTAssertThrowsError(try reopened.applyActivityCommand(pause, accountKey: TestMessages.keyB, atMs: 1120000))
+        let finish = SessionCommand(sessionId: session,
+            commandId: "77777777-3333-4333-8333-000000000734", command: "finish")
+        let finishing = try reopened.applyActivityCommand(finish, accountKey: key, atMs: 1120000)
+        XCTAssertEqual(finishing.phase, .finishing)
+        XCTAssertEqual(finishing.movingSeconds(atMs: 1200000), 30)
+        XCTAssertEqual(try reopened.applyActivityCommand(finish, accountKey: key, atMs: 1200000), finishing)
+        XCTAssertEqual(try reopened.pendingActivityFinishes(accountKey: key), [finishing])
+    }
+
+    func testActivityLiveMessageUsesOwnerMetricsAndPausedClock() throws {
+        var state = try ActivitySession(
+            id: session, accountKey: key, kind: .run, indoor: false,
+            startedAtMs: 1000000, offsetMinutes: 0,
+            completionMessageId: "77777777-3333-4333-8333-000000000735")
+        try state.checkpoint(atMs: 1300000, distanceMeters: 1000, source: .platformMeasured)
+        try state.pause(atMs: 1300000)
+        let message = try state.liveMessage(atMs: 1420000,
+            messageId: "77777777-3333-4333-8333-000000000736")
+        guard case .sessionState(let id, let raw) = message.body else {
+            return XCTFail("Expected session state")
+        }
+        XCTAssertEqual(id, session)
+        XCTAssertEqual(raw["owner"] as? String, "watch")
+        XCTAssertEqual(raw["status"] as? String, "paused")
+        XCTAssertNotNil(raw["paused_at_utc"])
+        XCTAssertEqual((raw["activity"] as? [String: Any])?["moving_seconds"] as? Int, 300)
+        XCTAssertEqual((raw["activity"] as? [String: Any])?["distance_meters"] as? Int, 1000)
+        XCTAssertEqual((raw["exercises"] as? [Any])?.count, 0)
+        XCTAssertNil(raw["rest_deadline_utc"])
+    }
+
     func testRecordIsAtomic() throws {
         let journal = try WatchJournal(url: url)
         try recordSession(journal, sets: 0)
