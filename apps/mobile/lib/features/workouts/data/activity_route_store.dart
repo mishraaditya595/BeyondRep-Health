@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/objectbox_store_provider.dart';
@@ -215,5 +216,156 @@ class ObjectBoxActivityRouteStore {
       );
     }
     return segments;
+  }
+}
+
+/// Wire codec only. The account-bound receiver must also check the paired
+/// peer, completed workout identity, receipt and deletion tombstone.
+abstract final class ActivityRoutePacket {
+  static const maxBytes = 4 * 1024 * 1024;
+  static const maxPoints = 200000;
+  static const maxSegments = 4096;
+  static const maxElapsedDeciseconds = 99999990;
+  static const _magic = 0x42524152;
+
+  static void _validate(
+    int lat,
+    int lon,
+    int time,
+    int accuracy,
+    int previous,
+    int limit,
+  ) {
+    if (lat < -900000000 ||
+        lat > 900000000 ||
+        lon < -1800000000 ||
+        lon > 1800000000 ||
+        time < 0 ||
+        time < previous ||
+        time > limit ||
+        accuracy < 0 ||
+        accuracy > 250) {
+      throw const FormatException('Invalid route packet');
+    }
+  }
+
+  static String digest(Uint8List bytes) => sha256.convert(bytes).toString();
+
+  static Uint8List encode(List<Int32List> segments) {
+    if (segments.isEmpty || segments.length > maxSegments) {
+      throw const FormatException('Invalid route packet');
+    }
+    var total = 0;
+    for (final segment in segments) {
+      if (segment.isEmpty ||
+          segment.length % 4 != 0 ||
+          segment.length ~/ 4 > maxPoints - total) {
+        throw const FormatException('Invalid route packet');
+      }
+      total += segment.length ~/ 4;
+    }
+    final length = 16 + segments.length * 4 + total * 16;
+    if (length > maxBytes) {
+      throw const FormatException('Invalid route packet');
+    }
+    final data = ByteData(length);
+    var offset = 0;
+    void write(int value) {
+      data.setInt32(offset, value, Endian.big);
+      offset += 4;
+    }
+
+    write(_magic);
+    write(1);
+    write(segments.length);
+    write(total);
+    var previous = -1;
+    for (final segment in segments) {
+      write(segment.length ~/ 4);
+      for (var i = 0; i < segment.length; i += 4) {
+        _validate(
+          segment[i],
+          segment[i + 1],
+          segment[i + 2],
+          segment[i + 3],
+          previous,
+          maxElapsedDeciseconds,
+        );
+        previous = segment[i + 2];
+        for (var j = 0; j < 4; j++) {
+          write(segment[i + j]);
+        }
+      }
+    }
+    return data.buffer.asUint8List();
+  }
+
+  static List<Int32List> decode(
+    Uint8List bytes, {
+    required String sha256Hex,
+    required int maxElapsedDeciseconds,
+  }) {
+    if (bytes.length < 36 ||
+        bytes.length > maxBytes ||
+        maxElapsedDeciseconds < 0 ||
+        maxElapsedDeciseconds > ActivityRoutePacket.maxElapsedDeciseconds ||
+        sha256Hex.length != 64 ||
+        digest(bytes) != sha256Hex) {
+      throw const FormatException('Invalid route packet');
+    }
+    final data = ByteData.sublistView(bytes);
+    var offset = 0;
+    int read() {
+      if (offset > bytes.length - 4) {
+        throw const FormatException('Invalid route packet');
+      }
+      final value = data.getInt32(offset, Endian.big);
+      offset += 4;
+      return value;
+    }
+
+    if (read() != _magic || read() != 1) {
+      throw const FormatException('Invalid route packet');
+    }
+    final count = read();
+    final total = read();
+    if (count < 1 ||
+        count > maxSegments ||
+        total < 1 ||
+        total > maxPoints ||
+        count > total ||
+        16 + count * 4 + total * 16 != bytes.length) {
+      throw const FormatException('Invalid route packet');
+    }
+    var left = total;
+    var previous = -1;
+    final result = <Int32List>[];
+    for (var s = 0; s < count; s++) {
+      final points = read();
+      if (points < 1 || points > left) {
+        throw const FormatException('Invalid route packet');
+      }
+      final segment = Int32List(points * 4);
+      for (var i = 0; i < segment.length; i += 4) {
+        for (var j = 0; j < 4; j++) {
+          segment[i + j] = read();
+        }
+        _validate(
+          segment[i],
+          segment[i + 1],
+          segment[i + 2],
+          segment[i + 3],
+          previous,
+          maxElapsedDeciseconds,
+        );
+        previous = segment[i + 2];
+      }
+      left -= points;
+      result.add(segment);
+    }
+    if (left != 0 || offset != bytes.length) {
+      throw const FormatException('Invalid route packet');
+    }
+    return result;
   }
 }

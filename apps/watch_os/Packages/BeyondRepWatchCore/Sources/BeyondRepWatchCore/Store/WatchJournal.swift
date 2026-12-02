@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 /// What an applied `ack` did to a session.
 public enum AckEffect: Equatable {
@@ -783,5 +784,116 @@ public final class WatchJournal {
             return text
         }
         return (sessionId, events, replay(events), Set(commands))
+    }
+}
+
+/// Wire codec only: the caller must validate the paired peer, account,
+/// workout identity and deletion tombstone before accepting an archive.
+public enum ActivityRoutePacket {
+    public struct Point: Equatable {
+        public let latitudeE7: Int32
+        public let longitudeE7: Int32
+        public let elapsedDeciseconds: Int32
+        public let accuracyDm: Int32
+
+        public init(latitudeE7: Int32, longitudeE7: Int32, elapsedDeciseconds: Int32, accuracyDm: Int32) {
+            self.latitudeE7 = latitudeE7
+            self.longitudeE7 = longitudeE7
+            self.elapsedDeciseconds = elapsedDeciseconds
+            self.accuracyDm = accuracyDm
+        }
+    }
+
+    public static let maxBytes = 4 * 1024 * 1024
+    public static let maxPoints = 200_000
+    public static let maxSegments = 4096
+    public static let maxElapsedDeciseconds: Int32 = 99_999_990
+
+    public enum Invalid: Error { case packet }
+
+    private static func append(_ value: Int32, to bytes: inout Data) {
+        var word = value.bigEndian
+        Swift.withUnsafeBytes(of: &word) { bytes.append(contentsOf: $0) }
+    }
+
+    private static func validate(_ point: Point, after previous: Int32, until limit: Int32) throws {
+        guard (-900_000_000...900_000_000).contains(point.latitudeE7),
+              (-1_800_000_000...1_800_000_000).contains(point.longitudeE7),
+              point.elapsedDeciseconds >= 0, point.elapsedDeciseconds >= previous,
+              point.elapsedDeciseconds <= limit, (0...250).contains(point.accuracyDm)
+        else { throw Invalid.packet }
+    }
+
+    public static func digest(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    public static func encode(_ segments: [[Point]]) throws -> Data {
+        guard !segments.isEmpty, segments.count <= maxSegments else { throw Invalid.packet }
+        var count = 0
+        for segment in segments {
+            guard !segment.isEmpty, segment.count <= maxPoints - count else { throw Invalid.packet }
+            count += segment.count
+        }
+        guard 16 + segments.count * 4 + count * 16 <= maxBytes else { throw Invalid.packet }
+        var data = Data([0x42, 0x52, 0x41, 0x52])
+        append(1, to: &data)
+        append(Int32(segments.count), to: &data)
+        append(Int32(count), to: &data)
+        var previous: Int32 = -1
+        for segment in segments {
+            append(Int32(segment.count), to: &data)
+            for point in segment {
+                try validate(point, after: previous, until: maxElapsedDeciseconds)
+                previous = point.elapsedDeciseconds
+                append(point.latitudeE7, to: &data)
+                append(point.longitudeE7, to: &data)
+                append(point.elapsedDeciseconds, to: &data)
+                append(point.accuracyDm, to: &data)
+            }
+        }
+        return data
+    }
+
+    public static func decode(_ data: Data, sha256: String, maxElapsedDeciseconds limit: Int32) throws -> [[Point]] {
+        guard data.count >= 36, data.count <= maxBytes, limit >= 0,
+              limit <= maxElapsedDeciseconds, sha256.count == 64, digest(data) == sha256,
+              data.prefix(4) == Data([0x42, 0x52, 0x41, 0x52])
+        else { throw Invalid.packet }
+        let bytes = [UInt8](data)
+        var offset = 4
+        func read() throws -> Int32 {
+            guard offset <= bytes.count - 4 else { throw Invalid.packet }
+            let raw = (UInt32(bytes[offset]) << 24) | (UInt32(bytes[offset + 1]) << 16)
+                | (UInt32(bytes[offset + 2]) << 8) | UInt32(bytes[offset + 3])
+            offset += 4
+            return Int32(bitPattern: raw)
+        }
+        guard try read() == 1 else { throw Invalid.packet }
+        let segments = Int(try read())
+        let total = Int(try read())
+        guard (1...maxSegments).contains(segments), (1...maxPoints).contains(total),
+              segments <= total, 16 + segments * 4 + total * 16 == bytes.count
+        else { throw Invalid.packet }
+        var left = total
+        var previous: Int32 = -1
+        var result: [[Point]] = []
+        for _ in 0..<segments {
+            let count = Int(try read())
+            guard count > 0, count <= left else { throw Invalid.packet }
+            var points: [Point] = []
+            points.reserveCapacity(count)
+            for _ in 0..<count {
+                let point = Point(latitudeE7: try read(), longitudeE7: try read(),
+                                  elapsedDeciseconds: try read(), accuracyDm: try read())
+                try validate(point, after: previous, until: limit)
+                previous = point.elapsedDeciseconds
+                points.append(point)
+            }
+            left -= count
+            result.append(points)
+        }
+        guard left == 0, offset == bytes.count else { throw Invalid.packet }
+        return result
     }
 }
