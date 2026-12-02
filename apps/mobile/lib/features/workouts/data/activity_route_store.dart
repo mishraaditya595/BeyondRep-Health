@@ -189,7 +189,7 @@ class ObjectBoxActivityRouteStore {
     }
     if (session == null) return CompletedRouteImport.unknown;
     if (session.deletedAtMs != null ||
-        session.origin != 'beyondrep_watch' ||
+        !const {'beyondrep_watch', 'northstar_phone'}.contains(session.origin) ||
         session.status != WorkoutStatus.completed.name ||
         session.activityIndoor != false ||
         !(ActivityKind.fromWire(session.activityKind)?.hasRoute ?? false) ||
@@ -222,24 +222,12 @@ class ObjectBoxActivityRouteStore {
       chunkQuery.close();
     }
     if (existing != null || chunks.isNotEmpty) {
-      if (existing == null ||
-          existing.chunkCount != chunks.length ||
-          chunks.length != segments.length) {
+      if (existing == null || existing.chunkCount != chunks.length) {
         return CompletedRouteImport.rejected;
       }
-      for (var i = 0; i < chunks.length; i++) {
-        final chunk = chunks[i];
-        final segment = segments[i];
-        if (chunk.sequence != i ||
-            !chunk.startsSegment ||
-            chunk.points.length != segment.length) {
-          return CompletedRouteImport.rejected;
-        }
-        for (var j = 0; j < segment.length; j++) {
-          if (chunk.points[j] != segment[j]) {
-            return CompletedRouteImport.rejected;
-          }
-        }
+      final canonical = completedPacket(session);
+      if (canonical == null || ActivityRoutePacket.digest(canonical) != sha256Hex) {
+        return CompletedRouteImport.rejected;
       }
       return CompletedRouteImport.duplicate;
     }
@@ -270,6 +258,49 @@ class ObjectBoxActivityRouteStore {
     );
     return CompletedRouteImport.stored;
   }
+
+  /// The phone is authoritative for the completed-workout manifest, including
+  /// tombstones. No coordinates are exposed by this query.
+  List<WorkoutSessionEntity> routeManifest() => _sessions.getAll()
+      .where((s) => s.deletedAtMs != null ||
+          (s.status == WorkoutStatus.completed.name &&
+              s.activityIndoor == false &&
+              (ActivityKind.fromWire(s.activityKind)?.hasRoute ?? false)))
+      .toList()
+    ..sort((a, b) => a.uuid.compareTo(b.uuid));
+
+  /// Only finished, non-deleted route packets leave this account's store.
+  Uint8List? completedPacket(WorkoutSessionEntity session) {
+    if (session.deletedAtMs != null ||
+        session.status != WorkoutStatus.completed.name ||
+        session.activityIndoor != false ||
+        session.completedAtMs == null) {
+      return null;
+    }
+    final segments = readSegments(session.uuid);
+    if (segments.isEmpty) return null;
+    try {
+      final packet = ActivityRoutePacket.encode([
+        for (final segment in segments)
+          RoutePointCodec.pack(segment, session.startedAtMs),
+      ]);
+      ActivityRoutePacket.decode(
+        packet,
+        sha256Hex: ActivityRoutePacket.digest(packet),
+        maxElapsedDeciseconds:
+            (session.completedAtMs! - session.startedAtMs) ~/ 100,
+      );
+      return packet;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Purge only the route, never the completed summary or its outbox.
+  void purgeRoute(String workoutUuid) => _store.runInTransaction(
+    TxMode.write,
+    () => deleteActivityRouteInTransaction(_store, workoutUuid),
+  );
 
   /// The tracker state last written for [sessionUuid], or null when none.
   RouteTrackerSnapshot? readSnapshot(String sessionUuid) {
