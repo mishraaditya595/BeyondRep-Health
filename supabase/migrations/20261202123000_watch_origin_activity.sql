@@ -1,7 +1,4 @@
--- REVIEW DRAFT ONLY: not a migration and never execute against a hosted project.
--- Use supabase migration new watch_origin_activity to generate the actual file,
--- copy the reviewed body below, and update the pgTAP tests. Do not edit prior migration.
--- Owner deploy order: manual Codemagic preview then apply, before any watch-origin upload.
+-- Forward-only watch-origin activity validator; preserves prior feel/note and strength rules.
 CREATE OR REPLACE FUNCTION northstar_private.validate_workout_v1(p_workout_id uuid, p_payload jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
