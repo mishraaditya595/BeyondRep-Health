@@ -483,6 +483,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       const SectionHeading('Route'),
       ActivityRouteMap(
         segments: route.segments,
+        pace: route.pace,
         height: isWideWindow(context) ? 320 : 220,
       ),
       const SizedBox(height: 6),

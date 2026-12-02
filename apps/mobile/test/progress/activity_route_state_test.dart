@@ -83,6 +83,29 @@ void main() {
     expect(view.splits, hasLength(3));
   });
 
+  test('pace is set for a fast then slow route, null for an even one', () {
+    startRun();
+    final t = t0.millisecondsSinceEpoch;
+    final fast = straightWalk(meters: 1000, speedMps: 4, startMs: t);
+    final slow = straightWalk(
+      meters: 1000,
+      speedMps: 2,
+      startMs: fast.last.timeMs + 1000,
+      fromNorthM: 1000,
+    );
+    final pts = [
+      for (final f in [...fast, ...slow]) RoutePoint(f),
+    ];
+    append(pts);
+    expect(container.read(activityRouteProvider(args))!.pace, isNotNull);
+  });
+
+  test('an even route has no pace', () {
+    startRun();
+    append(points(10000));
+    expect(container.read(activityRouteProvider(args))!.pace, isNull);
+  });
+
   test('a session without a route is null', () {
     startRun();
     expect(container.read(activityRouteProvider(args)), isNull);

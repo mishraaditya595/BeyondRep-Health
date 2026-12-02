@@ -153,7 +153,7 @@ Same place and size as today: 220 dp, or 320 dp from the wide breakpoint, with
   visible short credit plus a tap-for-more sheet is acceptable. If it isn't,
   show the full "OpenFreeMap © OpenMapTiles © OpenStreetMap" line at the
   same small size, still with no box and on one line.
-  **Outcome (2026-12-01, ADR-0020):** not acceptable. OpenFreeMap requires
+  **Outcome (2026-12-01, ADR-0021):** not acceptable. OpenFreeMap requires
   "© OpenMapTiles" and OpenStreetMap to stay visible, and the OSMF guidelines
   say the credit must not need an interaction to be seen. The default is
   "© OpenMapTiles © OpenStreetMap" (OpenFreeMap itself is optional and stays in
@@ -218,7 +218,7 @@ stop list for `Polyline.gradientColors` / `colorsStop`.
 
 - OpenFreeMap replaces the OpenStreetMap Foundation as the tile host. It
   receives the IP address, the User-Agent and the tile coordinates. Update:
-  - a **new ADR-0020** "Vector route map on OpenFreeMap", which covers the
+  - a **new ADR-0021** "Vector route map on OpenFreeMap", which covers the
     provider change, the bundled styles, the self-host path and the credit
     decision. ADR-0018 stage 3 links to it.
   - `docs/PRIVACY_POLICY_INPUTS.md`: the processor table, the location note

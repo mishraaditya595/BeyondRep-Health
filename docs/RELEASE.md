@@ -659,7 +659,7 @@ Owner actions on a physical iPhone and an Android phone. Nothing here has run.
 
 Owner tasks: enter the store answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 and 6.2 in App Store Connect and Play Console. The tile source, the credit and the checks above that name OpenStreetMap tiles or the dark grey filter are superseded by the next section.
 
-## Vector route map, stage 1 (OpenFreeMap vector tiles, ADR-0020, device checks, none run)
+## Vector route map, stage 1 (OpenFreeMap vector tiles, ADR-0021, device checks, none run)
 
 Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone and an Android phone. Nothing here has run. No backend change and no deploy order.
 
@@ -673,6 +673,22 @@ Implemented in source, **not released or device-verified**. Owner actions on a p
 - [ ] Tablet (card 320 dp from the wide breakpoint) and VoiceOver and TalkBack: the card is read as a route map, the credit is a button.
 
 Owner tasks: the website privacy page lists OpenFreeMap (live when this merges); enter the store answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 and 6.2 again (unchanged answers, rechecked); before a public release self-host the tiles (Cloudflare R2 plus PMTiles, set `MAP_VECTOR_TILEJSON_URL` and `MAP_GLYPHS_URL`) or accept OpenFreeMap's public service and its volume limits, then update the privacy page.
+
+## Vector route map, stage 2 (pace colours, device checks, none run)
+
+Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone, an Android phone and, for the colour checks, a bike ride. Nothing here has run. No backend change and no deploy order. The route is coloured by the run's own pace: green is the faster pace, orange the slower, with lime and amber between, in about 30 m pieces (100 m window). Pieces get longer on long routes so there are never more than 400; a route with more than 400 recorded parts (pauses) shows one colour. A route under 400 m, one with unusable timestamps, or one whose pace stays within 3% shows a single accent line and no legend.
+
+- [ ] Steady walk (outdoor walk with GPS): the card shows one accent line and no legend when pace varies less than about 3%. Real GPS walks often vary more, so mild colour steps on a walk you felt was even are expected. Note what you see so the 3% threshold can be tuned.
+- [ ] Interval run: green and orange both show, with lime and amber between, and the legend "Green is your faster pace, orange your slower" is visible under the map.
+- [ ] Paused and resumed run: no line is drawn across the gap where the activity was paused.
+- [ ] Cycle ride: the route colours by pace the same way as a run.
+- [ ] Text at 200%: the legend wraps without clipping and the map card stays usable.
+- [ ] Dark mode: each pace colour has its outline and a soft glow, and stays readable against the dark map.
+- [ ] Light mode: each pace colour stays readable against the white outline, with the legend carrying the meaning so colour is never the only signal.
+- [ ] Low-end Android: scrolling the activity detail page with a 20 km route is smooth and the card does not jank while the colours draw.
+- [ ] VoiceOver and TalkBack: the map is read as "Route map, coloured by pace".
+
+Owner tasks: none new. Pace is computed on the phone for drawing only and is never stored, synced, backed up, exported or sent to Health or telemetry, so the privacy answers are unchanged. The throwaway web visual check of the colours on both styles is recorded in the pull request, not here.
 
 ## UX simplify, stage 1 (calm and copy, device checks, none run)
 

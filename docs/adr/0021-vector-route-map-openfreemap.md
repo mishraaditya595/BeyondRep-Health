@@ -1,4 +1,4 @@
-# ADR-0020 — Vector route map on OpenFreeMap
+# ADR-0021 — Vector route map on OpenFreeMap
 
 **Status:** Implemented in source, **not released or device-verified** (stage 1 of 3). Amends [ADR-0018](0018-phone-activities.md) stage 3 (map source, tile host, credit, cache, dark look).
 **Design:** [`docs/superpowers/specs/2026-12-01-vector-route-map-design.md`](../superpowers/specs/2026-12-01-vector-route-map-design.md); plan: [`docs/superpowers/plans/2026-12-01-vector-route-map-stage-1.md`](../superpowers/plans/2026-12-01-vector-route-map-stage-1.md).
