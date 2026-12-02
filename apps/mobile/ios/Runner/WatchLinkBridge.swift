@@ -1,4 +1,6 @@
 import Flutter
+import CryptoKit
+import UIKit
 import WatchConnectivity
 
 /// WatchConnectivity for the Dart side (`lib/features/watch/data/watch_link.dart`).
@@ -115,6 +117,7 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
   func sessionWatchStateDidChange(_ session: WCSession) {
     DispatchQueue.main.async { [weak self] in
       self?.resetRoutes()
+      self?.invalidateBackgroundPeerIfChanged()
       self?.routeChannel?.invokeMethod("peerChanged", arguments: nil)
     }
     notifyWatchStateChanged()
@@ -127,6 +130,10 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
   /// The watch's acknowledgments arrive as user info (`["json": String]`) and
   /// go to Dart, which decides what they mean.
   func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+    if userInfo.count == 1, let raw = userInfo["route_bg_v1"] as? String {
+      stageBackgroundSynchronously(raw, packet: nil)
+      return
+    }
     guard let json = userInfo["json"] as? String else { return }
     DispatchQueue.main.async { [weak self] in
       self?.channel?.invokeMethod("watchMessage", arguments: json)
@@ -224,6 +231,79 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
 
   private func handleRoute(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
+    case "backgroundConfigure":
+      guard let args = call.arguments as? [String:Any], let key = args["account_key"] as? String,
+            hex(key,count:64), let enabled = args["enabled"] as? Bool
+      else { result(nil); return }
+      result(try? configureBackground(key:key,enabled:enabled))
+    case "backgroundRevoke":
+      guard let key = call.arguments as? String, hex(key,count:64) else { result(false); return }
+      do { try revokeBackground(key:key); result(true) } catch { result(false) }
+    case "backgroundCharging":
+      let device = UIDevice.current
+      let wasEnabled = device.isBatteryMonitoringEnabled
+      device.isBatteryMonitoringEnabled = true
+      let charging = device.batteryState == .charging || device.batteryState == .full
+      device.isBatteryMonitoringEnabled = wasEnabled
+      result(charging)
+    case "backgroundControl":
+      guard let text = call.arguments as? String, let grant = try? readBackgroundGrant(),
+            backgroundObject(text,grant:grant,allowed:["manifest","receipt","delete"]) != nil
+      else { result(false); return }
+      result(queueBackgroundControl(text))
+    case "backgroundFile":
+      guard let args = call.arguments as? [String:Any],
+            let text = args["metadata"] as? String, let bytes = args["packet"] as? FlutterStandardTypedData,
+            let grant = try? readBackgroundGrant(),
+            let object = backgroundObject(text,grant:grant,allowed:["file"]),
+            let size = object["size"] as? Int, size == bytes.data.count,
+            let hash = object["sha256"] as? String, routeDigest(bytes.data) == hash,
+            let id = object["transfer_id"] as? String, let workout = object["workout_id"] as? String,
+            let session = session(), let key = grant["account_key"] as? String
+      else { result(false); return }
+      let queued = session.outstandingFileTransfers.filter { $0.file.metadata?["route_bg_v1"] != nil || $0.file.metadata?["route_v1"] != nil }
+      guard queued.count < 4, !queued.contains(where: {
+        guard let raw = ($0.file.metadata?["route_bg_v1"] ?? $0.file.metadata?["route_v1"]) as? String else { return false }
+        return self.routeObject(raw)?["workout_id"] as? String == workout
+      }) else { result(false); return }
+      do {
+        let url = try protectedRouteDirectory(account:key).appendingPathComponent(id + ".bgroute")
+        try protectedWrite(bytes.data,to:url)
+        session.transferFile(url,metadata:["route_bg_v1":text])
+        result(true)
+      } catch { result(false) }
+    case "backgroundInbox":
+      guard let key = call.arguments as? String, let grant = try? readBackgroundGrant(),
+            key == grant["account_key"] as? String else { result([]); return }
+      do {
+        let directory = try backgroundInbox(key)
+        let files = try FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil)
+        result(files.filter { $0.pathExtension == "inbox" && uuid($0.deletingPathExtension().lastPathComponent) }
+          .map { $0.deletingPathExtension().lastPathComponent }.sorted())
+      } catch { result(nil) }
+    case "backgroundRead", "backgroundFinish":
+      guard let args = call.arguments as? [String:String], let key = args["account_key"],
+            let id = args["id"], uuid(id), let grant = try? readBackgroundGrant(),
+            key == grant["account_key"] as? String else { result(nil); return }
+      do {
+        let url = try backgroundInbox(key).appendingPathComponent(id + ".inbox")
+        if call.method == "backgroundFinish" {
+          if FileManager.default.fileExists(atPath:url.path) { try FileManager.default.removeItem(at:url) }
+          result(true)
+          return
+        }
+        let attributes = try FileManager.default.attributesOfItem(atPath:url.path)
+        guard let length = attributes[.size] as? NSNumber, length.intValue <= 4*1024*1024+8192,
+              let entry = try PropertyListSerialization.propertyList(from:Data(contentsOf:url),format:nil) as? [String:Any],
+              let raw = entry["metadata"] as? String else { result(nil); return }
+        // A revoked or changed generation is no longer usable. The sender
+        // keeps its canonical copy and can retry under a fresh grant.
+        guard backgroundObject(raw,grant:grant,allowed:["file","receipt","deleted"]) != nil
+        else { try FileManager.default.removeItem(at:url); result(nil); return }
+        var response: [String:Any] = ["metadata":raw]
+        if let packet = entry["packet"] as? Data { response["packet"] = FlutterStandardTypedData(bytes:packet) }
+        result(response)
+      } catch { result(nil) }
     case "configure":
       guard let args = call.arguments as? [String:Any], let key = args["account_key"] as? String,
             hex(key,count:64), let epoch = args["epoch"] as? String, uuid(epoch),
@@ -353,6 +433,7 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
       guard let key = call.arguments as? String, hex(key,count:64) else { result(false); return }
       if routeKey == key { resetRoutes() }
       do {
+        try revokeBackground(key:key)
         let url = try protectedRouteDirectory(account:key)
         try FileManager.default.removeItem(at:url)
         result(true)
@@ -364,7 +445,7 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
   func session(_ session: WCSession, didReceive file: WCSessionFile) {
     guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
           let metadata = file.metadata, metadata.count == 1,
-          let text = metadata["route_v1"] as? String, let object = routeObject(text),
+          let text = (metadata["route_bg_v1"] ?? metadata["route_v1"]) as? String, let object = routeObject(text),
           object["type"] as? String == "file", let size = object["size"] as? Int,
           (36...4*1024*1024).contains(size),
           let handle = try? FileHandle(forReadingFrom:file.fileURL) else { return }
@@ -372,6 +453,10 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
     // one bounded packet into memory, then re-check binding on the main queue.
     defer { try? handle.close() }
     guard let data = try? handle.read(upToCount:size+1), data.count == size else { return }
+    if metadata["route_bg_v1"] != nil {
+      stageBackgroundSynchronously(text,packet:data)
+      return
+    }
     DispatchQueue.main.async { [weak self] in
       guard let self, self.currentRoute(text) != nil else { return }
       self.routeChannel?.invokeMethod("file",arguments:["metadata":text,"packet":FlutterStandardTypedData(bytes:data)])
@@ -379,10 +464,227 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
   }
 
   func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
-    guard let text = fileTransfer.file.metadata?["route_v1"] as? String,
+    guard let metadata = fileTransfer.file.metadata,
+          let text = (metadata["route_bg_v1"] ?? metadata["route_v1"]) as? String,
           let object = routeObject(text), let id = object["transfer_id"] as? String,
-          uuid(id), fileTransfer.file.fileURL.lastPathComponent == id + ".route" else { return }
+          uuid(id), [id + ".route",id + ".bgroute"].contains(fileTransfer.file.fileURL.lastPathComponent) else { return }
     try? FileManager.default.removeItem(at:fileTransfer.file.fileURL)
     // No delivery receipt here; a later manifest repeats until receiver commit.
+  }
+
+  // MARK: Durable background channel
+  // Separate from the volatile live epoch. The native paired watch directory
+  // scopes the grant to the current hardware peer; never use a supplied
+  // account key as authorization by itself.
+  private func routeDigest(_ data: Data) -> String {
+    SHA256.hash(data:data).map { String(format:"%02x",$0) }.joined()
+  }
+
+  private func protectedWrite(_ data: Data, to url: URL) throws {
+    try data.write(to:url,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+    var checked = url
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try checked.setResourceValues(values)
+    guard try checked.resourceValues(forKeys:[.isExcludedFromBackupKey]).isExcludedFromBackup == true else {
+      try? FileManager.default.removeItem(at:url)
+      throw NSError(domain:"PrivateRouteStorage",code:1)
+    }
+  }
+
+  private func grantURL() throws -> URL {
+    // A dedicated non-account directory, not a path derived from metadata.
+    let manager = FileManager.default
+    let base = try manager.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true)
+    var directory = base.appendingPathComponent("paired-route-grant-v1",isDirectory:true)
+    try manager.createDirectory(at:directory,withIntermediateDirectories:true,
+      attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try directory.setResourceValues(values)
+    guard try directory.resourceValues(forKeys:[.isExcludedFromBackupKey]).isExcludedFromBackup == true else {
+      throw NSError(domain:"PrivateRouteStorage",code:1)
+    }
+    return directory.appendingPathComponent("active.plist")
+  }
+
+  private func peerIdentity() -> String? {
+    guard let session = session(), session.activationState == .activated,
+          session.isPaired, session.isWatchAppInstalled else { return nil }
+    return session.watchDirectoryURL?.lastPathComponent
+  }
+
+  private func storedBackgroundGrant() throws -> [String:Any]? {
+    let url = try grantURL()
+    guard FileManager.default.fileExists(atPath:url.path) else { return nil }
+    let bytes = try Data(contentsOf:url)
+    guard bytes.count <= 4096 else { throw NSError(domain:"PrivateRouteStorage",code:2) }
+    return try PropertyListSerialization.propertyList(from:bytes,format:nil) as? [String:Any]
+  }
+
+  private func readBackgroundGrant() throws -> [String:Any]? {
+    guard let peer = peerIdentity(), let grant = try storedBackgroundGrant(),
+          grant["peer"] as? String == peer else { return nil }
+    return grant
+  }
+
+  private func backgroundInbox(_ key: String) throws -> URL {
+    var url = try protectedRouteDirectory(account:key).appendingPathComponent("incoming",isDirectory:true)
+    try FileManager.default.createDirectory(at:url,withIntermediateDirectories:true,
+      attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try url.setResourceValues(values)
+    guard try url.resourceValues(forKeys:[.isExcludedFromBackupKey]).isExcludedFromBackup == true else {
+      throw NSError(domain:"PrivateRouteStorage",code:1)
+    }
+    return url
+  }
+
+  private func backgroundObject(_ text: String, grant: [String:Any], allowed: Set<String>) -> [String:Any]? {
+    guard let object = routeObject(text), object["v"] as? Int == 1,
+          let key = object["account_key"] as? String, hex(key,count:64), key == grant["account_key"] as? String,
+          let epoch = object["epoch"] as? String, uuid(epoch), epoch == grant["epoch"] as? String,
+          let id = object["transfer_id"] as? String, uuid(id),
+          let workout = object["workout_id"] as? String, uuid(workout),
+          let type = object["type"] as? String, allowed.contains(type),
+          grant["enabled"] as? Bool == true || ["delete","deleted"].contains(type)
+    else { return nil }
+    let common:Set<String> = ["v","type","account_key","epoch","transfer_id","workout_id"]
+    if type == "delete" || type == "deleted" {
+      return Set(object.keys) == common ? object : nil
+    }
+    guard Set(object.keys) == common.union(["origin","kind","start_ms","end_ms","sha256","size"]),
+          let origin = object["origin"] as? String, ["northstar_phone","beyondrep_watch"].contains(origin),
+          let kind = object["kind"] as? String, ["walk","run","cycle","hike"].contains(kind),
+          let start = object["start_ms"] as? Int64, let end = object["end_ms"] as? Int64,
+          start >= 0, end >= start, end <= 9_007_199_254_740_991, (end-start)/100 <= 99_999_990
+    else { return nil }
+    if type == "manifest", object["sha256"] is NSNull, object["size"] is NSNull { return object }
+    guard let hash = object["sha256"] as? String, hex(hash,count:64),
+          let size = object["size"] as? Int, (36...4*1024*1024).contains(size) else { return nil }
+    return object
+  }
+
+  private func queueBackgroundControl(_ text: String) -> Bool {
+    guard let session = session(), peerIdentity() != nil, let object = routeObject(text) else { return false }
+    let outstanding = session.outstandingUserInfoTransfers.filter { $0.userInfo["route_bg_v1"] != nil }
+    if outstanding.contains(where: {
+      guard let raw = $0.userInfo["route_bg_v1"] as? String, let old = routeObject(raw) else { return false }
+      return old["type"] as? String == object["type"] as? String &&
+        old["epoch"] as? String == object["epoch"] as? String &&
+        old["workout_id"] as? String == object["workout_id"] as? String &&
+        old["sha256"] as? String == object["sha256"] as? String
+    }) { return true }
+    guard outstanding.count < 32 else { return false }
+    session.transferUserInfo(["route_bg_v1":text])
+    return true
+  }
+
+  private func cancelBackgroundTransfers() {
+    guard let session = session() else { return }
+    for transfer in session.outstandingFileTransfers where transfer.file.metadata?["route_bg_v1"] != nil {
+      transfer.cancel()
+      try? FileManager.default.removeItem(at:transfer.file.fileURL)
+    }
+    for transfer in session.outstandingUserInfoTransfers where transfer.userInfo["route_bg_v1"] != nil {
+      transfer.cancel()
+    }
+  }
+
+  private func writeBackgroundGrant(_ grant: [String:Any]) throws {
+    try protectedWrite(PropertyListSerialization.data(fromPropertyList:grant,format:.binary,options:0),to:grantURL())
+  }
+
+  private func announceBackground(_ grant: [String:Any]) -> Bool {
+    guard let key = grant["account_key"], let epoch = grant["epoch"],
+          let enabled = grant["enabled"], let sent = grant["sent_at_ms"] else { return false }
+    let reserved = "00000000-0000-4000-8000-000000000000"
+    let raw:[String:Any] = ["v":1,"type":"hello","account_key":key,"epoch":epoch,
+      "transfer_id":UUID().uuidString.lowercased(),"workout_id":reserved,"enabled":enabled,"sent_at_ms":sent]
+    guard let bytes = try? JSONSerialization.data(withJSONObject:raw) else { return false }
+    return queueBackgroundControl(String(decoding:bytes,as:UTF8.self))
+  }
+
+  private func configureBackground(key: String, enabled: Bool) throws -> String? {
+    guard let peer = peerIdentity() else { return nil }
+    let old = try storedBackgroundGrant()
+    let same = old?["peer"] as? String == peer && old?["account_key"] as? String == key &&
+      old?["enabled"] as? Bool == enabled
+    let now = Int64(Date().timeIntervalSince1970*1000)
+    if same, let epoch = old?["epoch"] as? String, let last = old?["sent_at_ms"] as? Int64, now-last < 300_000 {
+      // No heartbeat radio traffic just to keep a background grant alive.
+      return epoch
+    }
+    if !same {
+      cancelBackgroundTransfers()
+      if let previous = old?["account_key"] as? String, hex(previous,count:64) {
+        let inbox = try backgroundInbox(previous)
+        try FileManager.default.removeItem(at:inbox)
+      }
+    }
+    let epoch = same ? (old?["epoch"] as? String ?? UUID().uuidString.lowercased()) : UUID().uuidString.lowercased()
+    let sent = max(now,(old?["sent_at_ms"] as? Int64 ?? 0)+1)
+    let grant:[String:Any] = ["peer":peer,"account_key":key,"epoch":epoch,"enabled":enabled,"sent_at_ms":sent]
+    try writeBackgroundGrant(grant)
+    _ = announceBackground(grant)
+    return epoch
+  }
+
+  private func revokeBackground(key: String) throws {
+    guard let old = try storedBackgroundGrant(), old["account_key"] as? String == key else { return }
+    cancelBackgroundTransfers()
+    var revoked = old
+    revoked["enabled"] = false
+    revoked["epoch"] = UUID().uuidString.lowercased()
+    revoked["sent_at_ms"] = max(Int64(Date().timeIntervalSince1970*1000),(old["sent_at_ms"] as? Int64 ?? 0)+1)
+    // Persist revocation before attempting OS delivery. A late incoming
+    // file fails the generation check even while Flutter is not running.
+    try writeBackgroundGrant(revoked)
+    _ = announceBackground(revoked)
+    let inbox = try backgroundInbox(key)
+    try FileManager.default.removeItem(at:inbox)
+  }
+
+  private func invalidateBackgroundPeerIfChanged() {
+    guard let old = try? storedBackgroundGrant(), let key = old["account_key"] as? String,
+          old["peer"] as? String != peerIdentity() else { return }
+    // No revocation announcement to a *different* watch.
+    cancelBackgroundTransfers()
+    try? FileManager.default.removeItem(at:grantURL())
+    if let directory = try? backgroundInbox(key) { try? FileManager.default.removeItem(at:directory) }
+  }
+
+  private func stageBackgroundSynchronously(_ text: String, packet: Data?) {
+    let work = { [weak self] in self?.stageBackground(text,packet:packet) }
+    if Thread.isMainThread { _ = work() } else { _ = DispatchQueue.main.sync(execute:work) }
+  }
+
+  private func stageBackground(_ text: String, packet: Data?) {
+    guard let grant = try? readBackgroundGrant(),
+          let object = backgroundObject(text,grant:grant,allowed:["file","receipt","deleted"]),
+          let key = object["account_key"] as? String, let id = object["transfer_id"] as? String,
+          let type = object["type"] as? String else { return }
+    if type == "file" {
+      guard let packet, packet.count == object["size"] as? Int,
+            routeDigest(packet) == object["sha256"] as? String else { return }
+    } else if packet != nil { return }
+    do {
+      let directory = try backgroundInbox(key)
+      let url = directory.appendingPathComponent(id + ".inbox")
+      let existing = try FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil)
+      // 16 bounded entries (~64 MiB worst case); never evict an accepted
+      // pending packet to make room. No ACK, so the sender can retry.
+      guard FileManager.default.fileExists(atPath:url.path) || existing.count < 16 else { return }
+      var entry:[String:Any] = ["metadata":text]
+      if let packet { entry["packet"] = packet }
+      let bytes = try PropertyListSerialization.data(fromPropertyList:entry,format:.binary,options:0)
+      if FileManager.default.fileExists(atPath:url.path) {
+        guard try Data(contentsOf:url) == bytes else { return }
+      } else {
+        try protectedWrite(bytes,to:url)
+      }
+      routeChannel?.invokeMethod("backgroundPending",arguments:nil)
+    } catch { }
   }
 }
