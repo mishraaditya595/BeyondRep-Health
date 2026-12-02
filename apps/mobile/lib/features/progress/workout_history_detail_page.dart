@@ -462,7 +462,10 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 height: isWideWindow(context) ? 320 : 220,
               ),
               const SizedBox(height: 8),
-              Text('Your route is kept on your devices, not in BeyondRep backup.', style: muted),
+              Text(
+                'Your route is kept on your devices, not in BeyondRep backup.',
+                style: muted,
+              ),
             ],
           ),
         ),

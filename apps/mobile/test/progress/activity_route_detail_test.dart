@@ -124,7 +124,9 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('Your route is kept on your devices, not in BeyondRep backup.'),
+        find.text(
+          'Your route is kept on your devices, not in BeyondRep backup.',
+        ),
         findsOneWidget,
       );
       expect(find.widgetWithText(NsCardTitle, 'Splits'), findsOneWidget);

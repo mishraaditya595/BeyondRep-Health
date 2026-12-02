@@ -189,7 +189,10 @@ class ObjectBoxActivityRouteStore {
     }
     if (session == null) return CompletedRouteImport.unknown;
     if (session.deletedAtMs != null ||
-        !const {'beyondrep_watch', 'northstar_phone'}.contains(session.origin) ||
+        !const {
+          'beyondrep_watch',
+          'northstar_phone',
+        }.contains(session.origin) ||
         session.status != WorkoutStatus.completed.name ||
         session.activityIndoor != false ||
         !(ActivityKind.fromWire(session.activityKind)?.hasRoute ?? false) ||
@@ -226,7 +229,8 @@ class ObjectBoxActivityRouteStore {
         return CompletedRouteImport.rejected;
       }
       final canonical = completedPacket(session);
-      if (canonical == null || ActivityRoutePacket.digest(canonical) != sha256Hex) {
+      if (canonical == null ||
+          ActivityRoutePacket.digest(canonical) != sha256Hex) {
         return CompletedRouteImport.rejected;
       }
       return CompletedRouteImport.duplicate;
@@ -261,13 +265,18 @@ class ObjectBoxActivityRouteStore {
 
   /// The phone is authoritative for the completed-workout manifest, including
   /// tombstones. No coordinates are exposed by this query.
-  List<WorkoutSessionEntity> routeManifest() => _sessions.getAll()
-      .where((s) => s.deletedAtMs != null ||
-          (s.status == WorkoutStatus.completed.name &&
-              s.activityIndoor == false &&
-              (ActivityKind.fromWire(s.activityKind)?.hasRoute ?? false)))
-      .toList()
-    ..sort((a, b) => a.uuid.compareTo(b.uuid));
+  List<WorkoutSessionEntity> routeManifest() =>
+      _sessions
+          .getAll()
+          .where(
+            (s) =>
+                s.deletedAtMs != null ||
+                (s.status == WorkoutStatus.completed.name &&
+                    s.activityIndoor == false &&
+                    (ActivityKind.fromWire(s.activityKind)?.hasRoute ?? false)),
+          )
+          .toList()
+        ..sort((a, b) => a.uuid.compareTo(b.uuid));
 
   /// Only finished, non-deleted route packets leave this account's store.
   Uint8List? completedPacket(WorkoutSessionEntity session) {

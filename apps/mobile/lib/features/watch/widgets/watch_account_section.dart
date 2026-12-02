@@ -76,14 +76,16 @@ class WatchAccountSection extends ConsumerWidget {
           ),
         ],
         if (defaultTargetPlatform == TargetPlatform.iOS &&
-            state.device.paired && state.device.installed) ...[
+            state.device.paired &&
+            state.device.installed) ...[
           const SizedBox(height: 8),
           NsListCard(
             icon: Icons.route_outlined,
             title: ref.watch(routeTransferEnabledProvider)
                 ? 'Paired route transfer · On'
                 : 'Paired route transfer · Off',
-            subtitle: 'Copy completed GPS routes only between this phone and '
+            subtitle:
+                'Copy completed GPS routes only between this phone and '
                 'its Apple Watch. Off on every app launch.',
             onTap: () async {
               final setting = ref.read(routeTransferEnabledProvider.notifier);
@@ -94,7 +96,8 @@ class WatchAccountSection extends ConsumerWidget {
               final accepted = await showNsConfirm(
                 context,
                 title: 'Enable private route transfer?',
-                message: 'Completed outdoor routes will be copied to your '
+                message:
+                    'Completed outdoor routes will be copied to your '
                     'paired Apple Watch and back. They are not backed up to '
                     'BeyondRep servers. Turning this off does not delete '
                     'existing copies. Enable again after restarting the app.',

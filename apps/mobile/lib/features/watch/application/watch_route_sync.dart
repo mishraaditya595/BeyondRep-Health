@@ -28,10 +28,20 @@ class RouteWire {
   );
   static final _hex = RegExp(r'^[0-9a-f]{64}$');
   static const _base = {
-    'v', 'type', 'account_key', 'epoch', 'transfer_id', 'workout_id',
+    'v',
+    'type',
+    'account_key',
+    'epoch',
+    'transfer_id',
+    'workout_id',
   };
   static const _detail = {
-    'origin', 'kind', 'start_ms', 'end_ms', 'sha256', 'size',
+    'origin',
+    'kind',
+    'start_ms',
+    'end_ms',
+    'sha256',
+    'size',
   };
 
   factory RouteWire.parse(String json) {
@@ -59,15 +69,20 @@ class RouteWire {
     final type = map['type'];
     if (type == 'hello') {
       if (!keys({..._base, 'enabled', 'sent_at_ms'}) ||
-          map['enabled'] is! bool || map['sent_at_ms'] is! int ||
+          map['enabled'] is! bool ||
+          map['sent_at_ms'] is! int ||
           (map['sent_at_ms']! as int) < 0 ||
-          (map['sent_at_ms']! as int) > 9007199254740991) invalid();
+          (map['sent_at_ms']! as int) > 9007199254740991)
+        invalid();
     } else if (type == 'delete' || type == 'deleted') {
       if (!keys(_base)) invalid();
     } else {
       if (!const {'manifest', 'request', 'file', 'receipt'}.contains(type) ||
           !keys({..._base, ..._detail}) ||
-          !const {'northstar_phone', 'beyondrep_watch'}.contains(map['origin']) ||
+          !const {
+            'northstar_phone',
+            'beyondrep_watch',
+          }.contains(map['origin']) ||
           !const {'walk', 'run', 'cycle', 'hike'}.contains(map['kind'])) {
         invalid();
       }
@@ -81,9 +96,7 @@ class RouteWire {
           (end - start) ~/ 100 > ActivityRoutePacket.maxElapsedDeciseconds) {
         invalid();
       }
-      if (type != 'manifest' ||
-          map['sha256'] != null ||
-          map['size'] != null) {
+      if (type != 'manifest' || map['sha256'] != null || map['size'] != null) {
         final size = map['size'];
         if (!hex(map['sha256']) ||
             size is! int ||
@@ -105,8 +118,14 @@ class RouteWire {
   int? get size => fields['size'] as int?;
 
   bool sameWorkout(RouteWire other) => const {
-    'account_key', 'epoch', 'transfer_id', 'workout_id', 'origin',
-    'kind', 'start_ms', 'end_ms',
+    'account_key',
+    'epoch',
+    'transfer_id',
+    'workout_id',
+    'origin',
+    'kind',
+    'start_ms',
+    'end_ms',
   }.every((key) => fields[key] == other.fields[key]);
 
   RouteWire reply(String type, {Uint8List? packet}) => RouteWire.parse(
@@ -226,7 +245,8 @@ class WatchRouteSync {
   String? get _user => auth?.userId;
   bool get _current => !_closed && owner != null && _user == owner;
   String get _key => watchAccountKey(owner!);
-  bool get _enabled => _current && !_locking && ref.read(routeTransferEnabledProvider);
+  bool get _enabled =>
+      _current && !_locking && ref.read(routeTransferEnabledProvider);
 
   Map<String, Object?> _base(String type, String id, String transfer) => {
     'v': 1,
@@ -245,7 +265,9 @@ class WatchRouteSync {
     _confirmedDeletes.clear();
     _configured = false;
     _epoch = _ids.newId();
-    unawaited(transport.call<void>('stop', {'account_key': _key, 'epoch': old}));
+    unawaited(
+      transport.call<void>('stop', {'account_key': _key, 'epoch': old}),
+    );
     _cursor = 0;
     _schedule();
   }
@@ -277,7 +299,8 @@ class WatchRouteSync {
     final epoch = _epoch;
     try {
       final enabled = _enabled;
-      _configured = await transport.call<bool>('configure', {
+      _configured =
+          await transport.call<bool>('configure', {
             'account_key': _key,
             'epoch': epoch,
             'enabled': enabled,
@@ -287,7 +310,9 @@ class WatchRouteSync {
       if (!_receiptLoaded) {
         final ids = await transport.call<List<Object?>>('receiptIds');
         if (!_current || epoch != _epoch || ids == null || _locking) return;
-        _receipts.addAll(ids.whereType<String>().where(RouteWire._uuid.hasMatch));
+        _receipts.addAll(
+          ids.whereType<String>().where(RouteWire._uuid.hasMatch),
+        );
         final cleanup = await transport.call<bool>('pendingCleanup', _key);
         if (!_current || epoch != _epoch || cleanup == null || _locking) return;
         if (cleanup) {
@@ -298,18 +323,23 @@ class WatchRouteSync {
         _receiptLoaded = true;
       }
       final device = await link.status();
-      if (!_current || epoch != _epoch ||
-          !device.supported || !device.paired || !device.installed ||
+      if (!_current ||
+          epoch != _epoch ||
+          !device.supported ||
+          !device.paired ||
+          !device.installed ||
           !device.reachable) {
         return;
       }
-      final hello = RouteWire.parse(jsonEncode({
-        ..._base('hello', _zero, _ids.newId()),
-        'enabled': enabled,
-        'sent_at_ms': _nextHelloMs(),
-      }));
-      if (!await transport.control(hello) ||
-          !_current || epoch != _epoch) return;
+      final hello = RouteWire.parse(
+        jsonEncode({
+          ..._base('hello', _zero, _ids.newId()),
+          'enabled': enabled,
+          'sent_at_ms': _nextHelloMs(),
+        }),
+      );
+      if (!await transport.control(hello) || !_current || epoch != _epoch)
+        return;
       final entries = routes.routeManifest();
       if (entries.isEmpty) return;
       // Even with route exchange off, propagate known workout deletions.
@@ -323,10 +353,11 @@ class WatchRouteSync {
         final session = eligible[(_cursor + i) % eligible.length];
         if (session.deletedAtMs != null) {
           if (_confirmedDeletes.contains(session.uuid)) continue;
-          final deletion = RouteWire.parse(jsonEncode(
-            _base('delete', session.uuid, _ids.newId()),
-          ));
-          if (_deletions.length >= 128) _deletions.remove(_deletions.keys.first);
+          final deletion = RouteWire.parse(
+            jsonEncode(_base('delete', session.uuid, _ids.newId())),
+          );
+          if (_deletions.length >= 128)
+            _deletions.remove(_deletions.keys.first);
           _deletions[deletion.transferId] = deletion;
           await transport.control(deletion);
           continue;
@@ -355,8 +386,10 @@ class WatchRouteSync {
       if (!_current) throw StateError('account_changed');
       routes.purgeRoute(id);
       if (await transport.call<bool>('forgetReceipt', {
-            'id': id, 'account_key': _key,
-          }) != true) {
+            'id': id,
+            'account_key': _key,
+          }) !=
+          true) {
         throw StateError('route_cleanup_failed');
       }
       _receipts.remove(id);
@@ -376,14 +409,22 @@ class WatchRouteSync {
     try {
       await transport.call<void>('stop', {'account_key': _key, 'epoch': old});
       if (await transport.call<bool>('configure', {
-            'account_key': _key, 'epoch': _epoch, 'enabled': false,
-          }) != true) {
+            'account_key': _key,
+            'epoch': _epoch,
+            'enabled': false,
+          }) !=
+          true) {
         throw StateError('route_cleanup_failed');
       }
-      await transport.control(RouteWire.parse(jsonEncode({
-        ..._base('hello', _zero, _ids.newId()),
-        'enabled': false, 'sent_at_ms': _nextHelloMs(),
-      })));
+      await transport.control(
+        RouteWire.parse(
+          jsonEncode({
+            ..._base('hello', _zero, _ids.newId()),
+            'enabled': false,
+            'sent_at_ms': _nextHelloMs(),
+          }),
+        ),
+      );
       if (await transport.call<bool>('beginCleanup', _key) != true) {
         throw StateError('route_cleanup_failed');
       }
@@ -409,9 +450,13 @@ class WatchRouteSync {
     if (!_current) return;
     final epoch = _epoch;
     if (await transport.call<bool>('markReceipt', {
-          'id': id, 'account_key': _key, 'epoch': epoch,
-        }) == true &&
-        _current && epoch == _epoch) {
+              'id': id,
+              'account_key': _key,
+              'epoch': epoch,
+            }) ==
+            true &&
+        _current &&
+        epoch == _epoch) {
       _receipts.add(id);
     }
   }
@@ -440,7 +485,8 @@ class WatchRouteSync {
           _deletions.remove(wire.transferId);
           _receipts.remove(wire.workoutId);
           await transport.call<bool>('forgetReceipt', {
-            'account_key': _key, 'id': wire.workoutId,
+            'account_key': _key,
+            'id': wire.workoutId,
           });
         }
         return null;
@@ -449,8 +495,10 @@ class WatchRouteSync {
       final expected = _pending[wire.transferId];
       if (expected == null || !wire.sameWorkout(expected)) return null;
       // Re-read the bound session/tombstone, never trust a stale manifest.
-      final session = routes.routeManifest()
-          .where((s) => s.uuid == wire.workoutId).firstOrNull;
+      final session = routes
+          .routeManifest()
+          .where((s) => s.uuid == wire.workoutId)
+          .firstOrNull;
       if (session == null ||
           session.deletedAtMs != null ||
           session.origin != wire.fields['origin'] ||
@@ -493,15 +541,19 @@ class WatchRouteSync {
         if (result == CompletedRouteImport.stored ||
             result == CompletedRouteImport.duplicate) {
           await _markReceipt(wire.workoutId);
-          if (_current && epoch == _epoch &&
+          if (_current &&
+              epoch == _epoch &&
               _receipts.contains(wire.workoutId)) {
             await transport.control(wire.reply('receipt'));
             if (_current && result == CompletedRouteImport.stored) {
               final kind = ActivityKind.fromWire(session.activityKind);
               if (kind != null) {
-                ref.invalidate(activityRouteProvider((
-                  sessionUuid: wire.workoutId, kind: kind,
-                )));
+                ref.invalidate(
+                  activityRouteProvider((
+                    sessionUuid: wire.workoutId,
+                    kind: kind,
+                  )),
+                );
               }
               ref.invalidate(completedWorkoutHistoryProvider);
             }
@@ -529,9 +581,12 @@ class WatchRouteSync {
       for (final id in _receipts) {
         try {
           routes.purgeRoute(id);
-          unawaited(transport.call<bool>('forgetReceipt', {
-            'id': id, 'account_key': _key,
-          }));
+          unawaited(
+            transport.call<bool>('forgetReceipt', {
+              'id': id,
+              'account_key': _key,
+            }),
+          );
         } on Object {
           // A failed purge retains the marker, never erases an unsent copy.
         }
@@ -549,10 +604,12 @@ class WatchRouteSync {
     unawaited(_reach?.cancel());
     _pending.clear();
     transport.channel.setMethodCallHandler(null);
-    unawaited(transport.call<void>('stop', {
-      'account_key': owner == null ? null : _key,
-      'epoch': _epoch,
-    }));
+    unawaited(
+      transport.call<void>('stop', {
+        'account_key': owner == null ? null : _key,
+        'epoch': _epoch,
+      }),
+    );
   }
 }
 
@@ -578,7 +635,9 @@ class WatchRouteSyncHost extends ConsumerWidget {
 /// erase protected native transfer staging and receipt markers.
 Future<void> erasePairedRouteAccount(String owner) async {
   if (defaultTargetPlatform != TargetPlatform.iOS) return;
-  final erased = await const WatchRouteTransport()
-      .call<bool>('eraseAccount', watchAccountKey(owner));
+  final erased = await const WatchRouteTransport().call<bool>(
+    'eraseAccount',
+    watchAccountKey(owner),
+  );
   if (erased != true) throw StateError('route_cleanup_failed');
 }
