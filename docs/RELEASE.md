@@ -980,7 +980,7 @@ The text input sheet (Start an empty workout, Rename workout, Rename program, De
 
 ## Unified activities PR 1 / #152 — Apple Watch follower (not run)
 
-Draft source changes in #156; no new database migration. Install matched iPhone/watch builds from the same commit, signed in and paired. First verify existing phone-only GPS and strength following; enable the existing Health save setting if testing fallback/reconciliation and authorize watch workout access.
+PR #156 merged at f67f0eb; all six head CI workflows passed. Physical checks remain not run; no new database migration. Install matched iPhone/watch builds from the same commit, signed in and paired. First verify existing phone-only GPS and strength following; enable the existing Health save setting if testing fallback/reconciliation and authorize watch workout access.
 
 | Physical check | Result |
 |---|---|
@@ -994,3 +994,7 @@ Draft source changes in #156; no new database migration. Install matched iPhone/
 | No GPS coordinates or vitals in live state, cloud, logs or telemetry; account switch and deletion checks | not run |
 
 CI, format, analyze, Flutter tests, Swift and native watch build must pass before device handoff. PR 2 depends on separate route/storage/Health feasibility evidence.
+
+## Unified activities PR 2 / #153 — P0b feasibility (not passed)
+
+Draft ADR-0023 and Debug-only synthetic file-transfer probe. See [device runbook](superpowers/specs/2026-12-02-apple-watch-route-feasibility.md). No production route transfer, Health route permission or migration implemented. Hardware transfer, private staging, storage benchmark, Health route attachment/readback, migration/re-pair and baseline PR 1 checks remain not run. Owner records results before dependent P1/P3–P5. No production probe in Release; remove before ready.
