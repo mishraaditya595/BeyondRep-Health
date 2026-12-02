@@ -690,6 +690,27 @@ Implemented in source, **not released or device-verified**. Owner actions on a p
 
 Owner tasks: none new. Pace is computed on the phone for drawing only and is never stored, synced, backed up, exported or sent to Health or telemetry, so the privacy answers are unchanged. The throwaway web visual check of the colours on both styles is recorded in the pull request, not here.
 
+## Vector route map, stage 3 (full-screen map, device checks, none run)
+
+Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone, an Android phone, an iPad or a large tablet, and a web or desktop browser for the scroll-wheel check. Nothing here has run. No backend change and no deploy order. Tapping the route card on a finished outdoor activity opens the map full screen, titled with the activity name. Drag, pinch, double-tap and scroll-wheel zoom work between 3 and 18, with no rotation. After the map moves, a "Re-centre map" button appears and jumps back to the route without animation. The OpenStreetMap credit and credits sheet are unchanged. The pace legend sits bottom-left when pace colouring applies.
+
+- [ ] Tap opens: tapping the route card on a finished outdoor walk, run or cycle opens the full-screen map with the activity name as the title.
+- [ ] Drag, pinch and double-tap zoom: the map pans with one finger, pinches smoothly, and a double tap zooms in. Double-tap zoom with reduced motion on is acceptable if it jumps without animation.
+- [ ] Scroll-wheel zoom: on a browser or desktop with a mouse wheel, scrolling zooms the map.
+- [ ] No rotation: a two-finger twist does not rotate the map.
+- [ ] Zoom limits: zoom stops at 3 and 18. Overzoom past the tile maximum looks acceptable (blurry is fine, blank or crashing is not).
+- [ ] Re-centre: after panning or zooming, the "Re-centre map" button appears. Tapping it refits the whole route.
+- [ ] Back button and iOS edge swipe: the back button and the iOS edge swipe return to the activity detail page with the card intact.
+- [ ] Offline and slow first open: with airplane mode on, a map that has not been cached shows a clear message or empty map without crashing. A slow first open shows a loading state, then the map.
+- [ ] Credit and credits sheet: the OpenStreetMap credit line is visible on the full-screen map and opens the credits sheet.
+- [ ] Legend with pace: on a run with pace colours, the legend sits bottom-left, does not cover the credit line or the Re-centre button, and wraps at 200% text.
+- [ ] Text at 200%: the title, the Re-centre button and the legend stay readable with no clipping.
+- [ ] Dark mode: the full-screen map, the Re-centre button and the legend are readable on the dark style.
+- [ ] Tablet and split screen: the full-screen map fills the screen on a tablet and in split view, with the controls still reachable.
+- [ ] VoiceOver and TalkBack: the route card is read as one button ("... Tap to open the full map."), and the credit is a separate button. The map takes no keyboard focus.
+
+Owner tasks: none new. The map takes no new data. Tiles and fonts still come from OpenFreeMap, and the route is still kept only on the phone, so the privacy answers are unchanged.
+
 ## UX simplify, stage 1 (calm and copy, device checks, none run)
 
 Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run.
