@@ -572,7 +572,7 @@ class WatchRouteSyncHost extends ConsumerWidget {
     ref.watch(watchRouteSyncProvider);
     return child;
   }
-});
+}
 
 /// The account deletion flow erases ObjectBox separately, and must also
 /// erase protected native transfer staging and receipt markers.
