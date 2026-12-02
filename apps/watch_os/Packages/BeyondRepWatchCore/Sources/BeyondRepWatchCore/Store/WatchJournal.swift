@@ -93,7 +93,9 @@ public final class WatchJournal {
             try db.execute("CREATE TABLE IF NOT EXISTS links(workout_id TEXT PRIMARY KEY, account_key TEXT NOT NULL, message_id TEXT NOT NULL, acked INTEGER NOT NULL DEFAULT 0)")
             // Version 9: independent activity checkpoint and completion receipt state.
             try db.execute("CREATE TABLE IF NOT EXISTS activity_sessions(session_id TEXT PRIMARY KEY, account_key TEXT NOT NULL, phase TEXT NOT NULL, revision INTEGER NOT NULL, state_json TEXT NOT NULL, delivery TEXT)")
-            try db.setUserVersion(9)
+            // Version 10: durable cleanup intent for the separate protected route archive.
+            try db.execute("CREATE TABLE IF NOT EXISTS route_account_cleanup(account_key TEXT PRIMARY KEY, wipe INTEGER NOT NULL)")
+            try db.setUserVersion(10)
         }
     }
 
@@ -704,6 +706,10 @@ public final class WatchJournal {
             try db.execute(
                 "DELETE FROM link_state WHERE EXISTS (SELECT 1 FROM binding WHERE account_key = ?)", [.text(key)])
             try db.execute("DELETE FROM binding WHERE account_key = ?", [.text(key)])
+            try db.execute(
+                "INSERT INTO route_account_cleanup(account_key,wipe) VALUES(?,?) "
+                    + "ON CONFLICT(account_key) DO UPDATE SET wipe=MAX(wipe,excluded.wipe)",
+                [.text(key), .int(wipeUnsent ? 1 : 0)])
             guard wipeUnsent else { return }
             try db.execute(
                 "DELETE FROM applied_commands WHERE session_id IN (SELECT session_id FROM activity_sessions WHERE account_key = ?)",
@@ -720,6 +726,21 @@ public final class WatchJournal {
             try db.execute("DELETE FROM links WHERE account_key = ?", [.text(key)])
             try db.execute("DELETE FROM outbox WHERE account_key = ?", [.text(key)])
         }
+    }
+
+    /// Cleanup is a durable intent, so a crash between clearing the binding
+    /// and purging the separate route database cannot make a purge disappear.
+    public func routeAccountCleanups() throws -> [(accountKey: String, wipe: Bool)] {
+        try db.query("SELECT account_key,wipe FROM route_account_cleanup ORDER BY account_key").map { row in
+            guard case .text(let key) = row[0], case .int(let wipe) = row[1]
+            else { throw JournalError.unknownSession }
+            return (key, wipe != 0)
+        }
+    }
+
+    public func finishRouteAccountCleanup(accountKey: String, wipe: Bool) throws {
+        try db.execute("DELETE FROM route_account_cleanup WHERE account_key=? AND wipe=?",
+                       [.text(accountKey), .int(wipe ? 1 : 0)])
     }
 
     /// Drops a binding the phone has not refreshed for `maxSilenceDays`, and
@@ -895,5 +916,189 @@ public enum ActivityRoutePacket {
         }
         guard left == 0, offset == bytes.count else { throw Invalid.packet }
         return result
+    }
+}
+
+
+/// A separate, account-scoped local route database. On watchOS the caller
+/// must create/open it in protected, backup-excluded storage before any
+/// coordinates can be written. It is never a workout outbox.
+public final class WatchRouteArchive {
+    public struct Entry: Equatable, Identifiable {
+        public let id: String
+        public let startedAtMs: Int64
+        public let completedAtMs: Int64
+        public let kind: String
+        public let pointCount: Int
+        public let delivered: Bool
+    }
+
+    public enum ArchiveError: Error { case invalid, wrongAccount, missing, full, conflict }
+
+    private let db: SQLiteDatabase
+    private let boundAccount: () throws -> String?
+    private let maxArchivePoints: Int
+    // A conservative provisional cap; never evict the only copy to make
+    // room. The owner measures a production budget at the device gate.
+    public init(url: URL, maxArchivePoints: Int = 1_000_000,
+                boundAccount: @escaping () throws -> String?) throws {
+        guard maxArchivePoints > 0 else { throw ArchiveError.invalid }
+        self.boundAccount = boundAccount
+        self.maxArchivePoints = maxArchivePoints
+        db = try SQLiteDatabase(url: url, useWAL: false)
+        try db.execute("PRAGMA secure_delete=ON")
+        try db.transaction {
+            try db.execute("CREATE TABLE IF NOT EXISTS routes(account_key TEXT NOT NULL,workout_id TEXT NOT NULL,start_ms INTEGER NOT NULL,end_ms INTEGER,kind TEXT NOT NULL,delivered INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(account_key,workout_id))")
+            try db.execute("CREATE TABLE IF NOT EXISTS route_points(account_key TEXT NOT NULL,workout_id TEXT NOT NULL,seq INTEGER NOT NULL,segment INTEGER NOT NULL,lat INTEGER NOT NULL,lon INTEGER NOT NULL,elapsed INTEGER NOT NULL,accuracy INTEGER NOT NULL,PRIMARY KEY(account_key,workout_id,seq))")
+            try db.execute("CREATE TABLE IF NOT EXISTS route_tombstones(account_key TEXT NOT NULL,workout_id TEXT NOT NULL,PRIMARY KEY(account_key,workout_id))")
+        }
+    }
+
+    private func check(_ key: String, _ id: String) throws {
+        guard key.count == 64, key.allSatisfy({ "0123456789abcdef".contains($0) }),
+              UUID(uuidString: id) != nil, id == id.lowercased()
+        else { throw ArchiveError.invalid }
+        guard try boundAccount() == key else { throw ArchiveError.wrongAccount }
+    }
+
+    private func args(_ key: String, _ id: String) -> [SQLValue] { [.text(key), .text(id)] }
+
+    private func int(_ value: SQLValue) throws -> Int64 {
+        guard case .int(let number) = value else { throw ArchiveError.invalid }
+        return number
+    }
+
+    private func tombstoned(_ key: String, _ id: String) throws -> Bool {
+        try !db.query("SELECT 1 FROM route_tombstones WHERE account_key=? AND workout_id=?", args(key, id)).isEmpty
+    }
+
+    public func begin(accountKey key: String, workoutId id: String, kind: String, startedAtMs: Int64) throws {
+        try check(key, id)
+        guard ["walk","run","cycle","hike"].contains(kind), startedAtMs >= 0 else { throw ArchiveError.invalid }
+        try db.transaction {
+            guard try !tombstoned(key, id) else { throw ArchiveError.conflict }
+            let existing = try db.query("SELECT start_ms,kind,end_ms FROM routes WHERE account_key=? AND workout_id=?", args(key,id))
+            if let row = existing.first {
+                guard row == [.int(startedAtMs), .text(kind), .null] else { throw ArchiveError.conflict }
+                return
+            }
+            try db.execute("INSERT INTO routes(account_key,workout_id,start_ms,kind) VALUES(?,?,?,?)",
+                           args(key,id) + [.int(startedAtMs),.text(kind)])
+        }
+    }
+
+    /// Appends at most a bounded batch. Sequence and segment are durable;
+    /// restarting the recorder starts a new segment rather than joining a gap.
+    public func append(accountKey key: String, workoutId id: String,
+                       points: [ActivityRoutePacket.Point], startsSegment: Bool) throws {
+        try check(key,id)
+        guard !points.isEmpty, points.count <= 256 else { throw ArchiveError.invalid }
+        _ = try ActivityRoutePacket.encode([points])
+        try db.transaction {
+            guard try !tombstoned(key,id),
+                  let row = try db.query("SELECT end_ms FROM routes WHERE account_key=? AND workout_id=?", args(key,id)).first,
+                  row[0] == .null else { throw ArchiveError.missing }
+            let tail = try db.query("SELECT seq,segment,elapsed FROM route_points WHERE account_key=? AND workout_id=? ORDER BY seq DESC LIMIT 1",args(key,id)).first
+            var seq = try tail.map { try int($0[0]) + 1 } ?? 0
+            let segment = try tail.map { try int($0[1]) + (startsSegment ? 1 : 0) } ?? 0
+            let lastTime = try tail.map { try int($0[2]) } ?? -1
+            let total = try int(db.query("SELECT count(*) FROM route_points")[0][0])
+            guard seq + Int64(points.count) <= Int64(ActivityRoutePacket.maxPoints),
+                  segment < Int64(ActivityRoutePacket.maxSegments),
+                  total + Int64(points.count) <= Int64(maxArchivePoints)
+            else { throw ArchiveError.full }
+            guard Int64(points[0].elapsedDeciseconds) > lastTime else { throw ArchiveError.invalid }
+            for p in points {
+                try db.execute("INSERT INTO route_points(account_key,workout_id,seq,segment,lat,lon,elapsed,accuracy) VALUES(?,?,?,?,?,?,?,?)",
+                    args(key,id) + [.int(seq),.int(segment),.int(Int64(p.latitudeE7)),.int(Int64(p.longitudeE7)),
+                                    .int(Int64(p.elapsedDeciseconds)),.int(Int64(p.accuracyDm))])
+                seq += 1
+            }
+        }
+    }
+
+    public func finish(accountKey key: String, workoutId id: String, completedAtMs: Int64) throws {
+        try check(key,id)
+        try db.transaction {
+            guard try !tombstoned(key,id),
+                  let row = try db.query("SELECT start_ms,end_ms FROM routes WHERE account_key=? AND workout_id=?",args(key,id)).first
+            else { throw ArchiveError.missing }
+            let start = try int(row[0])
+            guard completedAtMs >= start,
+                  (completedAtMs-start)/100 <= Int64(ActivityRoutePacket.maxElapsedDeciseconds)
+            else { throw ArchiveError.invalid }
+            if row[1] != .null {
+                guard row[1] == .int(completedAtMs) else { throw ArchiveError.conflict }
+                return
+            }
+            // Location callbacks may have a later timestamp than the user's
+            // finish tap; do not publish those points.
+            try db.execute("DELETE FROM route_points WHERE account_key=? AND workout_id=? AND elapsed>?",
+                           args(key,id) + [.int((completedAtMs-start)/100)])
+            try db.execute("UPDATE routes SET end_ms=? WHERE account_key=? AND workout_id=?",
+                           [.int(completedAtMs)] + args(key,id))
+        }
+    }
+
+    public func entries(accountKey key: String) throws -> [Entry] {
+        guard try boundAccount() == key else { throw ArchiveError.wrongAccount }
+        return try db.query(
+            "SELECT r.workout_id,r.start_ms,r.end_ms,r.kind,count(p.seq),r.delivered FROM routes r JOIN route_points p ON r.account_key=p.account_key AND r.workout_id=p.workout_id WHERE r.account_key=? AND r.end_ms IS NOT NULL GROUP BY r.workout_id ORDER BY r.end_ms DESC",
+            [.text(key)]).map { row in
+                guard case .text(let id) = row[0], case .text(let kind) = row[3]
+                else { throw ArchiveError.invalid }
+                return Entry(id:id, startedAtMs:try int(row[1]), completedAtMs:try int(row[2]),
+                    kind:kind, pointCount:Int(try int(row[4])), delivered:try int(row[5]) != 0)
+            }
+    }
+
+    public func segments(accountKey key: String, workoutId id: String) throws -> [[ActivityRoutePacket.Point]] {
+        try check(key,id)
+        guard try !tombstoned(key,id),
+              let row = try db.query("SELECT end_ms FROM routes WHERE account_key=? AND workout_id=?",args(key,id)).first,
+              row[0] != .null else { throw ArchiveError.missing }
+        var segments: [[ActivityRoutePacket.Point]] = []
+        var last: Int64 = -1
+        for row in try db.query("SELECT segment,lat,lon,elapsed,accuracy FROM route_points WHERE account_key=? AND workout_id=? ORDER BY seq",args(key,id)) {
+            let seg = try int(row[0])
+            if seg != last { segments.append([]); last = seg }
+            guard let lat = Int32(exactly: try int(row[1])), let lon = Int32(exactly: try int(row[2])),
+                  let at = Int32(exactly: try int(row[3])), let accuracy = Int32(exactly: try int(row[4]))
+            else { throw ArchiveError.invalid }
+            segments[segments.count-1].append(.init(latitudeE7:lat,longitudeE7:lon,elapsedDeciseconds:at,accuracyDm:accuracy))
+        }
+        return segments
+    }
+
+    public func markDelivered(accountKey key: String, workoutId id: String, sha256: String) throws {
+        try check(key,id)
+        let packet = try ActivityRoutePacket.encode(segments(accountKey:key,workoutId:id))
+        guard ActivityRoutePacket.digest(packet) == sha256 else { throw ArchiveError.conflict }
+        try db.execute("UPDATE routes SET delivered=1 WHERE account_key=? AND workout_id=?",args(key,id))
+    }
+
+    public func delete(accountKey key: String, workoutId id: String) throws {
+        try check(key,id)
+        try db.transaction {
+            try db.execute("INSERT OR IGNORE INTO route_tombstones(account_key,workout_id) VALUES(?,?)",args(key,id))
+            try db.execute("DELETE FROM route_points WHERE account_key=? AND workout_id=?",args(key,id))
+            try db.execute("DELETE FROM routes WHERE account_key=? AND workout_id=?",args(key,id))
+        }
+    }
+
+    /// Invoked only by the durable account-cleanup queue. Sign-out preserves
+    /// undelivered routes, hidden by binding; deletion erases every route.
+    public func clearAccount(_ key: String, wipe: Bool) throws {
+        guard key.count == 64, key.allSatisfy({ "0123456789abcdef".contains($0) }) else { throw ArchiveError.invalid }
+        try db.transaction {
+            if wipe {
+                try db.execute("DELETE FROM route_points WHERE account_key=?", [.text(key)])
+                try db.execute("DELETE FROM routes WHERE account_key=?", [.text(key)])
+                try db.execute("DELETE FROM route_tombstones WHERE account_key=?", [.text(key)])
+            } else {
+                try db.execute("DELETE FROM route_points WHERE account_key=? AND workout_id IN (SELECT workout_id FROM routes WHERE account_key=? AND delivered=1)", [.text(key),.text(key)])
+                try db.execute("DELETE FROM routes WHERE account_key=? AND delivered=1", [.text(key)])
+            }
+        }
     }
 }
