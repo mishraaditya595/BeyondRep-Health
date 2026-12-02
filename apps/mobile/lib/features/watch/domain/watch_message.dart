@@ -519,7 +519,11 @@ sealed class WatchMessage {
               : a.integer('distance_meters', min: 1, max: 1000000);
           final source = a.map['distance_source'] == null
               ? null
-              : a.oneOf('distance_source', {'gps', 'typed', 'platform_measured'});
+              : a.oneOf('distance_source', {
+                  'gps',
+                  'typed',
+                  'platform_measured',
+                });
           final moving = a.map['moving_seconds'] == null
               ? null
               : a.integer('moving_seconds', max: 9999999);

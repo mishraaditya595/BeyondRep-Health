@@ -80,8 +80,8 @@ class LiveWatchActivity {
         distanceMeters: (json['distance_meters'] as num?)?.toInt(),
         movingSeconds: (json['moving_seconds'] as num?)?.toInt(),
         paceSecondsPerKm: (json['pace_seconds_per_km'] as num?)?.toInt(),
-        speedMetersPerSecond:
-            (json['speed_meters_per_second'] as num?)?.toDouble(),
+        speedMetersPerSecond: (json['speed_meters_per_second'] as num?)
+            ?.toDouble(),
       );
 
   final String kind;

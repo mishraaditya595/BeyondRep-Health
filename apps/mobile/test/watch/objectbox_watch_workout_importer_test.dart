@@ -116,7 +116,10 @@ void main() {
         'effort': null,
       };
     expect(importIt(json: json), WatchImportResult.stored);
-    expect(importIt(json: json, messageId: message2), WatchImportResult.duplicate);
+    expect(
+      importIt(json: json, messageId: message2),
+      WatchImportResult.duplicate,
+    );
     final session = store.box<WorkoutSessionEntity>().getAll().single;
     expect(session.activityDistanceSource, 'platform_measured');
     expect(session.activityDistanceMeters, 5000);
