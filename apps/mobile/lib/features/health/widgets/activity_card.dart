@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/bar_series.dart';
+import '../../../core/design/metric_value.dart';
 import '../application/health_overview.dart';
 import '../data/health_reader.dart';
 import '../domain/metric_explanations.dart';
@@ -40,6 +41,7 @@ class ActivityCard extends StatelessWidget {
       return HealthCardFrame(
         title: _title,
         icon: _icon,
+        metric: NsMetric.activity,
         onTap: onTap,
         children: [
           MetricUnavailable(
@@ -62,12 +64,12 @@ class ActivityCard extends StatelessWidget {
               ? 'No steps yet today'
               : 'Steps: ${metricUnavailableText(stepsGap, _title, platform)}'
         : average == null
-        ? 'steps'
-        : 'steps · avg ${formatCount(average)}';
+        ? null
+        : 'Average ${formatCount(average)}';
     final energy = value.activeEnergyToday;
     final energyGap = value.energyGap;
     final energyText = energy != null
-        ? '${energy.round()} active kcal'
+        ? 'Active calories'
         : energyGap != null
         ? 'Active calories: '
               '${metricUnavailableText(energyGap, _title, platform)}'
@@ -75,18 +77,19 @@ class ActivityCard extends StatelessWidget {
         ? 'Active calories need a watch'
         : null;
     final week = dailySlots(value.stepsDaily, today, 7);
-    final border = theme.extension<BeyondRepColors>()!.border;
+    final activity = theme.metricColor(NsMetric.activity);
     final label = [
       if (stepsText == null && stepsGap != null)
         'Activity: $caption.'
       else
         'Activity: ${stepsText == null ? 'no steps yet' : '$stepsText steps'} '
             'today${average == null ? '' : ', 7-day average ${formatCount(average)}'}.',
-      ?energyText,
+      if (energy != null) '${energy.round()} active kcal' else ?energyText,
     ].join(' ');
     return HealthCardFrame(
       title: _title,
       icon: _icon,
+      metric: NsMetric.activity,
       onTap: onTap,
       semanticsLabel: label,
       bodyInfos: [
@@ -105,13 +108,26 @@ class ActivityCard extends StatelessWidget {
           ),
       ],
       children: [
+        if (steps != null)
+          Text(
+            'Today',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.mutedColor,
+            ),
+          ),
         Row(
           children: [
-            Flexible(child: HealthValue(stepsText, metric: NsMetric.activity)),
+            Flexible(
+              child: HealthValue(
+                stepsText,
+                unit: 'steps',
+                metric: NsMetric.activity,
+              ),
+            ),
             const HealthInfoAnchor(index: 0),
           ],
         ),
-        HealthCaption(caption),
+        if (caption != null) HealthCaption(caption),
         const SizedBox(height: 8),
         NsBarChart(
           height: 36,
@@ -126,8 +142,8 @@ class ActivityCard extends StatelessWidget {
                         (
                           value: week[i]!,
                           color: i == week.length - 1
-                              ? theme.colorScheme.primary
-                              : border,
+                              ? activity
+                              : activity.withValues(alpha: 0.25),
                         ),
                       ],
               ),
@@ -137,7 +153,24 @@ class ActivityCard extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              Flexible(child: HealthCaption(energyText)),
+              if (energy != null) ...[
+                Flexible(
+                  child: Text(
+                    energyText,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.mutedColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                NsMetricValue(
+                  '${energy.round()}',
+                  unit: 'kcal',
+                  metric: NsMetric.activity,
+                  size: NsMetricSize.small,
+                ),
+              ] else
+                Flexible(child: HealthCaption(energyText)),
               const HealthInfoAnchor(index: 1),
             ],
           ),

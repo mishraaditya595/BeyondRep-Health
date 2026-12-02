@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/beyondrep_theme.dart';
+import '../../../core/design/card_title.dart';
 import '../../../core/design/metric_colors.dart';
 import '../../../core/design/metric_value.dart';
 import '../domain/health_types.dart';
@@ -18,7 +19,7 @@ class HealthCardFrame extends StatefulWidget {
     required this.title,
     required this.icon,
     required this.children,
-    this.sleepTint = false,
+    this.metric,
     this.trailing,
     this.semanticsLabel,
     this.onTap,
@@ -31,7 +32,9 @@ class HealthCardFrame extends StatefulWidget {
   final String title;
   final IconData icon;
   final List<Widget> children;
-  final bool sleepTint;
+
+  /// Colours the icon circle; null is muted.
+  final NsMetric? metric;
   final Widget? trailing;
   final String? semanticsLabel;
   final VoidCallback? onTap;
@@ -58,17 +61,10 @@ class _HealthCardFrameState extends State<HealthCardFrame> {
       _body.add(LayerLink());
     }
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final iconBg = widget.sleepTint
-        ? (dark
-              ? BeyondRepPalette.sleepSoftDark
-              : BeyondRepPalette.sleepSoftLight)
-        : (dark
-              ? BeyondRepPalette.forestSoftDark
-              : BeyondRepPalette.forestSoftLight);
-    final iconColor = widget.sleepTint
-        ? (dark ? BeyondRepPalette.sleepDark : BeyondRepPalette.sleepLight)
-        : theme.colorScheme.primary;
+    final metric = widget.metric;
+    final iconColor = metric == null
+        ? theme.mutedColor
+        : theme.metricColor(metric);
     final onTap = widget.onTap;
     final content = Padding(
       padding: const EdgeInsets.all(16),
@@ -81,19 +77,14 @@ class _HealthCardFrameState extends State<HealthCardFrame> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(10),
+                  shape: BoxShape.circle,
+                  color: iconColor.withValues(alpha: 0.16),
                 ),
                 child: Icon(widget.icon, size: 16, color: iconColor),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  widget.title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                child: Text(widget.title, style: theme.textTheme.titleMedium),
               ),
               if (widget.trailing != null)
                 // Shares the row with the title instead of pushing the info
@@ -110,8 +101,10 @@ class _HealthCardFrameState extends State<HealthCardFrame> {
                   link: _header,
                   child: const SizedBox(width: 24, height: 32),
                 ),
-              if (onTap != null)
-                Icon(Icons.chevron_right, size: 20, color: theme.mutedColor),
+              if (onTap != null) ...[
+                const SizedBox(width: 8),
+                const NsCardChevron(),
+              ],
             ],
           ),
           const SizedBox(height: 10),
@@ -217,42 +210,6 @@ class HealthInfoAnchor extends StatelessWidget {
     return link == null
         ? box
         : CompositedTransformTarget(link: link, child: box);
-  }
-}
-
-/// Muted stand-in while the overview loads; never shows a value.
-class HealthCardPlaceholder extends StatelessWidget {
-  const HealthCardPlaceholder({
-    required this.title,
-    required this.icon,
-    this.sleepTint = false,
-    super.key,
-  });
-
-  final String title;
-  final IconData icon;
-  final bool sleepTint;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return HealthCardFrame(
-      title: title,
-      icon: icon,
-      sleepTint: sleepTint,
-      semanticsLabel: '$title loading',
-      children: [
-        Container(
-          height: 56,
-          decoration: BoxDecoration(
-            color: theme.extension<BeyondRepColors>()!.border.withValues(
-              alpha: 0.5,
-            ),
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-      ],
-    );
   }
 }
 

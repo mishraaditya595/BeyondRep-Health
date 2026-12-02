@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/charts/bar_series.dart';
 import '../../../core/design/charts/line_chart.dart';
 import '../../../core/design/metric_colors.dart';
+import '../../../core/design/metric_value.dart';
 import '../../../core/design/charts/score_ring.dart';
 import '../../../core/design/charts/sleep_stages.dart';
 import '../../../core/design/charts/trend_label.dart';
@@ -27,10 +27,6 @@ import '../widgets/training_insight_line.dart';
 const _reference = Duration(hours: 7, minutes: 30);
 const _noStages = 'Stages need a watch or ring that records them.';
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-Color _sleepColor(ThemeData theme) => theme.brightness == Brightness.dark
-    ? BeyondRepPalette.sleepDark
-    : BeyondRepPalette.sleepLight;
 
 String _percent(Duration part, Duration whole) => whole == Duration.zero
     ? '—'
@@ -151,7 +147,7 @@ class _LastNight extends ConsumerWidget {
             NsScoreRing(
               value: score?.value,
               size: 88,
-              color: _sleepColor(theme),
+              color: theme.metricColor(NsMetric.sleep),
               caption: 'Sleep score',
             ),
             const SizedBox(width: 16),
@@ -159,11 +155,11 @@ class _LastNight extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${formatDuration(night.asleep)} asleep',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                  DetailHeadline(
+                    formatDuration(night.asleep),
+                    label: 'Time asleep',
+                    metric: NsMetric.sleep,
+                    size: NsMetricSize.large,
                   ),
                   const SizedBox(height: 4),
                   // Without stages or an in-bed record the span is the
@@ -305,16 +301,31 @@ class _LastNight extends ConsumerWidget {
     }
     final avg = samples.fold(0.0, (a, s) => a + s.value) / samples.length;
     final lowest = samples.reduce((a, b) => b.value < a.value ? b : a);
+    final lowestAt = formatClockTime(lowest.from, use24h: use24h);
     final text =
-        'Avg ${avg.round()} · lowest ${lowest.value.round()} bpm at '
-        '${formatClockTime(lowest.from, use24h: use24h)}';
+        'Avg ${avg.round()} · lowest ${lowest.value.round()} bpm at $lowestAt';
     return DetailPanel(
       title: title,
       info: _about(context, MetricKey.sleepHeartRate, overview.platform),
       children: [
-        HealthCaption(text),
-        const SizedBox(height: 8),
+        DetailPairs([
+          DetailStat(
+            'Average',
+            '${avg.round()}',
+            unit: 'bpm',
+            metric: NsMetric.heart,
+          ),
+          DetailStat(
+            'Lowest',
+            '${lowest.value.round()}',
+            unit: 'bpm',
+            caption: 'at $lowestAt',
+            metric: NsMetric.heart,
+          ),
+        ]),
+        const SizedBox(height: 10),
         NsLineChart(
+          color: Theme.of(context).metricColor(NsMetric.heart),
           values: [for (final s in samples) s.value],
           semanticsLabel: 'Heart rate while asleep: $text.',
         ),
@@ -381,31 +392,35 @@ class _LastNight extends ConsumerWidget {
     final temp = extras.wristTemp;
     final deviation = extras.wristTempDeviation;
     String signed(double d) =>
-        '${d < 0 ? '−' : '+'}${d.abs().toStringAsFixed(1)} °C';
+        '${d < 0 ? '−' : '+'}${d.abs().toStringAsFixed(1)}';
     Widget about(MetricKey key) => _about(context, key, overview.platform);
     final tiles = [
       if (extras.respiratoryRate case final v?)
         DetailStat(
           'Breathing',
-          '${v.toStringAsFixed(1)} /min',
+          v.toStringAsFixed(1),
+          unit: '/min',
           info: about(MetricKey.respiratoryRate),
         ),
       if (extras.bloodOxygen case final v?)
         DetailStat(
           'Blood oxygen',
-          '${v.round()}%',
+          '${v.round()}',
+          unit: '%',
           info: about(MetricKey.bloodOxygen),
         ),
       if (temp != null)
         deviation == null
             ? DetailStat(
                 'Wrist temp',
-                '${temp.toStringAsFixed(1)} °C',
+                temp.toStringAsFixed(1),
+                unit: '°C',
                 info: about(MetricKey.wristTemperature),
               )
             : DetailStat(
                 'Wrist temp',
                 signed(deviation),
+                unit: '°C',
                 caption: 'vs your usual',
                 info: about(MetricKey.wristTemperature),
               ),
@@ -413,6 +428,7 @@ class _LastNight extends ConsumerWidget {
         DetailStat(
           'Skin temp',
           signed(d),
+          unit: '°C',
           caption: 'vs baseline',
           info: about(MetricKey.wristTemperature),
         ),
@@ -514,18 +530,12 @@ class _RangeView extends ConsumerWidget {
       trailing: label,
       info: _about(context, MetricKey.timeAsleep, overview.platform),
       children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.end,
-          spacing: 8,
-          runSpacing: 2,
-          children: [
-            HealthValue(avgText, unit: 'avg', metric: NsMetric.sleep),
-            if (trend != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: _trendLabel(trend, days),
-              ),
-          ],
+        DetailHeadline(
+          avgText,
+          label: 'Average',
+          metric: NsMetric.sleep,
+          size: NsMetricSize.large,
+          trend: trend == null ? null : _trendLabel(trend, days),
         ),
         if (avg == null)
           HealthCaption('No sleep recorded in these $days days.'),
@@ -581,37 +591,43 @@ class _RangeView extends ConsumerWidget {
     return DetailPanel(
       title: 'Averages',
       children: [
-        DetailRow(
-          'Sleep score',
-          stats.score == null ? '—' : '${stats.score!.round()}',
-          metric: NsMetric.sleep,
-          info: _about(context, MetricKey.sleepScore, overview.platform),
-        ),
-        DetailRow(
-          'Deep',
-          minutes(stats.deep),
-          metric: NsMetric.sleep,
-          info: _about(context, MetricKey.deepSleep, overview.platform),
-        ),
-        DetailRow(
-          'REM',
-          minutes(stats.rem),
-          metric: NsMetric.sleep,
-          info: _about(context, MetricKey.remSleep, overview.platform),
-        ),
-        DetailRow(
-          'Sleep heart rate',
-          stats.sleepHr == null ? '—' : '${stats.sleepHr!.round()} bpm',
-          metric: NsMetric.heart,
-          info: _about(context, MetricKey.sleepHeartRate, overview.platform),
-        ),
-        DetailRow(
-          'Usual bedtime',
-          bedtime == null
-              ? '—'
-              : '${formatClockTime(DateTime(2000, 1, 1, 0, bedtime.minutes), use24h: use24h)}'
-                    ' ± ${bedtime.spread} min',
-        ),
+        DetailPairs([
+          DetailStat(
+            'Sleep score',
+            stats.score == null ? null : '${stats.score!.round()}',
+            metric: NsMetric.sleep,
+            info: _about(context, MetricKey.sleepScore, overview.platform),
+          ),
+          DetailStat(
+            'Deep',
+            minutes(stats.deep),
+            metric: NsMetric.sleep,
+            info: _about(context, MetricKey.deepSleep, overview.platform),
+          ),
+          DetailStat(
+            'REM',
+            minutes(stats.rem),
+            metric: NsMetric.sleep,
+            info: _about(context, MetricKey.remSleep, overview.platform),
+          ),
+          DetailStat(
+            'Sleep heart rate',
+            stats.sleepHr == null ? null : '${stats.sleepHr!.round()}',
+            unit: 'bpm',
+            metric: NsMetric.heart,
+            info: _about(context, MetricKey.sleepHeartRate, overview.platform),
+          ),
+          DetailStat(
+            'Usual bedtime',
+            bedtime == null
+                ? null
+                : formatClockTime(
+                    DateTime(2000, 1, 1, 0, bedtime.minutes),
+                    use24h: use24h,
+                  ),
+            caption: bedtime == null ? null : '± ${bedtime.spread} min',
+          ),
+        ]),
         if (!staged) ...[
           const SizedBox(height: 6),
           const HealthCaption('Score, deep and REM: $_noStages'),

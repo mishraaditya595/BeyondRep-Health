@@ -828,6 +828,24 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Every row is n
 - [ ] Empty history (iOS: not run; Android: not run): a card with a title and a short message, no action.
 - [ ] Period chips (iOS: not run; Android: not run): 30 days, 90 days and All time change the Sessions list.
 
+## Card refresh stage 4 (Health and detail pages) device checks (none run)
+
+Owner actions on a physical iPhone, an Android phone and an iPad. Every row is not run on iOS and not run on Android. UI only: no read, permission, storage, sync or contract change, so there is no deploy order. Light, dark, tablet and 2x text screenshots are not taken.
+
+- [ ] Light and dark mode (iOS: not run; Android: not run): Health and the five detail pages show borderless cards 10 apart, values in their metric colours.
+- [ ] 200% text on a 320 dp phone (iOS: not run; Android: not run): Health and each detail page do not clip or overflow.
+- [ ] Tablet at 840 dp (iOS: not run; Android: not run): the Energy card is full width and the four cards sit in two columns; detail pages use two columns.
+- [ ] Health connected with full data (iOS: not run; Android: not run): Sleep, Heart, Activity and Body cards show values, charts and info buttons.
+- [ ] Phone only, no watch (iOS: not run; Android: not run): cards fill from the phone's own data and nothing reads zero.
+- [ ] A declined metric and a failed read (iOS: not run; Android: not run): the declined card offers Manage, the failed card says "Couldn't …" with Try again, and Try again re-reads.
+- [ ] First load (iOS: not run; Android: not run): skeleton cards show, then the cards replace them without a jump.
+- [ ] Energy Good, Fair and Low (iOS: not run; Android: not run): the score shows once beside the ring; Low shows the amber Low tag; no number is red or amber.
+- [ ] Energy building and not enough data (iOS: not run; Android: not run): the card explains and shows no score.
+- [ ] Stale energy after midnight (iOS: not run; Android: not run): the card shows the stale state rather than yesterday's score as today's.
+- [ ] Each detail page at 7 and 30 days (iOS: not run; Android: not run): Energy, Sleep, Heart, Activity and Body switch range, charts redraw and the headline stays one large value.
+- [ ] Sleep last night with and without stages (iOS: not run; Android: not run): stages show awake in grey, or the stage panel is absent.
+- [ ] Log weight from the Body card and from Body detail (iOS: not run; Android: not run): the sheet saves and the weight updates in both.
+
 ## Exercise swap (#122, device checks, none run)
 
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.

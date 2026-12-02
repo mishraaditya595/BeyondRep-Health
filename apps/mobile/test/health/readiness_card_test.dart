@@ -1,7 +1,12 @@
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/charts/score_ring.dart';
+import 'package:beyondrep/core/design/card_title.dart';
 import 'package:beyondrep/core/design/hero_frame.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
+import 'package:beyondrep/core/design/page_header.dart';
+import 'package:beyondrep/core/design/skeleton.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/data/health_reader.dart';
@@ -20,6 +25,14 @@ import '../support/fake_health_summary.dart';
 import '../support/health_overview_fixtures.dart';
 
 final clock = DateTime(2026, 11, 24, 7, 45);
+
+/// A metric value (value and unit are separate spans of one Text).
+Finder metricText(String plain) => find.descendant(
+  of: find.byType(NsMetricValue),
+  matching: find.byWidgetPredicate(
+    (w) => w is Text && w.textSpan?.toPlainText() == plain,
+  ),
+);
 
 const _up = TrendResult(
   direction: TrendDirection.up,
@@ -166,10 +179,64 @@ Future<(FakeHealthOverviewController, FakeHealthSummaryController)> pump(
 }
 
 void main() {
-  testWidgets('the Low ring is red on the Health tab', (tester) async {
-    await pump(tester, overview(readiness: ready(value: 41)));
-    final ring = tester.widget<NsScoreRing>(find.byType(NsScoreRing));
-    expect(ring.color, BeyondRepPalette.redDark);
+  testWidgets('energy is mint in every band', (tester) async {
+    for (final brightness in Brightness.values) {
+      for (final value in [45, 62, 82]) {
+        await pump(
+          tester,
+          overview(readiness: ready(value: value)),
+          brightness: brightness,
+        );
+        final mint = BeyondRepTheme.build(brightness)
+            .metricColor(NsMetric.energy);
+        final ring = tester.widget<NsScoreRing>(find.byType(NsScoreRing));
+        expect(ring.color, mint);
+        final text = tester.widget<Text>(metricText('$value'));
+        expect((text.textSpan! as TextSpan).children!.first.style!.color, mint);
+        expect(find.text('Low'), value == 45 ? findsOneWidget : findsNothing);
+      }
+    }
+    await pump(tester, overview(readiness: ready(value: 45)));
+    expect(find.widgetWithText(NsTag, 'Low'), findsOneWidget);
+  });
+
+  testWidgets(
+    'ready card: 88 dp ring, large score, Energy title with chevron',
+    (tester) async {
+      await pump(tester, overview(readiness: ready()));
+      expect(tester.widget<NsScoreRing>(find.byType(NsScoreRing)).size, 88);
+      expect(find.text('77'), findsOneWidget);
+      final score = tester.widget<Text>(
+        find.descendant(
+          of: find.byType(NsMetricValue),
+          matching: find.text('77'),
+        ),
+      );
+      expect((score.textSpan! as TextSpan).children!.first.style!.fontSize, 34);
+      final title = tester.widget<Text>(find.text('Energy').first);
+      final context = tester.element(find.text('Energy').first);
+      expect(title.style, Theme.of(context).textTheme.titleMedium);
+      expect(
+        find.descendant(
+          of: find.byType(ReadinessCard),
+          matching: find.byType(NsCardChevron),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('input tiles split value and unit', (tester) async {
+    await pump(tester, overview(readiness: ready()));
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Energy now .*HRV \(SDNN\) 52 ms')),
+      findsOneWidget,
+    );
+    final hrv = tester.widget<Text>(metricText('52\u2009ms').first);
+    final context = tester.element(metricText('52\u2009ms').first);
+    final span = (hrv.textSpan! as TextSpan).children!.first as TextSpan;
+    expect(span.style!.color, Theme.of(context).metricColor(NsMetric.heart));
+    expect(span.style!.fontSize, 17);
   });
 
   testWidgets('ready: ring, band words, reasons and three chips', (
@@ -177,7 +244,7 @@ void main() {
   ) async {
     await pump(tester, overview(readiness: ready()));
     expect(find.text('ENERGY NOW'), findsNothing);
-    expect(find.text('77'), findsOneWidget);
+    expect(metricText('77'), findsOneWidget);
     expect(find.text('Good to train'), findsOneWidget);
     expect(
       find.text(
@@ -188,10 +255,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('HRV (SDNN)'), findsWidgets);
-    expect(find.text('52 ms'), findsOneWidget);
+    expect(metricText('52\u2009ms'), findsWidgets);
     // The Heart card also has a Resting HR label.
     expect(find.text('Resting HR'), findsNWidgets(2));
-    expect(find.text('54 bpm'), findsOneWidget);
+    expect(metricText('54\u2009bpm'), findsWidgets);
     expect(find.text('Sleep'), findsWidgets);
     expect(find.text('▲ better'), findsOneWidget);
     expect(find.text('● same'), findsOneWidget);
@@ -227,7 +294,7 @@ void main() {
         readiness: ready(value: 78),
       ),
     );
-    expect(find.text('62'), findsOneWidget);
+    expect(metricText('62'), findsOneWidget);
     expect(find.text('ENERGY NOW'), findsNothing);
     expect(find.text('Train as planned, watch effort'), findsOneWidget);
     expect(
@@ -288,7 +355,7 @@ void main() {
       overview(readiness: ready(), readAt: DateTime(2026, 11, 24, 23, 50)),
       now: DateTime(2026, 11, 25, 0, 40),
     );
-    expect(find.text('77'), findsOneWidget);
+    expect(metricText('77'), findsOneWidget);
     expect(find.text('ENERGY NOW'), findsNothing);
     expect(find.text("Couldn't read · Try again"), findsNothing);
   });
@@ -314,7 +381,7 @@ void main() {
     ]) {
       await pump(tester, overview(readiness: ready(value: value)));
       expect(find.text(words), findsOneWidget);
-      expect(find.text('$value'), findsOneWidget);
+      expect(metricText('$value'), findsOneWidget);
     }
   });
 
@@ -361,7 +428,7 @@ void main() {
     );
     expect(
       find.descendant(
-        of: find.byType(NsHeroFrame),
+        of: find.byType(ReadinessCard),
         matching: find.textContaining('SDNN'),
       ),
       findsNothing,
@@ -503,14 +570,20 @@ void main() {
     );
     c.setLoading();
     await tester.pump();
-    expect(find.bySemanticsLabel(RegExp('Loading energy')), findsOneWidget);
+    expect(find.bySemanticsLabel('Loading energy'), findsOneWidget);
+    expect(find.byType(NsSkeletonCard), findsOneWidget);
     expect(find.text('77'), findsNothing);
+    expect(find.text('82'), findsNothing);
     expect(find.text("Couldn't read · Try again"), findsNothing);
   });
 
-  testWidgets('loading shows an energy spinner, no score', (tester) async {
+  testWidgets('loading shows an energy skeleton, no score', (tester) async {
     await pump(tester, null, pending: true);
-    expect(find.bySemanticsLabel(RegExp('Loading energy')), findsOneWidget);
+    expect(find.bySemanticsLabel('Loading energy'), findsOneWidget);
+    expect(find.byType(NsSkeletonCard), findsWidgets);
+    expect(find.byType(NsScoreRing), findsNothing);
+    expect(find.byType(NsHeroFrame), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Good to train'), findsNothing);
   });
 

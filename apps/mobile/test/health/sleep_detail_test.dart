@@ -1,5 +1,7 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/charts/bar_series.dart';
+import 'package:beyondrep/core/design/charts/line_chart.dart';
+import 'package:beyondrep/core/design/charts/score_ring.dart';
 import 'package:beyondrep/core/design/charts/trend_label.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
@@ -9,7 +11,6 @@ import 'package:beyondrep/features/health/application/health_summary_controller.
 import 'package:beyondrep/features/health/data/health_reader.dart';
 import 'package:beyondrep/features/health/detail/sleep_detail_page.dart';
 import 'package:beyondrep/features/health/domain/health_types.dart';
-import 'package:beyondrep/features/health/widgets/detail_layout.dart';
 import 'package:beyondrep/features/health/domain/sleep_nights.dart';
 import 'package:beyondrep/features/health/domain/sleep_score.dart';
 import 'package:flutter/material.dart';
@@ -166,6 +167,27 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+/// The metric number [value] (and its [unit]) as drawn by NsMetricValue.
+Finder _metric(String value, {String? unit}) {
+  final text = unit == null ? value : '$value\u2009$unit';
+  return find.byWidgetPredicate(
+    (w) => w is Text && w.textSpan?.toPlainText() == text,
+  );
+}
+
+/// The first span of the [NsMetricValue] text: value size and colour.
+TextStyle _valueStyle(WidgetTester tester, Finder metric) =>
+    ((tester.widget<Text>(metric.first).textSpan! as TextSpan).children!.first
+            as TextSpan)
+        .style!;
+
+/// A stat's phrase; its caption or About button may follow in the same node.
+Finder _phrase(String text) =>
+    find.bySemanticsLabel(RegExp('^${RegExp.escape(text)}'));
+
+Color _color(NsMetric m) =>
+    BeyondRepTheme.build(Brightness.light).metricColor(m);
+
 Future<void> _selectRange(WidgetTester tester, String label) async {
   await tester.tap(find.text(label));
   await tester.pumpAndSettle();
@@ -184,7 +206,16 @@ void main() {
       ];
     await _pump(tester, _overview(_history(14)), reader);
 
-    expect(find.text('6h 33m asleep'), findsOneWidget);
+    expect(find.text('Time asleep'), findsWidgets);
+    expect(find.text('6h 33m asleep'), findsNothing);
+    final asleep = _metric('6h 33m');
+    expect(asleep, findsOneWidget);
+    expect(_valueStyle(tester, asleep).fontSize, 34);
+    expect(_valueStyle(tester, asleep).color, _color(NsMetric.sleep));
+    expect(
+      tester.widget<NsScoreRing>(find.byType(NsScoreRing)).color,
+      _color(NsMetric.sleep),
+    );
     // No in-bed record from the source: the asleep span stands in for it.
     expect(find.text('Sleep span 6h 43m · 98% efficient'), findsOneWidget);
     expect(find.text('11:48 PM – 6:31 AM · Synthetic watch'), findsOneWidget);
@@ -195,7 +226,19 @@ void main() {
     expect(find.text('16% · normal 15–25%'), findsOneWidget);
     expect(find.text('24% · normal 20–25%'), findsOneWidget);
     expect(find.text('Core'), findsWidgets);
-    expect(find.text('Avg 50 · lowest 46 bpm at 3:10 AM'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        'Heart rate while asleep: Avg 50 · lowest 46 bpm at 3:10 AM.',
+      ),
+      findsOneWidget,
+    );
+    expect(_phrase('Average, 50 bpm'), findsOneWidget);
+    expect(_phrase('Lowest, 46 bpm'), findsOneWidget);
+    expect(find.text('at 3:10 AM'), findsOneWidget);
+    expect(
+      tester.widget<NsLineChart>(find.byType(NsLineChart)).color,
+      _color(NsMetric.heart),
+    );
     expect(find.text('What made the score'), findsOneWidget);
     expect(find.text('Duration'), findsOneWidget);
     expect(find.text('Short · 6h 33m of ~7h 30m'), findsOneWidget);
@@ -241,7 +284,7 @@ void main() {
       FakeHealthReader(),
     );
 
-    expect(find.text('7h asleep'), findsOneWidget);
+    expect(_metric('7h'), findsOneWidget);
     expect(find.text('Sleep span 7h'), findsOneWidget);
     expect(find.textContaining('efficient'), findsNothing);
   });
@@ -286,7 +329,12 @@ void main() {
     ];
     await tester.tap(find.text("Couldn't read · Try again"));
     await tester.pumpAndSettle();
-    expect(find.text('Avg 46 · lowest 46 bpm at 3:10 AM'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        'Heart rate while asleep: Avg 46 · lowest 46 bpm at 3:10 AM.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('no timing row without 5 earlier nights', (tester) async {
@@ -309,6 +357,7 @@ void main() {
   testWidgets('extras present show breathing, oxygen and temp deviation', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     final reader = FakeHealthReader()
       ..series[HealthSeriesType.respiratoryRate] = [
         _sample(DateTime(2026, 11, 24, 2), 14.0),
@@ -325,9 +374,21 @@ void main() {
     await _pump(tester, _overview(_history(14)), reader);
 
     expect(find.text('Breathing'), findsOneWidget);
-    expect(find.text('14.2 /min'), findsOneWidget);
-    expect(find.text('96%'), findsOneWidget);
-    expect(find.text('+0.2 °C'), findsOneWidget);
+    expect(_phrase('Breathing, 14.2 /min'), findsOneWidget);
+    expect(_phrase('Blood oxygen, 96 %'), findsOneWidget);
+    expect(_phrase('Wrist temp, +0.2 °C'), findsOneWidget);
+    final ink = Theme.of(tester.element(find.text('Breathing')))
+        .colorScheme
+        .onSurface;
+    for (final m in [
+      _metric('14.2', unit: '/min'),
+      _metric('96', unit: '%'),
+      _metric('+0.2', unit: '°C'),
+    ]) {
+      expect(m, findsOneWidget);
+      expect(_valueStyle(tester, m).color, ink);
+    }
+    semantics.dispose();
   });
 
   testWidgets('Android skin temp is a deviation from the device baseline', (
@@ -347,9 +408,9 @@ void main() {
     );
 
     expect(find.text('Skin temp'), findsOneWidget);
-    expect(find.text('+0.3 °C'), findsOneWidget);
+    expect(_metric('+0.3', unit: '°C'), findsOneWidget);
     expect(find.text('vs baseline'), findsOneWidget);
-    expect(find.text('0.3 °C'), findsNothing);
+    expect(_metric('0.3', unit: '°C'), findsNothing);
   });
 
   testWidgets('nights without stages draw single-segment bars', (tester) async {
@@ -396,6 +457,7 @@ void main() {
   testWidgets('30 days reads sleep HR once per night window, 5 at a time', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     final reader = FakeHealthReader()
       ..sleep = _history(60)
       ..overlapSeries = true
@@ -431,12 +493,10 @@ void main() {
     expect(reader.maxSeriesInFlight, 5);
 
     expect(find.text('Sleep heart rate'), findsOneWidget);
-    expect(find.text('65 bpm'), findsOneWidget);
+    expect(_phrase('Sleep heart rate, 65 bpm'), findsOneWidget);
     expect(
-      tester
-          .widget<NsMetricValue>(find.widgetWithText(NsMetricValue, '65 bpm'))
-          .metric,
-      NsMetric.heart,
+      _valueStyle(tester, _metric('65', unit: 'bpm')).color,
+      _color(NsMetric.heart),
     );
     expect(find.text('Sleep heart rate is on the 7-day view.'), findsNothing);
 
@@ -453,13 +513,8 @@ void main() {
     );
     final withHr = stats({for (final n in month) n.date: 65}).score!.round();
     expect(withHr, isNot(stats(const {}).score!.round()));
-    expect(
-      find.descendant(
-        of: find.widgetWithText(DetailRow, 'Sleep score'),
-        matching: find.text('$withHr'),
-      ),
-      findsOneWidget,
-    );
+    expect(_phrase('Sleep score, $withHr'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('30 days says why sleep heart rate is missing', (tester) async {
@@ -536,13 +591,27 @@ void main() {
   });
 
   testWidgets('range view shows averages and usual bedtime', (tester) async {
+    final semantics = tester.ensureSemantics();
     await _pump(tester, _overview(_history(14)), FakeHealthReader());
     await _selectRange(tester, '7 days');
 
     expect(find.text('Averages'), findsOneWidget);
     expect(find.text('Sleep score'), findsOneWidget);
     expect(find.text('Usual bedtime'), findsOneWidget);
-    expect(find.text('11:00 PM ± 0 min'), findsOneWidget);
+    expect(_phrase('Usual bedtime, 11:00 PM'), findsOneWidget);
+    expect(find.text('± 0 min'), findsOneWidget);
+    expect(find.text('avg'), findsNothing);
+    expect(find.text('Average'), findsWidgets);
+    expect(
+      _valueStyle(
+        tester,
+        find.byWidgetPredicate(
+          (w) => w is Text && (w.textSpan?.toPlainText() ?? '').contains('h '),
+        ),
+      ).fontSize,
+      34,
+    );
+    semantics.dispose();
   });
 
   testWidgets('last night has About buttons on stages, score and extras', (

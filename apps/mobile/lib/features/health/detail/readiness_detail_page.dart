@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock.dart';
 import '../../../core/design/charts/bar_series.dart';
 import '../../../core/design/metric_colors.dart';
+import '../../../core/design/metric_value.dart';
 import '../../../core/design/charts/score_ring.dart';
 import '../../../core/design/charts/trend_label.dart';
 import '../application/health_details.dart';
@@ -174,16 +175,36 @@ class _Today extends StatelessWidget {
             NsScoreRing(
               value: e.value,
               size: 88,
-              color: readinessBandColor(theme, e.band),
+              color: theme.metricColor(NsMetric.energy),
               caption: 'Energy',
+              showValue: false,
             ),
             const SizedBox(width: 16),
             Expanded(
-              child: Text(
-                readinessBandWords(e.band),
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // The ring's label already speaks the score and band.
+                  ExcludeSemantics(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 2,
+                      children: [
+                        NsMetricValue(
+                          '${e.value}',
+                          metric: NsMetric.energy,
+                          size: NsMetricSize.large,
+                        ),
+                        energyBandMark(theme, e.band),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    readinessBandWords(e.band),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
               ),
             ),
           ],
@@ -376,7 +397,7 @@ class _RangeView extends ConsumerWidget {
       );
     }
     if (history == null) return const DetailLoading();
-    final theme = Theme.of(context);
+    final mint = Theme.of(context).metricColor(NsMetric.energy);
     final days = range.nights;
     final first = currentRangeStart(overview.readAt, range);
     int? value(ReadinessDay d) => switch (d.result) {
@@ -407,18 +428,12 @@ class _RangeView extends ConsumerWidget {
       title: 'Starting energy',
       trailing: label,
       children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.end,
-          spacing: 8,
-          runSpacing: 2,
-          children: [
-            HealthValue(avgText, unit: 'avg', metric: NsMetric.energy),
-            if (trend != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: _trendLabel(trend, days),
-              ),
-          ],
+        DetailHeadline(
+          avgText,
+          label: 'Average',
+          metric: NsMetric.energy,
+          size: NsMetricSize.large,
+          trend: trend == null ? null : _trendLabel(trend, days),
         ),
         HealthCaption(
           avg == null ? 'No starting energy in these $days days.' : count,
@@ -434,7 +449,9 @@ class _RangeView extends ConsumerWidget {
                     : [
                         (
                           value: v.toDouble(),
-                          color: readinessBandColor(theme, readinessBandOf(v)),
+                          color: i == days - 1
+                              ? mint
+                              : mint.withValues(alpha: 0.25),
                         ),
                       ],
               ),

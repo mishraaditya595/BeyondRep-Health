@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:beyondrep/app/beyondrep_app.dart';
 import 'package:beyondrep/app/floating_nav_bar.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
+import 'package:beyondrep/features/health/detail/heart_detail_page.dart';
 import 'package:beyondrep/features/health/data/health_reader.dart';
 import 'package:beyondrep/features/health/health_page.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_health_overview.dart';
+import '../support/fake_health_reader.dart';
 import '../support/fake_health_summary.dart';
 import '../support/health_overview_fixtures.dart';
 
@@ -83,4 +86,51 @@ void main() {
     expect(lowest, lessThanOrEqualTo(navTop));
     expect(navTop - lowest, lessThan(60));
   });
+
+  testWidgets(
+    'the last line on a Health detail page sits above the floating nav',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            fakeHealthOverview(FakeHealthOverviewController(overview())),
+            healthReaderProvider.overrideWithValue(FakeHealthReader()),
+            healthOwnerIdProvider.overrideWithValue('synthetic-owner'),
+            healthClockProvider.overrideWithValue(() => overviewReadAt),
+            localNowProvider.overrideWithValue(overviewReadAt),
+          ],
+          child: MaterialApp(
+            theme: BeyondRepTheme.build(Brightness.light),
+            home: const AdaptiveShell(
+              location: '/today',
+              child: HeartDetailPage(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView).first, const Offset(0, -5000));
+      await tester.pumpAndSettle();
+
+      final navTop = tester.getTopLeft(find.byType(FloatingNavBar)).dy;
+      var lowest = 0.0;
+      find
+          .descendant(
+            of: find.byType(HeartDetailPage),
+            matching: find.byType(Text),
+          )
+          .evaluate()
+          .forEach((element) {
+            final box = element.renderObject! as RenderBox;
+            final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
+            if (bottom > lowest) lowest = bottom;
+          });
+      expect(lowest, lessThanOrEqualTo(navTop));
+      expect(navTop - lowest, lessThan(60));
+    },
+  );
 }

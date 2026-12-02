@@ -5,10 +5,8 @@ import '../../../core/design/card_title.dart';
 import '../../../core/design/charts/score_ring.dart';
 import '../../../core/design/metric_colors.dart';
 import '../../../core/design/metric_value.dart';
-import '../../../core/design/page_header.dart';
 import '../domain/energy.dart';
-import '../domain/readiness.dart';
-import 'readiness_card.dart' show energyBandShort, readinessBandWords;
+import 'readiness_card.dart' show energyBandMark, readinessBandWords;
 
 /// Today's Energy card: a score ring, the number in the energy colour and
 /// the band in words. Low is a quiet tag, never red.
@@ -54,15 +52,7 @@ class TodayEnergyCard extends StatelessWidget {
                             '${energy.value}',
                             metric: NsMetric.energy,
                           ),
-                          if (band == ReadinessBand.low)
-                            const NsTag('Low', warning: true)
-                          else
-                            Text(
-                              energyBandShort(band),
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.mutedColor,
-                              ),
-                            ),
+                          energyBandMark(theme, band),
                         ],
                       ),
                       const SizedBox(height: 2),

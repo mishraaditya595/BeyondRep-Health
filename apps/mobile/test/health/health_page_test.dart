@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/core/design/page_header.dart';
+import 'package:beyondrep/core/design/skeleton.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/application/workout_health_export_controller.dart';
@@ -9,6 +11,8 @@ import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/features/health/data/health_reader.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/features/health/health_page.dart';
+import 'package:beyondrep/features/health/widgets/readiness_card.dart';
+import 'package:beyondrep/features/health/widgets/sleep_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,6 +112,10 @@ void main() {
       tester,
       FakeHealthSummaryController(connected()),
       exportRow: true,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save workouts to Apple Health'),
+      200,
     );
     final disconnect = tester.getTopLeft(find.text('Disconnect')).dy;
     final row = tester
@@ -266,8 +274,10 @@ void main() {
   ) async {
     final c = FakeHealthSummaryController(mixed);
     await pumpPage(tester, c);
-    expect(find.text(disconnectHint), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Disconnect'), 200);
     await tester.ensureVisible(find.text('Disconnect'));
+    await tester.pumpAndSettle();
+    expect(find.text(disconnectHint), findsOneWidget);
     await tester.tap(find.text('Disconnect'));
     await tester.pumpAndSettle();
     expect(c.disconnectCalls, 1);
@@ -350,11 +360,13 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('first load shows a progress indicator, no demo values', (
+  testWidgets('first load shows skeletons, no spinner, no demo values', (
     tester,
   ) async {
     await pumpPage(tester, FakeHealthSummaryController(null), settle: false);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(NsSkeletonCard), findsNWidgets(3));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.bySemanticsLabel('Loading health'), findsOneWidget);
     expect(find.text('6h 18m'), findsNothing);
   });
 
@@ -371,7 +383,15 @@ void main() {
     expect(find.text('Sleep'), findsOneWidget);
   });
 
-  testWidgets('connected while the overview loads shows placeholders only', (
+  testWidgets('energy sits above Sleep', (tester) async {
+    await pumpPage(tester, FakeHealthSummaryController(mixed));
+    expect(
+      tester.getTopLeft(find.byType(ReadinessCard)).dy,
+      lessThan(tester.getTopLeft(find.byType(SleepCard)).dy),
+    );
+  });
+
+  testWidgets('connected while the overview loads shows skeletons only', (
     tester,
   ) async {
     await pumpPage(
@@ -381,7 +401,13 @@ void main() {
       settle: false,
     );
     await tester.pump();
+    expect(find.byType(NsSkeletonCard), findsNWidgets(5));
+    expect(find.bySemanticsLabel('Sleep loading'), findsOneWidget);
     expect(find.bySemanticsLabel('Heart loading'), findsOneWidget);
+    expect(
+      tester.widgetList<NsMetricValue>(find.byType(NsMetricValue)),
+      isEmpty,
+    );
     expect(find.text('6h 12m'), findsNothing);
     expect(find.text('6h 18m'), findsNothing);
     expect(find.text('Disconnect'), findsOneWidget);
@@ -395,6 +421,13 @@ void main() {
       overviewController: o,
     );
     expect(find.text("Couldn't read health data."), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text("Couldn't read health data."),
+        matching: find.byType(InsightCard),
+      ),
+      findsOneWidget,
+    );
     expect(find.bySemanticsLabel(RegExp('loading')), findsNothing);
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();

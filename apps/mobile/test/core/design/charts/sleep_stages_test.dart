@@ -43,7 +43,7 @@ void main() {
     );
     expect(
       NsStageColors.of(NsStage.awake, Brightness.dark),
-      BeyondRepPalette.amberDark,
+      BeyondRepPalette.darkMuted,
     );
     expect(
       NsStageColors.of(NsStage.deep, Brightness.light),
@@ -59,7 +59,7 @@ void main() {
     );
     expect(
       NsStageColors.of(NsStage.awake, Brightness.light),
-      BeyondRepPalette.amberLight,
+      BeyondRepPalette.lightMuted,
     );
   });
 
