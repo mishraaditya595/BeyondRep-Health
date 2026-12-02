@@ -703,11 +703,13 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     try {
       if (!view.session.activity!.indoor &&
           view.session.activity!.kind.hasRoute) {
-        recorder = ref.read(outdoorRecorderProvider.notifier);
-        await recorder.hold(at);
+        final held = ref.read(outdoorRecorderProvider.notifier);
+        recorder = held;
+        await held.hold(at);
       }
-      if (!ref.mounted || _accountKey != account || _finishingActivity != id)
+      if (!ref.mounted || _accountKey != account || _finishingActivity != id) {
         return;
+      }
       final latest = _stored(uuid);
       if (latest == null || latest.revision != view.session.revision) {
         _settle(id, 'not_allowed');
@@ -728,8 +730,9 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     } finally {
       if (ref.mounted && _accountKey == account && _finishingActivity == id) {
         _finishingActivity = null;
-        if (!committed && recorder?.snapshotFor(uuid) != null)
+        if (!committed && recorder?.snapshotFor(uuid) != null) {
           recorder?.release();
+        }
       }
     }
   }
