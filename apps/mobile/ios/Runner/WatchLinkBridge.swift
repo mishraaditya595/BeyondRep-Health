@@ -128,6 +128,59 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
     }
   }
 
+  // P0b synthetic route transfer probe — remove after feasibility, never release.
+#if DEBUG
+    // Fixed pseudo-random bytes, NOT a route or any user data.
+    private static func syntheticPayload() -> Data {
+        var bytes = Data(count: 1_048_576)
+        var value: UInt32 = 0x13579bdf
+        for i in bytes.indices {
+            value = value &* 1664525 &+ 1013904223
+            bytes[i] = UInt8(truncatingIfNeeded: value >> 24)
+        }
+        return bytes
+    }
+
+    private static func probeId(_ metadata: [String: Any]?, direction: String) -> UUID? {
+        guard metadata?["direction"] as? String == direction,
+              let raw = metadata?["p0b_probe"] as? String else { return nil }
+        return UUID(uuidString: raw)
+    }
+
+    private static func probeBytes(_ file: WCSessionFile) throws -> Data? {
+        let values = try file.fileURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard values.isRegularFile == true, values.fileSize == 1_048_576 else { return nil }
+        let data = try Data(contentsOf: file.fileURL)
+        return data == syntheticPayload() ? data : nil
+    }
+    private static func probeEchoURL(_ id: UUID) -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("beyondrep-p0b-" + id.uuidString)
+    }
+
+    func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+              let id = Self.probeId(file.metadata, direction: "watch_to_phone") else { return }
+        guard !session.outstandingFileTransfers.contains(where: {
+            Self.probeId($0.file.metadata, direction: "phone_to_watch") == id
+        }) else { return }
+        do {
+            guard let bytes = try Self.probeBytes(file) else { return }
+            let echo = Self.probeEchoURL(id)
+            // This is the synthetic payload only; the temporary incoming
+            // file must be consumed synchronously before the delegate returns.
+            try bytes.write(to: echo, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            session.transferFile(echo, metadata: ["p0b_probe": id.uuidString, "direction": "phone_to_watch"])
+        } catch {
+            // No echo on failure.
+        }
+    }
+
+    func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        guard let id = Self.probeId(fileTransfer.file.metadata, direction: "phone_to_watch") else { return }
+        try? FileManager.default.removeItem(at: Self.probeEchoURL(id))
+    }
+#endif
+
   func sessionDidBecomeInactive(_ session: WCSession) {}
 
   func sessionDidDeactivate(_ session: WCSession) {
