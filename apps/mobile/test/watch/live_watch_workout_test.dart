@@ -43,6 +43,7 @@ String _state({
   List<Map<String, String>> rejected = const [],
   String? endReason,
   String owner = 'watch',
+  Map<String, Object?>? activity,
 }) {
   final json = jsonDecode(
     File('../../contracts/watch_link/v1/fixtures/valid/session_state.json')
@@ -62,6 +63,12 @@ String _state({
     body.remove('rest_deadline_utc');
     body.remove('current_set_id');
     body['end_reason'] = endReason ?? 'completed';
+  }
+  if (activity != null) {
+    body['activity'] = activity;
+    body['exercises'] = <Object?>[];
+    body.remove('current_set_id');
+    body.remove('rest_deadline_utc');
   }
   if (applied.isNotEmpty) body['applied_command_ids'] = applied;
   if (rejected.isNotEmpty) body['rejected_commands'] = rejected;
@@ -180,6 +187,30 @@ void main() {
     await h.start();
     h.link.receive(_state(owner: 'phone'));
     expect(h.state.workout, isNull);
+    h.dispose();
+  });
+
+  testWidgets('watch activity metrics and lifecycle only', (tester) async {
+    final h = _Harness(tester);
+    await h.start();
+    h.link.receive(
+      _state(
+        activity: {
+          'kind': 'run',
+          'indoor': false,
+          'distance_meters': 1250,
+          'moving_seconds': 360,
+        },
+      ),
+    );
+    expect(h.state.workout?.activity?.distanceMeters, 1250);
+    expect(h.state.workout?.activity?.movingSeconds, 360);
+    expect(h.state.workout?.exercises, isEmpty);
+    expect(h.live.startRest(90), isNull);
+    expect(h.live.addSet('exercise'), isNull);
+    expect(h.commands, isEmpty);
+    expect(h.live.pause(), isNotNull);
+    expect(h.commands.single.command, 'pause');
     h.dispose();
   });
 
