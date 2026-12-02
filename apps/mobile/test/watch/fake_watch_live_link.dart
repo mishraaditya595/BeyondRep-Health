@@ -42,7 +42,7 @@ class FakeWatchLiveLink implements WatchLiveLink {
   }
 
   @override
-  Future<bool> startWatchApp() async {
+  Future<bool> startWatchApp({String? activityKind, bool? indoor}) async {
     watchAppStarts++;
     return canSend;
   }

@@ -977,3 +977,20 @@ The text input sheet (Start an empty workout, Rename workout, Rename program, De
 | Tablet width (840 dp or more): the sheet stays readable and sits on the keyboard | not run | not run |
 | Large text (200 %) on a small phone: the sheet scrolls and nothing is cut off | not run | not run |
 | The keyboard done key confirms a single-line field; the Clear and Close buttons work | not run | not run |
+
+## Unified activities PR 1 / #152 — Apple Watch follower (not run)
+
+Draft source changes in #156; no new database migration. Install matched iPhone/watch builds from the same commit, signed in and paired. First verify existing phone-only GPS and strength following; enable the existing Health save setting if testing fallback/reconciliation and authorize watch workout access.
+
+| Physical check | Result |
+|---|---|
+| Start indoor walk/run/cycle, outdoor walk/run/cycle/hike and sports from phone; watch shows correct type, no strength sets, owner metrics and ticking clock | not run |
+| Outdoor walk/run and cycling with location and new HealthKit distance read permissions granted/denied/revoked on Apple Watch (first prompt and existing install): phone keeps recording, saved watch Health workout has native distance when available, no fabricated distance or raw route transfer | not run |
+| Watch follows pause/resume/finish/discard; pause for at least 2 minutes, verify 30-second paused heartbeat and working Resume, disconnect/rejoin, 15-second active cadence, terminal cannot reopen | not run |
+| Watch finish while GPS tracking holds/checkpoints route at tap; phone history has one summary with GPS provenance; optional manual distance/effort/note absent when watch finishes | not run |
+| Swim remains phone-only; phone saves correct swim type; strength following unchanged | not run |
+| Phone finish with watch offline >10 min; fallback Health entry later reconciles via workout_link to one correctly typed Health workout; BeyondRep distance remains phone distance | not run |
+| Native session launch, wrong/stale configuration, app relaunch and screen lock; no incorrectly typed Health copy | not run |
+| No GPS coordinates or vitals in live state, cloud, logs or telemetry; account switch and deletion checks | not run |
+
+CI, format, analyze, Flutter tests, Swift and native watch build must pass before device handoff. PR 2 depends on separate route/storage/Health feasibility evidence.

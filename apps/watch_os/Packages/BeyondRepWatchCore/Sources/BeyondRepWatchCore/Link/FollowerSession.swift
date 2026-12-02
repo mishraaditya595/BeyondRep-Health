@@ -30,6 +30,26 @@ public struct PhoneExercise: Equatable {
     public var isTimed: Bool { kind == "duration" }
 }
 
+/// Owner-recorded activity summary, never a raw location or HealthKit sample.
+public struct PhoneActivity: Equatable {
+    public let kind: String
+    public let indoor: Bool
+    public let distanceMeters: Int?
+    public let movingSeconds: Int?
+    public let paceSecondsPerKm: Int?
+    public let speedMetersPerSecond: Double?
+
+    init?(raw: [String: Any]) {
+        guard let kind = raw["kind"] as? String, let indoor = raw["indoor"] as? Bool else { return nil }
+        self.kind = kind
+        self.indoor = indoor
+        self.distanceMeters = (raw["distance_meters"] as? NSNumber)?.intValue
+        self.movingSeconds = (raw["moving_seconds"] as? NSNumber)?.intValue
+        self.paceSecondsPerKm = (raw["pace_seconds_per_km"] as? NSNumber)?.intValue
+        self.speedMetersPerSecond = (raw["speed_meters_per_second"] as? NSNumber)?.doubleValue
+    }
+}
+
 /// A workout that runs on the phone, read from a validated `session_state`
 /// with owner `phone`. The phone's ObjectBox engine is the only authority; this
 /// is a read-only picture of it. It holds no health value.
@@ -50,6 +70,7 @@ public struct PhoneWorkoutState: Equatable {
     public var pausedAt: Date?
     public var pausedSeconds: Int
     public var exercises: [PhoneExercise]
+    public var activity: PhoneActivity?
     /// Lowercase ids of the commands the phone applied.
     public var appliedCommandIds: Set<String>
     /// Lowercase command id to the phone's reason.
@@ -87,6 +108,7 @@ public struct PhoneWorkoutState: Equatable {
             }
         }
         self.rejectedCommands = rejected
+        self.activity = (raw["activity"] as? [String: Any]).flatMap(PhoneActivity.init(raw:))
         self.exercises = exercises.map { e in
             PhoneExercise(
                 exerciseId: e["exercise_id"] as? String ?? "", name: e["name"] as? String ?? "",
@@ -235,8 +257,15 @@ public final class FollowerSession {
         guard incoming.accountKey == accountKey else { return .wrongAccount }
         if ended.contains(incoming.sessionId) { return .ignored }
         if let sessionId, incoming.sessionId != sessionId { return .ignored }
-        if let current = state, incoming.sentAt < current.sentAt || incoming.messageId == current.messageId {
-            return .ignored
+        if let current = state {
+            if incoming.messageId == current.messageId { return .ignored }
+            if incoming.activity != nil {
+                // Revisions need not advance between GPS snapshots. Equal timestamps
+                // are ambiguous and must not overwrite a newer metric.
+                if !incoming.isEnded && incoming.sentAt <= current.sentAt { return .ignored }
+            } else if incoming.sentAt < current.sentAt {
+                return .ignored
+            }
         }
         sessionId = incoming.sessionId
         if incoming.isEnded {
@@ -337,6 +366,7 @@ public final class FollowerSession {
         exerciseId: String? = nil, now: Date
     ) -> FollowerCommand? {
         guard let state, !isStale(now: now) else { return nil }
+        if state.activity != nil && !["pause", "resume", "finish", "discard"].contains(name) { return nil }
         let commandId = makeId().lowercased()
         let message = WatchMessage(
             messageId: makeId().lowercased(), sentAtUtc: Self.timestamp.string(from: now), accountKey: accountKey,

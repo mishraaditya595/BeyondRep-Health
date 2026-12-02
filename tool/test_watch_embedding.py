@@ -136,9 +136,12 @@ class WatchEmbeddingTest(unittest.TestCase):
             plistlib.loads(entitlements.read_bytes()),
             {"com.apple.developer.healthkit": True, "com.apple.developer.healthkit.access": []},
         )
-        self.assertEqual(plistlib.loads(info.read_bytes()), {"WKBackgroundModes": ["workout-processing"]})
-        share = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch and during a workout."
-        update = "BeyondRep saves each strength workout you finish on your watch to Apple Health."
+        self.assertEqual(plistlib.loads(info.read_bytes()), {
+            "WKBackgroundModes": ["workout-processing"],
+            "NSLocationWhenInUseUsageDescription": "BeyondRep uses your location during an outdoor activity to measure distance for your Apple Health workout.",
+        })
+        share = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch, and walking, running and cycling distance for your workouts."
+        update = "BeyondRep saves workouts you record or follow on your watch to Apple Health."
         configs = re.findall(
             r"isa = XCBuildConfiguration;.*?buildSettings = \{(.*?)\n\t\t\t\};", self.pbx, re.S
         )
@@ -157,6 +160,12 @@ class WatchEmbeddingTest(unittest.TestCase):
         self.assertIn(f"INFOPLIST_KEY_NSHealthShareUsageDescription: {share}", yml)
         self.assertIn(f"INFOPLIST_KEY_NSHealthUpdateUsageDescription: {update}", yml)
         self.assertIn("Resources/Info.plist", yml.split("sources:")[1].split("dependencies:")[0])
+
+    def test_watch_requests_activity_distance_read_access(self):
+        recorder = (WATCH / "Sources" / "HealthKit" / "WorkoutRecorder.swift").read_text(encoding="utf-8")
+        read = recorder.split("static let read: Set<HKObjectType> = [", 1)[1].split("]", 1)[0]
+        self.assertIn("HKQuantityType(.distanceWalkingRunning)", read)
+        self.assertIn("HKQuantityType(.distanceCycling)", read)
 
     def _bundle_ready(self):
         ruby, bundle = shutil.which("ruby"), shutil.which("bundle")

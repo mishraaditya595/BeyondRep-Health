@@ -15,7 +15,9 @@ struct FollowerView: View {
     var body: some View {
         if let follower = model.follower {
             Group {
-                if let state = readRevision(follower.state) {
+                if let state = readRevision(follower.state), let activity = state.activity {
+                    FollowerActivityPage(model: model, recorder: model.recorder, follower: follower, state: state, activity: activity)
+                } else if let state = readRevision(follower.state) {
                     TabView(selection: $page) {
                         FollowerSetPage(model: model, recorder: model.recorder, follower: follower, state: state)
                             .tag(0)
@@ -315,6 +317,100 @@ struct FollowerRestPage: View {
         .frame(width: 90, height: 90)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Rest, \(seconds) seconds left")
+    }
+}
+
+/// Activity metrics come from the iPhone; heart rate is the watch's own.
+struct FollowerActivityPage: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var recorder: WorkoutRecorder
+    let follower: FollowerSession
+    let state: PhoneWorkoutState
+    let activity: PhoneActivity
+    @Environment(\.isLuminanceReduced) private var dimmed
+    @State private var confirming: Confirmation?
+
+    private enum Confirmation: String, Identifiable {
+        case finish, discard
+        var id: String { rawValue }
+    }
+
+    private var stale: Bool { _ = model.revision; return follower.isStale(now: Date()) }
+    private var pending: Bool { follower.commands.contains { $0.phase == .pending } }
+    private var distance: String {
+        activity.distanceMeters.map { String(format: "%.2f km", Double($0) / 1000) } ?? "\u{2014}"
+    }
+    private var pace: String {
+        if activity.kind == "cycle" {
+            return activity.speedMetersPerSecond.map { String(format: "%.1f km/h", $0 * 3.6) } ?? "\u{2014}"
+        }
+        return activity.paceSecondsPerKm.map { String(format: "%d:%02d /km", $0 / 60, $0 % 60) } ?? "\u{2014}"
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(state.name).watchTitle()
+                TimelineView(.periodic(from: .now, by: dimmed ? 60 : 1)) { context in
+                    metric("Workout time", WatchLook.clock(state.elapsed(now: context.date)))
+                }
+                if activity.movingSeconds != nil {
+                    metric("Moving time", WatchLook.clock(Double(activity.movingSeconds ?? 0)))
+                }
+                if ["walk", "run", "cycle", "hike"].contains(activity.kind) {
+                    metric("Distance", distance)
+                    metric(activity.kind == "cycle" ? "Speed" : "Pace", pace)
+                }
+                metric("Heart rate", recorder.heartRate.map { "\($0) bpm" } ?? "\u{2014}")
+                Text(stale ? "iPhone out of reach" : state.isPaused ? "On your iPhone \u{00B7} paused" : "On your iPhone")
+                    .font(.caption2)
+                    .foregroundStyle(stale ? Palette.caution : Palette.secondary)
+                if pending {
+                    Text("Waiting for iPhone\u{2026}").font(.caption2).foregroundStyle(Palette.secondary)
+                }
+                Button(state.isPaused ? "Resume" : "Pause") {
+                    model.follow { state.isPaused ? $0.resume(now: $1) : $0.pause(now: $1) }
+                }
+                .frame(minHeight: 44)
+                .disabled(stale || pending)
+                Button("Finish activity") { confirming = .finish }
+                    .frame(minHeight: 44)
+                    .disabled(stale || pending)
+                Button("Discard", role: .destructive) { confirming = .discard }
+                    .frame(minHeight: 44)
+                    .disabled(stale || pending)
+                ForEach(follower.commands.filter { $0.phase != .pending }, id: \.id) { command in
+                    FollowerCommandNotice(model: model, command: command)
+                }
+            }
+            .padding(.horizontal, 6)
+        }
+        .sheet(item: $confirming) { which in
+            VStack(spacing: 6) {
+                Text(which == .finish ? "Finish this activity?" : "Discard this activity?")
+                    .watchTitle()
+                    .multilineTextAlignment(.center)
+                if which == .discard {
+                    Text("Your iPhone asks you to confirm.").font(.caption2)
+                }
+                Button(which == .finish ? "Finish" : "Discard", role: which == .discard ? .destructive : nil) {
+                    model.follow { which == .finish ? $0.finish(now: $1) : $0.discard(now: $1) }
+                    confirming = nil
+                }
+                .frame(minHeight: 44)
+                .disabled(stale || pending)
+                Button("Keep going") { confirming = nil }.frame(minHeight: 44)
+            }
+            .padding(.horizontal, 6)
+        }
+    }
+
+    private func metric(_ name: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).font(.caption2).foregroundStyle(Palette.secondary)
+            Text(value).font(.title3.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.ink)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

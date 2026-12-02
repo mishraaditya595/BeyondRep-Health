@@ -198,7 +198,7 @@ public struct WatchMessage {
                 ["session_id", "owner", "status", "name", "started_at_utc", "last_sequence", "exercises"],
                 [
                     "current_set_id", "rest_deadline_utc", "end_reason", "paused_at_utc", "paused_seconds",
-                    "applied_command_ids", "rejected_commands",
+                    "applied_command_ids", "rejected_commands", "activity",
                 ])
             let sessionId = try b.uuid("session_id")
             _ = try b.oneOf("owner", ["watch", "phone"])
@@ -227,6 +227,29 @@ public struct WatchMessage {
             _ = try b.int("last_sequence")
             if b.has("current_set_id") { _ = try b.uuid("current_set_id") }
             if b.has("rest_deadline_utc") { _ = try b.dateTime("rest_deadline_utc") }
+            if b.has("activity") {
+                let a = try b.object(
+                    "activity", required: ["kind", "indoor"],
+                    optional: ["distance_meters", "moving_seconds", "pace_seconds_per_km", "speed_meters_per_second"])
+                let kind = try a.oneOf(
+                    "kind", ["walk", "run", "cycle", "hike", "football", "cricket", "basketball", "tennis", "badminton", "other_sport"])
+                let indoor = try a.bool("indoor")
+                let distance = try a.optionalInt("distance_meters", max: 1000000)
+                _ = try a.optionalInt("moving_seconds", max: 9999999)
+                _ = try a.optionalInt("pace_seconds_per_km", min: 1, max: 9999999)
+                if a.has("speed_meters_per_second") {
+                    guard let speed = a.dict["speed_meters_per_second"] as? NSNumber, !StrictObject.isBool(speed),
+                        speed.doubleValue.isFinite, (0...100).contains(speed.doubleValue)
+                    else { throw ContractError("invalid_value") }
+                }
+                let exercises = try b.array("exercises", max: 120)
+                if (kind == "hike" && indoor)
+                    || ((a.has("pace_seconds_per_km") || a.has("speed_meters_per_second")) && (distance ?? 0) == 0)
+                    || !exercises.isEmpty || b.has("current_set_id") || b.has("rest_deadline_utc")
+                {
+                    throw ContractError("invalid_value")
+                }
+            }
             for item in try b.array("exercises", max: 120) {
                 let x = try StrictObject(item, required: ["exercise_id", "name", "kind", "sets"])
                 _ = try x.string("exercise_id", max: 128)

@@ -297,6 +297,7 @@ sealed class WatchMessage {
             'paused_seconds',
             'applied_command_ids',
             'rejected_commands',
+            'activity',
           },
         );
         final status = b.oneOf('status', {'active', 'paused', 'ended'});
@@ -320,6 +321,49 @@ sealed class WatchMessage {
             final o = StrictObject(r, required: {'command_id', 'reason'});
             o.uuid('command_id');
             o.oneOf('reason', _rejectReasons);
+          }
+        }
+        if (b.has('activity')) {
+          final a = b.object(
+            'activity',
+            required: {'kind', 'indoor'},
+            optional: {
+              'distance_meters',
+              'moving_seconds',
+              'pace_seconds_per_km',
+              'speed_meters_per_second',
+            },
+          );
+          final kind = a.oneOf('kind', {
+            'walk',
+            'run',
+            'cycle',
+            'hike',
+            'football',
+            'cricket',
+            'basketball',
+            'tennis',
+            'badminton',
+            'other_sport',
+          });
+          final indoor = a.boolean('indoor');
+          final distance = a.optionalInteger('distance_meters', max: 1000000);
+          a.optionalInteger('moving_seconds', max: 9999999);
+          a.optionalInteger('pace_seconds_per_km', min: 1, max: 9999999);
+          if (a.has('speed_meters_per_second')) {
+            final speed = a.map['speed_meters_per_second'];
+            if (speed is! num || !speed.isFinite || speed < 0 || speed > 100) {
+              throw const WatchContractException('invalid_value');
+            }
+          }
+          if ((kind == 'hike' && indoor) ||
+              ((a.has('pace_seconds_per_km') ||
+                      a.has('speed_meters_per_second')) &&
+                  (distance == null || distance == 0)) ||
+              b.list('exercises', max: 120).isNotEmpty ||
+              b.has('current_set_id') ||
+              b.has('rest_deadline_utc')) {
+            throw const WatchContractException('invalid_value');
           }
         }
         for (final e in b.list('exercises', max: 120)) {
@@ -381,6 +425,7 @@ sealed class WatchMessage {
                 ]
               : const [],
           exercises: deepCopyJson(b.map['exercises'])! as List<Object?>,
+          activity: b.has('activity') ? b.copyOfObject('activity') : null,
         );
       case 'session_command':
         final b = body(
@@ -737,6 +782,7 @@ final class SessionState extends WatchMessage {
     required this.startedAtUtc,
     required this.lastSequence,
     required this.exercises,
+    this.activity,
     this.currentSetId,
     this.restDeadlineUtc,
     this.endReason,
@@ -769,6 +815,9 @@ final class SessionState extends WatchMessage {
   final List<({String commandId, String reason})> rejectedCommands;
   final List<Object?> exercises;
 
+  /// Owner-recorded activity metrics only; no coordinates or vitals.
+  final Map<String, Object?>? activity;
+
   @override
   String get type => 'session_state';
 
@@ -792,6 +841,7 @@ final class SessionState extends WatchMessage {
           {'command_id': r.commandId, 'reason': r.reason},
       ],
     'exercises': exercises,
+    'activity': ?activity,
   };
 }
 

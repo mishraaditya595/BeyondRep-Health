@@ -262,7 +262,7 @@ data class WatchMessage(
                         setOf("session_id", "owner", "status", "name", "started_at_utc", "last_sequence", "exercises"),
                         setOf(
                             "current_set_id", "rest_deadline_utc", "end_reason", "paused_at_utc", "paused_seconds",
-                            "applied_command_ids", "rejected_commands",
+                            "applied_command_ids", "rejected_commands", "activity",
                         ),
                     ),
                 )
@@ -391,6 +391,29 @@ data class WatchMessage(
             b.int("last_sequence")
             if (b.has("current_set_id")) b.uuid("current_set_id")
             if (b.has("rest_deadline_utc")) b.dateTime("rest_deadline_utc")
+            if (b.has("activity")) {
+                val a = b.obj(
+                    "activity", setOf("kind", "indoor"),
+                    setOf("distance_meters", "moving_seconds", "pace_seconds_per_km", "speed_meters_per_second"),
+                )
+                val kind = a.oneOf(
+                    "kind", setOf("walk", "run", "cycle", "hike", "football", "cricket", "basketball", "tennis", "badminton", "other_sport"),
+                )
+                val indoor = a.bool("indoor")
+                val distance = a.optionalInt("distance_meters", max = 1000000)
+                a.optionalInt("moving_seconds", max = 9999999)
+                a.optionalInt("pace_seconds_per_km", min = 1, max = 9999999)
+                if (a.has("speed_meters_per_second")) {
+                    val speed = StrictObject.numberOf(a.dict["speed_meters_per_second"])
+                    if (speed == null || !speed.isFinite() || speed < 0 || speed > 100) {
+                        throw ContractException("invalid_value")
+                    }
+                }
+                if ((kind == "hike" && indoor) ||
+                    ((a.has("pace_seconds_per_km") || a.has("speed_meters_per_second")) && (distance ?: 0) == 0) ||
+                    b.array("exercises", max = 120).isNotEmpty() || b.has("current_set_id") || b.has("rest_deadline_utc")
+                ) throw ContractException("invalid_value")
+            }
             for (item in b.array("exercises", max = 120)) {
                 val x = StrictObject(item, setOf("exercise_id", "name", "kind", "sets"))
                 x.string("exercise_id", max = 128)

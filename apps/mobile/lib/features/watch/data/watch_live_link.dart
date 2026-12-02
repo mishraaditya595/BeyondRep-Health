@@ -25,10 +25,9 @@ abstract interface class WatchLiveLink {
   /// live path exists right now; the next state tries again.
   Future<bool> sendState(String json);
 
-  /// Asks the paired watch to launch its app for a workout (traditional
-  /// strength training). False when it could not be asked; never an error,
-  /// and no permission is requested.
-  Future<bool> startWatchApp();
+  /// Launch the paired watch with the owner's activity kind/location, or
+  /// traditional strength training when activityKind is absent.
+  Future<bool> startWatchApp({String? activityKind, bool? indoor});
 }
 
 /// iOS bridge. A missing plugin or a platform error never reaches the UI: it
@@ -109,7 +108,10 @@ class MethodChannelWatchLiveLink implements WatchLiveLink {
   Future<bool> sendState(String json) => _invoke('sendState', {'json': json});
 
   @override
-  Future<bool> startWatchApp() => _invoke('startWatchApp');
+  Future<bool> startWatchApp({String? activityKind, bool? indoor}) => _invoke(
+    'startWatchApp',
+    activityKind == null ? null : {'kind': activityKind, 'indoor': indoor},
+  );
 
   Future<bool> _invoke(String method, [Object? arguments]) async {
     try {
@@ -139,7 +141,8 @@ class NoopWatchLiveLink implements WatchLiveLink {
   Future<bool> sendState(String json) async => false;
 
   @override
-  Future<bool> startWatchApp() async => false;
+  Future<bool> startWatchApp({String? activityKind, bool? indoor}) async =>
+      false;
 }
 
 final watchLiveLinkProvider = Provider<WatchLiveLink>(

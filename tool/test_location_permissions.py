@@ -63,6 +63,18 @@ class LocationPermissionsTest(unittest.TestCase):
     def test_ios_background_mode_location(self):
         self.assertEqual(self.info.get("UIBackgroundModes"), ["location"])
 
+    def test_watch_when_in_use_only(self):
+        watch = ROOT / "apps" / "watch_os" / "Sources" / "Resources" / "Info.plist"
+        with watch.open("rb") as f:
+            info = plistlib.load(f)
+        self.assertEqual(
+            info.get("NSLocationWhenInUseUsageDescription"),
+            "BeyondRep uses your location during an outdoor activity to measure "
+            "distance for your Apple Health workout.",
+        )
+        for key in ("NSLocationAlwaysUsageDescription", "NSLocationAlwaysAndWhenInUseUsageDescription"):
+            self.assertNotIn(key, info)
+
     def test_testflight_build_bypasses_always_authorization(self):
         config = yaml.safe_load(CODEMAGIC.read_text(encoding="utf-8"))
         env = config["workflows"]["mobile-ios-testflight"]["environment"]

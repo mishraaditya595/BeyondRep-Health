@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import CoreLocation
 
 /// The result of looking for an already saved `HKWorkout`.
 enum SavedWorkoutLookup: Equatable {
@@ -9,7 +10,7 @@ enum SavedWorkoutLookup: Equatable {
 }
 
 /// The one HealthKit permission request of the watch app: share
-/// `workoutType()`; read heart rate and active energy (during a workout) and
+/// `workoutType()`; read heart rate, active energy and activity distance (during a workout) and
 /// steps, sleep, HRV and resting heart rate (the Home tiles, see
 /// `HealthGlanceReader`). One request covers all of them, so the person sees
 /// one prompt, and asking again once decided does nothing.
@@ -17,6 +18,7 @@ enum HealthAccess {
     static let share: Set<HKSampleType> = [HKObjectType.workoutType()]
     static let read: Set<HKObjectType> = [
         HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned),
+        HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling),
         HKQuantityType(.stepCount), HKCategoryType(.sleepAnalysis),
         HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.restingHeartRate),
     ]
@@ -64,9 +66,13 @@ final class WorkoutRecorder: NSObject, ObservableObject {
     var onRemoteMessage: (@MainActor (Data) -> Void)?
 
     private let store = HKHealthStore()
+    // HealthKit owns the native outdoor measurement. We request when-in-use
+    // authorization only; this app never starts a second location stream.
+    private let location = CLLocationManager()
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     private var workoutId: String?
+    private var followerConfiguration: HKWorkoutConfiguration?
     private var isStartingMirror = false
 
     /// Asks once; true when the person allowed saving workouts. Denied or
@@ -84,6 +90,12 @@ final class WorkoutRecorder: NSObject, ObservableObject {
             configuration.activityType = .traditionalStrengthTraining
             configuration.locationType = .indoor
         }
+        if configuration.locationType == .outdoor &&
+            [.walking, .running, .cycling, .hiking].contains(configuration.activityType) &&
+            location.authorizationStatus == .notDetermined
+        {
+            location.requestWhenInUseAuthorization()
+        }
         let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
         let builder = session.associatedWorkoutBuilder()
         builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: configuration)
@@ -98,6 +110,33 @@ final class WorkoutRecorder: NSObject, ObservableObject {
         session.startActivity(with: date)
         try await builder.beginCollection(at: date)
         await startMirroring()
+    }
+
+    /// Refuse a delayed launch for a different native workout type. Never
+    /// attach an activity receipt to a strength session or vice versa.
+    func prepareFollower(configuration: HKWorkoutConfiguration) {
+        followerConfiguration = configuration
+    }
+
+    func matchesActivity(kind: String?, indoor: Bool?) -> Bool {
+        guard let configuration = session?.workoutConfiguration ?? followerConfiguration else { return false }
+        let expected: HKWorkoutActivityType
+        switch kind {
+        case nil: expected = .traditionalStrengthTraining
+        case "walk": expected = .walking
+        case "run": expected = .running
+        case "cycle": expected = .cycling
+        case "hike": expected = .hiking
+        case "football": expected = .soccer
+        case "cricket": expected = .cricket
+        case "basketball": expected = .basketball
+        case "tennis": expected = .tennis
+        case "badminton": expected = .badminton
+        case "other_sport": expected = .other
+        default: return false
+        }
+        return configuration.activityType == expected &&
+            configuration.locationType == ((indoor ?? true) ? .indoor : .outdoor)
     }
 
     /// Names the BeyondRep workout the running session belongs to, so the one
@@ -264,6 +303,7 @@ final class WorkoutRecorder: NSObject, ObservableObject {
         session = nil
         builder = nil
         workoutId = nil
+        followerConfiguration = nil
     }
 }
 

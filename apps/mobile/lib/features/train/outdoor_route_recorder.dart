@@ -101,6 +101,10 @@ class OutdoorRouteRecorder extends Notifier<OutdoorLiveState?> {
     return _live();
   }
 
+  /// Only the recorder for this session can supply its live metrics.
+  OutdoorLiveState? snapshotFor(String sessionUuid) =>
+      _sessionUuid == sessionUuid ? state : null;
+
   /// Stops counting at [finishTappedAtUtc]: drops points stamped after it,
   /// counts the tail, writes the checkpoint the finish reads, and ignores
   /// fixes until [release]. If the write throws, it releases and rethrows.
