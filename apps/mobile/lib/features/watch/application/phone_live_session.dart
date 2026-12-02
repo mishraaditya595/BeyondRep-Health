@@ -13,6 +13,8 @@ import '../../programs/application/program_providers.dart';
 import '../../progress/workout_history_state.dart';
 import '../../sync/workout_upload_coordinator.dart';
 import '../../train/active_workout_state.dart';
+import '../../train/outdoor_route_recorder.dart';
+import '../../workouts/domain/activity.dart';
 import '../../workouts/data/objectbox_workout_library_repository.dart';
 import '../../workouts/data/objectbox_workout_outbox.dart';
 import '../../workouts/data/objectbox_workout_repository.dart';
@@ -30,6 +32,7 @@ import 'watch_sync_controller.dart' show watchMessageIdsProvider;
 
 /// The phone broadcasts its workout this often while a watch is linked.
 const phoneStateEvery = Duration(seconds: 30);
+const phoneActivityStateEvery = Duration(seconds: 15);
 
 /// Applied command ids kept in memory per session (the state echoes 20).
 const _appliedMemory = 50;
@@ -94,8 +97,10 @@ SessionState buildPhoneSessionState({
   List<String> appliedCommandIds = const [],
   List<({String commandId, String reason})> rejectedCommands = const [],
   String? endReason,
+  OutdoorLiveState? outdoor,
 }) {
   final session = view.session;
+  final activity = session.activity;
   final paused = session.status == WorkoutStatus.paused;
   final exercises = [...session.exercises]
     ..sort((a, b) => a.position.compareTo(b.position));
@@ -126,6 +131,29 @@ SessionState buildPhoneSessionState({
   final rejected = rejectedCommands.length > 20
       ? rejectedCommands.sublist(rejectedCommands.length - 20)
       : rejectedCommands;
+  final activityEnd = session.completedAtUtc ?? nowUtc;
+  final openPause = activity?.pausedAtUtc == null
+      ? 0
+      : activityEnd.difference(activity!.pausedAtUtc!).inMilliseconds;
+  final activityPause = activity == null
+      ? 0
+      : activity.pausedMs + (openPause > 0 ? openPause : 0);
+  final moving = activity == null
+      ? null
+      : activity.movingSeconds ??
+          ((activityEnd.difference(session.startedAtUtc).inMilliseconds -
+                      activityPause - (outdoor?.autoPausedMs ?? 0)) ~/ 1000)
+              .clamp(0, maxMovingSeconds).toInt();
+  final distance = activity == null
+      ? null
+      : (endReason == null ? outdoor?.distanceMeters : null) ??
+          activity.distanceMeters;
+  final speed = outdoor?.currentSpeedMps;
+  final hasSpeed = endReason == null && !paused && distance != null &&
+      distance > 0 && speed != null && speed.isFinite && speed > 0;
+  final pace = hasSpeed && activity?.kind != ActivityKind.cycle
+      ? (1000 / speed!).round().clamp(1, 9999999).toInt()
+      : null;
   return SessionState(
     messageId: messageId,
     sentAtUtc: _utc(nowUtc),
@@ -145,10 +173,23 @@ SessionState buildPhoneSessionState({
         ? _utc(DateTime.fromMillisecondsSinceEpoch(deadlineMs, isUtc: true))
         : null,
     endReason: endReason,
-    pausedAtUtc: paused && endReason == null && pausedAt != null
-        ? _utc(pausedAt)
+    pausedAtUtc: paused && endReason == null
+        ? (activity?.pausedAtUtc ?? pausedAt) == null
+            ? null
+            : _utc((activity?.pausedAtUtc ?? pausedAt)!)
         : null,
-    pausedSeconds: pausedSeconds > 0 ? pausedSeconds : null,
+    pausedSeconds: activity == null
+        ? (pausedSeconds > 0 ? pausedSeconds : null)
+        : ((activity.pausedMs ~/ 1000) > 0 ? activity.pausedMs ~/ 1000 : null),
+    activity: activity == null ? null : {
+      'kind': activity.kind.wire,
+      'indoor': activity.indoor,
+      if (distance != null) 'distance_meters': distance.clamp(0, maxActivityDistanceMeters).toInt(),
+      'moving_seconds': ?moving,
+      'pace_seconds_per_km': ?pace,
+      if (hasSpeed && activity.kind == ActivityKind.cycle && speed! <= 100)
+        'speed_meters_per_second': speed,
+    },
     appliedCommandIds: applied,
     rejectedCommands: rejected,
     exercises: [
@@ -218,6 +259,9 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
   late final UuidFactory _ids;
   late final DateTime Function() _clock;
   Timer? _timer;
+  Duration? _timerInterval;
+  DateTime? _lastActivitySentAt;
+  String? _finishingActivity;
   String? _lastUser;
 
   /// The last workout seen, to say how it ended.
@@ -302,6 +346,8 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
 
   void _forgetAll() {
     _lastView = null;
+    _lastActivitySentAt = null;
+    _finishingActivity = null;
     _sessionId = null;
     _applied.clear();
     _rejected.clear();
@@ -319,13 +365,17 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
 
   // MARK: The phone's workout
 
-  /// A phone activity (walk, run, sport) never goes over the watch link in
-  /// this stage: the watch sees only strength workouts.
-  static ActiveWorkoutView? _strengthOnly(ActiveWorkoutView? view) =>
-      view?.session.activity == null ? view : null;
+  /// Swimming remains phone-only. Strength and other activity kinds follow.
+  static ActiveWorkoutView? _supported(ActiveWorkoutView? view) =>
+      view?.session.activity?.kind == ActivityKind.swim ? null : view;
+
+  Future<bool> _launch(WorkoutSessionRecord session) => _link.startWatchApp(
+    activityKind: session.activity?.kind.wire,
+    indoor: session.activity?.indoor,
+  );
 
   void _onActive(ActiveWorkoutView? incoming) {
-    final view = _strengthOnly(incoming);
+    final view = _supported(incoming);
     if (view == null) {
       final last = _lastView;
       _lastView = null;
@@ -335,6 +385,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       return;
     }
     final newSession = view.session.uuid != _sessionId;
+    final previousStatus = _lastView?.session.status;
     if (newSession) {
       _sessionId = view.session.uuid;
       _applied.clear();
@@ -348,13 +399,16 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       // after a relaunch) is broadcast but never launches the watch app.
       if (_seenNull && view.session.status == WorkoutStatus.inProgress) {
         if (_canSend && _launched.add(view.session.uuid)) {
-          unawaited(_link.startWatchApp());
+          unawaited(_launch(view.session));
         }
       }
     }
     _lastView = view;
     _syncTimer();
-    _broadcast();
+    if (view.session.activity == null || newSession ||
+        previousStatus != view.session.status) {
+      _broadcast(force: view.session.activity != null);
+    }
   }
 
   /// The workout is gone from the active slot: finished or discarded.
@@ -368,7 +422,9 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     if (reason == null) return;
     _trackPause(last);
     if (_accountKey == null) return;
-    final json = _stateJson(last, endReason: reason);
+    final completed = last.session.activity == null ? null : _stored(last.session.uuid);
+    final terminal = completed == null ? last : ActiveWorkoutView(completed, last.checkpoint);
+    final json = _stateJson(terminal, endReason: reason);
     _endedJson = json;
     _endedUntil = _clock().add(_endedResendFor);
     _lastSignature = null;
@@ -391,7 +447,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
   /// not answered.
   void _answerEnded(String sessionId) {
     final stored = _stored(sessionId.toLowerCase());
-    if (stored == null || stored.activity != null) return;
+    if (stored == null || stored.activity?.kind == ActivityKind.swim) return;
     final reason = switch (stored.status) {
       WorkoutStatus.completed => 'completed',
       WorkoutStatus.discarded => 'discarded',
@@ -440,11 +496,25 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
 
   String _stateJson(ActiveWorkoutView view, {String? endReason}) {
     final key = _accountKey!;
+    var now = _clock().toUtc();
+    final activity = view.session.activity;
+    OutdoorLiveState? outdoor;
+    if (activity != null) {
+      final previous = _lastActivitySentAt;
+      if (previous != null && !now.isAfter(previous)) {
+        now = previous.add(const Duration(milliseconds: 1));
+      }
+      _lastActivitySentAt = now;
+      if (endReason == null && !activity.indoor && activity.kind.hasRoute) {
+        outdoor = ref.read(outdoorRecorderProvider.notifier).snapshotFor(view.session.uuid);
+      }
+    }
     final state = buildPhoneSessionState(
       accountKey: key,
       view: view,
       isTimed: _isTimed,
-      nowUtc: _clock().toUtc(),
+      nowUtc: now,
+      outdoor: outdoor,
       messageId: _ids.newId(),
       pausedAt: _pausedAt,
       pausedSeconds: _pausedSeconds,
@@ -472,12 +542,20 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
 
   void _syncTimer() {
     // No watch to send to (or one that owns a workout): no beat, no refresh.
-    final needed = (_lastView != null || _endedJson != null) && _canSend;
-    if (needed && _timer == null) {
-      _timer = Timer.periodic(phoneStateEvery, (_) => _tick());
-    } else if (!needed) {
-      _timer?.cancel();
-      _timer = null;
+    final session = _lastView?.session;
+    final interval = !_canSend
+        ? null
+        : session?.activity != null
+        ? (session!.status == WorkoutStatus.paused
+              ? null
+              : phoneActivityStateEvery)
+        : (session != null || _endedJson != null ? phoneStateEvery : null);
+    if (interval == _timerInterval) return;
+    _timer?.cancel();
+    _timer = null;
+    _timerInterval = interval;
+    if (interval != null) {
+      _timer = Timer.periodic(interval, (_) => _tick());
     }
   }
 
@@ -501,7 +579,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       // Pick up changes the page made without a provider notification.
       ref.invalidate(activeWorkoutProvider);
       // A workout that ended meanwhile is handled by the provider listener.
-      final value = _strengthOnly(ref.read(activeWorkoutProvider).value);
+      final value = _supported(ref.read(activeWorkoutProvider).value);
       if (value == null) return;
       _lastView = value;
       _broadcast(force: true);
@@ -513,9 +591,10 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
   /// The "Open on Apple Watch" action: launches the watch app for the running
   /// workout and sends its state. Silent when it cannot.
   Future<void> openOnWatch() async {
-    if (!_linked || _fresh() == null) return;
+    final view = _fresh();
+    if (!_linked || view == null) return;
     try {
-      await _link.startWatchApp();
+      await _launch(view.session);
     } catch (_) {
       // The workout goes on as before.
     }
@@ -549,7 +628,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
 
   ActiveWorkoutView? _fresh() {
     ref.invalidate(activeWorkoutProvider);
-    final value = _strengthOnly(ref.read(activeWorkoutProvider).value);
+    final value = _supported(ref.read(activeWorkoutProvider).value);
     if (value != null) _lastView = value;
     return value;
   }
@@ -566,6 +645,17 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       _broadcast(force: true);
       return;
     }
+    if (view.session.activity != null) {
+      if (!const {'pause', 'resume', 'finish', 'discard'}.contains(c.command)) {
+        _settle(id, 'not_allowed');
+        return;
+      }
+      if (_finishingActivity != null) return;
+      if (c.command == 'finish') {
+        unawaited(_finishActivity(view, id));
+        return;
+      }
+    }
     if (c.command == 'discard') {
       if (_discardId != null) return;
       _discardId = id;
@@ -574,6 +664,45 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       return;
     }
     _settle(id, _apply(view, c));
+  }
+
+  /// Finish through the activity-specific engine; hold and checkpoint GPS
+  /// before commit just as the phone finish flow does. Optional typed distance,
+  /// effort and note are not collected by a remote Finish command.
+  Future<void> _finishActivity(ActiveWorkoutView view, String id) async {
+    final account = _accountKey;
+    final uuid = view.session.uuid;
+    final at = _clock().toUtc();
+    _finishingActivity = id;
+    OutdoorRouteRecorder? recorder;
+    var committed = false;
+    try {
+      if (!view.session.activity!.indoor && view.session.activity!.kind.hasRoute) {
+        recorder = ref.read(outdoorRecorderProvider.notifier);
+        await recorder.hold(at);
+      }
+      if (!ref.mounted || _accountKey != account || _finishingActivity != id) return;
+      final latest = _stored(uuid);
+      if (latest == null || latest.revision != view.session.revision) {
+        _settle(id, 'not_allowed');
+        return;
+      }
+      final result = _run(() {
+        ref.read(workoutActionsProvider).finishActivity(latest, finishedAtUtc: at);
+        return null;
+      });
+      committed = result == null;
+      _settle(id, result);
+    } catch (_) {
+      if (ref.mounted && _accountKey == account && _finishingActivity == id) {
+        _settle(id, 'transient');
+      }
+    } finally {
+      if (ref.mounted && _accountKey == account && _finishingActivity == id) {
+        _finishingActivity = null;
+        if (!committed && recorder?.snapshotFor(uuid) != null) recorder?.release();
+      }
+    }
   }
 
   /// The phone's answer to a discard the watch asked for.
@@ -611,7 +740,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     }
     ref.invalidate(activeWorkoutProvider);
     ref.invalidate(programRoutineProvider);
-    final value = _strengthOnly(ref.read(activeWorkoutProvider).value);
+    final value = _supported(ref.read(activeWorkoutProvider).value);
     if (value == null) {
       // The workout ended: the page's own finish and discard refresh these.
       ref.invalidate(completedWorkoutHistoryProvider);
@@ -627,6 +756,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       return;
     }
     _lastView = value;
+    _syncTimer();
     _broadcast(force: true);
   }
 

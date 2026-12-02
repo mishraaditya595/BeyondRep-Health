@@ -93,7 +93,7 @@ final class WorkoutMirrorBridge: NSObject {
       }
       result(nil)
     case "startWatchApp":
-      startWatchApp { launched in DispatchQueue.main.async { result(launched) } }
+      startWatchApp(arguments: call.arguments) { launched in DispatchQueue.main.async { result(launched) } }
     case "sendCommand", "sendState":
       guard let args = call.arguments as? [String: String], let json = args["json"] else {
         result(FlutterError(code: "bad_arguments", message: nil, details: nil))
@@ -109,14 +109,33 @@ final class WorkoutMirrorBridge: NSObject {
   /// then receives `handle(_ workoutConfiguration:)`. It needs no health
   /// authorization and shares no data. False when the system refuses (no
   /// paired watch, the app is not installed): the workout goes on as before.
-  private func startWatchApp(completion: @escaping (Bool) -> Void) {
+  private func startWatchApp(arguments: Any?, completion: @escaping (Bool) -> Void) {
     guard HKHealthStore.isHealthDataAvailable() else {
       completion(false)
       return
     }
     let configuration = HKWorkoutConfiguration()
-    configuration.activityType = .traditionalStrengthTraining
-    configuration.locationType = .indoor
+    if let arguments, !(arguments is NSNull) {
+      guard let args = arguments as? [String: Any], let kind = args["kind"] as? String,
+            let indoor = args["indoor"] as? Bool else { completion(false); return }
+      switch kind {
+      case "walk": configuration.activityType = .walking
+      case "run": configuration.activityType = .running
+      case "cycle": configuration.activityType = .cycling
+      case "hike": configuration.activityType = .hiking
+      case "football": configuration.activityType = .soccer
+      case "cricket": configuration.activityType = .cricket
+      case "basketball": configuration.activityType = .basketball
+      case "tennis": configuration.activityType = .tennis
+      case "badminton": configuration.activityType = .badminton
+      case "other_sport": configuration.activityType = .other
+      default: completion(false); return
+      }
+      configuration.locationType = indoor ? .indoor : .outdoor
+    } else {
+      configuration.activityType = .traditionalStrengthTraining
+      configuration.locationType = .indoor
+    }
     HKHealthStore().startWatchApp(with: configuration) { success, _ in completion(success) }
   }
 

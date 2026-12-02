@@ -1018,7 +1018,7 @@ void main() {
       final pausedCount = h.link.states.length;
       await h.advance(const Duration(seconds: 30));
       expect(h.link.states.length, pausedCount);
-      h.link.receive(h.command('start_rest', restSeconds: 60));
+      h.link.receive(h.command('start_rest', rest: 60));
       await tester.pump();
       expect(latest().rejectedCommands.last.reason, 'not_allowed');
       h.link.receive(h.command('resume'));
