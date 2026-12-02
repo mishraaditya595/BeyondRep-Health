@@ -17,7 +17,9 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performRotaryScrollInput
 import androidx.compose.ui.test.performScrollToNode
@@ -35,6 +37,7 @@ import `in`.beyondrep.wear.testing.TEST_KEY
 import `in`.beyondrep.wear.testing.bindForTest
 import `in`.beyondrep.wear.testing.syntheticTemplate
 import `in`.beyondrep.wear.ui.workout.StartTarget
+import `in`.beyondrep.wear.ui.workout.heartRateColor
 import `in`.beyondrep.wear.ui.workout.WorkoutActions
 import `in`.beyondrep.wear.ui.workout.WorkoutUi
 import `in`.beyondrep.wear.workout.FakeSensors
@@ -297,8 +300,40 @@ class WorkoutScreensTest {
         finishWithOneSet()
         showRoot()
         waitForText("Done")
-        compose.onNodeWithText("71 avg").assertExists()
-        assertTrue(compose.onAllNodesWithText("Heart rate").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithContentDescription("Average heart rate 71 beats per minute").assertExists()
+        // The row speaks as one phrase, so its number is read in the unmerged tree.
+        assertTrue(compose.onAllNodesWithText("71", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "w192dp-h192dp-round-xhdpi")
+    fun summaryHeartRateIsNotClippedAtLargeFontOnASmallRoundWatch() {
+        newRunner(FakeSensors(scripted = listOf(SensorReading.HeartRate(70.0, Instant.now()), SensorReading.HeartRate(72.0, Instant.now()))))
+        startQuickWorkout()
+        finishWithOneSet()
+        showRoot(fontScale = 1.3f)
+        waitForText("Done")
+        val unit = compose.onAllNodesWithText("bpm", useUnmergedTree = true).onFirst().fetchSemanticsNode()
+        val rootWidth = compose.onRoot().fetchSemanticsNode().size.width
+        assertTrue(
+            unit.boundsInRoot.right <= rootWidth.toFloat(),
+            "bpm right edge ${unit.boundsInRoot.right} must stay inside the ${rootWidth}px screen")
+    }
+
+    @Test
+    fun missingHeartRateIsAMutedDashAndAPresentOneKeepsItsColour() {
+        assertEquals(Palette.secondary, heartRateColor(null, Palette.heart))
+        assertEquals(Palette.heart, heartRateColor(72, Palette.heart))
+    }
+
+    @Test
+    fun summaryReadsTimeAsOnePhrase() {
+        startQuickWorkout()
+        finishWithOneSet()
+        showRoot()
+        waitForText("Done")
+        compose.onNodeWithContentDescription("Time ", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Sets 1").assertExists()
     }
 
     @Test
@@ -308,7 +343,7 @@ class WorkoutScreensTest {
         finishWithOneSet()
         showRoot()
         waitForText("Done")
-        assertEquals(0, compose.onAllNodesWithText("Heart rate").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithContentDescription("Average heart rate", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test

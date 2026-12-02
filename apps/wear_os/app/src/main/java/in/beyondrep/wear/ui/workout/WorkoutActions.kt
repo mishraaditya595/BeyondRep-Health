@@ -2,7 +2,6 @@ package `in`.beyondrep.wear.ui.workout
 
 import `in`.beyondrep.wear.core.contracts.SetValues
 import `in`.beyondrep.wear.workout.RunnerState
-import java.time.Duration
 import java.time.Instant
 
 /** What the person asked to start. */
@@ -82,15 +81,6 @@ data class WorkoutUi(
     companion object {
         val IDLE = WorkoutUi()
     }
-}
-
-/** `m:ss`, or `h:mm:ss` from an hour on. */
-fun formatClock(duration: Duration): String {
-    val total = maxOf(0L, duration.seconds)
-    val hours = total / 3600
-    val minutes = (total % 3600) / 60
-    val seconds = total % 60
-    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
 }
 
 /** The summary's status line. "Saved to phone" only after the phone's ack; reachable is not stored. */

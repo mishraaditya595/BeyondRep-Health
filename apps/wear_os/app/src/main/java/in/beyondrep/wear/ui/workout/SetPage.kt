@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import `in`.beyondrep.wear.core.contracts.SetValues
+import `in`.beyondrep.wear.core.look.WatchLook
 import `in`.beyondrep.wear.core.session.SetInput
 import `in`.beyondrep.wear.core.session.WorkoutController
 import `in`.beyondrep.wear.ui.BrButton
@@ -35,12 +36,16 @@ import `in`.beyondrep.wear.ui.Palette
 import `in`.beyondrep.wear.ui.Surface
 import java.time.Duration
 
+/** A missing heart rate is a muted dash, never the heart colour. */
+internal fun heartRateColor(heartRate: Int?, color: androidx.compose.ui.graphics.Color): androidx.compose.ui.graphics.Color =
+    if (heartRate == null) Palette.secondary else color
+
 /** The heart rate and elapsed time row at the top of the Set and Overview pages. */
 @Composable
 internal fun HeartRateText(heartRate: Int?, color: androidx.compose.ui.graphics.Color = Palette.heart, size: Int = 11) {
     val description = heartRate?.let { "Heart rate $it beats per minute" } ?: "Heart rate not available"
     BrText(
-        heartRate?.toString() ?: "—", color = color, size = size, weight = FontWeight.SemiBold,
+        heartRate?.toString() ?: "—", color = heartRateColor(heartRate, color), size = size, weight = FontWeight.SemiBold,
         modifier = Modifier.clearAndSetSemantics { contentDescription = description },
     )
 }
@@ -94,8 +99,8 @@ fun SetPage(
             Row(Modifier.fillMaxWidth(0.7f), horizontalArrangement = Arrangement.SpaceBetween) {
                 HeartRateText(heartRate)
                 BrText(
-                    formatClock(Duration.between(controller.startedAt, ui.now)),
-                    color = Palette.secondary, size = 11,
+                    WatchLook.clock(Duration.between(controller.startedAt, ui.now)),
+                    color = Palette.time, size = 11,
                 )
             }
         }
@@ -180,7 +185,7 @@ private fun ValueBox(
     }
     Surface(
         adjustable, description = if (focused) "$description, selected" else description, onClick = onClick,
-        borderColor = if (focused) Palette.performance else null,
+        radius = 10, borderColor = if (focused) Palette.performance else null,
     ) {
         androidx.compose.foundation.layout.Column(
             Modifier.fillMaxWidth().padding(vertical = 4.dp),

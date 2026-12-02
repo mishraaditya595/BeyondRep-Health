@@ -1,6 +1,7 @@
 package `in`.beyondrep.wear.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,8 +38,11 @@ fun ReadinessDetailScreen(glance: Glance) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ScoreRing(line.score, Palette.band(line.band), size = 52)
-                BrText(line.headline, size = 13, weight = FontWeight.SemiBold)
+                ScoreRing(line.score, size = 52)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    BandMark(line.band)
+                    BrText(line.headline, size = 13, weight = FontWeight.SemiBold)
+                }
             }
         }
         glance.readinessReason?.let { reason ->
@@ -47,9 +51,9 @@ fun ReadinessDetailScreen(glance: Glance) {
         for (factor in glance.factors) {
             item {
                 val name = factorName(factor.input)
-                Surface(Modifier.fillMaxWidth(0.9f), description = "$name, ${factor.status}") {
+                Surface(Modifier.fillMaxWidth(0.9f), description = "$name, ${factor.status}", radius = 10) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        BrText(name, color = Palette.secondary, size = 11)
+                        BrText(name, size = 11)
                         BrText(
                             factor.status, color = Palette.tone(factor.tone), size = 11,
                             weight = FontWeight.SemiBold, align = TextAlign.End,

@@ -24,13 +24,14 @@ struct OverviewPage: View {
                         Text("\u{2014}").foregroundStyle(Palette.secondary)
                     } else {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
-                            Text(SetPage.clock(context.date.timeIntervalSince(controller.startedAt)))
+                            Text(WatchLook.clock(context.date.timeIntervalSince(controller.startedAt)))
+                                .foregroundStyle(Palette.time)
                         }
                     }
                 }
                 row("Heart rate") {
                     Text(recorder.heartRate.map(String.init) ?? "\u{2014}")
-                        .foregroundStyle(Palette.heart)
+                        .foregroundStyle(recorder.heartRate == nil ? Palette.secondary : Palette.heart)
                         .accessibilityLabel(recorder.heartRate.map { "Heart rate \($0)" } ?? "Heart rate not available")
                 }
                 row("Sets") {
@@ -56,7 +57,7 @@ struct OverviewPage: View {
         HStack {
             Text(title)
                 .font(.caption2)
-                .foregroundStyle(Palette.secondary)
+                .foregroundStyle(Palette.ink)
             Spacer()
             value()
                 .font(.footnote.weight(.semibold).monospacedDigit())

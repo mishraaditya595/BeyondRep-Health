@@ -17,13 +17,13 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import `in`.beyondrep.wear.core.glance.DetailModel
 import `in`.beyondrep.wear.core.glance.GlanceState
 import `in`.beyondrep.wear.core.glance.Metric
+import `in`.beyondrep.wear.core.look.metricColorOf
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -37,14 +37,8 @@ fun TrendDetailScreen(detail: DetailModel, metric: Metric, style: ChartStyle) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        item { BrText(detail.title, color = Palette.accent(metric), size = 13, weight = FontWeight.SemiBold) }
-        item {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                BrText(detail.value, size = 24, weight = FontWeight.Bold)
-                val unit = detail.unit
-                if (unit != null && detail.value != GlanceState.MISSING) BrText(unit, color = Palette.secondary, size = 11)
-            }
-        }
+        item { BrTitle(detail.title) }
+        item { MetricValue(detail.value, detail.unit, metricColorOf(metric), MetricSize.LARGE) }
         detail.caption?.let { item { BrText(it, color = Palette.secondary, size = 11) } }
         item { BrText("Last 7 days", color = Palette.secondary, size = 11) }
         item { WeekChart(detail, metric, style) }
@@ -79,7 +73,7 @@ fun WeekChart(detail: DetailModel, metric: Metric, style: ChartStyle) {
                     val barWidth = slot * 0.6f
                     val top = y(v)
                     drawRoundRect(
-                        color = if (point.isToday) tint else tint.copy(alpha = 0.45f),
+                        color = if (point.isToday) tint else tint.copy(alpha = 0.25f),
                         topLeft = Offset(slot * i + (slot - barWidth) / 2, top),
                         size = Size(barWidth, size.height - top),
                         cornerRadius = CornerRadius(3.dp.toPx()),

@@ -28,16 +28,15 @@ fun TrainScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { BrText("Train", color = Palette.secondary, size = 13, weight = FontWeight.ExtraBold) }
+        item { BrTitle("Train") }
         ui.today?.let { today ->
             item {
                 val description = "Next, ${today.name}" + (today.subtitle?.let { ", $it" } ?: "")
                 Surface(
                     Modifier.fillMaxWidth(0.9f), description = description, onClick = onOpenToday,
-                    borderColor = Palette.performance,
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        BrText("Next", color = Palette.performance, size = 11, weight = FontWeight.ExtraBold)
+                        BrTag("Next")
                         BrText(today.name, size = 13, weight = FontWeight.SemiBold)
                         today.subtitle?.let { BrText(it, color = Palette.secondary, size = 11) }
                     }

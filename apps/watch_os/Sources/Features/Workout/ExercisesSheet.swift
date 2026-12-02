@@ -14,9 +14,7 @@ struct ExercisesSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
                 if adding {
-                    Text("Add exercise")
-                        .font(.footnote.weight(.heavy))
-                        .foregroundStyle(Palette.secondary)
+                    Text("Add exercise").watchTitle()
                     if model.recentExercises.isEmpty {
                         Text("No recent exercises. Add them in BeyondRep on your iPhone.")
                             .font(.caption2)
@@ -32,9 +30,7 @@ struct ExercisesSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
                 } else {
-                    Text("Exercises")
-                        .font(.footnote.weight(.heavy))
-                        .foregroundStyle(Palette.secondary)
+                    Text("Exercises").watchTitle()
                     ForEach(controller.template.exercises, id: \.exerciseId) { exercise in
                         Button {
                             controller.focus(exerciseId: exercise.exerciseId)

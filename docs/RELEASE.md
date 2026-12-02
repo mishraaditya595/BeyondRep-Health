@@ -883,6 +883,26 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Every row is n
 - [ ] Account back with nothing to pop (iOS: not run; Android: not run): the back button still leaves the page.
 - [ ] Conflict review back (iOS: not run; Android: not run): the back button returns to Account.
 
+## Card refresh stage 6 (watches) device checks (none run)
+
+Owner actions on a physical Apple Watch (with iPhone) and on small and large round Wear OS watches. Every row is not run on Apple Watch and not run on Wear OS. UI only: no journal, session, link, contract, permission or health read change. No deploy order: UI only. Screenshots are not taken. Apple Watch: only the unsigned simulator build runs in CI.
+
+- [ ] Home glance: tile labels ink, values and units in the metric colours, "—" muted. (Apple Watch: not run; Wear OS: not run)
+- [ ] The energy ring and score in mint, with Good, Fair and Low (Low as a tag). (Apple Watch: not run; Wear OS: not run)
+- [ ] Energy detail factor rows. (Apple Watch: not run; Wear OS: not run)
+- [ ] Sleep detail stage shades and the score caption in the sleep colour. (Apple Watch: not run; Wear OS: not run)
+- [ ] Resting HR, HRV and Steps detail values and charts, with faint bars that are not today. (Apple Watch: not run; Wear OS: not run)
+- [ ] Train title, and the Next card with a tag and no border. (Apple Watch: not run; Wear OS: not run)
+- [ ] Set page clock in time, heart rate in the new heart red, and Log set lime. (Apple Watch: not run; Wear OS: not run)
+- [ ] Rest ring and countdown in time. (Apple Watch: not run; Wear OS: not run)
+- [ ] Overview Time and Heart rate colours. (Apple Watch: not run; Wear OS: not run)
+- [ ] End: Save workout lime, still disabled with no sets. (Apple Watch: not run; Wear OS: not run)
+- [ ] Summary: Time in time, Average heart rate in heart with bpm, Done lime, status line unchanged. (Apple Watch: not run; Wear OS: not run)
+- [ ] Saved only after the journal commit: the summary appears only after Save succeeds, and a failed log shows no RPE. (Apple Watch: not run; Wear OS: not run)
+- [ ] Always-on and ambient stay grey. (Apple Watch: not run; Wear OS: not run)
+- [ ] Largest text size: no clipping, and Log set is reachable. (Apple Watch: not run; Wear OS: not run)
+- [ ] The Apple Watch follower header, rest and Log set. (Apple Watch: not run; Wear OS: not run)
+
 ## Exercise swap (#122, device checks, none run)
 
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.

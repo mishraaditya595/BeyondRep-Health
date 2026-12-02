@@ -28,13 +28,12 @@ struct EndConfirmView: View {
                     Button("Keep going") { confirmingDiscard = false }
                         .frame(minHeight: 44)
                 } else {
-                    Text("End workout?")
-                        .font(.footnote.weight(.heavy))
-                        .foregroundStyle(Palette.ink)
+                    Text("End workout?").watchTitle()
                     Button("Save workout") {
                         dismiss()
                         Task { await model.finishWorkout() }
                     }
+                    .primaryAction(enabled: hasSets)
                     .disabled(!hasSets)
                     .frame(minHeight: 44)
                     if !hasSets {

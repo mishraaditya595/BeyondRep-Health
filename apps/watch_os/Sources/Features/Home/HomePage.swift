@@ -117,18 +117,11 @@ struct ReadinessHero: View {
     let line: ReadinessLine
     let reason: String?
 
-    private var color: Color {
-        switch line.band {
-        case "good": return Palette.performance
-        case "fair": return Palette.caution
-        default: return Palette.destructive
-        }
-    }
-
     var body: some View {
         HStack(spacing: 10) {
-            ReadinessRing(score: line.score, color: color, size: 52)
+            ReadinessRing(score: line.score, size: 52)
             VStack(alignment: .leading, spacing: 2) {
+                EnergyBandMark(band: line.band)
                 Text(line.headline)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Palette.ink)
@@ -151,7 +144,6 @@ struct ReadinessHero: View {
 
 struct ReadinessRing: View {
     let score: Int
-    let color: Color
     let size: CGFloat
 
     var body: some View {
@@ -159,12 +151,12 @@ struct ReadinessRing: View {
             Circle().stroke(Palette.surface, lineWidth: 6)
             Circle()
                 .trim(from: 0, to: CGFloat(min(max(score, 0), 100)) / 100)
-                .stroke(color, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .stroke(Palette.energy, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text("\(score)")
                 .font(.system(.headline, design: .rounded).weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Palette.energy)
         }
         .frame(width: size, height: size)
     }
@@ -182,24 +174,10 @@ private struct TileView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(tile.label)
                 .font(.caption2)
-                .foregroundStyle(Palette.accent(tile.metric))
+                .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(tile.value)
-                    .font(.system(.title3, design: .rounded).weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if let unit = tile.unit {
-                    Text(unit)
-                        .font(.caption2)
-                        .foregroundStyle(Palette.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-            }
+            MetricValueText(value: tile.value, unit: tile.unit, color: tile.metric.color, size: .medium)
             Text(tile.status ?? " ")
                 .font(.caption2)
                 .foregroundStyle(Palette.tone(tile.tone))

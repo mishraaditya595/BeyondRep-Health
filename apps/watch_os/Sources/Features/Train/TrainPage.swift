@@ -36,15 +36,11 @@ private struct TrainContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Train")
-                .font(.footnote.weight(.heavy))
-                .foregroundStyle(Palette.secondary)
+            Text("Train").watchTitle()
             if let today = glance.today {
                 NavigationLink(value: WatchRoute.today) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Next")
-                        .font(.caption2.weight(.heavy))
-                        .foregroundStyle(Palette.performance)
+                    WatchTag(text: "Next")
                     Text(today.name)
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Palette.ink)
@@ -58,7 +54,6 @@ private struct TrainContent: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
                 .background(Palette.surface, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.performance, lineWidth: 1))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Next, \(today.name)" + (today.subtitle.map { ", \($0)" } ?? ""))
                 }

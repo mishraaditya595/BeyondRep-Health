@@ -10,23 +10,24 @@ struct SummaryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Done")
-                    .font(.footnote.weight(.heavy))
-                    .foregroundStyle(Palette.performance)
+                Text("Done").watchTitle()
                 Text(summary.name)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                stat("Time", SetPage.clock(summary.elapsed))
-                stat("Sets", "\(summary.sets)")
-                if let heartRate = summary.averageHeartRate {
-                    stat("Heart rate", "\(heartRate) avg")
+                ForEach(
+                    WatchLook.summaryLines(
+                        elapsed: summary.elapsed, sets: summary.sets, averageHeartRate: summary.averageHeartRate),
+                    id: \.label
+                ) { line in
+                    stat(line)
                 }
                 Text(model.summaryStatus)
                     .font(.caption2)
                     .foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Done") { model.dismissSummary() }
+                    .primaryAction()
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .padding(.horizontal, 6)
@@ -34,16 +35,13 @@ struct SummaryView: View {
         .background(Palette.canvas)
     }
 
-    private func stat(_ title: String, _ value: String) -> some View {
+    private func stat(_ line: StatLine) -> some View {
         HStack {
-            Text(title).font(.caption2).foregroundStyle(Palette.secondary)
+            Text(line.label).font(.caption2).foregroundStyle(Palette.ink)
             Spacer()
-            Text(value)
-                .font(.footnote.weight(.semibold).monospacedDigit())
-                .foregroundStyle(Palette.ink)
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
+            MetricValueText(value: line.value, unit: line.unit, color: line.color, size: .small)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(line.spoken)
     }
 }

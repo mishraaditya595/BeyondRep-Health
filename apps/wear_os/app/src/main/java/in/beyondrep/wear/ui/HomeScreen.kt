@@ -24,6 +24,7 @@ import `in`.beyondrep.wear.core.glance.GlanceState
 import `in`.beyondrep.wear.core.glance.GlanceTile
 import `in`.beyondrep.wear.core.glance.Metric
 import `in`.beyondrep.wear.core.glance.SyncLine
+import `in`.beyondrep.wear.core.look.metricColorOf
 
 /** Where a tap on Home leads (navigation routes). */
 object Routes {
@@ -103,8 +104,9 @@ private fun ReadinessHero(score: Int, band: String, headline: String, reason: St
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ScoreRing(score, Palette.band(band), size = 52)
+        ScoreRing(score, size = 52)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            BandMark(band)
             BrText(headline, size = 13, weight = FontWeight.SemiBold)
             if (reason != null) BrText(reason, color = Palette.secondary, size = 11)
         }
@@ -116,11 +118,8 @@ private fun ReadinessHero(score: Int, band: String, headline: String, reason: St
 private fun Tile(tile: GlanceTile, modifier: Modifier, onClick: () -> Unit) {
     Surface(modifier.heightIn(min = 76.dp), description = spoken(tile), onClick = onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            BrText(tile.label, color = Palette.accent(tile.metric), size = 11, maxLines = 1)
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                BrText(tile.value, size = 20, weight = FontWeight.Bold, maxLines = 1)
-                tile.unit?.let { BrText(it, color = Palette.secondary, size = 10, maxLines = 1) }
-            }
+            BrText(tile.label, size = 11, maxLines = 1)
+            MetricValue(tile.value, tile.unit, metricColorOf(tile.metric), MetricSize.MEDIUM)
             BrText(tile.status ?: " ", color = Palette.tone(tile.tone), size = 10)
         }
     }

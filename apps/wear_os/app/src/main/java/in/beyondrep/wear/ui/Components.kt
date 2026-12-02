@@ -4,8 +4,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -28,6 +31,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Text
+import `in`.beyondrep.wear.core.glance.GlanceState
+import `in`.beyondrep.wear.core.look.EnergyBand
+import `in`.beyondrep.wear.core.look.MetricColor
 
 /** A line of text in the watch's type scale (sizes in sp, so they follow the system font scale). */
 @Composable
@@ -60,11 +66,13 @@ fun Surface(
     modifier: Modifier = Modifier,
     description: String? = null,
     onClick: (() -> Unit)? = null,
+    radius: Int = 12,
     borderColor: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    var m = modifier.background(Palette.surface, RoundedCornerShape(12.dp))
-    if (borderColor != null) m = m.border(1.dp, borderColor, RoundedCornerShape(12.dp))
+    val shape = RoundedCornerShape(radius.dp)
+    var m = modifier.background(Palette.surface, shape)
+    if (borderColor != null) m = m.border(1.dp, borderColor, shape)
     if (onClick != null) m = m.clickable(onClick = onClick)
     if (description != null) {
         m = m.semantics(mergeDescendants = true) {
@@ -103,9 +111,65 @@ fun BrButton(
     }
 }
 
-/** The readiness ring: [score] of 100 around a number. Drawn, so it needs no component library. */
+/** Sizes of a [MetricValue]: value and unit in sp. */
+enum class MetricSize(val valueSp: Int, val unitSp: Int) { LARGE(24, 13), MEDIUM(20, 11), SMALL(13, 10) }
+
+/**
+ * A measurement: value and unit in the metric's colour. A missing value (null or "—") is a
+ * dash in secondary with no unit; a missing value is never coloured.
+ */
 @Composable
-fun ScoreRing(score: Int, color: Color, size: Int, modifier: Modifier = Modifier) {
+fun MetricValue(
+    value: String?,
+    unit: String?,
+    color: MetricColor?,
+    size: MetricSize = MetricSize.MEDIUM,
+    modifier: Modifier = Modifier,
+) {
+    if (value == null || value == GlanceState.MISSING) {
+        Row(modifier) { BrText("—", color = Palette.secondary, size = size.valueSp, weight = FontWeight.Bold, maxLines = 1) }
+        return
+    }
+    val tint = color?.let(Palette::metric) ?: Palette.ink
+    Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        BrText(value, color = tint, size = size.valueSp, weight = FontWeight.Bold, maxLines = 1)
+        unit?.let { BrText(it, color = tint, size = size.unitSp, weight = FontWeight.Bold, maxLines = 1) }
+    }
+}
+
+/** A screen or card title: 13 sp semibold ink. */
+@Composable
+fun BrTitle(text: String, modifier: Modifier = Modifier) {
+    BrText(text, modifier = modifier, size = 13, weight = FontWeight.SemiBold)
+}
+
+/** A small pill tag. Hidden from screen readers; the card it sits on carries the spoken label. */
+@Composable
+fun BrTag(text: String, warning: Boolean = false, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .clearAndSetSemantics {}
+            .background(if (warning) Palette.cautionSoft else Palette.accentSoft, RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    ) {
+        BrText(text, color = if (warning) Palette.caution else Palette.performance, size = 11, weight = FontWeight.ExtraBold)
+    }
+}
+
+/** The energy band word: a Low tag for the warning band, caption text otherwise, nothing for an unknown band. */
+@Composable
+fun BandMark(band: String) {
+    val parsed = EnergyBand.fromWire(band) ?: return
+    if (parsed.isWarning) {
+        BrTag(parsed.word, warning = true)
+    } else {
+        Box(Modifier.clearAndSetSemantics {}) { BrText(parsed.word, color = Palette.band(parsed), size = 11) }
+    }
+}
+
+/** The energy ring: [score] of 100 around a number, always in the energy colour. Drawn, so it needs no component library. */
+@Composable
+fun ScoreRing(score: Int, size: Int, modifier: Modifier = Modifier) {
     Box(modifier.size(size.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size.dp)) {
             val stroke = 6.dp.toPx()
@@ -116,10 +180,10 @@ fun ScoreRing(score: Int, color: Color, size: Int, modifier: Modifier = Modifier
                 topLeft = Offset(inset, inset), size = arc, style = Stroke(stroke),
             )
             drawArc(
-                color = color, startAngle = -90f, sweepAngle = 360f * score.coerceIn(0, 100) / 100f, useCenter = false,
+                color = Palette.energy, startAngle = -90f, sweepAngle = 360f * score.coerceIn(0, 100) / 100f, useCenter = false,
                 topLeft = Offset(inset, inset), size = arc, style = Stroke(stroke, cap = StrokeCap.Round),
             )
         }
-        BrText("$score", size = 18, weight = FontWeight.Bold, maxLines = 1)
+        BrText("$score", color = Palette.energy, size = 18, weight = FontWeight.Bold, maxLines = 1)
     }
 }

@@ -24,6 +24,7 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import `in`.beyondrep.wear.core.session.WorkoutController
 import `in`.beyondrep.wear.ui.BrButton
 import `in`.beyondrep.wear.ui.BrText
+import `in`.beyondrep.wear.ui.BrTitle
 import `in`.beyondrep.wear.ui.Palette
 import java.time.Duration
 
@@ -39,7 +40,7 @@ fun RestPage(controller: WorkoutController, ui: WorkoutUi, onExtend: () -> Unit,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        item { BrText("Rest", color = Palette.secondary, size = 13, weight = FontWeight.ExtraBold) }
+        item { BrTitle("Rest") }
         if (deadline == null) {
             item { BrText("Not resting", color = Palette.secondary, size = 13) }
             return@ScalingLazyColumn
@@ -85,10 +86,10 @@ private fun Ring(remaining: Double, total: Double) {
                 topLeft = Offset(inset, inset), size = arc, style = Stroke(stroke),
             )
             drawArc(
-                color = Palette.performance, startAngle = -90f, sweepAngle = 360f * fraction, useCenter = false,
+                color = Palette.time, startAngle = -90f, sweepAngle = 360f * fraction, useCenter = false,
                 topLeft = Offset(inset, inset), size = arc, style = Stroke(stroke, cap = StrokeCap.Round),
             )
         }
-        BrText("%d:%02d".format(seconds / 60, seconds % 60), size = 18, weight = FontWeight.Bold, maxLines = 1)
+        BrText("%d:%02d".format(seconds / 60, seconds % 60), color = Palette.time, size = 18, weight = FontWeight.Bold, maxLines = 1)
     }
 }
