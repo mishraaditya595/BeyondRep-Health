@@ -162,7 +162,7 @@ fun BandMark(band: String) {
     if (parsed == EnergyBand.LOW) {
         BrTag(parsed.word, warning = true)
     } else {
-        BrText(parsed.word, color = Palette.band(parsed), size = 11, modifier = Modifier.clearAndSetSemantics {})
+        Box(Modifier.clearAndSetSemantics {}) { BrText(parsed.word, color = Palette.band(parsed), size = 11) }
     }
 }
 
