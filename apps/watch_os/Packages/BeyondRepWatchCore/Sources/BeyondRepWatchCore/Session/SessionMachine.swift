@@ -234,3 +234,165 @@ public struct SessionMachine {
         }
     }
 }
+
+/// Standalone activity state, independent of strength events and HealthKit.
+/// Native distance is a cumulative measured summary; missing never means zero.
+public struct ActivitySession: Codable, Equatable {
+    public enum Kind: String, Codable, CaseIterable {
+        case walk, run, cycle, hike
+    }
+
+    public enum DistanceSource: String, Codable {
+        case gps, typed
+        case platformMeasured = "platform_measured"
+    }
+
+    public enum Phase: String, Codable {
+        case active, paused, finishing, completed, discarded
+    }
+
+    public let id: String
+    public let accountKey: String
+    public let kind: Kind
+    public let indoor: Bool
+    public let startedAtMs: Int64
+    public let offsetMinutes: Int
+    public let completionMessageId: String
+    public private(set) var revision = 0
+    public private(set) var phase = Phase.active
+    public private(set) var lastAtMs: Int64
+    public private(set) var pausedAtMs: Int64?
+    public private(set) var pausedMs: Int64 = 0
+    public private(set) var endedAtMs: Int64?
+    public private(set) var distanceMeters: Int?
+    public private(set) var distanceSource: DistanceSource?
+    public private(set) var healthkitWorkoutUuid: String?
+
+    public init(
+        id: String, accountKey: String, kind: Kind, indoor: Bool,
+        startedAtMs: Int64, offsetMinutes: Int, completionMessageId: String
+    ) throws {
+        guard UUID(uuidString: id) != nil, UUID(uuidString: completionMessageId) != nil,
+            accountKey.count == 64, accountKey.allSatisfy({ "0123456789abcdef".contains($0) }),
+            !(kind == .hike && indoor), (-840...840).contains(offsetMinutes), startedAtMs >= 0
+        else { throw SessionError.invalidTransition }
+        self.id = id.lowercased()
+        self.accountKey = accountKey
+        self.kind = kind
+        self.indoor = indoor
+        self.startedAtMs = startedAtMs
+        self.lastAtMs = startedAtMs
+        self.offsetMinutes = offsetMinutes
+        self.completionMessageId = completionMessageId.lowercased()
+    }
+
+    public var name: String {
+        if kind == .hike { return "Hike" }
+        return (indoor ? "Indoor " : "Outdoor ") + kind.rawValue
+    }
+
+    /// Elapsed unpaused time. No guessed automatic-pause or sensor time.
+    public func movingSeconds(atMs: Int64) -> Int {
+        let end = endedAtMs ?? max(startedAtMs, atMs)
+        let openPause = pausedAtMs.map { max(0, end - $0) } ?? 0
+        return Int(min(9_999_999, max(0, end - startedAtMs - pausedMs - openPause) / 1000))
+    }
+
+    private mutating func advance(atMs: Int64) throws {
+        guard atMs >= lastAtMs, revision < Int.max else { throw SessionError.invalidTransition }
+        lastAtMs = atMs
+        revision += 1
+    }
+
+    public mutating func checkpoint(atMs: Int64, distanceMeters: Int?, source: DistanceSource?) throws {
+        guard phase == .active || phase == .paused,
+            (distanceMeters == nil) == (source == nil),
+            distanceMeters.map({ (1...1_000_000).contains($0) }) ?? true,
+            !(indoor && source == .gps)
+        else { throw SessionError.invalidTransition }
+        // A transient missing sample must not erase a previously measured
+        // distance. A delayed sample cannot regress a cumulative source.
+        if let distanceMeters, let source {
+            if let previous = self.distanceMeters, self.distanceSource == source, distanceMeters < previous {
+                throw SessionError.invalidTransition
+            }
+        }
+        try advance(atMs: atMs)
+        if let distanceMeters, let source {
+            self.distanceMeters = distanceMeters
+            self.distanceSource = source
+        }
+    }
+
+    public mutating func pause(atMs: Int64) throws {
+        guard phase == .active else { throw SessionError.invalidTransition }
+        try advance(atMs: atMs)
+        phase = .paused
+        pausedAtMs = atMs
+    }
+
+    public mutating func resume(atMs: Int64) throws {
+        guard phase == .paused, let pausedAtMs else { throw SessionError.invalidTransition }
+        try advance(atMs: atMs)
+        pausedMs += atMs - pausedAtMs
+        self.pausedAtMs = nil
+        phase = .active
+    }
+
+    /// Persist finishing before attempting the single HealthKit save.
+    public mutating func finish(atMs: Int64) throws {
+        guard phase == .active || phase == .paused else { throw SessionError.invalidTransition }
+        try advance(atMs: atMs)
+        if let pausedAtMs { pausedMs += atMs - pausedAtMs }
+        pausedAtMs = nil
+        endedAtMs = atMs
+        phase = .finishing
+    }
+
+    public mutating func discard(atMs: Int64) throws {
+        guard phase == .active || phase == .paused else { throw SessionError.invalidTransition }
+        try advance(atMs: atMs)
+        endedAtMs = atMs
+        pausedAtMs = nil
+        distanceMeters = nil
+        distanceSource = nil
+        phase = .discarded
+    }
+
+    mutating func complete(healthkitWorkoutUuid: String?) throws {
+        guard phase == .finishing,
+            healthkitWorkoutUuid.map({ UUID(uuidString: $0) != nil }) ?? true
+        else { throw SessionError.invalidTransition }
+        try advance(atMs: lastAtMs)
+        self.healthkitWorkoutUuid = healthkitWorkoutUuid?.lowercased()
+        phase = .completed
+    }
+
+    private func iso(_ ms: Int64) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
+    }
+
+    /// Stable final summary; no route, raw health samples, or program day.
+    public func completionMessage() throws -> WatchMessage {
+        guard phase == .completed, let end = endedAtMs else { throw SessionError.invalidTransition }
+        let activity: [String: Any] = [
+            "kind": kind.rawValue, "indoor": indoor,
+            "distance_meters": distanceMeters.map { $0 as Any } ?? NSNull(),
+            "distance_source": distanceSource.map { $0.rawValue as Any } ?? NSNull(),
+            "moving_seconds": movingSeconds(atMs: end), "effort": NSNull(),
+        ]
+        let workout: [String: Any] = [
+            "schema_version": 1, "workout_id": id, "origin": "beyondrep_watch", "status": "completed",
+            "name": name, "started_at_utc": iso(startedAtMs), "completed_at_utc": iso(end),
+            "original_offset_minutes": offsetMinutes, "exercises": [], "activity": activity,
+        ]
+        var raw: [String: Any] = ["workout": workout, "last_sequence": revision]
+        if let healthkitWorkoutUuid { raw["healthkit_workout_uuid"] = healthkitWorkoutUuid }
+        let message = WatchMessage(
+            messageId: completionMessageId, sentAtUtc: iso(end), accountKey: accountKey,
+            body: .completedWorkout(workoutId: id, lastSequence: revision, healthkitWorkoutUuid: healthkitWorkoutUuid, raw: raw))
+        return try WatchMessage(json: message.jsonData())
+    }
+}

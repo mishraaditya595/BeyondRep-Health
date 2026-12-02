@@ -90,7 +90,9 @@ public final class WatchJournal {
             // after the ack so a link is never queued twice).
             try db.execute("CREATE TABLE IF NOT EXISTS follower(slot INTEGER PRIMARY KEY CHECK(slot = 1), session_id TEXT NOT NULL, account_key TEXT NOT NULL, joined_at_ms INTEGER NOT NULL, phase TEXT NOT NULL)")
             try db.execute("CREATE TABLE IF NOT EXISTS links(workout_id TEXT PRIMARY KEY, account_key TEXT NOT NULL, message_id TEXT NOT NULL, acked INTEGER NOT NULL DEFAULT 0)")
-            try db.setUserVersion(8)
+            // Version 9: independent activity checkpoint and completion receipt state.
+            try db.execute("CREATE TABLE IF NOT EXISTS activity_sessions(session_id TEXT PRIMARY KEY, account_key TEXT NOT NULL, phase TEXT NOT NULL, revision INTEGER NOT NULL, state_json TEXT NOT NULL, delivery TEXT)")
+            try db.setUserVersion(9)
         }
     }
 
@@ -283,6 +285,100 @@ public final class WatchJournal {
         }
     }
 
+    // MARK: Standalone activity checkpoint and completion
+
+    private func activityJSON(_ state: ActivitySession) throws -> String {
+        String(decoding: try JSONEncoder().encode(state), as: UTF8.self)
+    }
+
+    private func activityRows(_ sql: String, _ params: [SQLValue]) throws -> [ActivitySession] {
+        try db.query(sql, params).map { row in
+            guard case .text(let text)? = row.first else { throw JournalError.unknownSession }
+            return try JSONDecoder().decode(ActivitySession.self, from: Data(text.utf8))
+        }
+    }
+
+    private func requireActivityBinding(_ key: String) throws {
+        guard try binding()?.accountKey == key else { throw JournalError.unknownSession }
+    }
+
+    public func startActivity(_ state: ActivitySession) throws {
+        try db.transaction {
+            try requireActivityBinding(state.accountKey)
+            guard state.phase == .active, state.revision == 0,
+                try activeActivity(accountKey: state.accountKey) == nil,
+                try pendingActivityFinishes(accountKey: state.accountKey).isEmpty,
+                try activeSession(accountKey: state.accountKey) == nil,
+                try follower() == nil
+            else { throw SessionError.invalidTransition }
+            try db.execute(
+                "INSERT INTO activity_sessions(session_id,account_key,phase,revision,state_json) VALUES(?,?,?,?,?)",
+                [.text(state.id), .text(state.accountKey), .text(state.phase.rawValue),
+                 .int(Int64(state.revision)), .text(try activityJSON(state))])
+        }
+    }
+
+    /// A checkpoint CAS prevents old UI actions and delayed commands from
+    /// overwriting a newer durable state. Binding is checked in the transaction.
+    public func updateActivity(_ state: ActivitySession, expectedRevision: Int) throws {
+        try db.transaction {
+            try requireActivityBinding(state.accountKey)
+            guard state.revision == expectedRevision + 1, state.phase != .completed else {
+                throw SessionError.invalidTransition
+            }
+            let changed = try db.execute(
+                "UPDATE activity_sessions SET phase=?,revision=?,state_json=? WHERE session_id=? AND account_key=? AND revision=? AND phase IN ('active','paused')",
+                [.text(state.phase.rawValue), .int(Int64(state.revision)), .text(try activityJSON(state)),
+                 .text(state.id), .text(state.accountKey), .int(Int64(expectedRevision))])
+            guard changed == 1 else { throw SessionError.invalidTransition }
+        }
+    }
+
+    public func activeActivity(accountKey: String) throws -> ActivitySession? {
+        guard try binding()?.accountKey == accountKey else { return nil }
+        return try activityRows(
+            "SELECT state_json FROM activity_sessions WHERE account_key=? AND phase IN ('active','paused') LIMIT 1",
+            [.text(accountKey)]).first
+    }
+
+    public func pendingActivityFinishes(accountKey: String) throws -> [ActivitySession] {
+        guard try binding()?.accountKey == accountKey else { return [] }
+        return try activityRows(
+            "SELECT state_json FROM activity_sessions WHERE account_key=? AND phase='finishing' ORDER BY rowid",
+            [.text(accountKey)])
+    }
+
+    public func completedActivities(accountKey: String) throws -> [ActivitySession] {
+        guard try binding()?.accountKey == accountKey else { return [] }
+        return try activityRows(
+            "SELECT state_json FROM activity_sessions WHERE account_key=? AND phase='completed' ORDER BY rowid DESC",
+            [.text(accountKey)])
+    }
+
+    /// Completion and its existing outbox row commit together. Replaying the
+    /// same finish returns the same message, even after the phone acknowledged it.
+    public func completeActivity(_ state: ActivitySession, healthkitWorkoutUuid: String?) throws -> WatchMessage {
+        try db.transaction {
+            try requireActivityBinding(state.accountKey)
+            guard let current = try activityRows(
+                "SELECT state_json FROM activity_sessions WHERE session_id=? AND account_key=?",
+                [.text(state.id), .text(state.accountKey)]).first else { throw JournalError.unknownSession }
+            if current.phase == .completed { return try current.completionMessage() }
+            guard current == state, current.phase == .finishing else { throw SessionError.invalidTransition }
+            var completed = current
+            try completed.complete(healthkitWorkoutUuid: healthkitWorkoutUuid)
+            let message = try completed.completionMessage()
+            try enqueue(message, sessionId: state.id)
+            if failAt == .afterCompletedEnqueue { throw JournalError.injectedFailure }
+            let changed = try db.execute(
+                "UPDATE activity_sessions SET phase='completed',revision=?,state_json=?,delivery='queued' WHERE session_id=? AND account_key=? AND revision=?",
+                [.int(Int64(completed.revision)), .text(try activityJSON(completed)), .text(state.id),
+                 .text(state.accountKey), .int(Int64(state.revision))])
+            guard changed == 1 else { throw SessionError.invalidTransition }
+            return message
+        }
+    }
+
     // MARK: Following a workout the phone owns
 
     /// Remembers the workout this watch follows (one at a time).
@@ -369,6 +465,9 @@ public final class WatchJournal {
             try db.execute("DELETE FROM applied_commands WHERE session_id = ?", [.text(sessionId)])
             try db.execute(
                 "UPDATE sessions SET delivery = ? WHERE session_id = ?",
+                [.text(rejected ? "rejected" : "delivered"), .text(sessionId)])
+            try db.execute(
+                "UPDATE activity_sessions SET delivery = ? WHERE session_id = ?",
                 [.text(rejected ? "rejected" : "delivered"), .text(sessionId)])
             if rejected { return AckEffect.rejected(sessionId: sessionId) }
             return AckEffect.delivered(sessionId: sessionId)
@@ -570,6 +669,7 @@ public final class WatchJournal {
                 "DELETE FROM link_state WHERE EXISTS (SELECT 1 FROM binding WHERE account_key = ?)", [.text(key)])
             try db.execute("DELETE FROM binding WHERE account_key = ?", [.text(key)])
             guard wipeUnsent else { return }
+            try db.execute("DELETE FROM activity_sessions WHERE account_key = ?", [.text(key)])
             try db.execute(
                 "DELETE FROM events WHERE session_id IN (SELECT session_id FROM sessions WHERE account_key = ?)",
                 [.text(key)])
