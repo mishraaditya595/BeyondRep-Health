@@ -272,6 +272,24 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
         _ = session.transferFile(url,metadata:["route_v1":text])
         result(true)
       } catch { try? FileManager.default.removeItem(at:url); result(false) }
+    case "beginCleanup", "finishCleanup", "pendingCleanup":
+      guard let key = call.arguments as? String, hex(key,count:64) else { result(false); return }
+      do {
+        let directory = try protectedRouteDirectory(account:key)
+        var marker = directory.appendingPathComponent("cleanup.pending")
+        switch call.method {
+        case "beginCleanup":
+          try Data([1]).write(to:marker,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+          var values = URLResourceValues()
+          values.isExcludedFromBackup = true
+          try marker.setResourceValues(values)
+          result(true)
+        case "finishCleanup":
+          if FileManager.default.fileExists(atPath:marker.path) { try FileManager.default.removeItem(at:marker) }
+          result(true)
+        default: result(FileManager.default.fileExists(atPath:marker.path))
+        }
+      } catch { result(nil) }
     case "receiptIds":
       // Each marker is written after receiver commit or a validated peer
       // receipt. Markers contain only UUIDs, not route bytes or hashes.
@@ -281,7 +299,10 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
         result(files.filter { $0.pathExtension == "receipt" && self.uuid($0.deletingPathExtension().lastPathComponent) }.map { $0.deletingPathExtension().lastPathComponent })
       } catch { result(nil) }
     case "markReceipt":
-      guard let id = call.arguments as? String, uuid(id), let directory = routeDirectory else { result(false); return }
+      guard let args = call.arguments as? [String:String],
+            let id = args["id"], uuid(id), args["account_key"] == routeKey,
+            args["epoch"] == routeEpoch, routeEnabled, let directory = routeDirectory
+      else { result(false); return }
       do {
         var url = directory.appendingPathComponent(id + ".receipt")
         try Data([1]).write(to:url,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
@@ -291,9 +312,10 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
         result(try url.resourceValues(forKeys:[.isExcludedFromBackupKey]).isExcludedFromBackup == true)
       } catch { result(false) }
     case "forgetReceipt":
-      guard let id = call.arguments as? String, uuid(id), let directory = routeDirectory else { result(false); return }
-      let url = directory.appendingPathComponent(id + ".receipt")
+      guard let args = call.arguments as? [String:String], let key = args["account_key"],
+            hex(key,count:64), let id = args["id"], uuid(id) else { result(false); return }
       do {
+        let url = try protectedRouteDirectory(account:key).appendingPathComponent(id + ".receipt")
         if FileManager.default.fileExists(atPath:url.path) { try FileManager.default.removeItem(at:url) }
         result(true)
       } catch { result(false) }

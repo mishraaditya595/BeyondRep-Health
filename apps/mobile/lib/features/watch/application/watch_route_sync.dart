@@ -177,6 +177,7 @@ class WatchRouteSync {
       factory = ref.read(watchWorkoutImporterProvider) {
     if (owner == null) return;
     auth?.addListener(_accountChanged);
+    auth?.prepareLocalSignOut = prepareSignOut;
     transport.channel.setMethodCallHandler(_receive);
     ref.listen(routeTransferEnabledProvider, (_, _) => _reset());
     ref.listen(completedWorkoutHistoryProvider, (_, _) => _schedule());
@@ -208,6 +209,7 @@ class WatchRouteSync {
   bool _running = false;
   bool _configured = false;
   bool _receiptLoaded = false;
+  bool _locking = false;
   int _cursor = 0;
   int _lastHelloMs = 0;
 
@@ -220,7 +222,7 @@ class WatchRouteSync {
   String? get _user => auth?.userId;
   bool get _current => !_closed && owner != null && _user == owner;
   String get _key => watchAccountKey(owner!);
-  bool get _enabled => _current && ref.read(routeTransferEnabledProvider);
+  bool get _enabled => _current && !_locking && ref.read(routeTransferEnabledProvider);
 
   Map<String, Object?> _base(String type, String id, String transfer) => {
     'v': 1,
@@ -232,7 +234,7 @@ class WatchRouteSync {
   };
 
   void _reset() {
-    if (!_current) return;
+    if (!_current || _locking) return;
     final old = _epoch;
     _pending.clear();
     _configured = false;
@@ -243,7 +245,7 @@ class WatchRouteSync {
   }
 
   void _schedule() {
-    if (!_current) return;
+    if (!_current || _locking) return;
     _scheduled?.cancel();
     _scheduled = Timer(const Duration(milliseconds: 200), () {
       unawaited(_pump());
@@ -264,7 +266,7 @@ class WatchRouteSync {
       );
 
   Future<void> _pump() async {
-    if (!_current || _running) return;
+    if (!_current || _running || _locking) return;
     _running = true;
     final epoch = _epoch;
     try {
@@ -275,11 +277,18 @@ class WatchRouteSync {
             'enabled': enabled,
           }) ==
           true;
-      if (!_current || epoch != _epoch || !_configured) return;
+      if (!_current || epoch != _epoch || !_configured || _locking) return;
       if (!_receiptLoaded) {
         final ids = await transport.call<List<Object?>>('receiptIds');
-        if (!_current || epoch != _epoch || ids == null) return;
+        if (!_current || epoch != _epoch || ids == null || _locking) return;
         _receipts.addAll(ids.whereType<String>().where(RouteWire._uuid.hasMatch));
+        final cleanup = await transport.call<bool>('pendingCleanup', _key);
+        if (!_current || epoch != _epoch || cleanup == null || _locking) return;
+        if (cleanup) {
+          await _purgeReceipts();
+          if (!_current || epoch != _epoch || _locking) return;
+          if (await transport.call<bool>('finishCleanup', _key) != true) return;
+        }
         _receiptLoaded = true;
       }
       final device = await link.status();
@@ -332,10 +341,66 @@ class WatchRouteSync {
     }
   }
 
+  Future<void> _purgeReceipts() async {
+    for (final id in _receipts.toList()) {
+      if (!_current) throw StateError('account_changed');
+      routes.purgeRoute(id);
+      if (await transport.call<bool>('forgetReceipt', {
+            'id': id, 'account_key': _key,
+          }) != true) {
+        throw StateError('route_cleanup_failed');
+      }
+      _receipts.remove(id);
+    }
+  }
+
+  /// Explicit sign-out must finish the durable cleanup before the auth
+  /// binding is removed and ObjectBox closes. Failure leaves the account
+  /// unlocked with transfer stopped, so the user can retry.
+  Future<void> prepareSignOut() async {
+    if (!_current) return;
+    _locking = true;
+    _scheduled?.cancel();
+    _pending.clear();
+    final old = _epoch;
+    _epoch = _ids.newId();
+    try {
+      await transport.call<void>('stop', {'account_key': _key, 'epoch': old});
+      if (await transport.call<bool>('configure', {
+            'account_key': _key, 'epoch': _epoch, 'enabled': false,
+          }) != true) {
+        throw StateError('route_cleanup_failed');
+      }
+      await transport.control(RouteWire.parse(jsonEncode({
+        ..._base('hello', _zero, _ids.newId()),
+        'enabled': false, 'sent_at_ms': _nextHelloMs(),
+      })));
+      if (await transport.call<bool>('beginCleanup', _key) != true) {
+        throw StateError('route_cleanup_failed');
+      }
+      final ids = await transport.call<List<Object?>>('receiptIds');
+      if (ids == null || !_current) throw StateError('route_cleanup_failed');
+      _receipts.addAll(ids.whereType<String>().where(RouteWire._uuid.hasMatch));
+      await _purgeReceipts();
+      if (await transport.call<bool>('finishCleanup', _key) != true) {
+        throw StateError('route_cleanup_failed');
+      }
+    } finally {
+      _configured = false;
+      _receiptLoaded = false;
+      if (_current) {
+        ref.read(routeTransferEnabledProvider.notifier).setEnabled(false);
+      }
+      _locking = false;
+    }
+  }
+
   Future<void> _markReceipt(String id) async {
     if (!_current) return;
     final epoch = _epoch;
-    if (await transport.call<bool>('markReceipt', id) == true &&
+    if (await transport.call<bool>('markReceipt', {
+          'id': id, 'account_key': _key, 'epoch': epoch,
+        }) == true &&
         _current && epoch == _epoch) {
       _receipts.add(id);
     }
@@ -429,10 +494,15 @@ class WatchRouteSync {
     // The account store is still open while its auth listener runs. Purge
     // acknowledged copies only. Unsent routes stay in the locked partition.
     if (owner != null && _user != owner) {
+      // A forced identity switch cannot await a cleanup. Record intent
+      // for the original partition; its next open retries any markers.
+      unawaited(transport.call<bool>('beginCleanup', _key));
       for (final id in _receipts) {
         try {
           routes.purgeRoute(id);
-          unawaited(transport.call<bool>('forgetReceipt', id));
+          unawaited(transport.call<bool>('forgetReceipt', {
+            'id': id, 'account_key': _key,
+          }));
         } on Object {
           // A failed purge retains the marker, never erases an unsent copy.
         }
@@ -443,6 +513,9 @@ class WatchRouteSync {
     _scheduled?.cancel();
     _lifecycle?.dispose();
     auth?.removeListener(_accountChanged);
+    if (auth?.prepareLocalSignOut == prepareSignOut) {
+      auth?.prepareLocalSignOut = null;
+    }
     unawaited(_peer?.cancel());
     unawaited(_reach?.cancel());
     _pending.clear();
