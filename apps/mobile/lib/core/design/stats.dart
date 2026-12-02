@@ -18,6 +18,7 @@ class StatTile extends StatelessWidget {
     this.metric,
     this.trend,
     this.trendLabel,
+    this.trendTone,
     this.caption,
     this.onTap,
     this.icon,
@@ -39,6 +40,9 @@ class StatTile extends StatelessWidget {
   final NsMetric? metric;
   final NsTrend? trend;
   final String? trendLabel;
+
+  /// Overrides the default reading (up better, down worse); null keeps it.
+  final NsTrendTone? trendTone;
   final String? caption;
 
   /// Shows a chevron and makes the tile tappable.
@@ -109,11 +113,13 @@ class StatTile extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 3),
                         child: NsTrendLabel(
                           direction: trend!,
-                          tone: switch (trend!) {
-                            NsTrend.up => NsTrendTone.better,
-                            NsTrend.down => NsTrendTone.worse,
-                            NsTrend.flat => NsTrendTone.same,
-                          },
+                          tone:
+                              trendTone ??
+                              switch (trend!) {
+                                NsTrend.up => NsTrendTone.better,
+                                NsTrend.down => NsTrendTone.worse,
+                                NsTrend.flat => NsTrendTone.same,
+                              },
                           text: trendLabel!,
                         ),
                       ),
@@ -195,7 +201,7 @@ class NsMonthCalendar extends StatelessWidget {
     if (level <= 0) return scheme.onSurface.withValues(alpha: .06);
     final alpha = _alphas[level.clamp(1, 3)];
     return Color.alphaBlend(
-      scheme.primary.withValues(alpha: alpha),
+      theme.metricColor(NsMetric.training).withValues(alpha: alpha),
       scheme.surface,
     );
   }
@@ -228,9 +234,7 @@ class NsMonthCalendar extends StatelessWidget {
             Expanded(
               child: Text(
                 '${_monthNames[month.month - 1]} ${month.year}',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: theme.textTheme.titleMedium,
               ),
             ),
             IconButton(

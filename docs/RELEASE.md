@@ -809,6 +809,25 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] Missing data: a tile with no data shows words and no picture, and never 0.
 - [ ] This week: workouts and time in their metric colours, a dot per day (filled when trained, outlined when not, a ring on today), and a tap opens Progress.
 
+## Card refresh stage 3 (finished workout and Progress) device checks (none run)
+
+Owner actions on a physical iPhone, an Android phone and an iPad. Every row is not run on iOS and not run on Android. UI only: no storage, sync, contract or permission change, so there is no deploy order. Light, dark, tablet and 2x text screenshots are not taken.
+
+- [ ] Light and dark mode (iOS: not run; Android: not run): finished workout, outside workout page and Progress show borderless cards 10 apart.
+- [ ] 200% text on a 320 dp phone (iOS: not run; Android: not run): Progress, a strength workout with a warm-up, an outdoor run and an outside workout do not clip or overflow.
+- [ ] Tablet list and detail (iOS: not run; Android: not run): from 840 dp a Progress row opens the workout in the right pane.
+- [ ] Strength workout with Health values (iOS: not run): average and max heart rate and calories show in Workout details with "From Apple Health".
+- [ ] Watch workout (Android: not run): Calories shows from Health Connect and the Watch tag shows.
+- [ ] Outdoor run with route and splits (iOS: not run; Android: not run): Route card with the map, Splits card with pace per km.
+- [ ] Workout with no route on this phone (iOS: not run; Android: not run): the card says the route stays on the phone that recorded it.
+- [ ] Rating add and edit, and a conflict-blocked edit (iOS: not run; Android: not run): How it felt shows Felt n/10, the note, and the blocked reason when backup has a conflict.
+- [ ] Delete a workout (iOS: not run; Android: not run): confirmation, then it leaves Progress.
+- [ ] Outside workout page (iOS: not run; Android: not run): headline, details and source; distance with two decimals.
+- [ ] Progress with Health connected (iOS: not run; Android: not run): outside workouts in Sessions and calendar dots; "Workouts from other apps are read from Apple Health (or Health Connect) and never saved." under the list in every period, with "They go back 90 days." added in All time.
+- [ ] Progress without Health connected (iOS: not run; Android: not run): no outside rows and no such line.
+- [ ] Empty history (iOS: not run; Android: not run): a card with a title and a short message, no action.
+- [ ] Period chips (iOS: not run; Android: not run): 30 days, 90 days and All time change the Sessions list.
+
 ## Exercise swap (#122, device checks, none run)
 
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.

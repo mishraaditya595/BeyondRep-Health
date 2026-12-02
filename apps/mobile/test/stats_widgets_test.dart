@@ -400,4 +400,58 @@ void main() {
       tester.getCenter(find.text('4')).dy,
     );
   });
+
+  testWidgets('StatTile trendTone neutral draws the trend in mutedColor', (
+    tester,
+  ) async {
+    final theme = BeyondRepTheme.build(Brightness.dark);
+    Future<Color?> trendColor(NsTrendTone? tone) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: StatTile(
+              label: 'Volume',
+              value: '500',
+              trend: NsTrend.up,
+              trendLabel: '8%',
+              trendTone: tone,
+            ),
+          ),
+        ),
+      );
+      return tester.widget<Text>(find.text('▲ 8%')).style?.color;
+    }
+
+    expect(await trendColor(NsTrendTone.neutral), theme.mutedColor);
+    expect(await trendColor(null), theme.colorScheme.primary);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('NsMonthCalendar trained day fill uses the training colour '
+        '(${brightness.name})', (tester) async {
+      final theme = BeyondRepTheme.build(brightness);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: NsMonthCalendar(
+              month: DateTime(2026, 11),
+              levels: const {5: 3},
+            ),
+          ),
+        ),
+      );
+      final box = tester.widget<Container>(
+        find.byKey(const ValueKey('ns-calendar-day-5')),
+      );
+      expect(
+        (box.decoration! as BoxDecoration).color,
+        Color.alphaBlend(
+          theme.metricColor(NsMetric.training).withValues(alpha: 1.0),
+          theme.colorScheme.surface,
+        ),
+      );
+    });
+  }
 }

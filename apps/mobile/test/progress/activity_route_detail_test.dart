@@ -1,3 +1,6 @@
+import 'package:beyondrep/core/design/card_title.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/progress/activity_route_map.dart';
 import 'package:beyondrep/features/progress/activity_route_state.dart';
@@ -104,16 +107,30 @@ void main() {
       outdoor();
       await open(tester, _view(_splits3));
       expect(find.byType(ActivityRouteMap), findsOneWidget);
-      expect(find.text('Route'), findsOneWidget);
+      expect(find.widgetWithText(NsCardTitle, 'Route'), findsOneWidget);
+      expect(find.byType(NsCardTitle), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byType(Card),
+          matching: find.byType(ActivityRouteMap),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.text('Your route is kept only on this phone.'),
         findsOneWidget,
       );
-      expect(find.text('Splits'), findsOneWidget);
+      expect(find.widgetWithText(NsCardTitle, 'Splits'), findsOneWidget);
       expect(find.text('Km 1'), findsOneWidget);
       expect(find.text('Km 2'), findsOneWidget);
       expect(find.text('0.50 km'), findsOneWidget);
-      expect(find.text('5:30 /km'), findsOneWidget);
+      // The pace is the value and /km its unit, in the distance colour.
+      final pace = tester.widget<NsMetricValue>(
+        find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '5:30'),
+      );
+      expect(pace.unit, '/km');
+      expect(pace.metric, NsMetric.distance);
+      expect(find.text('Pace'), findsWidgets);
       expect(find.bySemanticsLabel('Km 2, 5:41 per km'), findsOneWidget);
     },
   );
@@ -128,8 +145,14 @@ void main() {
       ]),
       kind: ActivityKind.cycle,
     );
-    expect(find.text('24.0 km/h'), findsOneWidget);
-    expect(find.text('25.0 km/h'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '24.0'),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '25.0'),
+      findsOneWidget,
+    );
     expect(find.text('Speed'), findsWidgets);
   });
 
@@ -139,7 +162,7 @@ void main() {
     outdoor(gps: false);
     await open(tester, _view(_splits3));
     expect(find.byType(ActivityRouteMap), findsOneWidget);
-    expect(find.text('Splits'), findsNothing);
+    expect(find.widgetWithText(NsCardTitle, 'Splits'), findsNothing);
     expect(find.text('Km 1'), findsNothing);
   });
 
@@ -147,7 +170,7 @@ void main() {
     outdoor();
     await open(tester, _view(const [_splits3Single]));
     expect(find.byType(ActivityRouteMap), findsOneWidget);
-    expect(find.text('Splits'), findsNothing);
+    expect(find.widgetWithText(NsCardTitle, 'Splits'), findsNothing);
   });
 
   testWidgets('a restored outdoor activity without a route says so', (
@@ -161,8 +184,18 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.textContaining('No route on this phone'),
+          matching: find.byType(Card),
+        ),
+        matching: find.widgetWithText(NsCardTitle, 'Route'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byType(ActivityRouteMap), findsNothing);
-    expect(find.text('Splits'), findsNothing);
+    expect(find.widgetWithText(NsCardTitle, 'Splits'), findsNothing);
   });
 
   testWidgets('a typed distance without a route says nothing about it', (
@@ -180,7 +213,7 @@ void main() {
     outdoor(kind: ActivityKind.football, meters: null, gps: false);
     await open(tester, null, kind: ActivityKind.football, realProvider: true);
     expect(tester.takeException(), isNull);
-    expect(find.text('Route'), findsNothing);
+    expect(find.widgetWithText(NsCardTitle, 'Route'), findsNothing);
     expect(find.textContaining('No route'), findsNothing);
     expect(find.byType(ActivityRouteMap), findsNothing);
   });
@@ -215,7 +248,7 @@ void main() {
   testWidgets('an indoor activity shows no route section', (tester) async {
     h.finishedActivity(uuid: _uuid, meters: 5000);
     await open(tester, _view(_splits3));
-    expect(find.text('Route'), findsNothing);
+    expect(find.widgetWithText(NsCardTitle, 'Route'), findsNothing);
     expect(find.byType(ActivityRouteMap), findsNothing);
     expect(find.textContaining('No route'), findsNothing);
   });
