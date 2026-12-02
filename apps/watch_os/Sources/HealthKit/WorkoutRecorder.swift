@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import CoreLocation
 
 /// The result of looking for an already saved `HKWorkout`.
 enum SavedWorkoutLookup: Equatable {
@@ -64,6 +65,9 @@ final class WorkoutRecorder: NSObject, ObservableObject {
     var onRemoteMessage: (@MainActor (Data) -> Void)?
 
     private let store = HKHealthStore()
+    // HealthKit owns the native outdoor measurement. We request when-in-use
+    // authorization only; this app never starts a second location stream.
+    private let location = CLLocationManager()
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     private var workoutId: String?
@@ -84,6 +88,12 @@ final class WorkoutRecorder: NSObject, ObservableObject {
             configuration.activityType = .traditionalStrengthTraining
             configuration.locationType = .indoor
         }
+        if configuration.locationType == .outdoor &&
+            [.walking, .running, .cycling, .hiking].contains(configuration.activityType) &&
+            location.authorizationStatus == .notDetermined
+        {
+            location.requestWhenInUseAuthorization()
+        }
         let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
         let builder = session.associatedWorkoutBuilder()
         builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: configuration)
@@ -98,6 +108,29 @@ final class WorkoutRecorder: NSObject, ObservableObject {
         session.startActivity(with: date)
         try await builder.beginCollection(at: date)
         await startMirroring()
+    }
+
+    /// Refuse a delayed launch for a different native workout type. Never
+    /// attach an activity receipt to a strength session or vice versa.
+    func matchesActivity(kind: String?, indoor: Bool?) -> Bool {
+        guard let configuration = session?.workoutConfiguration else { return false }
+        let expected: HKWorkoutActivityType
+        switch kind {
+        case nil: expected = .traditionalStrengthTraining
+        case "walk": expected = .walking
+        case "run": expected = .running
+        case "cycle": expected = .cycling
+        case "hike": expected = .hiking
+        case "football": expected = .soccer
+        case "cricket": expected = .cricket
+        case "basketball": expected = .basketball
+        case "tennis": expected = .tennis
+        case "badminton": expected = .badminton
+        case "other_sport": expected = .other
+        default: return false
+        }
+        return configuration.activityType == expected &&
+            configuration.locationType == ((indoor ?? true) ? .indoor : .outdoor)
     }
 
     /// Names the BeyondRep workout the running session belongs to, so the one

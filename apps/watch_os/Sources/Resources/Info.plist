@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>BeyondRep uses your location during an outdoor activity to measure distance for your Apple Health workout.</string>
 	<key>WKBackgroundModes</key>
 	<array>
 		<string>workout-processing</string>

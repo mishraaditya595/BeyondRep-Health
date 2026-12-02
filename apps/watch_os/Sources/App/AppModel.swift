@@ -398,6 +398,15 @@ final class AppModel: ObservableObject {
             endFollower(.discard(sessionId: incoming.sessionId))
             return
         }
+        if let incoming = PhoneWorkoutState(message: message),
+            incoming.accountKey == follower.accountKey,
+            (follower.sessionId == nil || follower.sessionId == incoming.sessionId),
+            !recorder.matchesActivity(kind: incoming.activity?.kind, indoor: incoming.activity?.indoor)
+        {
+            // Launch and state may race. Do not save a wrongly typed workout.
+            endFollower(.discard(sessionId: incoming.sessionId))
+            return
+        }
         switch follower.receive(message, now: Date()) {
         case .accepted:
             if !followerPersisted, let sessionId = follower.sessionId, let journal {
