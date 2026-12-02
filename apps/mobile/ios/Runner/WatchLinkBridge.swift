@@ -8,6 +8,12 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
   static let channelName = "beyondrep/watch_link"
 
   private var channel: FlutterMethodChannel?
+  private var routeChannel: FlutterMethodChannel?
+  // Main-queue owned, never restored from disk. Opt-in is per authenticated session.
+  private var routeKey: String?
+  private var routeEpoch: String?
+  private var routeEnabled = false
+  private var routeDirectory: URL?
 
   /// Receives live messages (`["json": String]` sent with `sendMessage`) while
   /// the app is in the foreground and the watch is reachable.
@@ -19,6 +25,9 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
     let bridge = WatchLinkBridge()
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
     bridge.channel = channel
+    let routes = FlutterMethodChannel(name: "beyondrep/watch_routes", binaryMessenger: messenger)
+    bridge.routeChannel = routes
+    routes.setMethodCallHandler { call, result in bridge.handleRoute(call, result: result) }
     channel.setMethodCallHandler { call, result in bridge.handle(call, result: result) }
     if WCSession.isSupported() {
       let session = WCSession.default
@@ -104,6 +113,10 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
   }
 
   func sessionWatchStateDidChange(_ session: WCSession) {
+    DispatchQueue.main.async { [weak self] in
+      self?.resetRoutes()
+      self?.routeChannel?.invokeMethod("peerChanged", arguments: nil)
+    }
     notifyWatchStateChanged()
   }
 
@@ -122,16 +135,195 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
 
   /// A live message from the watch (no reply is used). Dart decides what it means.
   func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    if message.count == 1, let route = message["route_v1"] as? String, route.utf8.count <= 2048 {
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.currentRoute(route) != nil else { return }
+        self.routeChannel?.invokeMethod("control", arguments: route)
+      }
+      return
+    }
     guard let json = message["json"] as? String else { return }
     DispatchQueue.main.async { [weak self] in
       self?.live?.deliver(json: json)
     }
   }
 
-  func sessionDidBecomeInactive(_ session: WCSession) {}
+  func sessionDidBecomeInactive(_ session: WCSession) {
+    DispatchQueue.main.async { [weak self] in self?.resetRoutes() }
+  }
 
   func sessionDidDeactivate(_ session: WCSession) {
+    DispatchQueue.main.async { [weak self] in
+      self?.resetRoutes()
+      self?.routeChannel?.invokeMethod("peerChanged", arguments: nil)
+    }
     // A new watch was paired; activate again so updates reach it.
     session.activate()
+  }
+
+
+  // MARK: Private paired route transport
+  // Transport never authorizes an account or a workout. The Flutter
+  // controller checks its current signed-in owner and manifest on every call.
+  private func hex(_ value: String, count: Int) -> Bool {
+    value.count == count && value.allSatisfy { "0123456789abcdef".contains($0) }
+  }
+
+  private func uuid(_ value: String) -> Bool {
+    value.count == 36 && value == value.lowercased() && UUID(uuidString:value) != nil
+  }
+
+  private func routeObject(_ text: String) -> [String: Any]? {
+    guard text.utf8.count <= 2048 else { return nil }
+    return (try? JSONSerialization.jsonObject(with:Data(text.utf8))) as? [String:Any]
+  }
+
+  private func currentRoute(_ text: String) -> [String: Any]? {
+    guard let session = session(), session.activationState == .activated,
+          session.isPaired, session.isWatchAppInstalled,
+          let key = routeKey, let epoch = routeEpoch,
+          let object = routeObject(text), object["account_key"] as? String == key,
+          object["epoch"] as? String == epoch, let type = object["type"] as? String,
+          routeEnabled || ["hello","delete","deleted"].contains(type)
+    else { return nil }
+    return object
+  }
+
+  private func resetRoutes() {
+    if let session = session() {
+      for transfer in session.outstandingFileTransfers where transfer.file.metadata?["route_v1"] != nil {
+        transfer.cancel()
+        try? FileManager.default.removeItem(at:transfer.file.fileURL)
+      }
+    }
+    if let directory = routeDirectory,
+       let files = try? FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil) {
+      for file in files where file.pathExtension == "route" { try? FileManager.default.removeItem(at:file) }
+    }
+    routeKey = nil
+    routeEpoch = nil
+    routeEnabled = false
+    routeDirectory = nil
+  }
+
+  private func protectedRouteDirectory(account: String) throws -> URL {
+    let manager = FileManager.default
+    let base = try manager.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true)
+    var directory = base.appendingPathComponent("paired-routes-v1",isDirectory:true).appendingPathComponent(account,isDirectory:true)
+    let protection = FileProtectionType.completeUntilFirstUserAuthentication
+    try manager.createDirectory(at:directory,withIntermediateDirectories:true,attributes:[.protectionKey:protection])
+    try manager.setAttributes([.protectionKey:protection],ofItemAtPath:directory.path)
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try directory.setResourceValues(values)
+    guard try directory.resourceValues(forKeys:[.isExcludedFromBackupKey]).isExcludedFromBackup == true else {
+      throw NSError(domain:"PrivateRouteStorage",code:1)
+    }
+    return directory
+  }
+
+  private func handleRoute(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "configure":
+      guard let args = call.arguments as? [String:Any], let key = args["account_key"] as? String,
+            hex(key,count:64), let epoch = args["epoch"] as? String, uuid(epoch),
+            let enabled = args["enabled"] as? Bool else { result(false); return }
+      if routeKey != key || routeEpoch != epoch || routeEnabled != enabled { resetRoutes() }
+      do {
+        let directory = try protectedRouteDirectory(account:key)
+        routeKey = key; routeEpoch = epoch; routeEnabled = enabled; routeDirectory = directory
+        result(true)
+      } catch { resetRoutes(); result(false) }
+    case "stop":
+      resetRoutes()
+      result(nil)
+    case "control":
+      guard let text = call.arguments as? String, currentRoute(text) != nil,
+            let session = session(), session.isReachable else { result(false); return }
+      session.sendMessage(["route_v1":text],replyHandler:nil,errorHandler:nil)
+      result(true)
+    case "file":
+      guard let args = call.arguments as? [String:Any], let text = args["metadata"] as? String,
+            let object = currentRoute(text), object["type"] as? String == "file",
+            let id = object["transfer_id"] as? String, uuid(id),
+            let bytes = args["packet"] as? FlutterStandardTypedData,
+            let size = object["size"] as? Int, size == bytes.data.count,
+            (36...4*1024*1024).contains(size),
+            let directory = routeDirectory, let session = session(), session.isReachable,
+            !session.outstandingFileTransfers.contains(where: { $0.file.metadata?["route_v1"] != nil })
+      else { result(false); return }
+      let url = directory.appendingPathComponent(id + ".route")
+      do {
+        try bytes.data.write(to:url,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+        var checked = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try checked.setResourceValues(values)
+        guard try checked.resourceValues(forKeys:[.isExcludedFromBackupKey]).isExcludedFromBackup == true else {
+          try? FileManager.default.removeItem(at:url); result(false); return
+        }
+        _ = session.transferFile(url,metadata:["route_v1":text])
+        result(true)
+      } catch { try? FileManager.default.removeItem(at:url); result(false) }
+    case "receiptIds":
+      // Each marker is written after receiver commit or a validated peer
+      // receipt. Markers contain only UUIDs, not route bytes or hashes.
+      guard let directory = routeDirectory else { result(nil); return }
+      do {
+        let files = try FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil)
+        result(files.filter { $0.pathExtension == "receipt" && self.uuid($0.deletingPathExtension().lastPathComponent) }.map { $0.deletingPathExtension().lastPathComponent })
+      } catch { result(nil) }
+    case "markReceipt":
+      guard let id = call.arguments as? String, uuid(id), let directory = routeDirectory else { result(false); return }
+      do {
+        var url = directory.appendingPathComponent(id + ".receipt")
+        try Data([1]).write(to:url,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
+        result(try url.resourceValues(forKeys:[.isExcludedFromBackupKey]).isExcludedFromBackup == true)
+      } catch { result(false) }
+    case "forgetReceipt":
+      guard let id = call.arguments as? String, uuid(id), let directory = routeDirectory else { result(false); return }
+      let url = directory.appendingPathComponent(id + ".receipt")
+      do {
+        if FileManager.default.fileExists(atPath:url.path) { try FileManager.default.removeItem(at:url) }
+        result(true)
+      } catch { result(false) }
+    case "eraseAccount":
+      guard let key = call.arguments as? String, hex(key,count:64) else { result(false); return }
+      if routeKey == key { resetRoutes() }
+      do {
+        let url = try protectedRouteDirectory(account:key)
+        try FileManager.default.removeItem(at:url)
+        result(true)
+      } catch { result(false) }
+    default: result(FlutterMethodNotImplemented)
+    }
+  }
+
+  func session(_ session: WCSession, didReceive file: WCSessionFile) {
+    guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+          let metadata = file.metadata, metadata.count == 1,
+          let text = metadata["route_v1"] as? String, let object = routeObject(text),
+          object["type"] as? String == "file", let size = object["size"] as? Int,
+          (36...4*1024*1024).contains(size),
+          let handle = try? FileHandle(forReadingFrom:file.fileURL) else { return }
+    // The temporary WC URL expires when the delegate returns. Copy at most
+    // one bounded packet into memory, then re-check binding on the main queue.
+    defer { try? handle.close() }
+    guard let data = try? handle.read(upToCount:size+1), data.count == size else { return }
+    DispatchQueue.main.async { [weak self] in
+      guard let self, self.currentRoute(text) != nil else { return }
+      self.routeChannel?.invokeMethod("file",arguments:["metadata":text,"packet":FlutterStandardTypedData(bytes:data)])
+    }
+  }
+
+  func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+    guard let text = fileTransfer.file.metadata?["route_v1"] as? String,
+          let object = routeObject(text), let id = object["transfer_id"] as? String,
+          uuid(id), fileTransfer.file.fileURL.lastPathComponent == id + ".route" else { return }
+    try? FileManager.default.removeItem(at:fileTransfer.file.fileURL)
+    // No delivery receipt here; a later manifest repeats until receiver commit.
   }
 }
