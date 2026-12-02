@@ -39,7 +39,7 @@ void main() {
     await tester.pump();
 
     expect(
-      find.text('Could not open a browser. Visit beyondrep.in/privacy.'),
+      find.text("Couldn't open a browser. Visit beyondrep.in/privacy."),
       findsOneWidget,
     );
   });
@@ -51,7 +51,7 @@ void main() {
     await tester.pump();
 
     expect(
-      find.text('Could not open a browser. Visit beyondrep.in/privacy.'),
+      find.text("Couldn't open a browser. Visit beyondrep.in/privacy."),
       findsOneWidget,
     );
   });

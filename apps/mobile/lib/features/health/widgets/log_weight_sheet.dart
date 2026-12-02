@@ -123,12 +123,7 @@ class _LogWeightSheetState extends State<_LogWeightSheet> {
         children: [
           Semantics(
             header: true,
-            child: Text(
-              'Log weight',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+            child: Text('Log weight', style: theme.textTheme.titleMedium),
           ),
           const SizedBox(height: 16),
           NsTextField(

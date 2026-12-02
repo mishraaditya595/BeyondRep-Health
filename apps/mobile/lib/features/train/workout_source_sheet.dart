@@ -60,12 +60,7 @@ class _ReadyMadeSheet extends ConsumerWidget {
         20 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        Text(
-          'Use a ready-made workout',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+        Text('Use a ready-made workout', style: theme.textTheme.titleMedium),
         const SizedBox(height: 14),
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -168,11 +163,7 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
         20 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        Text(
-          widget.title,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
+        Text(widget.title, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 14),
         if (widget.entries.length > 8) ...[
           NsTextField(

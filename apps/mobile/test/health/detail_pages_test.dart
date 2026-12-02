@@ -3,6 +3,7 @@ import 'package:beyondrep/core/design/charts/bar_series.dart';
 import 'package:beyondrep/core/design/charts/line_chart.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/page_header.dart';
+import 'package:beyondrep/core/design/session_row.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/health/application/health_details.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
@@ -513,20 +514,39 @@ void main() {
       expect(find.text('2 workouts · 93 min'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Running'), 300);
       expect(find.text('Running'), findsOneWidget);
-      expect(find.textContaining('Today 6:00 AM · 45 min'), findsOneWidget);
-      expect(find.textContaining('286 kcal'), findsOneWidget);
+      expect(_metric('45', unit: 'min'), findsOneWidget);
+      expect(find.text('6:00 AM · 286 kcal'), findsOneWidget);
       expect(find.text('From Synthetic app'), findsOneWidget);
       expect(find.text('Push day'), findsOneWidget);
+      expect(_metric('48', unit: 'min'), findsOneWidget);
+      expect(find.text('Yesterday'), findsWidgets);
       expect(
-        find.textContaining('Yesterday 10:02 AM · 48 min'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('From Apple Watch · 131 kcal'),
+        find.text('10:02 AM · From Apple Watch · 131 kcal'),
         findsOneWidget,
       );
       // The merged workout is not listed on its own.
       expect(find.text('Strength training'), findsNothing);
+    });
+
+    testWidgets('activity detail workouts are session rows', (tester) async {
+      final strava = _outsideWorkout(
+        'o3',
+        DateTime(2026, 11, 24, 7),
+        48,
+        source: 'Strava',
+      );
+      await _pump(
+        tester,
+        const ActivityDetailPage(),
+        overview(workouts: SectionData(WorkoutsOverview(outside: [strava]))),
+        logged: const [],
+      );
+      await tester.scrollUntilVisible(find.byType(NsSessionRow), 300);
+      expect(find.byType(NsSessionRow), findsOneWidget);
+      final minutes = _metric('48', unit: 'min');
+      expect(minutes, findsOneWidget);
+      expect(_valueStyle(tester, minutes).color, _color(NsMetric.time));
+      expect(find.text('From Strava'), findsOneWidget);
     });
 
     testWidgets('the 30-day chip widens the workouts chart', (tester) async {

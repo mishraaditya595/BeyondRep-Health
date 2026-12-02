@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/clock.dart';
+import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/page_header.dart';
 import '../application/watch_status_provider.dart';
 import '../domain/watch_status.dart';
@@ -27,9 +28,9 @@ class WatchStatusBanner extends ConsumerWidget {
           icon: Icons.watch_outlined,
           text: TextSpan(
             children: [
-              const TextSpan(
+              TextSpan(
                 text: "BeyondRep isn't on your watch yet",
-                style: TextStyle(fontWeight: FontWeight.w800),
+                style: Theme.of(context).strongSpan,
               ),
               TextSpan(
                 text: isIos
@@ -62,7 +63,7 @@ class WatchStatusBanner extends ConsumerWidget {
             children: [
               TextSpan(
                 text: "Your watch hasn't synced since $since",
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: Theme.of(context).strongSpan,
               ),
               const TextSpan(text: '\nOpen the BeyondRep app on your watch'),
             ],

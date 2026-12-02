@@ -136,7 +136,7 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
       if (mounted) {
         showNsMessage(
           context,
-          'Could not save this program. Nothing was saved.',
+          "Couldn't save this program. Nothing was saved.",
         );
         setState(() => _creating = false);
       }
@@ -213,7 +213,7 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
           if (mounted) showNsMessage(context, 'Made active');
         } on Object {
           if (mounted) {
-            showNsMessage(context, 'Could not make this active. Try again.');
+            showNsMessage(context, "Couldn't make this active. Try again.");
           }
         }
       case 'delete':
@@ -235,7 +235,7 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
           if (mounted) _pop();
         } on Object {
           if (mounted) {
-            showNsMessage(context, 'Could not delete this program. Try again.');
+            showNsMessage(context, "Couldn't delete this program. Try again.");
           }
         }
     }
@@ -336,7 +336,7 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
       }
     } on Object {
       if (mounted) {
-        showNsMessage(context, 'Could not add this workout. Try again.');
+        showNsMessage(context, "Couldn't add this workout. Try again.");
       }
     }
   }
@@ -363,7 +363,17 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
     final workout = _draft.workouts[i];
     final last = _draft.workouts.length - 1;
     final isNext = workout.planUuid == nextPlanUuid;
-    return Semantics(
+    return NsListRow(
+      icon: Icons.fitness_center,
+      title: workout.name,
+      subtitle: routineCountLabel(workout.rows.length),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isNext) const NsTag('Next'),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
       customSemanticsActions: {
         if (i > 0)
           const CustomSemanticsAction(label: 'Move up'): () =>
@@ -372,18 +382,8 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
           const CustomSemanticsAction(label: 'Move down'): () =>
               _commit(_draft.moveWorkout(i, i + 1)),
       },
-      child: ListTile(
-        minTileHeight: 64,
-        title: Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [Text(workout.name), if (isNext) const NsTag('Next')],
-        ),
-        subtitle: Text(routineCountLabel(workout.rows.length)),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => _openWorkout(
-          '/train/programs/${widget.programUuid}/workouts/${workout.planUuid}',
-        ),
+      onTap: () => _openWorkout(
+        '/train/programs/${widget.programUuid}/workouts/${workout.planUuid}',
       ),
     );
   }
@@ -461,7 +461,7 @@ class _ProgramEditPageState extends ConsumerState<ProgramEditPage> {
         ? routine?.nextPlanUuid
         : null;
     final full = _draft.workouts.length >= maxProgramWorkouts;
-    final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
+    final muted = Theme.of(context).mutedColor;
     return Scaffold(
       appBar: AppBar(
         leading: NsBackButton(onPressed: _pop),

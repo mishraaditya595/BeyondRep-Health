@@ -9,10 +9,14 @@ import 'package:beyondrep/features/progress/muscle_map.dart';
 import 'package:beyondrep/features/progress/muscle_recovery.dart';
 import 'package:beyondrep/features/train/exercise_catalog_page.dart';
 import 'package:beyondrep/features/train/exercise_detail_page.dart';
+import 'package:beyondrep/features/train/train_library_state.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
+import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -76,6 +80,7 @@ void main() {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     Size size = const Size(390, 844),
+    List<Override> overrides = const [],
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -91,6 +96,7 @@ void main() {
           catalogRepositoryProvider.overrideWithValue(
             StubCatalogRepository(catalog, directory),
           ),
+          ...overrides,
         ],
         child: MaterialApp(
           theme: BeyondRepTheme.build(brightness),
@@ -124,6 +130,29 @@ void main() {
     expect(find.text('Push the hips back'), findsOneWidget);
     expect(find.text('Keep the bar close'), findsOneWidget);
     expect(find.byType(MuscleMap), findsNWidgets(2));
+  });
+
+  testWidgets('a load error is an InsightCard and Try again re-reads', (
+    tester,
+  ) async {
+    var reads = 0;
+    await open(
+      tester,
+      rdl.id,
+      overrides: [
+        trainLibraryProvider.overrideWith((ref) async {
+          reads++;
+          if (reads == 1) throw StateError('synthetic');
+          return const WorkoutLibrarySnapshot(exercises: [], plans: []);
+        }),
+      ],
+    );
+    expect(find.byType(InsightCard), findsOneWidget);
+    expect(find.text("Couldn't load this exercise."), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(reads, 2);
+    expect(find.text("Couldn't load this exercise."), findsNothing);
   });
 
   testWidgets('the body maps have one label and the name is a header', (

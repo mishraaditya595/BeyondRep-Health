@@ -867,6 +867,22 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Every row is n
 - [ ] Sleep last night with and without stages (iOS: not run; Android: not run): stages show awake in grey, or the stage panel is absent.
 - [ ] Log weight from the Body card and from Body detail (iOS: not run; Android: not run): the sheet saves and the weight updates in both.
 
+## Card refresh stage 5 (Train, logger, live activity, watch mirror, account) device checks (none run)
+
+Owner actions on a physical iPhone, an Android phone and an iPad. Every row is not run on iOS and not run on Android. UI only: no read, permission, storage, sync or contract change. No deploy order: UI only. Light, dark, tablet and 2x text screenshots are not taken.
+
+- [ ] Light and dark mode (iOS: not run; Android: not run): Train, programs, library, logger, live activity, watch mirror and Account show borderless cards 10 apart.
+- [ ] 200% text on a 320 dp phone (iOS: not run; Android: not run): every one of those pages does not clip or overflow.
+- [ ] Tablet at 840 dp (iOS: not run; Android: not run): Train workout cards sit in two columns; the logger and mirror use their wide layouts.
+- [ ] Train with a program, with no program, with an empty program, and with a workout open (iOS: not run; Android: not run): Start is round (lime on Next only) and absent while a workout is open; Resume is the one filled button.
+- [ ] Long-press and ⋯ on a routine card, then Remove from program (iOS: not run; Android: not run): the menu opens from both and the workout leaves the program.
+- [ ] Log, edit and swipe-remove a set (iOS: not run; Android: not run): the row fills and ticks only after it shows done (saved only after the local commit).
+- [ ] Rest start, +15 s, -15 s and skip (iOS: not run; Android: not run): the rest bar clock, label and buttons follow.
+- [ ] An outdoor walk before and after the first GPS fix (iOS: not run; Android: not run): distance shows a dash, then a value; moving time and distance are large.
+- [ ] An Apple Watch workout mirrored, with Add set and the current set (iOS: not run; Android: not run): the On your watch tag sits above the set the watch is on.
+- [ ] Account back with nothing to pop (iOS: not run; Android: not run): the back button still leaves the page.
+- [ ] Conflict review back (iOS: not run; Android: not run): the back button returns to Account.
+
 ## Exercise swap (#122, device checks, none run)
 
 Owner actions on a physical iPhone and an Android phone. Nothing here has run.

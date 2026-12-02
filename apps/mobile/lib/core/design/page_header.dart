@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -169,10 +170,17 @@ class NsListCard extends StatelessWidget {
                   ],
                 ),
               ),
-              trailing ??
-                  (onTap == null
-                      ? const SizedBox.shrink()
-                      : Icon(Icons.chevron_right, color: muted)),
+              // A tag at large text must not take the whole row from the title.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.3,
+                ),
+                child:
+                    trailing ??
+                    (onTap == null
+                        ? const SizedBox.shrink()
+                        : Icon(Icons.chevron_right, color: muted)),
+              ),
             ],
           ),
         ),
@@ -185,21 +193,29 @@ class NsListCard extends StatelessWidget {
 /// optional subtitle and trailing, at least 56 dp tall and growing with text scale.
 class NsListRow extends StatelessWidget {
   const NsListRow({
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     required this.subtitle,
     this.action,
     this.trailing,
     this.onTap,
     this.selected,
+    this.customSemanticsActions,
     super.key,
-  });
+  }) : assert(
+         (icon == null) != (leading == null),
+         'give exactly one of icon and leading',
+       );
 
   /// Key of the 48 dp slot that holds [action].
   @visibleForTesting
   static const actionSlotKey = ValueKey('nsListRowActionSlot');
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// Replaces the glyph box (for example a set number).
+  final Widget? leading;
   final String title;
   final String subtitle;
 
@@ -213,6 +229,10 @@ class NsListRow extends StatelessWidget {
   /// Null for a row that is not selectable; otherwise the tick state that
   /// screen readers announce.
   final bool? selected;
+
+  /// Screen reader actions (for example Move up) carried by the row's own
+  /// node, next to its label.
+  final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions;
 
   @override
   Widget build(BuildContext context) {
@@ -251,6 +271,7 @@ class NsListRow extends StatelessWidget {
         container: true,
         button: onTap != null,
         selected: selected,
+        customSemanticsActions: customSemanticsActions,
         child: InkWell(
           onTap: onTap,
           child: DecoratedBox(
@@ -264,21 +285,22 @@ class NsListRow extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: dark
-                            ? BeyondRepPalette.forestSoftDark
-                            : BeyondRepPalette.forestSoftLight,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 18,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
+                    leading ??
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? BeyondRepPalette.forestSoftDark
+                                : BeyondRepPalette.forestSoftLight,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 18,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
                     const SizedBox(width: 12),
                     text,
                     ?trailing,
@@ -297,6 +319,7 @@ class NsListRow extends StatelessWidget {
       container: true,
       button: onTap != null,
       selected: selected,
+      customSemanticsActions: customSemanticsActions,
       child: DecoratedBox(
         decoration: border,
         child: Row(

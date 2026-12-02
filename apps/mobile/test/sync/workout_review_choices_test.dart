@@ -265,6 +265,19 @@ void main() {
     expect(find.text('Use cloud copy'), findsOneWidget);
   });
 
+  test('an unknown failure says it could not verify the cloud workout', () {
+    expect(
+      workoutReviewFailureMessage(StateError('network')),
+      "Couldn't verify the cloud workout. No changes were made; check your "
+      'sign-in and connection.',
+    );
+    expect(
+      workoutReviewFailureMessage(const RestoreImportException('other')),
+      "This conflict couldn't be resolved safely. Your workout was not "
+      'changed.',
+    );
+  });
+
   test('contract failures have actionable explanations', () {
     expect(
       workoutReviewFailureMessage(

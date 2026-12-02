@@ -8,10 +8,12 @@ import '../../../core/clock.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/dialogs.dart';
 import '../../../core/design/layout.dart';
+import '../../../core/design/metric_colors.dart';
+import '../../../core/design/metric_value.dart';
 import '../../../core/design/page_header.dart';
 import '../../../core/design/status_line.dart';
 import '../../../core/units/load_units.dart';
-import '../../train/active_workout_page.dart' show SetEditorTile;
+import '../../train/active_workout_page.dart' show AddSetButton, SetEditorTile;
 import '../../train/active_workout_state.dart' show activeWorkoutProvider;
 import '../../workouts/domain/workout_models.dart';
 import '../application/live_watch_workout.dart';
@@ -193,10 +195,11 @@ class _WatchWorkoutMirrorPageState
     for (final exercise in workout.exercises) {
       working += exercise.sets.where((s) => !s.isWarmup).length;
     }
+    final gutter = MediaQuery.sizeOf(context).width < 360 ? 8.0 : 16.0;
     final padding = EdgeInsets.fromLTRB(
+      gutter,
       16,
-      16,
-      16,
+      gutter,
       32 + MediaQuery.paddingOf(context).bottom,
     );
     if (isWideWindow(context)) {
@@ -225,11 +228,25 @@ class _Empty extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'No workout is running on your Apple Watch.',
-          textAlign: TextAlign.center,
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'No workout is running on your Apple Watch.',
+                  textAlign: TextAlign.center,
+                ),
+                TextButton(
+                  onPressed: onBack,
+                  child: const Text('Return to Train'),
+                ),
+              ],
+            ),
+          ),
         ),
-        TextButton(onPressed: onBack, child: const Text('Return to Train')),
       ],
     ),
   );
@@ -266,17 +283,29 @@ class _Header extends StatelessWidget {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(workout.name, style: theme.textTheme.headlineSmall),
+            Text(workout.name, style: theme.textTheme.titleLarge),
             const NsTag('Apple Watch'),
             if (workout.isPaused) const NsTag('Paused'),
           ],
         ),
         const SizedBox(height: 6),
-        Text(
-          'Elapsed ${_clock(workout.elapsed(now))}',
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.mutedColor,
-            fontWeight: FontWeight.w700,
+        MergeSemantics(
+          child: Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'Elapsed',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.mutedColor,
+                ),
+              ),
+              NsMetricValue(
+                _clock(workout.elapsed(now)),
+                metric: NsMetric.time,
+                size: NsMetricSize.small,
+              ),
+            ],
           ),
         ),
         if (stale) ...[
@@ -353,19 +382,38 @@ class _Rest extends StatelessWidget {
       child: Card(
         margin: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                remaining == null
-                    ? 'No rest running'
-                    : 'Rest ${_clock(remaining)}',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+              if (remaining == null)
+                Text(
+                  'No rest running',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.mutedColor,
+                  ),
+                )
+              else
+                MergeSemantics(
+                  child: Wrap(
+                    spacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'Rest',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.mutedColor,
+                        ),
+                      ),
+                      NsMetricValue(
+                        _clock(remaining),
+                        metric: NsMetric.time,
+                        size: NsMetricSize.medium,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               if (remaining != null)
                 TextButton(
                   onPressed: live ? onSkip : null,
@@ -429,7 +477,7 @@ class _CommandNote extends StatelessWidget {
             Expanded(child: Text('Not saved on your watch', style: error)),
             TextButton(
               onPressed: () => onRetry(command.id),
-              child: const Text('Retry'),
+              child: const Text('Try again'),
             ),
             TextButton(
               onPressed: () => onDismiss(command.id),
@@ -504,14 +552,20 @@ class _ExerciseCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        // The set row needs 264 dp: like the logger, narrow phones get less.
+        padding: EdgeInsets.all(
+          MediaQuery.sizeOf(context).width < 360 ? 8 : 16,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Expanded(
-                  child: Text(exercise.name, style: theme.textTheme.titleLarge),
+                  child: Text(
+                    exercise.name,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
                 NsTag('$done/${exercise.sets.length}'),
               ],
@@ -535,11 +589,7 @@ class _ExerciseCard extends StatelessWidget {
                 _CommandNote(c, onRetry, onDismiss),
             ],
             const SizedBox(height: 8),
-            FilledButton.tonalIcon(
-              onPressed: enabled ? onAddSet : null,
-              icon: const Icon(Icons.add),
-              label: const Text('Add set'),
-            ),
+            AddSetButton(onPressed: enabled ? onAddSet : null),
           ],
         ),
       ),
@@ -547,7 +597,8 @@ class _ExerciseCard extends StatelessWidget {
   }
 }
 
-/// Marks the set the watch is on: a border and a label for screen readers.
+/// Marks the set the watch is on: a tag above it and a label for screen
+/// readers.
 class _SetRow extends StatelessWidget {
   const _SetRow({required this.current, required this.child, super.key});
 
@@ -559,16 +610,14 @@ class _SetRow extends StatelessWidget {
     if (!current) return child;
     return Semantics(
       label: 'Current set on your Apple Watch',
-      child: DecoratedBox(
+      child: Column(
         key: const ValueKey('live-current-set'),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: Theme.of(context).colorScheme.primary,
-            width: 2,
-          ),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: child,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const ExcludeSemantics(child: NsTag('On your watch')),
+          const SizedBox(height: 4),
+          child,
+        ],
       ),
     );
   }

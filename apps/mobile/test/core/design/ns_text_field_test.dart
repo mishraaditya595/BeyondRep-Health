@@ -77,4 +77,16 @@ void main() {
     expect(c.text.runes.length, lessThanOrEqualTo(500));
     expect(c.text.runes.length, greaterThan(490));
   });
+
+  testWidgets('tabular field uses tabular figures', (tester) async {
+    await _pump(tester, const NsTextField(tabular: true, initialValue: '12'));
+    final style = tester.widget<EditableText>(find.byType(EditableText)).style;
+    expect(style.fontFeatures, contains(const FontFeature.tabularFigures()));
+    await _pump(tester, const NsTextField(initialValue: '12'));
+    final plain = tester.widget<EditableText>(find.byType(EditableText)).style;
+    expect(
+      plain.fontFeatures ?? const [],
+      isNot(contains(const FontFeature.tabularFigures())),
+    );
+  });
 }

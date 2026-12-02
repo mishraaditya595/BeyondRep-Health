@@ -22,7 +22,7 @@ class RatingChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
+    final muted = Theme.of(context).mutedColor;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -122,12 +122,7 @@ class FinishSheetFrame extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             children: [
-              Text(
-                'Finish workout?',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+              Text('Finish workout?', style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               ...children,
             ],

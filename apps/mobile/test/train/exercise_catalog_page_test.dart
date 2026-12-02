@@ -12,9 +12,11 @@ import 'package:beyondrep/features/train/data/training_preferences.dart';
 import 'package:beyondrep/features/train/exercise_catalog_page.dart';
 import 'package:beyondrep/features/train/train_library_state.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../catalog/catalog_fixtures.dart';
@@ -70,6 +72,7 @@ void main() {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     Size size = const Size(800, 1000),
+    List<Override> overrides = const [],
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -84,6 +87,7 @@ void main() {
         overrides: [
           objectBoxStoreProvider.overrideWithValue(store),
           catalogRepositoryProvider.overrideWithValue(repository),
+          ...overrides,
         ],
         child: MaterialApp(
           theme: BeyondRepTheme.build(brightness),
@@ -229,6 +233,63 @@ void main() {
     expect(find.text('Archive'), findsOneWidget);
   });
 
+  testWidgets('custom exercise actions open the kit sheet', (tester) async {
+    await open(tester, ready(), size: const Size(800, 2000));
+    expect(find.byType(PopupMenuButton<String>), findsNothing);
+    final menu = find.byTooltip('Exercise actions for Sled push');
+    expect(menu, findsOneWidget);
+    await tester.ensureVisible(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.tap(find.text('Archive'));
+    await tester.pumpAndSettle();
+    expect(find.text('Archive exercise?'), findsOneWidget);
+  });
+
+  testWidgets('a library load failure is an InsightCard with Try again', (
+    tester,
+  ) async {
+    var reads = 0;
+    await open(
+      tester,
+      ready(),
+      overrides: [
+        trainLibraryProvider.overrideWith((ref) async {
+          reads++;
+          if (reads == 1) throw StateError('synthetic');
+          return const WorkoutLibrarySnapshot(exercises: [], plans: []);
+        }),
+      ],
+    );
+    expect(find.byType(InsightCard), findsOneWidget);
+    expect(find.text("Couldn't load exercises."), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(reads, 2);
+    expect(find.byType(InsightCard), findsNothing);
+  });
+
+  testWidgets('no results is a card', (tester) async {
+    await open(tester, ready());
+    await tester.enterText(find.byType(TextField), 'zzzz');
+    await tester.pumpAndSettle();
+    final card = find.ancestor(
+      of: find.text('No matching exercises.'),
+      matching: find.byType(Card),
+    );
+    expect(card, findsOneWidget);
+    final padding = find.ancestor(
+      of: find.text('No matching exercises.'),
+      matching: find.byType(Padding),
+    );
+    expect(
+      tester.widget<Padding>(padding.first).padding,
+      const EdgeInsets.all(16),
+    );
+  });
+
   testWidgets('New exercise opens the input sheet and Save adds it', (
     tester,
   ) async {
@@ -272,7 +333,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NsInputSheet), findsOneWidget);
     expect(
-      find.text('Could not save. Check the name, duplicates or an older edit.'),
+      find.text("Couldn't save. Check the name, duplicates or an older edit."),
       findsOneWidget,
     );
   });
@@ -292,7 +353,7 @@ void main() {
     );
     expect(find.text('Barbell bench press'), findsOneWidget);
 
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(repository.forceCalls, [true]);
   });

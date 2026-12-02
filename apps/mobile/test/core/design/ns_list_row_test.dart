@@ -25,6 +25,21 @@ Widget _host(
 
 void main() {
   _cardTests();
+  testWidgets('leading replaces the glyph box', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        NsListRow(
+          leading: const Text('1'),
+          title: 'Squat',
+          subtitle: '3 sets',
+          onTap: () {},
+        ),
+      ),
+    );
+    expect(find.text('1'), findsOneWidget);
+    expect(find.byType(Icon), findsNothing);
+  });
+
   testWidgets('NsListRow shows title, subtitle and trailing, taps, and is at '
       'least 56 tall', (tester) async {
     var taps = 0;

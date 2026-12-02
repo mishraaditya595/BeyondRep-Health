@@ -74,7 +74,7 @@ String? saveProgramDraft(
   } on ProgramTooLargeToBackUp {
     return programTooBigMessage;
   } on Object {
-    return 'Could not save this program. Nothing was saved.';
+    return 'Couldn\'t save this program. Nothing was saved.';
   }
 }
 

@@ -7,6 +7,7 @@ import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
+import '../../core/design/section.dart';
 import '../../core/ids/uuid_factory.dart';
 import '../catalog/application/catalog_providers.dart';
 import '../catalog/application/exercise_choices_provider.dart';
@@ -90,7 +91,7 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
       }
     } on Object {
       if (mounted) {
-        showNsMessage(context, 'Could not add this program. Try again.');
+        showNsMessage(context, "Couldn't add this program. Try again.");
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -145,12 +146,7 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
-        Text(
-          program.name,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+        SectionHeading(program.name),
         const SizedBox(height: 8),
         Text(program.description, style: TextStyle(color: theme.mutedColor)),
         const SizedBox(height: 12),
@@ -181,15 +177,15 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
         for (var i = 0; i < program.workouts.length; i++)
           _day(context, i, program.workouts[i], snapshot, names),
         const SizedBox(height: 6),
-        const InsightCard(
+        InsightCard(
           icon: Icons.tips_and_updates_outlined,
           text: TextSpan(
             children: [
               TextSpan(
                 text: 'How to use this program',
-                style: TextStyle(fontWeight: FontWeight.w800),
+                style: theme.strongSpan,
               ),
-              TextSpan(
+              const TextSpan(
                 text:
                     '\nWarm up with lighter sets before the first heavy '
                     'exercise; only working sets are listed.'
@@ -249,7 +245,7 @@ class _ProgramDetailPageState extends ConsumerState<ProgramDetailPage> {
                         children: [
                           Text(
                             names[row.exerciseId] ?? row.exerciseId,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                            style: Theme.of(context).textTheme.titleSmall,
                           ),
                           Text(
                             '${prescriptionLabel(row)} · '

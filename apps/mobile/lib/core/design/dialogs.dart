@@ -121,13 +121,7 @@ class NsInputSheet extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    title,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
+                  child: Text(title, style: theme.textTheme.titleMedium),
                 ),
                 IconButton(
                   tooltip: 'Close',
@@ -322,12 +316,7 @@ Future<T?> showNsActionSheet<T>(
             if (title != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                child: Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                child: Text(title, style: theme.textTheme.titleMedium),
               ),
             for (final action in actions)
               ListTile(

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:beyondrep/core/clock.dart';
-import 'package:beyondrep/core/design/hero_frame.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/account/account_auth_controller.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
@@ -188,7 +187,6 @@ void main() {
     'the hero shows Next with the program and Start opens the logger',
     (tester) async {
       await show(tester, routine: _routine());
-      expect(find.byType(NsHeroFrame), findsNothing);
       expect(find.text('Next'), findsOneWidget);
       expect(find.text('Pull day'), findsOneWidget);
       expect(find.text('Next: Pull day'), findsNothing);
@@ -275,7 +273,6 @@ void main() {
   ) async {
     await show(tester, routine: _routine(routine: const [], next: null));
     expect(find.text('Add a workout to Synthetic program'), findsOneWidget);
-    expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.text('Your program has no workouts yet.'), findsOneWidget);
     expect(find.byTooltip('Start Pull day'), findsNothing);
     final semantics = tester.ensureSemantics();
@@ -313,7 +310,7 @@ void main() {
     actions.failWith = StateError('could not start');
     await tester.tap(find.byTooltip('Start Pull day'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Could not start this workout'), findsOneWidget);
+    expect(find.textContaining("Couldn't start this workout"), findsOneWidget);
     expect(builds, greaterThan(before));
   });
 
@@ -324,7 +321,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(actions.calls, hasLength(1));
     expect(pushed, ['/train/workout']);
-    expect(find.textContaining('Could not start'), findsNothing);
+    expect(find.textContaining("Couldn't start"), findsNothing);
   });
 
   testWidgets('no program: Pick a program, Build your own, Quick workout', (
@@ -335,7 +332,6 @@ void main() {
     expect(find.text('Start with a program'), findsOneWidget);
     expect(find.text('No program yet'), findsNothing);
     expect(find.byType(FilledButton), findsOneWidget);
-    expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.text('Build your own'), findsOneWidget);
     expect(find.text('Quick workout'), findsOneWidget);
     expect(find.text('Own plan'), findsNothing);

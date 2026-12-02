@@ -1,6 +1,5 @@
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/domain/trend.dart';
-import 'package:flutter/material.dart';
 import 'package:beyondrep/core/design/charts/sleep_stages.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/features/health/domain/sleep_nights.dart';
@@ -47,11 +46,10 @@ void main() {
     expect(tile.caption, 'Ended 7:59 AM');
   });
 
-  test('stepsTile caption is As of the read time and has a daily average', () {
+  test('stepsTile caption is As of the read time', () {
     final tile = stepsTile(overview(), use24h: false);
     expect(tile.value, '8,214');
     expect(tile.caption, 'As of 7:42 AM');
-    expect(tile.usual?.dailyAverage, isTrue);
   });
 
   test('stepsTile caption uses a 24-hour read time on a 24-hour phone', () {
@@ -69,7 +67,7 @@ void main() {
     expect(tile.caption, '2 below usual');
   });
 
-  test('a resting HR from an earlier day has the range but no today mark', () {
+  test('a resting HR from an earlier day has no usual caption', () {
     final heart = HeartOverview(
       restingHr: (day: DateTime(2026, 11, 22), value: 58),
       restingHrDaily: daily(30, (i) => 60.0),
@@ -82,8 +80,7 @@ void main() {
       hrvIsSdnn: true,
     );
     final tile = restingHrTile(overview(heart: SectionData(heart)));
-    expect(tile.usual, isNotNull);
-    expect(tile.usual!.today, isNull);
+    expect(tile.caption, '');
   });
 
   test('a difference under 1 bpm reads about usual before rounding', () {
@@ -112,7 +109,6 @@ void main() {
     );
     expect(tile.when, 'Today');
     expect(tile.caption, '');
-    expect(tile.usual, isNull);
   });
 
   test('gap tiles keep Allow more data, Not allowed and Try again', () {
@@ -191,7 +187,6 @@ void main() {
   test('weightTile shows kg, the day, the 30-day change and no picture', () {
     final tile = weightTile(overview());
     expect(tile.label, 'Weight');
-    expect(tile.icon, Icons.monitor_weight_outlined);
     expect(tile.value, '78.4');
     expect(tile.unit, 'kg');
     expect(tile.when, 'Today');

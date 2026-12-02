@@ -80,7 +80,7 @@ class _WorkoutTemplatesPageState extends ConsumerState<WorkoutTemplatesPage> {
     final all = ref.watch(templatesProvider);
     final status = safeCatalogState(() => ref.watch(catalogStateProvider))
         .status;
-    final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
+    final muted = Theme.of(context).mutedColor;
     final visible = [
       for (final t in all)
         if (matchesTemplate(t, filter)) t,
@@ -98,7 +98,7 @@ class _WorkoutTemplatesPageState extends ConsumerState<WorkoutTemplatesPage> {
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: () => retryCatalogDownload(ref),
-            child: const Text('Retry'),
+            child: const Text('Try again'),
           ),
         ),
       ],

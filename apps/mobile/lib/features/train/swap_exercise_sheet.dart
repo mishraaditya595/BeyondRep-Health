@@ -161,12 +161,7 @@ class _SwapSheetState extends State<_SwapSheet> {
         20 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        Text(
-          'Swap ${widget.exerciseName}',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+        Text('Swap ${widget.exerciseName}', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         if (options.isNotEmpty) ...[
           const SectionHeading('Equipment I have'),

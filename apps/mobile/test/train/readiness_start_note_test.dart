@@ -196,10 +196,7 @@ void main() {
     expect(find.text('Energy is low right now'), findsNothing);
     expect(_actions.activities, [ActivityKind.run]);
     // The fake throws, so the neutral activity failure message shows.
-    expect(
-      find.textContaining('Could not start this activity'),
-      findsOneWidget,
-    );
+    expect(find.textContaining("Couldn't start this activity"), findsOneWidget);
   });
 
   testWidgets('first low-day start shows the note, the second does not', (
@@ -265,7 +262,7 @@ void main() {
     );
     await _tapStart(tester);
     expect(find.text('Not now'), findsNothing);
-    expect(find.textContaining('Could not start this workout'), findsOneWidget);
+    expect(find.textContaining("Couldn't start this workout"), findsOneWidget);
     expect(_actions.started, isEmpty);
     expect(_container.read(readinessStartNoteShownProvider), isNull);
   });

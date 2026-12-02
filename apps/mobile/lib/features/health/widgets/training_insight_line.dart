@@ -54,7 +54,7 @@ class TrainingInsightLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.extension<BeyondRepColors>()!.muted;
+    final muted = theme.mutedColor;
     return Semantics(
       container: true,
       label: '$sentence. $caption',

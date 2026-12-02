@@ -536,7 +536,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       if (context.mounted) {
         showNsMessage(
           context,
-          'Could not delete this workout. Your workout was not changed.',
+          'Couldn\'t delete this workout. Your workout was not changed.',
         );
       }
       return;

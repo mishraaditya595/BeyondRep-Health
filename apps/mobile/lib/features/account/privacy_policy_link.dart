@@ -29,7 +29,7 @@ class PrivacyPolicyLink extends StatelessWidget {
     if (!opened && context.mounted) {
       showNsMessage(
         context,
-        'Could not open a browser. Visit beyondrep.in/privacy.',
+        'Couldn\'t open a browser. Visit beyondrep.in/privacy.',
       );
     }
   }

@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/action_card.dart';
-import 'package:beyondrep/core/design/hero_frame.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/core/design/page_header.dart';
@@ -128,6 +127,7 @@ void main() {
     Size size = const Size(390, 1600),
     HealthOverview? health,
     List<Override> overrides = const [],
+    void Function()? onActiveBuilt,
   }) async {
     actions = _FakeActions();
     tester.view.physicalSize = size;
@@ -172,7 +172,13 @@ void main() {
       ProviderScope(
         overrides: [
           localNowProvider.overrideWithValue(_now),
-          activeWorkoutProvider.overrideWithValue(unfinished),
+          if (onActiveBuilt == null)
+            activeWorkoutProvider.overrideWithValue(unfinished)
+          else
+            activeWorkoutProvider.overrideWith((ref) {
+              onActiveBuilt();
+              return unfinished;
+            }),
           workoutActionsProvider.overrideWithValue(actions),
           programRepositoryProvider.overrideWithValue(
             _Programs(fail: programsFail),
@@ -355,7 +361,6 @@ void main() {
       find.text('A program gives you a workout each time you train.'),
       findsOneWidget,
     );
-    expect(find.byType(NsHeroFrame), findsNothing);
     expect(find.text('Build your own'), findsOneWidget);
     expect(find.text('Quick workout'), findsOneWidget);
     final semantics = tester.ensureSemantics();
@@ -454,7 +459,6 @@ void main() {
     tester,
   ) async {
     await show(tester, programsFail: true);
-    expect(find.byType(NsHeroFrame), findsNothing);
     expect(
       find.text(
         "Couldn't load your program. Your local workouts were not changed.",
@@ -509,8 +513,7 @@ void main() {
       ),
     );
     expect(find.text('UNFINISHED WORKOUT'), findsNothing);
-    expect(find.byType(NsHeroFrame), findsNothing);
-    expect(find.text('Unfinished'), findsOneWidget);
+    expect(find.text('Paused'), findsOneWidget);
     expect(find.text('Morning lift'), findsOneWidget);
     expect(
       find.text('Saved on this device. Pick up where you left off.'),
@@ -528,15 +531,15 @@ void main() {
     expect(pushed, ['/train/workout']);
   });
 
-  testWidgets('a broken workout recovery is not hidden behind Start', (
-    tester,
-  ) async {
+  testWidgets('recovery failure retries in place', (tester) async {
+    var builds = 0;
     await show(
       tester,
       plans: Future.value([_plan('a', 'Push day', 2)]),
       unfinished: AsyncError(StateError('checkpoint'), StackTrace.empty),
+      onActiveBuilt: () => builds++,
     );
-    expect(find.byType(NsHeroFrame), findsNothing);
+    final before = builds;
     expect(
       find.text(
         "Couldn't recover your unfinished workout. No local data was deleted.",
@@ -545,10 +548,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Start workout'), findsNothing);
-    await tester.tap(find.text('Open Train'));
+    expect(find.text('Open Train'), findsNothing);
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
+    expect(builds, greaterThan(before));
     expect(actions.started, isEmpty);
-    expect(pushed, ['/train']);
+    expect(pushed, isEmpty);
   });
 
   testWidgets('no demo energy check-in is shown', (tester) async {

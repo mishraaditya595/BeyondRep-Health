@@ -1,4 +1,6 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/features/train/rest_bar.dart';
 import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
 import 'package:flutter/material.dart';
@@ -245,4 +247,47 @@ void main() {
       expect(find.text('1:19'), findsOneWidget);
     },
   );
+
+  for (final brightness in Brightness.values) {
+    testWidgets('rest is a borderless card with the clock in the time colour '
+        '(${brightness.name})', (tester) async {
+      final theme = BeyondRepTheme.build(brightness);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: RestBar(
+              checkpoint: running(84),
+              enabled: true,
+              onSetRemaining: (_) {},
+              onSkip: () {},
+              nowUtc: () => origin,
+            ),
+          ),
+        ),
+      );
+      final material = tester.widget<Material>(
+        find.byKey(const Key('rest-bar')),
+      );
+      final shape = material.shape! as RoundedRectangleBorder;
+      expect(shape.side, BorderSide.none);
+      expect(shape.borderRadius, BorderRadius.circular(22));
+      expect(material.elevation, 0);
+      final text =
+          tester
+                  .widget<RichText>(
+                    find.descendant(
+                      of: find.byType(NsMetricValue),
+                      matching: find.byType(RichText),
+                    ),
+                  )
+                  .text
+              as TextSpan;
+      final root = text.children!.first as TextSpan;
+      final clock = root.children!.first as TextSpan;
+      expect(clock.text, '1:24');
+      expect(clock.style?.color, theme.metricColor(NsMetric.time));
+      expect(clock.style?.fontSize, 24);
+    });
+  }
 }

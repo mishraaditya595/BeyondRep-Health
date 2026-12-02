@@ -172,4 +172,11 @@ void main() {
     );
     expect(find.text('Could not save.'), findsOneWidget);
   });
+
+  testWidgets('sheet title is the plain titleMedium', (tester) async {
+    await open(tester);
+    final style = tester.widget<Text>(find.text('Rename workout')).style;
+    expect(style?.fontSize, 17);
+    expect(style?.fontWeight, FontWeight.w700);
+  });
 }

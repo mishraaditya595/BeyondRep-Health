@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/dialogs.dart';
+import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
@@ -195,6 +196,23 @@ void main() {
     expect(find.text('Pull'), findsNothing);
   });
 
+  testWidgets('exercise rows are NsListRows with the position number', (
+    tester,
+  ) async {
+    seed();
+    await pump(tester, plan: _id(2));
+    expect(find.byType(ListTile), findsNothing);
+    final row = find.ancestor(
+      of: find.text('Synthetic move 1'),
+      matching: find.byType(NsListRow),
+    );
+    expect(row, findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('1')), findsOneWidget);
+    await tester.tap(find.text('Synthetic move 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Done'), findsOneWidget);
+  });
+
   testWidgets('rows have no options button', (tester) async {
     seed();
     await pump(tester, plan: _id(2));
@@ -321,21 +339,17 @@ void main() {
     final semantics = tester.ensureSemantics();
     seed(workouts: [workout(1, 'Pull'), workout(2, 'Legs', two: true)]);
     await pump(tester, plan: _id(2));
-    final labels = <String>{};
-    for (final text in ['Synthetic move 1', 'Synthetic move 2']) {
-      var node = tester.getSemantics(find.text(text));
-      for (;;) {
-        for (final id
-            in node.getSemanticsData().customSemanticsActionIds ??
-                const <int>[]) {
-          labels.add(CustomSemanticsAction.getAction(id)!.label ?? '');
-        }
-        final parent = node.parent;
-        if (parent == null) break;
-        node = parent;
-      }
-    }
-    expect(labels, containsAll(['Move up', 'Move down']));
+    Set<String> actionsOf(String text) => {
+      for (final id
+          in tester
+                  .getSemantics(find.text(text))
+                  .getSemanticsData()
+                  .customSemanticsActionIds ??
+              const <int>[])
+        CustomSemanticsAction.getAction(id)!.label ?? '',
+    };
+    expect(actionsOf('Synthetic move 1'), {'Move down'});
+    expect(actionsOf('Synthetic move 2'), {'Move up'});
     semantics.dispose();
   });
 

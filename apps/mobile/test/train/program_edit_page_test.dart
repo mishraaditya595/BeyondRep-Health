@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/dialogs.dart';
+import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
@@ -255,6 +256,20 @@ void main() {
     expect(find.text('Next'), findsOneWidget);
   });
 
+  testWidgets('the Next tag sits on the Next row and rows are NsListRows', (
+    tester,
+  ) async {
+    seed();
+    await pump(tester, edit: _programId);
+    expect(find.byType(ListTile), findsNothing);
+    final next = find.ancestor(
+      of: find.text('Next'),
+      matching: find.byType(NsListRow),
+    );
+    expect(next, findsOneWidget);
+    expect(find.descendant(of: next, matching: find.text('Pull')), findsOne);
+  });
+
   testWidgets('no exercise rows or per-workout buttons', (tester) async {
     seed();
     await pump(tester, edit: _programId);
@@ -303,21 +318,17 @@ void main() {
     final semantics = tester.ensureSemantics();
     seed();
     await pump(tester, edit: _programId);
-    final labels = <String>{};
-    for (final text in ['Pull', 'Legs']) {
-      var node = tester.getSemantics(find.text(text));
-      for (;;) {
-        for (final id
-            in node.getSemanticsData().customSemanticsActionIds ??
-                const <int>[]) {
-          labels.add(CustomSemanticsAction.getAction(id)!.label ?? '');
-        }
-        final parent = node.parent;
-        if (parent == null) break;
-        node = parent;
-      }
-    }
-    expect(labels, containsAll(['Move up', 'Move down']));
+    Set<String> actionsOf(String text) => {
+      for (final id
+          in tester
+                  .getSemantics(find.text(text))
+                  .getSemanticsData()
+                  .customSemanticsActionIds ??
+              const <int>[])
+        CustomSemanticsAction.getAction(id)!.label ?? '',
+    };
+    expect(actionsOf('Pull'), {'Move down'});
+    expect(actionsOf('Legs'), {'Move up'});
     semantics.dispose();
   });
 

@@ -212,17 +212,17 @@ class _BoundAccountWorkoutAppState extends State<BoundAccountWorkoutApp> {
                   ? Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.storage_rounded, size: 44),
+                        const Icon(Icons.storage_outlined, size: 44),
                         const SizedBox(height: 16),
                         const Text(
-                          'Could not unlock this account\'s local workouts. '
+                          'Couldn\'t unlock this account\'s local workouts. '
                           'No data has been deleted.',
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
                         FilledButton(
                           onPressed: _retry,
-                          child: const Text('Retry'),
+                          child: const Text('Try again'),
                         ),
                         const SizedBox(height: 8),
                         TextButton(

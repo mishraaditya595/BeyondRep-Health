@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/page_header.dart';
+import 'package:beyondrep/core/design/section.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
 import 'package:beyondrep/features/account/account_sync_page.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
@@ -40,6 +42,8 @@ void main() {
     String? restoreBlocked,
     bool realRestoreBlock = false,
     List<Override> extra = const [],
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
   }) async {
     final api = FakeAuthApi()..sessionId = accountA;
     final auth = controller(api, FakeBoundAccountStore()..saved = accountA);
@@ -67,12 +71,144 @@ void main() {
             watchLinkStateProvider.overrideWith(() => _SeededWatch(watch)),
         ],
         child: MaterialApp(
-          theme: BeyondRepTheme.build(Brightness.light),
+          theme: BeyondRepTheme.build(brightness),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: const Scaffold(body: AccountSyncPage()),
         ),
       ),
     );
   }
+
+  testWidgets('Account uses the kit back button and section headings', (
+    tester,
+  ) async {
+    await pumpPage(tester, null);
+    expect(find.byType(NsBackButton), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(NsBackButton),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is BackButton && w.style?.fixedSize == null,
+      ),
+      findsNothing,
+    );
+    for (final label in [
+      'Backup and privacy',
+      'Workout backup status',
+      'Your data',
+    ]) {
+      await tester.scrollUntilVisible(
+        find.text(label),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.ancestor(
+          of: find.text(label),
+          matching: find.byType(SectionHeading),
+        ),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+  });
+
+  testWidgets('back with nothing to pop goes to /today', (tester) async {
+    final api = FakeAuthApi()..sessionId = accountA;
+    final auth = controller(api, FakeBoundAccountStore()..saved = accountA);
+    addTearDown(auth.dispose);
+    addTearDown(api.dispose);
+    await auth.restore();
+    final router = GoRouter(
+      initialLocation: '/account',
+      routes: [
+        GoRoute(path: '/account', builder: (_, _) => const AccountSyncPage()),
+        GoRoute(
+          path: '/today',
+          builder: (_, _) => const Scaffold(body: Text('Today page')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accountAuthControllerProvider.overrideWithValue(auth),
+          workoutSyncFlagsProvider.overrideWithValue(const {}),
+          blockedWorkoutCountProvider.overrideWithValue(0),
+          workoutRestoreBlockedCodeProvider.overrideWithValue(null),
+          programBackupStatusProvider.overrideWithValue(
+            const ProgramBackupStatus(pending: 0, rejected: 0, unknown: false),
+          ),
+          programRestoreBlockedCodeProvider.overrideWithValue(null),
+        ],
+        child: MaterialApp.router(
+          theme: BeyondRepTheme.build(Brightness.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Today page'), findsOneWidget);
+  });
+
+  testWidgets('a failed deletion code still shows under the deletion block', (
+    tester,
+  ) async {
+    final api = FakeAuthApi()
+      ..sessionId = accountA
+      ..failDeletionRequest = true;
+    final auth = controller(api, FakeBoundAccountStore()..saved = accountA);
+    addTearDown(auth.dispose);
+    addTearDown(api.dispose);
+    await auth.restore();
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accountAuthControllerProvider.overrideWithValue(auth),
+          workoutSyncFlagsProvider.overrideWithValue(const {}),
+          blockedWorkoutCountProvider.overrideWithValue(0),
+          workoutRestoreBlockedCodeProvider.overrideWithValue(null),
+          programBackupStatusProvider.overrideWithValue(
+            const ProgramBackupStatus(pending: 0, rejected: 0, unknown: false),
+          ),
+          programRestoreBlockedCodeProvider.overrideWithValue(null),
+        ],
+        child: MaterialApp(
+          theme: BeyondRepTheme.build(Brightness.light),
+          home: const AccountSyncPage(),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Permanently delete account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send deletion code'));
+    await tester.pumpAndSettle();
+    expect(
+      auth.error,
+      "Couldn't send deletion code. Check your connection and retry.",
+    );
+    expect(
+      find.descendant(
+        of: find.byType(ListView),
+        matching: find.text(auth.error!),
+      ),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('Programs row says everything is backed up', (tester) async {
     await pumpPage(tester, null);
@@ -98,7 +234,7 @@ void main() {
       'backed up', (tester) async {
     await pumpPage(tester, null, programRejected: 2);
     await tester.scrollUntilVisible(
-      find.text('2 programs could not be backed up'),
+      find.text("2 programs couldn't be backed up"),
       200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -108,7 +244,7 @@ void main() {
   testWidgets('one refused program reads in the singular', (tester) async {
     await pumpPage(tester, null, programRejected: 1, programChanges: 2);
     await tester.scrollUntilVisible(
-      find.text('1 program could not be backed up'),
+      find.text("1 program couldn't be backed up"),
       200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -118,12 +254,36 @@ void main() {
   testWidgets('a store error says so instead of all backed up', (tester) async {
     await pumpPage(tester, null, programUnknown: true);
     await tester.scrollUntilVisible(
-      find.text('Could not check program backup.'),
+      find.text("Couldn't check program backup."),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('All programs backed up'), findsNothing);
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('Account fits 2x text at 320x640, ${brightness.name}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpPage(
+        tester,
+        null,
+        programChanges: 2,
+        programRejected: 1,
+        brightness: brightness,
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull);
+      for (var i = 0; i < 14; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+        await tester.pump();
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a paused program restore says so', (tester) async {
     tester.view.physicalSize = const Size(800, 4000);
@@ -131,7 +291,7 @@ void main() {
     addTearDown(tester.view.reset);
     await pumpPage(tester, null, restoreBlocked: 'invalid_change');
     expect(find.text('Program restore is paused.'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     expect(
       find.text('Update BeyondRep to restore your programs.'),
       findsNothing,
@@ -177,11 +337,11 @@ void main() {
       ],
     );
     await tester.scrollUntilVisible(
-      find.text('Retry'),
+      find.text('Try again'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     final row = store.box<ProgramRestoreCursorEntity>().getAll().single;
     expect(row.blockedCode, isNull);
@@ -527,7 +687,7 @@ void main() {
     expect(auth.userId, accountA);
     expect(binding.saved, accountA);
     expect(api.signedOut, false);
-    expect(find.textContaining('Could not finish signing out'), findsOneWidget);
+    expect(find.textContaining("Couldn't finish signing out"), findsOneWidget);
   });
 
   testWidgets('sign out is disabled while the secure clear is in flight', (

@@ -7,6 +7,7 @@ import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
+import '../../core/design/section.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/program_notice_repository.dart';
 import '../sync/workout_conflict_resolution.dart';
@@ -192,7 +193,8 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
 
           return Scaffold(
             appBar: AppBar(
-              leading: BackButton(
+              automaticallyImplyLeading: false,
+              leading: NsBackButton(
                 onPressed: () {
                   if (context.canPop()) {
                     context.pop();
@@ -212,11 +214,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
               ),
               children: [
                 const WatchAccountSection(),
-                Text(
-                  'Backup and privacy',
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-                const SizedBox(height: 18),
+                const SectionHeading('Backup and privacy'),
                 Card(
                   margin: EdgeInsets.zero,
                   child: Padding(
@@ -265,7 +263,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                                       );
                                     }
                                   : null,
-                              icon: const Icon(Icons.sync),
+                              icon: const Icon(Icons.sync_outlined),
                               label: const Text('Sync now'),
                             ),
                             OutlinedButton.icon(
@@ -292,10 +290,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                Text(
-                  'Workout backup status',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+                const SectionHeading('Workout backup status'),
                 const SizedBox(height: 6),
                 const Text(
                   'These counts show unresolved changes on this device, not '
@@ -328,7 +323,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                 if (programs.unknown)
                   const NsListCard(
                     icon: Icons.event_repeat_outlined,
-                    title: 'Could not check program backup.',
+                    title: 'Couldn\'t check program backup.',
                     subtitle: 'Programs stay on this device. Try again later.',
                   )
                 else ...[
@@ -358,7 +353,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                       title:
                           '${programs.rejected} '
                           'program${programs.rejected == 1 ? '' : 's'} '
-                          'could not be backed up',
+                          'couldn\'t be backed up',
                       subtitle:
                           'The cloud refused the saved version. Edit the '
                           'program to try again.',
@@ -372,7 +367,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                     title: 'Program restore is paused.',
                     subtitle: restoreBlocked == 'newer_schema'
                         ? 'Update BeyondRep to restore your programs.'
-                        : 'A program from another device could not be read.',
+                        : 'A program from another device couldn\'t be read.',
                   ),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
@@ -384,7 +379,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                         ref.invalidate(programRestoreBlockedCodeProvider);
                         kick?.call();
                       },
-                      child: const Text('Retry'),
+                      child: const Text('Try again'),
                     ),
                   ),
                 ],
@@ -421,11 +416,8 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                   icon: const Icon(Icons.rule_outlined),
                   label: const Text('Review sync issues'),
                 ),
-                const SizedBox(height: 28),
-                Text(
-                  'Your data',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+                const SizedBox(height: 24),
+                const SectionHeading('Your data'),
                 const SizedBox(height: 8),
                 const Text(
                   'Completed phone workouts (including sets, loads, exercise '

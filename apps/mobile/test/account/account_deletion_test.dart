@@ -120,7 +120,7 @@ void main() {
       expect(auth.userId, isNull);
       expect(bound.saved, isNull);
       expect(recovery.saved, accountA);
-      expect(auth.error, contains('could not be confirmed'));
+      expect(auth.error, contains("couldn't be confirmed"));
       final reopened = controller(api, bound, recovery: recovery);
       addTearDown(reopened.dispose);
       await reopened.restore();
@@ -222,7 +222,7 @@ void main() {
       expect(auth.userId, isNull);
       expect(bound.saved, isNull);
       expect(recovery.saved, accountA);
-      expect(auth.error, contains('could not be confirmed'));
+      expect(auth.error, contains("couldn't be confirmed"));
       final restarted = controller(api, bound, recovery: recovery);
       addTearDown(restarted.dispose);
       await restarted.restore();
@@ -230,7 +230,7 @@ void main() {
       await restarted.requestCode('original@example.invalid');
       expect(api.recoveryCodeSentTo, isNull);
       expect(api.sentTo, isNull); // Creating accounts is forbidden in recovery.
-      expect(restarted.error, contains('Could not send'));
+      expect(restarted.error, contains("Couldn't send"));
       expect(bound.saved, isNull);
     },
   );
@@ -375,7 +375,7 @@ void main() {
       expect(auth.deletionRecoveryPending, true);
       expect(auth.userId, isNull);
       expect(cleaner.erased, isEmpty);
-      expect(auth.error, contains('Could not leave recovery securely'));
+      expect(auth.error, contains("Couldn't leave recovery securely"));
     },
   );
 
@@ -561,7 +561,7 @@ void main() {
     expect(relaunched.deletionRecoveryPending, true);
     expect(recovery.saved, accountA);
     expect(cleaner.erased, isEmpty);
-    expect(relaunched.error, contains('Could not erase local workouts'));
+    expect(relaunched.error, contains("Couldn't erase local workouts"));
 
     cleaner.failErase = false;
     await relaunched.leaveDeletionRecoveryErasingData();

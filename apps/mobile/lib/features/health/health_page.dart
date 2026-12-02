@@ -42,7 +42,7 @@ class _HealthPageState extends ConsumerState<HealthPage>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.extension<BeyondRepColors>()!.muted;
+    final muted = theme.mutedColor;
     final async = ref.watch(healthSummaryProvider);
     final state = async.value;
     final loading = async.isLoading;
@@ -280,7 +280,7 @@ class _HealthPageState extends ConsumerState<HealthPage>
           overview.needsMoreAccess &&
           !hasGap(MetricGap.needsAccess)) ...[
         InsightCard(
-          icon: Icons.lock_open,
+          icon: Icons.lock_open_outlined,
           text: const TextSpan(
             text: 'Some cards can show more once BeyondRep may read it.',
           ),

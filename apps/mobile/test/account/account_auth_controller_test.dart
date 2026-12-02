@@ -232,7 +232,7 @@ void main() {
     expect(auth.userId, accountA);
     expect(bound.saved, accountA);
     expect(api.signedOut, false);
-    expect(auth.error, isNotNull);
+    expect(auth.error, startsWith("Couldn't finish signing out"));
   });
 
   test('two verified owners have different native ObjectBox partitions', () {

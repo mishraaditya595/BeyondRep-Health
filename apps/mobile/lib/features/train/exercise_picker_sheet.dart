@@ -60,7 +60,7 @@ ExerciseRecord? _materialize(
     return record;
   } on Object {
     if (context.mounted) {
-      showNsMessage(context, 'Could not add that exercise.');
+      showNsMessage(context, "Couldn't add that exercise.");
     }
     return null;
   }
@@ -138,7 +138,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
     );
     final status = safeCatalogState(() => ref.watch(catalogStateProvider))
         .status;
-    final muted = Theme.of(context).extension<BeyondRepColors>()!.muted;
+    final muted = Theme.of(context).mutedColor;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
@@ -192,8 +192,16 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                   child: choices.when(
                     loading: () =>
                         const Center(child: CircularProgressIndicator()),
-                    error: (_, _) => const Center(
-                      child: Text('Exercise library could not load.'),
+                    error: (_, _) => Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: InsightCard(
+                        icon: Icons.warning_amber_outlined,
+                        text: const TextSpan(
+                          text: "Couldn't load the exercise library.",
+                        ),
+                        actionLabel: 'Try again',
+                        onAction: () => ref.invalidate(trainLibraryProvider),
+                      ),
                     ),
                     data: (all) {
                       final filter = ExerciseFilter(
@@ -231,7 +239,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                               padding: const EdgeInsets.only(left: 8),
                               child: TextButton(
                                 onPressed: () => retryCatalogDownload(ref),
-                                child: const Text('Retry'),
+                                child: const Text('Try again'),
                               ),
                             ),
                           ),

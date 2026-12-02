@@ -122,11 +122,7 @@ class _ExerciseSheetBodyState extends State<_ExerciseSheetBody> {
             MediaQuery.viewInsetsOf(context).bottom,
       ),
       children: [
-        Text(
-          widget.name,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
+        Text(widget.name, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         NsStepper(
           label: 'Sets',

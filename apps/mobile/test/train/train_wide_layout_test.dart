@@ -39,8 +39,11 @@ void main() {
 
   testWidgets('wide Train puts workout cards side by side', (tester) async {
     await openTrain(tester, program: true);
-    final first = tester.getTopLeft(find.text('Synthetic push'));
-    final second = tester.getTopLeft(find.text('Synthetic pull'));
+    Offset cardTop(String name) => tester.getTopLeft(
+      find.ancestor(of: find.text(name), matching: find.byType(Card)).first,
+    );
+    final first = cardTop('Synthetic push');
+    final second = cardTop('Synthetic pull');
     expect(second.dy, closeTo(first.dy, 2));
     expect(second.dx, greaterThan(first.dx));
   });

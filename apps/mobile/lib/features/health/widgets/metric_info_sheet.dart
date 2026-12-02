@@ -40,9 +40,7 @@ Future<void> showMetricInfo(
     builder: (sheetContext) {
       final theme = Theme.of(sheetContext);
       final muted = theme.mutedColor;
-      final heading = theme.textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w800,
-      );
+      final heading = theme.textTheme.titleSmall;
       Widget section(String title, String body) => Padding(
         padding: const EdgeInsets.only(top: 20),
         child: Column(
@@ -64,12 +62,7 @@ Future<void> showMetricInfo(
         children: [
           Semantics(
             header: true,
-            child: Text(
-              e.title,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+            child: Text(e.title, style: theme.textTheme.titleMedium),
           ),
           const SizedBox(height: 8),
           Text(e.what, style: theme.textTheme.bodyMedium),

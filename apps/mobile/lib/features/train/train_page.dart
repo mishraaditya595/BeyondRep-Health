@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/design/beyondrep_theme.dart';
+import '../../core/design/action_card.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/layout.dart';
+import '../../core/design/metric_colors.dart';
 import '../../core/design/page_header.dart';
-import '../../core/design/start_card.dart';
+import '../../core/design/section.dart';
 import '../health/application/health_overview.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/objectbox_program_repository.dart';
@@ -19,6 +20,7 @@ import 'quick_workout.dart';
 import 'routine_cards.dart';
 import 'start_activity.dart';
 import 'train_library_state.dart';
+import 'workout_state_cards.dart';
 
 /// Train: Quick workout and Start activity, the active program's header and
 /// one card per routine workout, each with its own Start.
@@ -44,10 +46,10 @@ class TrainPage extends ConsumerWidget {
           editRoute: '/train/programs/${data.program.uuid}/edit',
           onOpen: (route) => _open(context, ref, route),
         ),
-        const SizedBox(height: 16),
-        ?_betterFit(context, ref, data.program.uuid),
+        const SizedBox(height: 10),
+        ?_betterFit(context, ref, data.program.uuid, resumeShown),
         if (data.cards.isEmpty)
-          _EmptyRoutineCard(
+          EmptyProgramCard(
             programName: data.program.name,
             onAdd: () => _open(
               context,
@@ -57,6 +59,9 @@ class TrainPage extends ConsumerWidget {
           )
         else
           NsResponsiveGrid(
+            minItemWidth: 280,
+            maxColumns: 2,
+            spacing: 10,
             children: [
               for (final card in data.cards)
                 _workoutCard(context, ref, data.program, card, resumeShown),
@@ -64,17 +69,10 @@ class TrainPage extends ConsumerWidget {
           ),
       ];
     } else if (loadFailed) {
-      body = [
-        InsightCard(
-          icon: Icons.fitness_center,
-          text: const TextSpan(text: 'Could not load your program.'),
-          actionLabel: 'Try again',
-          onAction: () => invalidatePrograms(ref),
-        ),
-      ];
+      body = [ProgramLoadErrorCard(onRetry: () => invalidatePrograms(ref))];
     } else {
       body = [
-        _NoProgramCard(
+        NoProgramCard(
           onPick: () => _open(context, ref, '/train/programs'),
           onBuild: () => _open(context, ref, '/train/programs/new'),
         ),
@@ -99,7 +97,7 @@ class TrainPage extends ConsumerWidget {
               onQuick: () => startQuickWorkout(context, ref),
               onActivity: () => startActivity(context, ref),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
             const LiveWatchWorkoutCard(),
             const _ResumeCard(),
             ...body,
@@ -121,19 +119,28 @@ class TrainPage extends ConsumerWidget {
       ref,
       '/train/programs/${program.uuid}/workouts/${card.planUuid}',
     );
-    return NsStartCard(
-      title: card.name,
-      preview: card.preview,
+    return NsActionCard(
+      icon: Icons.fitness_center,
+      metric: NsMetric.training,
       tag: card.isNext ? 'Next' : null,
-      primary: card.isNext && !resumeShown,
-      startLabel: 'Start',
-      onStart: () => startProgramWorkoutFlow(
-        context,
-        ref,
-        programUuid: program.uuid,
-        planUuid: card.planUuid,
-        onFailed: (message) => showNsMessage(context, message),
-      ),
+      title: card.name,
+      subtitle: card.preview,
+      semanticsLabel:
+          '${card.isNext ? 'Next, ' : ''}${card.name}'
+          '${card.preview.isEmpty ? '' : '. ${card.preview}'}',
+      primary: resumeShown
+          ? null
+          : NsActionCardButton(
+              'Start',
+              () => startProgramWorkoutFlow(
+                context,
+                ref,
+                programUuid: program.uuid,
+                planUuid: card.planUuid,
+                onFailed: (message) => showNsMessage(context, message),
+              ),
+              filled: card.isNext,
+            ),
       onTap: edit,
       tapHint: 'Edit',
       moreActions: const [
@@ -158,7 +165,7 @@ class TrainPage extends ConsumerWidget {
               .read(programRepositoryProvider)
               .removeWorkout(program.uuid, card.planUuid);
         } on Object {
-          showNsMessage(context, 'Could not remove this workout.');
+          showNsMessage(context, "Couldn't remove this workout.");
         }
         invalidatePrograms(ref);
       },
@@ -167,7 +174,12 @@ class TrainPage extends ConsumerWidget {
 
   /// The program workout that fits today better than Next, with its Start.
   /// Null without a suggestion or when it is the Next workout itself.
-  Widget? _betterFit(BuildContext context, WidgetRef ref, String programUuid) {
+  Widget? _betterFit(
+    BuildContext context,
+    WidgetRef ref,
+    String programUuid,
+    bool resumeShown,
+  ) {
     final routine = ref.watch(programRoutineProvider);
     final suggestion = ref.watch(planFitProvider)?.suggestion;
     if (routine == null || suggestion == null) return null;
@@ -176,8 +188,9 @@ class TrainPage extends ConsumerWidget {
     final plan = routine.plans.where((p) => p.uuid == planUuid).firstOrNull;
     if (plan == null) return null;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 10),
       child: BetterFitCard(
+        workoutOpen: resumeShown,
         name: plan.name,
         suggestion: suggestion,
         onStart: () => startProgramWorkoutFlow(
@@ -232,27 +245,16 @@ class _ProgramHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                name,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            NsMoreButton(
-              tooltip: 'Program options',
-              onPressed: () => _more(context),
-            ),
-          ],
+        SectionHeading(
+          name,
+          trailing: NsMoreButton(
+            tooltip: 'Program options',
+            onPressed: () => _more(context),
+          ),
         ),
-        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
@@ -275,81 +277,6 @@ class _ProgramHeader extends StatelessWidget {
   }
 }
 
-class _EmptyRoutineCard extends StatelessWidget {
-  const _EmptyRoutineCard({required this.programName, required this.onAdd});
-
-  final String programName;
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Add a workout to $programName',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: onAdd,
-            style: nsStartButtonStyle,
-            child: const Text('Add a workout'),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _NoProgramCard extends StatelessWidget {
-  const _NoProgramCard({required this.onPick, required this.onBuild});
-
-  final VoidCallback onPick;
-  final VoidCallback onBuild;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Start with a program', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(
-              'A program gives you a workout each time you train.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.mutedColor,
-              ),
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: onPick,
-              style: nsStartButtonStyle,
-              child: const Text('Pick a program'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: onBuild,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 48),
-              ),
-              child: const Text('Build your own'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// A workout left open: Resume goes first. Recovery problems say so.
 class _ResumeCard extends ConsumerWidget {
   const _ResumeCard();
@@ -358,48 +285,20 @@ class _ResumeCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(activeWorkoutProvider);
     return current.when(
-      loading: () => const SizedBox(
-        height: 32,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () => const SizedBox.shrink(),
       error: (_, _) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                const Text(
-                  'Workout recovery needs attention. '
-                  'No local data has been deleted.',
-                ),
-                TextButton(
-                  onPressed: () => ref.invalidate(activeWorkoutProvider),
-                  child: const Text('Retry recovery'),
-                ),
-              ],
-            ),
-          ),
+        padding: const EdgeInsets.only(bottom: 10),
+        child: WorkoutRecoveryErrorCard(
+          onRetry: () => ref.invalidate(activeWorkoutProvider),
         ),
       ),
       data: (view) => view == null
           ? const SizedBox.shrink()
           : Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Card(
-                margin: EdgeInsets.zero,
-                child: ListTile(
-                  leading: const Icon(Icons.restore),
-                  title: Text('Resume: ${view.session.name}'),
-                  subtitle: Text(
-                    '${view.session.status.name == 'paused' ? 'Paused' : 'Unfinished'}'
-                    ' ${view.session.activity != null ? 'activity' : 'workout'}'
-                    ' · pick up where you left off',
-                  ),
-                  trailing: const Icon(Icons.arrow_forward),
-                  onTap: () => context.push('/train/workout'),
-                ),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: UnfinishedWorkoutCard(
+                session: view.session,
+                onResume: () => context.push('/train/workout'),
               ),
             ),
     );
@@ -443,7 +342,7 @@ class _KeepEnergyFreshState extends ConsumerState<_KeepEnergyFresh> {
   }
 }
 
-/// Quick workout and Start activity, two equal neutral buttons side by side,
+/// Quick workout and Start activity, two equal shortcut cards side by side,
 /// stacked at large text so neither label is squeezed.
 class _TopActions extends StatelessWidget {
   const _TopActions({required this.onQuick, required this.onActivity});
@@ -453,15 +352,17 @@ class _TopActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final quick = OutlinedButton.icon(
-      onPressed: onQuick,
-      icon: const Icon(Icons.play_arrow),
-      label: const Text('Quick workout'),
+    final quick = NsShortcutCard(
+      icon: Icons.play_arrow,
+      metric: NsMetric.training,
+      label: 'Quick workout',
+      onTap: onQuick,
     );
-    final activity = OutlinedButton.icon(
-      onPressed: onActivity,
-      icon: const Icon(Icons.directions_run),
-      label: const Text('Start activity'),
+    final activity = NsShortcutCard(
+      icon: Icons.directions_run,
+      metric: NsMetric.distance,
+      label: 'Start activity',
+      onTap: onActivity,
     );
     final stacked = MediaQuery.textScalerOf(context).scale(1) >= 1.3;
     return KeyedSubtree(
@@ -469,12 +370,12 @@ class _TopActions extends StatelessWidget {
       child: stacked
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [quick, const SizedBox(height: 8), activity],
+              children: [quick, const SizedBox(height: 10), activity],
             )
           : Row(
               children: [
                 Expanded(child: quick),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(child: activity),
               ],
             ),

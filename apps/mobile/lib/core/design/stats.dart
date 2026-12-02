@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'beyondrep_theme.dart';
 import 'charts/trend_label.dart';
-import 'info_button.dart';
 import 'metric_colors.dart';
 import 'metric_value.dart';
 
@@ -20,17 +19,8 @@ class StatTile extends StatelessWidget {
     this.trendLabel,
     this.trendTone,
     this.caption,
-    this.onTap,
-    this.icon,
-    this.iconColor,
-    this.onInfo,
-    this.infoLabel,
-    this.minHeight,
     super.key,
-  }) : assert(
-         onInfo == null || infoLabel != null,
-         'infoLabel is required with onInfo',
-       );
+  });
 
   final String label;
   final String value;
@@ -45,96 +35,52 @@ class StatTile extends StatelessWidget {
   final NsTrendTone? trendTone;
   final String? caption;
 
-  /// Shows a chevron and makes the tile tappable.
-  final VoidCallback? onTap;
-
-  /// Glyph shown left of the label.
-  final IconData? icon;
-  final Color? iconColor;
-
-  /// Shows an info button right of the label; [infoLabel] is its semantics.
-  final VoidCallback? onInfo;
-  final String? infoLabel;
-
-  /// Lower bound for the tile height (equal-height grids).
-  final double? minHeight;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.mutedColor;
     return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: minHeight ?? 0),
-          child: Padding(
-            // The info button's 48 dp target has empty space around its
-            // glyph, so less right padding keeps the glyph in line.
-            padding: EdgeInsets.fromLTRB(16, 16, onInfo == null ? 16 : 4, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 14),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 6,
               children: [
-                Row(
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, size: 18, color: iconColor ?? muted),
-                      const SizedBox(width: 6),
-                    ],
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    if (onInfo != null)
-                      NsInfoButton(label: infoLabel!, onPressed: onInfo!),
-                    // An info button is the tile's right-hand control; a chevron
-                    // beside it would not fit a half-width tile.
-                    if (onTap != null && onInfo == null)
-                      Icon(Icons.chevron_right, color: muted),
-                  ],
+                NsMetricValue(
+                  value == '—' ? null : value,
+                  unit: unit,
+                  metric: metric,
                 ),
-                const SizedBox(height: 14),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.end,
-                  spacing: 6,
-                  children: [
-                    NsMetricValue(
-                      value == '—' ? null : value,
-                      unit: unit,
-                      metric: metric,
+                if (trend != null && trendLabel != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: NsTrendLabel(
+                      direction: trend!,
+                      tone:
+                          trendTone ??
+                          switch (trend!) {
+                            NsTrend.up => NsTrendTone.better,
+                            NsTrend.down => NsTrendTone.worse,
+                            NsTrend.flat => NsTrendTone.same,
+                          },
+                      text: trendLabel!,
                     ),
-                    if (trend != null && trendLabel != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 3),
-                        child: NsTrendLabel(
-                          direction: trend!,
-                          tone:
-                              trendTone ??
-                              switch (trend!) {
-                                NsTrend.up => NsTrendTone.better,
-                                NsTrend.down => NsTrendTone.worse,
-                                NsTrend.flat => NsTrendTone.same,
-                              },
-                          text: trendLabel!,
-                        ),
-                      ),
-                  ],
-                ),
-                if (caption != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    caption!,
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
                   ),
-                ],
               ],
             ),
-          ),
+            if (caption != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                caption!,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ],
+          ],
         ),
       ),
     );

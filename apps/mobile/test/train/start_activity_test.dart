@@ -97,6 +97,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Could not start'), findsOneWidget);
+    expect(find.textContaining("Couldn't start"), findsOneWidget);
   });
 }
