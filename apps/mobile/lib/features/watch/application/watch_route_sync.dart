@@ -270,6 +270,9 @@ class WatchRouteSync {
   bool _locking = false;
   int _cursor = 0;
   int _lastHelloMs = 0;
+  String? _backgroundEpoch;
+  final _backgroundAttempts = <String, DateTime>{};
+  final _backgroundAcknowledged = <String>{};
 
   int _nextHelloMs() {
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -362,6 +365,10 @@ class WatchRouteSync {
         _receiptLoaded = true;
       }
       final device = await link.status();
+      if (_current && epoch == _epoch && device.supported &&
+          device.paired && device.installed) {
+        await _pumpBackground(enabled, epoch);
+      }
       if (!_current ||
           epoch != _epoch ||
           !device.supported ||
@@ -422,6 +429,206 @@ class WatchRouteSync {
     }
   }
 
+  // Background grants survive process restarts. A current paired native
+  // grant authorizes staging, not import: the signed-in ObjectBox partition
+  // and exact completed summary are checked again before any receipt.
+  Future<void> _pumpBackground(bool enabled, String liveEpoch) async {
+    final grant = await transport.call<String>('backgroundConfigure', {
+      'account_key': _key,
+      'enabled': enabled,
+    });
+    bool current() => _current && !_locking && liveEpoch == _epoch;
+    if (!current() || grant == null || !RouteWire._uuid.hasMatch(grant)) return;
+    if (_backgroundEpoch != grant) {
+      _backgroundEpoch = grant;
+      _backgroundAttempts.clear();
+      _backgroundAcknowledged.clear();
+    }
+    final acknowledged = await transport.call<List<Object?>>(
+      'backgroundAckIds', _key,
+    );
+    if (!current() || acknowledged == null) return;
+    _backgroundAcknowledged.addAll(acknowledged.whereType<String>());
+    await _drainBackground(grant, liveEpoch);
+    if (!current()) return;
+    final charging = await transport.call<bool>('backgroundCharging') == true;
+    if (!current()) return;
+    final now = DateTime.now();
+    final all = routes.routeManifest();
+    final eligible = enabled
+        ? all
+        : all.where((s) => s.deletedAtMs != null).toList();
+    var sent = 0;
+    for (final session in eligible) {
+      if (!current() || enabled != _enabled || sent >= 4) break;
+      final id = session.uuid;
+      final deleted = session.deletedAtMs != null;
+      if (deleted && _confirmedDeletes.contains(id)) continue;
+      if (!deleted && _backgroundAcknowledged.contains(id) &&
+          routes.completedPacket(session) != null) {
+        continue;
+      }
+      final previous = _backgroundAttempts[id];
+      if (previous != null &&
+          now.difference(previous) < const Duration(minutes: 5)) {
+        continue;
+      }
+      final completedAt = session.completedAtMs;
+      if (!deleted && !charging &&
+          (completedAt == null ||
+              now.millisecondsSinceEpoch - completedAt > 86400000)) {
+        continue;
+      }
+      final packet = deleted ? null : routes.completedPacket(session);
+      RouteWire wire;
+      try {
+        wire = deleted
+            ? RouteWire.parse(jsonEncode({
+                ..._base('delete', id, _ids.newId()),
+                'epoch': grant,
+              }))
+            : RouteWire.parse(jsonEncode({
+                ..._manifest(session, packet).fields,
+                'epoch': grant,
+                'type': packet == null ? 'manifest' : 'file',
+              }));
+      } on FormatException {
+        continue;
+      }
+      final queued = packet == null
+          ? await transport.call<bool>('backgroundControl', wire.encode())
+          : await transport.call<bool>('backgroundFile', {
+              'metadata': wire.encode(),
+              'packet': packet,
+            });
+      if (!current()) return;
+      if (queued == true) {
+        _backgroundAttempts[id] = now;
+        sent++;
+      }
+    }
+  }
+
+  Future<void> _drainBackground(String grant, String liveEpoch) async {
+    bool current() => _current && !_locking && liveEpoch == _epoch &&
+        grant == _backgroundEpoch;
+    final ids = await transport.call<List<Object?>>('backgroundInbox', _key);
+    if (!current() || ids == null) return;
+    for (final id in ids.whereType<String>().take(16)) {
+      if (!current()) return;
+      final args = {'account_key': _key, 'id': id, 'epoch': grant};
+      final entry = await transport.call<Map<Object?, Object?>>(
+        'backgroundRead', args,
+      );
+      if (!current()) return;
+      if (entry == null) continue;
+      bool consume = false;
+      try {
+        final wire = RouteWire.parse(entry['metadata'] as String);
+        if (wire.account != _key || wire.epoch != grant ||
+            wire.transferId != id) {
+          consume = true;
+        } else {
+          final session = routes.routeManifest()
+              .where((s) => s.uuid == wire.workoutId).firstOrNull;
+          if (wire.type == 'deleted') {
+            if (session?.deletedAtMs != null) {
+              _confirmedDeletes.add(wire.workoutId);
+              _receipts.remove(wire.workoutId);
+              await transport.call<bool>('forgetReceipt', {
+                'account_key': _key, 'id': wire.workoutId,
+              });
+            }
+            consume = true;
+          } else if (!_enabled) {
+            consume = true;
+          } else if (session == null) {
+            // File may arrive before the existing completed-workout message.
+            // Leave it staged; history change/relaunch retries the import.
+            continue;
+          } else if (session.deletedAtMs != null ||
+              session.origin != wire.fields['origin'] ||
+              session.activityKind != wire.fields['kind'] ||
+              session.startedAtMs != wire.fields['start_ms'] ||
+              session.completedAtMs != wire.fields['end_ms']) {
+            consume = true;
+          } else if (wire.type == 'file') {
+            final packet = entry['packet'];
+            if (packet is! Uint8List || packet.length != wire.size) {
+              consume = true;
+            } else {
+              final result = factory(owner!, () => _user).importCompletedRoute(
+                workoutUuid: wire.workoutId,
+                startedAtMs: session.startedAtMs,
+                completedAtMs: session.completedAtMs!,
+                packet: packet,
+                sha256Hex: wire.digest!,
+              );
+              if (result == CompletedRouteImport.stored ||
+                  result == CompletedRouteImport.duplicate) {
+                await _markReceipt(wire.workoutId);
+                if (!current()) return;
+                if (_receipts.contains(wire.workoutId)) {
+                  consume = await transport.call<bool>(
+                    'backgroundControl', wire.reply('receipt').encode(),
+                  ) == true;
+                  if (!current()) return;
+                  if (consume) {
+                    await _markBackgroundAcknowledged(wire, grant);
+                  }
+                  if (current() && result == CompletedRouteImport.stored) {
+                    final kind = ActivityKind.fromWire(session.activityKind);
+                    if (kind != null) {
+                      ref.invalidate(activityRouteProvider((
+                        sessionUuid: wire.workoutId, kind: kind,
+                      )));
+                    }
+                    ref.invalidate(completedWorkoutHistoryProvider);
+                  }
+                }
+              } else if (result == CompletedRouteImport.rejected) {
+                consume = true;
+              }
+            }
+          } else if (wire.type == 'receipt') {
+            final packet = routes.completedPacket(session);
+            if (packet == null ||
+                wire.digest != ActivityRoutePacket.digest(packet) ||
+                wire.size != packet.length) {
+              consume = true;
+            } else {
+              await _markReceipt(wire.workoutId);
+              if (!current()) return;
+              if (_receipts.contains(wire.workoutId)) {
+                consume = await _markBackgroundAcknowledged(wire, grant);
+              }
+            }
+          } else {
+            consume = true;
+          }
+        }
+      } on FormatException {
+        consume = true;
+      } on TypeError {
+        consume = true;
+      }
+      if (!current()) return;
+      if (consume) await transport.call<bool>('backgroundFinish', args);
+    }
+  }
+
+  Future<bool> _markBackgroundAcknowledged(RouteWire wire, String grant) async {
+    if (!_current || _locking || grant != _backgroundEpoch) return false;
+    final saved = await transport.call<bool>('backgroundMarkAck', {
+      'account_key': _key, 'epoch': grant, 'id': wire.workoutId,
+    });
+    if (saved == true && _current && grant == _backgroundEpoch) {
+      _backgroundAcknowledged.add(wire.workoutId);
+      return true;
+    }
+    return false;
+  }
+
   Future<void> _purgeReceipts() async {
     for (final id in _receipts.toList()) {
       if (!_current) throw StateError('account_changed');
@@ -449,6 +656,10 @@ class WatchRouteSync {
     _epoch = _ids.newId();
     try {
       await transport.call<void>('stop', {'account_key': _key, 'epoch': old});
+      // Native revocation blocks arrivals even when Flutter is suspended.
+      if (await transport.call<bool>('backgroundRevoke', _key) == false) {
+        throw StateError('route_cleanup_failed');
+      }
       if (await transport.call<bool>('configure', {
             'account_key': _key,
             'epoch': _epoch,
@@ -506,6 +717,10 @@ class WatchRouteSync {
     if (!_current) return null;
     if (call.method == 'peerChanged') {
       _reset();
+      return null;
+    }
+    if (call.method == 'backgroundPending') {
+      _schedule();
       return null;
     }
     if (!_configured || !_receiptLoaded || _locking) return null;
@@ -618,6 +833,7 @@ class WatchRouteSync {
     if (owner != null && _user != owner) {
       // A forced identity switch cannot await a cleanup. Record intent
       // for the original partition; its next open retries any markers.
+      unawaited(transport.call<bool>('backgroundRevoke', _key));
       unawaited(transport.call<bool>('beginCleanup', _key));
       for (final id in _receipts) {
         try {

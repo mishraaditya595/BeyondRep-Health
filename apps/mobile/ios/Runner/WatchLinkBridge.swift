@@ -272,6 +272,29 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
         session.transferFile(url,metadata:["route_bg_v1":text])
         result(true)
       } catch { result(false) }
+    case "backgroundAckIds":
+      guard let key = call.arguments as? String, let grant = try? readBackgroundGrant(),
+            key == grant["account_key"] as? String, let epoch = grant["epoch"] as? String
+      else { result([]); return }
+      do {
+        let directory = try protectedRouteDirectory(account:key)
+        let files = try FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil)
+        result(files.filter {
+          $0.pathExtension == "bgack" && uuid($0.deletingPathExtension().lastPathComponent) &&
+          (try? String(contentsOf:$0,encoding:.utf8)) == epoch
+        }.map { $0.deletingPathExtension().lastPathComponent })
+      } catch { result(nil) }
+    case "backgroundMarkAck":
+      guard let args = call.arguments as? [String:String], let key = args["account_key"],
+            let id = args["id"], uuid(id), let epoch = args["epoch"],
+            let grant = try? readBackgroundGrant(), key == grant["account_key"] as? String,
+            epoch == grant["epoch"] as? String, grant["enabled"] as? Bool == true
+      else { result(false); return }
+      do {
+        let url = try protectedRouteDirectory(account:key).appendingPathComponent(id + ".bgack")
+        try protectedWrite(Data(epoch.utf8),to:url)
+        result(true)
+      } catch { result(false) }
     case "backgroundInbox":
       guard let key = call.arguments as? String, let grant = try? readBackgroundGrant(),
             key == grant["account_key"] as? String else { result([]); return }
@@ -284,7 +307,8 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
     case "backgroundRead", "backgroundFinish":
       guard let args = call.arguments as? [String:String], let key = args["account_key"],
             let id = args["id"], uuid(id), let grant = try? readBackgroundGrant(),
-            key == grant["account_key"] as? String else { result(nil); return }
+            key == grant["account_key"] as? String,
+            args["epoch"] == grant["epoch"] as? String else { result(nil); return }
       do {
         let url = try backgroundInbox(key).appendingPathComponent(id + ".inbox")
         if call.method == "backgroundFinish" {
@@ -426,6 +450,7 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
           var values = URLResourceValues()
           values.isExcludedFromBackup = true
           try marker.setResourceValues(values)
+          try revokeBackground(key:key)
         }
         result(true)
       } catch { result(false) }
@@ -434,6 +459,9 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
       if routeKey == key { resetRoutes() }
       do {
         try revokeBackground(key:key)
+        if let grant = try storedBackgroundGrant(), grant["account_key"] as? String == key {
+          try FileManager.default.removeItem(at:grantURL())
+        }
         let url = try protectedRouteDirectory(account:key)
         try FileManager.default.removeItem(at:url)
         result(true)
