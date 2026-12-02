@@ -952,7 +952,49 @@ public final class WatchRouteArchive {
             try db.execute("CREATE TABLE IF NOT EXISTS routes(account_key TEXT NOT NULL,workout_id TEXT NOT NULL,start_ms INTEGER NOT NULL,end_ms INTEGER,kind TEXT NOT NULL,delivered INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(account_key,workout_id))")
             try db.execute("CREATE TABLE IF NOT EXISTS route_points(account_key TEXT NOT NULL,workout_id TEXT NOT NULL,seq INTEGER NOT NULL,segment INTEGER NOT NULL,lat INTEGER NOT NULL,lon INTEGER NOT NULL,elapsed INTEGER NOT NULL,accuracy INTEGER NOT NULL,PRIMARY KEY(account_key,workout_id,seq))")
             try db.execute("CREATE TABLE IF NOT EXISTS route_tombstones(account_key TEXT NOT NULL,workout_id TEXT NOT NULL,PRIMARY KEY(account_key,workout_id))")
+            try db.execute("CREATE TABLE IF NOT EXISTS background_route_grants(account_key TEXT PRIMARY KEY,epoch TEXT NOT NULL,enabled INTEGER NOT NULL,sent_ms INTEGER NOT NULL)")
+            try db.execute("CREATE TABLE IF NOT EXISTS background_route_attempts(account_key TEXT NOT NULL,workout_id TEXT NOT NULL,epoch TEXT NOT NULL,attempt_ms INTEGER NOT NULL,PRIMARY KEY(account_key,workout_id,epoch))")
         }
+    }
+
+    // The grant is delivered by the OS-paired phone, independently of the
+    // live reconciliation epoch. A delayed grant cannot undo revocation.
+    public func saveBackgroundGrant(_ wire: RouteWire) throws -> Bool {
+        try check(wire.accountKey,wire.workoutId)
+        guard wire.type == "hello", let enabled = wire.enabled, let sent = wire.sentAtMs
+        else { throw ArchiveError.invalid }
+        return try db.transaction {
+            let old = try db.query("SELECT sent_ms FROM background_route_grants WHERE account_key=?", [.text(wire.accountKey)]).first
+            if let old, try int(old[0]) >= sent { return false }
+            try db.execute("INSERT INTO background_route_grants(account_key,epoch,enabled,sent_ms) VALUES(?,?,?,?) ON CONFLICT(account_key) DO UPDATE SET epoch=excluded.epoch,enabled=excluded.enabled,sent_ms=excluded.sent_ms",
+                [.text(wire.accountKey),.text(wire.epoch),.int(enabled ? 1 : 0),.int(sent)])
+            try db.execute("DELETE FROM background_route_attempts WHERE account_key=? AND epoch<>?", [.text(wire.accountKey),.text(wire.epoch)])
+            return true
+        }
+    }
+
+    public func backgroundGrant(accountKey key: String) throws -> RouteWire? {
+        guard try boundAccount() == key else { throw ArchiveError.wrongAccount }
+        guard let row = try db.query("SELECT epoch,enabled,sent_ms FROM background_route_grants WHERE account_key=?", [.text(key)]).first,
+              case .text(let epoch) = row[0] else { return nil }
+        let reserved = "00000000-0000-4000-8000-000000000000"
+        let raw: [String:Any] = ["v":1,"type":"hello","account_key":key,"epoch":epoch,
+            "transfer_id":reserved,"workout_id":reserved,"enabled":try int(row[1]) != 0,"sent_at_ms":try int(row[2])]
+        return try RouteWire(json:String(decoding:JSONSerialization.data(withJSONObject:raw),as:UTF8.self))
+    }
+
+    public func backgroundRetryAllowed(accountKey key: String, workoutId id: String, epoch: String, nowMs: Int64) throws -> Bool {
+        try check(key,id)
+        guard let grant = try backgroundGrant(accountKey:key), grant.enabled == true, grant.epoch == epoch else { return false }
+        let row = try db.query("SELECT attempt_ms FROM background_route_attempts WHERE account_key=? AND workout_id=? AND epoch=?",args(key,id)+[.text(epoch)]).first
+        guard let row else { return true }
+        return nowMs - (try int(row[0])) >= 300_000
+    }
+
+    public func markBackgroundAttempt(accountKey key: String, workoutId id: String, epoch: String, nowMs: Int64) throws {
+        try check(key,id)
+        try db.execute("INSERT INTO background_route_attempts(account_key,workout_id,epoch,attempt_ms) VALUES(?,?,?,?) ON CONFLICT(account_key,workout_id,epoch) DO UPDATE SET attempt_ms=excluded.attempt_ms",
+            args(key,id)+[.text(epoch),.int(nowMs)])
     }
 
     private func check(_ key: String, _ id: String) throws {
@@ -1129,6 +1171,10 @@ public final class WatchRouteArchive {
     public func clearAccount(_ key: String, wipe: Bool) throws {
         guard key.count == 64, key.allSatisfy({ "0123456789abcdef".contains($0) }) else { throw ArchiveError.invalid }
         try db.transaction {
+            // Keep the revocation watermark even across rebind; an older
+            // queued grant must not turn exchange back on.
+            try db.execute("UPDATE background_route_grants SET enabled=0 WHERE account_key=?", [.text(key)])
+            try db.execute("DELETE FROM background_route_attempts WHERE account_key=?", [.text(key)])
             if wipe {
                 try db.execute("DELETE FROM route_points WHERE account_key=?", [.text(key)])
                 try db.execute("DELETE FROM routes WHERE account_key=?", [.text(key)])

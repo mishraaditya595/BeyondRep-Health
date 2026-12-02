@@ -41,6 +41,11 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        if userInfo.count == 1, let json = userInfo["route_bg_v1"] as? String,
+           json.utf8.count <= 2048, session.activationState == .activated, session.isCompanionAppInstalled {
+            onMain { $0.receiveBackgroundRouteControl(json) }
+            return
+        }
         onMain { $0.receive(userInfo: userInfo) }
     }
 
@@ -67,14 +72,23 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
         guard session.activationState == .activated, session.isCompanionAppInstalled,
               let metadata = file.metadata, metadata.count == 1,
-              let json = metadata["route_v1"] as? String,
+              let json = (metadata["route_bg_v1"] ?? metadata["route_v1"]) as? String,
               let wire = try? RouteWire(json: json), wire.type == "file",
               let size = wire.size,
               let handle = try? FileHandle(forReadingFrom: file.fileURL)
         else { return }
         defer { try? handle.close() }
         guard let bytes = try? handle.read(upToCount: size + 1), bytes.count == size else { return }
-        onMain { $0.receiveRouteFile(json, packet: bytes) }
+        if metadata["route_bg_v1"] != nil {
+            // The app model is native; commit before returning from the WC
+            // delegate so process suspension cannot discard an accepted file.
+            let work = { [weak model] in
+                MainActor.assumeIsolated { model?.receiveBackgroundRouteFile(json, packet: bytes) }
+            }
+            if Thread.isMainThread { _ = work() } else { _ = DispatchQueue.main.sync(execute: work) }
+        } else {
+            onMain { $0.receiveRouteFile(json, packet: bytes) }
+        }
     }
 
     @MainActor
@@ -83,6 +97,59 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         let session = WCSession.default
         guard session.activationState == .activated, session.isCompanionAppInstalled, session.isReachable else { return }
         session.sendMessage(["route_v1": json], replyHandler: nil, errorHandler: nil)
+    }
+
+    @MainActor
+    func sendBackgroundControl(_ json: String) {
+        guard let wire = try? RouteWire(json:json), WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isCompanionAppInstalled else { return }
+        let queued = session.outstandingUserInfoTransfers.filter { $0.userInfo["route_bg_v1"] != nil }
+        guard queued.count < 32, !queued.contains(where: {
+            guard let raw = $0.userInfo["route_bg_v1"] as? String, let previous = try? RouteWire(json:raw) else { return false }
+            return previous.type == wire.type && previous.epoch == wire.epoch && previous.workoutId == wire.workoutId && previous.digest == wire.digest
+        }) else { return }
+        session.transferUserInfo(["route_bg_v1":json])
+    }
+
+    @MainActor
+    @discardableResult
+    func sendBackgroundFile(_ json: String, packet: Data, directory: URL) -> Bool {
+        guard let wire = try? RouteWire(json:json), wire.type == "file", wire.size == packet.count,
+              WCSession.isSupported() else { return false }
+        let session = WCSession.default
+        let queued = session.outstandingFileTransfers.filter { $0.file.metadata?["route_bg_v1"] != nil || $0.file.metadata?["route_v1"] != nil }
+        guard session.activationState == .activated, session.isCompanionAppInstalled,
+              queued.count < 4, !queued.contains(where: {
+                  guard let raw = ($0.file.metadata?["route_bg_v1"] ?? $0.file.metadata?["route_v1"]) as? String,
+                        let previous = try? RouteWire(json:raw) else { return false }
+                  return previous.accountKey == wire.accountKey && previous.workoutId == wire.workoutId
+              }) else { return false }
+        let url = directory.appendingPathComponent(wire.transferId + ".route")
+        do {
+            try packet.write(to:url,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+            var checked = url
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try checked.setResourceValues(values)
+            guard try checked.resourceValues(forKeys:[.isExcludedFromBackupKey]).isExcludedFromBackup == true
+            else { try? FileManager.default.removeItem(at:url); return false }
+            _ = session.transferFile(url,metadata:["route_bg_v1":json])
+            return true
+        } catch { try? FileManager.default.removeItem(at:url); return false }
+    }
+
+    @MainActor
+    func cancelBackgroundRoutes() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        for transfer in session.outstandingFileTransfers where transfer.file.metadata?["route_bg_v1"] != nil {
+            transfer.cancel()
+            try? FileManager.default.removeItem(at:transfer.file.fileURL)
+        }
+        for transfer in session.outstandingUserInfoTransfers where transfer.userInfo["route_bg_v1"] != nil {
+            transfer.cancel()
+        }
     }
 
     @MainActor
@@ -108,12 +175,13 @@ final class PhoneLink: NSObject, WCSessionDelegate {
 
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
         guard let metadata = fileTransfer.file.metadata,
-              let json = metadata["route_v1"] as? String,
+              let json = (metadata["route_bg_v1"] ?? metadata["route_v1"]) as? String,
               let wire = try? RouteWire(json:json),
               fileTransfer.file.fileURL.lastPathComponent == wire.transferId + ".route"
         else { return }
         try? FileManager.default.removeItem(at:fileTransfer.file.fileURL)
-        // Transport completion is not delivery; the next manifest retries.
+        // Transport completion is not delivery; a committed receipt is required.
+        onMain { $0.sendQueued() }
     }
 
     @MainActor

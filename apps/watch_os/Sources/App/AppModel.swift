@@ -1,6 +1,7 @@
 import Foundation
 import HealthKit
 import CoreLocation
+import WatchKit
 import SwiftUI
 import WatchKit
 #if canImport(BeyondRepWatchCore)
@@ -703,6 +704,7 @@ final class AppModel: ObservableObject {
             if jobs.isEmpty { return true }
             let archive = try protectedRouteArchive()
             for job in jobs {
+                link?.cancelBackgroundRoutes()
                 try archive.clearAccount(job.accountKey, wipe: job.wipe)
                 try journal.finishRouteAccountCleanup(accountKey: job.accountKey, wipe: job.wipe)
             }
@@ -796,11 +798,8 @@ final class AppModel: ObservableObject {
         routePeerEnabled = false
         routeManifests.removeAll()
         link?.cancelRouteFiles()
-        // Only our staging files, never the protected SQLite archive.
-        if let directory = routeDirectory,
-           let files = try? FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil) {
-            for file in files where file.pathExtension == "route" { try? FileManager.default.removeItem(at:file) }
-        }
+        // The live epoch must not delete independent background staging.
+        // Each transfer's finish/cancel callback owns its temporary file.
     }
 
     private func acceptsRoute(_ wire: RouteWire) -> Bool {
@@ -891,6 +890,95 @@ final class AppModel: ObservableObject {
             if let receipt = try? wire.json(type:"receipt") { link?.sendRouteControl(receipt) }
             revision += 1
         } catch { }
+    }
+
+    // MARK: Background route delivery (independent of live manifests)
+
+    func receiveBackgroundRouteControl(_ json: String) {
+        guard let wire = try? RouteWire(json:json), boundAccount?.accountKey == wire.accountKey,
+              processRouteCleanups(), let archive = try? protectedRouteArchive()
+        else { return }
+        if wire.type == "hello" {
+            let old = try? archive.backgroundGrant(accountKey:wire.accountKey)
+            guard (try? archive.saveBackgroundGrant(wire)) == true else { return }
+            if old?.epoch != wire.epoch || wire.enabled != true { link?.cancelBackgroundRoutes() }
+            sendQueued()
+            return
+        }
+        guard let grant = try? archive.backgroundGrant(accountKey:wire.accountKey), grant.epoch == wire.epoch else { return }
+        if wire.type == "delete" {
+            do {
+                try archive.delete(accountKey:wire.accountKey,workoutId:wire.workoutId)
+                if let ack = try? wire.json(type:"deleted") { link?.sendBackgroundControl(ack) }
+                revision += 1
+            } catch { }
+            return
+        }
+        guard grant.enabled == true else { return }
+        if wire.type == "receipt", let digest = wire.digest {
+            try? archive.markDelivered(accountKey:wire.accountKey,workoutId:wire.workoutId,sha256:digest)
+            revision += 1
+        } else if wire.type == "manifest", wire.digest == nil,
+                  let entry = (try? archive.entries(accountKey:wire.accountKey))?.first(where: { $0.id == wire.workoutId }),
+                  entry.startedAtMs == wire.start, entry.completedAtMs == wire.end, entry.kind == wire.kind {
+            queueBackgroundRoute(entry, grant:grant, origin:wire.origin ?? "beyondrep_watch")
+        }
+    }
+
+    func receiveBackgroundRouteFile(_ json: String, packet: Data) {
+        guard let wire = try? RouteWire(json:json), wire.type == "file",
+              boundAccount?.accountKey == wire.accountKey, processRouteCleanups(),
+              let archive = try? protectedRouteArchive(),
+              let grant = try? archive.backgroundGrant(accountKey:wire.accountKey),
+              grant.enabled == true, grant.epoch == wire.epoch else { return }
+        // The authenticated phone's completed-workout descriptor is
+        // authoritative for phone-origin replicas. A conflicting local
+        // watch-owned workout must never be replaced.
+        if wire.origin == "beyondrep_watch",
+           let local = (try? journal?.completedActivities(accountKey:wire.accountKey))?.first(where: { $0.id == wire.workoutId }) {
+            guard !local.indoor, local.startedAtMs == wire.start,
+                  local.endedAtMs == wire.end, local.kind.rawValue == wire.kind else { return }
+        }
+        do {
+            try archive.importReplica(wire,packet:packet)
+            if let receipt = try? wire.json(type:"receipt") { link?.sendBackgroundControl(receipt) }
+            revision += 1
+        } catch { }
+    }
+
+    private func queueBackgroundRoute(_ entry: WatchRouteArchive.Entry, grant: RouteWire, origin: String) {
+        guard let archive = routeArchive, let directory = routeDirectory else { return }
+        let now = activityNow()
+        let device = WKInterfaceDevice.current()
+        device.isBatteryMonitoringEnabled = true
+        let charging = device.batteryState == .charging || device.batteryState == .full
+        device.isBatteryMonitoringEnabled = false
+        // Newly completed work is queued immediately. Historical backfill
+        // waits for charging; unavailable battery state fails closed for it.
+        guard now - entry.completedAtMs <= 86_400_000 || charging,
+              (try? archive.backgroundRetryAllowed(accountKey:grant.accountKey,workoutId:entry.id,epoch:grant.epoch,nowMs:now)) == true,
+              let segments = try? archive.segments(accountKey:grant.accountKey,workoutId:entry.id),
+              let packet = try? ActivityRoutePacket.encode(segments) else { return }
+        let raw: [String:Any] = ["v":1,"type":"file","account_key":grant.accountKey,
+            "epoch":grant.epoch,"transfer_id":UUID().uuidString.lowercased(),"workout_id":entry.id,
+            "origin":origin,"kind":entry.kind,"start_ms":entry.startedAtMs,"end_ms":entry.completedAtMs,
+            "sha256":ActivityRoutePacket.digest(packet),"size":packet.count]
+        guard let data = try? JSONSerialization.data(withJSONObject:raw),
+              link?.sendBackgroundFile(String(decoding:data,as:UTF8.self),packet:packet,directory:directory) == true else { return }
+        try? archive.markBackgroundAttempt(accountKey:grant.accountKey,workoutId:entry.id,epoch:grant.epoch,nowMs:now)
+    }
+
+    private func queueCompletedBackgroundRoutes() {
+        guard let key = boundAccount?.accountKey, processRouteCleanups(),
+              let archive = try? protectedRouteArchive(),
+              let grant = try? archive.backgroundGrant(accountKey:key), grant.enabled == true,
+              let entries = try? archive.entries(accountKey:key),
+              let completed = try? journal?.completedActivities(accountKey:key)
+        else { return }
+        let ids = Set(completed.filter { !$0.indoor }.map { $0.id })
+        for entry in entries.filter({ !$0.delivered && ids.contains($0.id) }).prefix(4) {
+            queueBackgroundRoute(entry,grant:grant,origin:"beyondrep_watch")
+        }
     }
 
     // MARK: Standalone activities
@@ -1275,6 +1363,7 @@ final class AppModel: ObservableObject {
         where message.accountKey == account.accountKey && !outstanding.contains(message.messageId.lowercased()) {
             link?.send(completed: message)
         }
+        queueCompletedBackgroundRoutes()
     }
 
     private func didAct() {
