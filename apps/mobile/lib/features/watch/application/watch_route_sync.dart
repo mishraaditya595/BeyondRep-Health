@@ -143,16 +143,50 @@ class RouteWire {
   String encode() => jsonEncode(fields);
 }
 
-/// Off at every authenticated app launch. This is independent of workout
-/// recording, Health permissions, summary sync and existing route history.
-class RouteTransferSetting extends Notifier<bool> {
+/// Paired route transfer for the signed-in account: on by default, saved
+/// per account on this phone (a marker in the account's protected native
+/// folder, erased with the account). Null while the saved value loads;
+/// nothing is exchanged until it is known. Independent of workout recording,
+/// Health permissions, summary sync and existing route history.
+class RouteTransferSetting extends Notifier<bool?> {
   @override
-  bool build() => false;
-  void setEnabled(bool enabled) => state = enabled;
+  bool? build() {
+    final owner = ref.read(accountAuthControllerProvider)?.userId;
+    if (owner == null) return false;
+    final key = watchAccountKey(owner);
+    unawaited(
+      ref
+          .read(watchRouteTransportProvider)
+          .call<bool>('transferPreference', key)
+          .then((saved) {
+            // A missing or failing store fails closed: off, nothing sent.
+            if (ref.mounted && state == null) state = saved ?? false;
+          }),
+    );
+    return null;
+  }
+
+  /// The person's choice, saved for this account. The state changes only
+  /// once it is saved, so the switch never shows a value that was lost.
+  Future<bool> setEnabled(bool enabled) async {
+    final owner = ref.read(accountAuthControllerProvider)?.userId;
+    if (owner == null) return false;
+    final saved = await ref.read(watchRouteTransportProvider).call<bool>(
+      'setTransferPreference',
+      {'account_key': watchAccountKey(owner), 'enabled': enabled},
+    );
+    if (saved != true || !ref.mounted) return false;
+    state = enabled;
+    return true;
+  }
+
+  /// Stops exchange for this session (sign-out) without changing the saved
+  /// choice.
+  void suspend() => state = false;
 }
 
 final routeTransferEnabledProvider =
-    NotifierProvider<RouteTransferSetting, bool>(RouteTransferSetting.new);
+    NotifierProvider<RouteTransferSetting, bool?>(RouteTransferSetting.new);
 
 const _channel = MethodChannel('beyondrep/watch_routes');
 const _zero = '00000000-0000-4000-8000-000000000000';
@@ -247,7 +281,11 @@ class WatchRouteSync {
   bool get _current => !_closed && owner != null && _user == owner;
   String get _key => watchAccountKey(owner!);
   bool get _enabled =>
-      _current && !_locking && ref.read(routeTransferEnabledProvider);
+      _current && !_locking && ref.read(routeTransferEnabledProvider) == true;
+
+  /// The saved choice is still loading: wait, so an account that turned
+  /// transfer off never announces itself as on.
+  bool get _loading => ref.read(routeTransferEnabledProvider) == null;
 
   Map<String, Object?> _base(String type, String id, String transfer) => {
     'v': 1,
@@ -295,7 +333,7 @@ class WatchRouteSync {
       );
 
   Future<void> _pump() async {
-    if (!_current || _running || _locking) return;
+    if (!_current || _running || _locking || _loading) return;
     _running = true;
     final epoch = _epoch;
     try {
@@ -442,7 +480,7 @@ class WatchRouteSync {
       _configured = false;
       _receiptLoaded = false;
       if (_current) {
-        ref.read(routeTransferEnabledProvider.notifier).setEnabled(false);
+        ref.read(routeTransferEnabledProvider.notifier).suspend();
       }
       _locking = false;
       if (_current) _schedule();

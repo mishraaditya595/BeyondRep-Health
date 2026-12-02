@@ -253,11 +253,18 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
       guard let args = call.arguments as? [String:Any], let text = args["metadata"] as? String,
             let object = currentRoute(text), object["type"] as? String == "file",
             let id = object["transfer_id"] as? String, uuid(id),
+            let workout = object["workout_id"] as? String,
             let bytes = args["packet"] as? FlutterStandardTypedData,
             let size = object["size"] as? Int, size == bytes.data.count,
             (36...4*1024*1024).contains(size),
-            let directory = routeDirectory, let session = session(), session.isReachable,
-            !session.outstandingFileTransfers.contains(where: { $0.file.metadata?["route_v1"] != nil })
+            let directory = routeDirectory, let session = session(),
+            // transferFile queues and delivers in the background; a few at a
+            // time keeps a first backfill gentle on battery and storage.
+            session.outstandingFileTransfers.filter({ $0.file.metadata?["route_v1"] != nil }).count < 4,
+            !session.outstandingFileTransfers.contains(where: { transfer in
+              guard let queued = transfer.file.metadata?["route_v1"] as? String else { return false }
+              return self.routeObject(queued)?["workout_id"] as? String == workout
+            })
       else { result(false); return }
       let url = directory.appendingPathComponent(id + ".route")
       do {
@@ -317,6 +324,29 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
       do {
         let url = try protectedRouteDirectory(account:key).appendingPathComponent(id + ".receipt")
         if FileManager.default.fileExists(atPath:url.path) { try FileManager.default.removeItem(at:url) }
+        result(true)
+      } catch { result(false) }
+    case "transferPreference":
+      // Saved per account: on unless the person turned it off. A marker
+      // file in the account's protected folder; erased with the account.
+      guard let key = call.arguments as? String, hex(key,count:64) else { result(nil); return }
+      do {
+        let marker = try protectedRouteDirectory(account:key).appendingPathComponent("transfer.off")
+        result(!FileManager.default.fileExists(atPath:marker.path))
+      } catch { result(nil) }
+    case "setTransferPreference":
+      guard let args = call.arguments as? [String:Any], let key = args["account_key"] as? String,
+            hex(key,count:64), let enabled = args["enabled"] as? Bool else { result(false); return }
+      do {
+        var marker = try protectedRouteDirectory(account:key).appendingPathComponent("transfer.off")
+        if enabled {
+          if FileManager.default.fileExists(atPath:marker.path) { try FileManager.default.removeItem(at:marker) }
+        } else {
+          try Data([1]).write(to:marker,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+          var values = URLResourceValues()
+          values.isExcludedFromBackup = true
+          try marker.setResourceValues(values)
+        }
         result(true)
       } catch { result(false) }
     case "eraseAccount":

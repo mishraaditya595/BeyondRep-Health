@@ -1009,7 +1009,7 @@ HealthKit workout-route consent/read/share/attachment is explicitly deferred per
 |---|---|
 | Standalone indoor/outdoor walk/run/cycle/hike, denied location/HealthKit, active/paused/resume/finish/discard and process death; one summary and one native Health workout where authorized | not run |
 | 15s active/30s paused owner metrics, reconnect, commands, no double-counted distance | not run |
-| Default off; enable from Account & sync, phone-to-Watch and Watch-to-phone completed route; independent route ACK after durable commit, screen lock/disconnect/relaunch/re-pair; disable cancels staging, no effect on local recording or summary sync | not run |
+| On by default and still on after an app restart; turn off and restart: stays off; from Account & sync, phone-to-Watch and Watch-to-phone completed route; independent route ACK after durable commit, screen lock/disconnect/relaunch/re-pair; disable cancels staging, no effect on local recording or summary sync | not run |
 | Corruption, mismatch, stale peer/account, bounds, interrupted transfer and replays; verify no location bytes in logs/telemetry/cloud/export, protected storage excluded from unintended backup and OS transfer behavior | not run |
 | Delete on phone while Watch offline and switch off; reconnect, durable deletion tombstone, no resurrection; sign out purges acknowledged copies and hides unsynced old-account routes; account deletion erases all matching routes/staging/receipts | not run |
 | Existing phone route map and Watch outline/history; measured archive capacity and battery; recovery from surviving same-account copy after pairing change (not guaranteed on erase or unpair) | not run |

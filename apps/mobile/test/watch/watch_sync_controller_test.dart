@@ -253,7 +253,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets(
-    'paired routes default off, reconcile, receipt and purge on sign-out',
+    'paired routes follow the saved choice, reconcile, receipt and purge on sign-out',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       final directory = Directory.systemTemp.createTempSync('route-link-test');
@@ -307,8 +307,18 @@ void main() {
       final receipts = <String>{};
       var files = 0;
       var pendingCleanup = false;
+      // This account turned transfer off earlier.
+      var saved = false;
       messenger.setMockMethodCallHandler(channel, (call) async {
         switch (call.method) {
+          case 'transferPreference':
+            expect(call.arguments, watchAccountKey(accountA));
+            return saved;
+          case 'setTransferPreference':
+            final args = call.arguments as Map;
+            expect(args['account_key'], watchAccountKey(accountA));
+            saved = args['enabled'] as bool;
+            return true;
           case 'configure':
           case 'stop':
             return true;
@@ -354,9 +364,13 @@ void main() {
         expect(controls.where((w) => w.type == 'manifest'), isEmpty);
         expect(h.container.read(routeTransferEnabledProvider), isFalse);
 
-        h.container
-            .read(routeTransferEnabledProvider.notifier)
-            .setEnabled(true);
+        expect(
+          await h.container
+              .read(routeTransferEnabledProvider.notifier)
+              .setEnabled(true),
+          isTrue,
+        );
+        expect(saved, isTrue);
         await _elapse(tester, const Duration(seconds: 1));
         final offered = controls.lastWhere(
           (w) => w.type == 'manifest' && w.workoutId == a,
@@ -422,6 +436,8 @@ void main() {
         expect(routes.readSegments(b), isNotEmpty);
         expect(sessions.count(), 2);
         expect(receipts, isEmpty);
+        // Sign-out stops exchange but keeps the person's saved choice.
+        expect(saved, isTrue);
       } finally {
         controller.dispose();
         messenger.setMockMethodCallHandler(channel, null);
@@ -431,6 +447,104 @@ void main() {
       }
     },
   );
+
+  testWidgets('paired routes are on by default and wait for the saved choice', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final directory = Directory.systemTemp.createTempSync('route-default');
+    final store = Store(getObjectBoxModel(), directory: directory.path);
+    final routes = ObjectBoxActivityRouteStore(store);
+    const id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const start = 1790000000000;
+    const end = start + 60000;
+    final packet = ActivityRoutePacket.encode([
+      Int32List.fromList([100, -100, 0, 50, 200, -200, 10, 50]),
+    ]);
+    store.box<WorkoutSessionEntity>().put(
+      WorkoutSessionEntity(
+        uuid: id,
+        name: 'Synthetic run',
+        status: 'completed',
+        origin: 'beyondrep_watch',
+        startedAtMs: start,
+        completedAtMs: end,
+        originalOffsetMinutes: 0,
+        updatedAtMs: end,
+        activityKind: 'run',
+        activityIndoor: false,
+        activityDistanceSource: 'platform_measured',
+        activityDistanceMeters: 10,
+      ),
+    );
+    store.runInTransaction(
+      TxMode.write,
+      () => routes.importCompletedWatchRouteInTransaction(
+        sessionUuid: id,
+        startedAtMs: start,
+        completedAtMs: end,
+        packet: packet,
+        sha256Hex: ActivityRoutePacket.digest(packet),
+        nowMs: end,
+      ),
+    );
+    const channel = MethodChannel('beyondrep/watch_routes');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final controls = <RouteWire>[];
+    final preference = Completer<bool>();
+    final configured = <bool>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'transferPreference':
+          return preference.future;
+        case 'configure':
+          configured.add((call.arguments as Map)['enabled'] as bool);
+          return true;
+        case 'stop':
+        case 'finishCleanup':
+          return true;
+        case 'receiptIds':
+          return <String>[];
+        case 'pendingCleanup':
+          return false;
+        case 'control':
+          controls.add(RouteWire.parse(call.arguments as String));
+          return true;
+      }
+      return null;
+    });
+    final h = _Harness(
+      tester,
+      store: store,
+      extraOverrides: [activityRouteStoreProvider.overrideWithValue(routes)],
+    );
+    await h.start();
+    final controller = h.container.read(watchRouteSyncProvider)!;
+    try {
+      // Still loading: nothing is configured or announced.
+      await _elapse(tester, const Duration(seconds: 31));
+      expect(h.container.read(routeTransferEnabledProvider), isNull);
+      expect(configured, isEmpty);
+      expect(controls, isEmpty);
+
+      // Never turned off: on, and the route is offered without a tap.
+      preference.complete(true);
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(h.container.read(routeTransferEnabledProvider), isTrue);
+      expect(configured.last, isTrue);
+      expect(
+        controls.where((w) => w.type == 'manifest' && w.workoutId == id),
+        isNotEmpty,
+      );
+    } finally {
+      controller.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+      store.close();
+      directory.deleteSync(recursive: true);
+    }
+  });
 
   testWidgets('signed in sends binding, plans and health in one context', (
     tester,

@@ -81,30 +81,39 @@ class WatchAccountSection extends ConsumerWidget {
           const SizedBox(height: 8),
           NsListCard(
             icon: Icons.route_outlined,
-            title: ref.watch(routeTransferEnabledProvider)
-                ? 'Paired route transfer · On'
-                : 'Paired route transfer · Off',
-            subtitle:
-                'Copy completed GPS routes only between this phone and '
-                'its Apple Watch. Off on every app launch.',
-            onTap: () async {
-              final setting = ref.read(routeTransferEnabledProvider.notifier);
-              if (ref.read(routeTransferEnabledProvider)) {
-                setting.setEnabled(false);
-                return;
-              }
-              final accepted = await showNsConfirm(
-                context,
-                title: 'Enable private route transfer?',
-                message:
-                    'Completed outdoor routes will be copied to your '
-                    'paired Apple Watch and back. They are not backed up to '
-                    'BeyondRep servers. Turning this off does not delete '
-                    'existing copies. Enable again after restarting the app.',
-                confirmLabel: 'Enable route transfer',
-              );
-              if (accepted && context.mounted) setting.setEnabled(true);
+            title: switch (ref.watch(routeTransferEnabledProvider)) {
+              true => 'Routes on Apple Watch · On',
+              false => 'Routes on Apple Watch · Off',
+              null => 'Routes on Apple Watch',
             },
+            subtitle:
+                'Copies finished outdoor routes between this phone and '
+                'its Apple Watch. Never sent to BeyondRep servers.',
+            onTap: ref.watch(routeTransferEnabledProvider) == null
+                ? null
+                : () async {
+                    final setting = ref.read(
+                      routeTransferEnabledProvider.notifier,
+                    );
+                    if (ref.read(routeTransferEnabledProvider) == true) {
+                      await setting.setEnabled(false);
+                      return;
+                    }
+                    final accepted = await showNsConfirm(
+                      context,
+                      title: 'Copy routes to Apple Watch?',
+                      message:
+                          'Finished outdoor routes are copied between this '
+                          'phone and your paired Apple Watch, so each shows '
+                          'your routes. They are not backed up to BeyondRep '
+                          'servers. Turning this off keeps copies already '
+                          'made.',
+                      confirmLabel: 'Turn on',
+                    );
+                    if (accepted && context.mounted) {
+                      await setting.setEnabled(true);
+                    }
+                  },
           ),
         ],
         const SizedBox(height: 24),

@@ -276,7 +276,14 @@ class ObjectBoxActivityRouteStore {
                     (ActivityKind.fromWire(s.activityKind)?.hasRoute ?? false)),
           )
           .toList()
-        ..sort((a, b) => a.uuid.compareTo(b.uuid));
+        // Newest first, so a backfill offers recent routes before old ones.
+        ..sort((a, b) {
+          final byTime = _manifestAt(b).compareTo(_manifestAt(a));
+          return byTime != 0 ? byTime : a.uuid.compareTo(b.uuid);
+        });
+
+  static int _manifestAt(WorkoutSessionEntity s) =>
+      s.deletedAtMs ?? s.completedAtMs ?? s.startedAtMs;
 
   /// Only finished, non-deleted route packets leave this account's store.
   Uint8List? completedPacket(WorkoutSessionEntity session) {

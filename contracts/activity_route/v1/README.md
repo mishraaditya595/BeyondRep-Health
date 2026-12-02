@@ -1,6 +1,6 @@
 # Activity route packet and paired control v1
 
-Implemented in source for Apple Watch and iPhone. Raw routes must not be uploaded, exported or logged. The independent paired-device transfer switch defaults off on every authenticated phone app launch. Physical verification is deferred to PR 4. See ADR-0023.
+Implemented in source for Apple Watch and iPhone. Raw routes must not be uploaded, exported or logged. The independent paired-device transfer switch is on by default and saved per account on the phone. Physical verification is deferred to PR 4. See ADR-0023.
 
 All fields are signed big-endian 32-bit words; the first four bytes are ASCII BRAR. Header: magic, version=1, segment count, total point count. Then for each nonempty segment: point count, followed by four words per point: latitude E7, longitude E7, elapsed deciseconds from the completed workout start, horizontal accuracy decimetres. Segment starts are explicit and must not be bridged. Time is nonnegative and nondecreasing across segments (equal values allowed for decisecond quantisation); receiver bounds time by the known completed workout. Latitudes [-900000000,900000000], longitudes [-1800000000,1800000000], accuracy [0,250] (25 m, matching the phone filter). Maximum 4096 segments, 200000 points, 4 MiB file, elapsed deciseconds at most 99999990. No trailing bytes. Bounds must be checked before allocating points. Packet SHA-256 is lowercase hex, covers the entire file, and is verified against the transport metadata; this is integrity, not peer authentication.
 
