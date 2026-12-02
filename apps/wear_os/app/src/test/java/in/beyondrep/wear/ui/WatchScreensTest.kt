@@ -93,6 +93,12 @@ class WatchScreensTest {
 
     private fun saveFullHealth() = onJournal { graph.journal.saveHealth(fixture("health_snapshot_full.json")) }
 
+    private fun saveHealthWithBand(band: String) = onJournal {
+        val text = String(Files.readAllBytes(repoRoot().resolve("contracts/watch_link/v1/fixtures/valid/health_snapshot_full.json")), Charsets.UTF_8)
+            .replace("\"band\": \"good\"", "\"band\": \"$band\"")
+        graph.journal.saveHealth(WatchMessage.decode(text))
+    }
+
     private fun exercise(n: Int): JsonElement = Json.parseToJsonElement(
         """{"exercise_id":"ex-$n","name":"Move $n","kind":"reps","sets":[{"position":0,"kind":"working","target_reps":8}]}""")
 
@@ -144,6 +150,25 @@ class WatchScreensTest {
         compose.onNodeWithText("−" + "2 vs usual").assertIsDisplayed()
         compose.onNodeWithText("+4 vs usual").assertIsDisplayed()
         compose.onNodeWithText("7h 30m").assertIsDisplayed()
+    }
+
+    @Test
+    fun homeShowsTheEnergyBandWord() {
+        bind(); saveFullHealth()
+        showRoot()
+        waitForText("Ready to train")
+        // The word is hidden from screen readers (the spoken label carries the headline), so look in the unmerged tree.
+        compose.onNodeWithText("Good", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Energy 72 of 100, Ready to train", substring = true).assertExists()
+    }
+
+    @Test
+    fun aLowBandShowsTheLowTag() {
+        bind(); saveHealthWithBand("low")
+        showRoot()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Low", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Low", useUnmergedTree = true).assertIsDisplayed()
+        compose.onAllNodesWithText("Good", useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test

@@ -24,6 +24,8 @@ import `in`.beyondrep.wear.core.glance.DetailModel
 import `in`.beyondrep.wear.core.glance.GlanceState
 import `in`.beyondrep.wear.core.glance.Metric
 import `in`.beyondrep.wear.core.glance.SleepStages
+import `in`.beyondrep.wear.core.look.MetricColor
+import `in`.beyondrep.wear.core.look.SleepStageShade
 
 /** Time asleep, the phone's score, the stages and the last seven nights. */
 @Composable
@@ -33,9 +35,9 @@ fun SleepDetailScreen(detail: DetailModel) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        item { BrText("Sleep", color = Palette.sleep, size = 13, weight = FontWeight.SemiBold) }
-        item { BrText(detail.value, size = 24, weight = FontWeight.Bold) }
-        detail.caption?.let { item { BrText(it, color = Palette.performance, size = 11) } }
+        item { BrTitle("Sleep") }
+        item { MetricValue(detail.value, null, MetricColor.SLEEP, MetricSize.LARGE) }
+        detail.caption?.let { item { BrText(it, color = Palette.sleep, size = 11) } }
         detail.stages?.let { item { StagesBar(it) } }
         item { BrText("Last 7 nights", color = Palette.secondary, size = 11) }
         item { WeekChart(detail, Metric.SLEEP, ChartStyle.BARS) }
@@ -46,10 +48,10 @@ fun SleepDetailScreen(detail: DetailModel) {
 @Composable
 private fun StagesBar(stages: SleepStages) {
     val parts: List<Triple<String, Int, Color>> = listOf(
-        Triple("Deep", stages.deep, Palette.sleep),
-        Triple("Core", stages.core, Palette.sleep.copy(alpha = 0.55f)),
-        Triple("REM", stages.rem, Palette.steps),
-        Triple("Awake", stages.awake, Palette.caution),
+        Triple("Deep", stages.deep, Palette.stage(SleepStageShade.DEEP)),
+        Triple("Core", stages.core, Palette.stage(SleepStageShade.CORE)),
+        Triple("REM", stages.rem, Palette.stage(SleepStageShade.REM)),
+        Triple("Awake", stages.awake, Palette.stage(SleepStageShade.AWAKE)),
     )
     val spoken = "Sleep stages: " + parts.joinToString(", ") { "${it.first} ${GlanceState.sleepText(it.second)}" }
     Column(
