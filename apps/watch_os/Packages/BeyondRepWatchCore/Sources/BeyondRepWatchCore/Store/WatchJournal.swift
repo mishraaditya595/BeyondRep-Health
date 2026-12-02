@@ -1157,6 +1157,7 @@ public struct RouteWire: Equatable {
     public let digest: String?
     public let size: Int?
     public let enabled: Bool?
+    public let sentAtMs: Int64?
 
     public init(json: String) throws {
         guard json.utf8.count <= 2048,
@@ -1178,15 +1179,17 @@ public struct RouteWire: Equatable {
         transferId = transfer
         workoutId = workout
         if type == "hello" {
-            guard Set(object.keys) == base.union(["enabled"]),
+            guard Set(object.keys) == base.union(["enabled","sent_at_ms"]),
                   let enabled = object["enabled"] as? NSNumber,
-                  CFGetTypeID(enabled) == CFBooleanGetTypeID()
+                  CFGetTypeID(enabled) == CFBooleanGetTypeID(),
+                  let sent = Self.integer(object["sent_at_ms"]), sent >= 0
             else { throw WatchRouteArchive.ArchiveError.invalid }
             self.enabled = enabled.boolValue
+            sentAtMs = sent
             origin = nil; kind = nil; start = nil; end = nil; digest = nil; size = nil
         } else if type == "delete" || type == "deleted" {
             guard Set(object.keys) == base else { throw WatchRouteArchive.ArchiveError.invalid }
-            enabled = nil; origin = nil; kind = nil; start = nil; end = nil; digest = nil; size = nil
+            enabled = nil; sentAtMs = nil; origin = nil; kind = nil; start = nil; end = nil; digest = nil; size = nil
         } else {
             guard ["manifest","request","file","receipt"].contains(type),
                   Set(object.keys) == base.union(detail),
@@ -1205,7 +1208,7 @@ public struct RouteWire: Equatable {
                 else { throw WatchRouteArchive.ArchiveError.invalid }
                 digest = hash; size = Int(count)
             }
-            self.origin = origin; self.kind = kind; self.start = start; self.end = end; enabled = nil
+            self.origin = origin; self.kind = kind; self.start = start; self.end = end; enabled = nil; sentAtMs = nil
         }
     }
 

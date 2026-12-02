@@ -87,6 +87,7 @@ final class AppModel: ObservableObject {
     private var routePeerEnabled = false
     private var routeManifests: [String: RouteWire] = [:]
     private var routePeerSeen = Date.distantPast
+    private var routePeerSentAtMs: Int64 = -1
     private let inbox: PhoneInbox?
     private var midnightTask: Task<Void, Never>?
 
@@ -267,7 +268,10 @@ final class AppModel: ObservableObject {
             if finishingActivityId == nil { recorder.discard() }
         }
         if activityTerminal?.accountKey != boundAccount?.accountKey { activityTerminal = nil }
-        if routePeerAccount != boundAccount?.accountKey { resetRoutePeer() }
+        if routePeerAccount != boundAccount?.accountKey {
+            resetRoutePeer()
+            routePeerSentAtMs = -1
+        }
         _ = processRouteCleanups()
         // The phone signed in as someone else: a followed workout is dropped.
         if let follower, boundAccount?.accountKey != follower.accountKey { endFollower(.discard(sessionId: follower.sessionId ?? "")) }
@@ -811,6 +815,9 @@ final class AppModel: ObservableObject {
               boundAccount?.accountKey == wire.accountKey, processRouteCleanups()
         else { return }
         if wire.type == "hello" {
+            guard let sent = wire.sentAtMs, sent > routePeerSentAtMs,
+                  abs(Double(sent)/1000 - Date().timeIntervalSince1970) <= 180
+            else { return }
             if routeEpoch != wire.epoch || routePeerAccount != wire.accountKey || wire.enabled != true {
                 resetRoutePeer()
             }
@@ -818,6 +825,7 @@ final class AppModel: ObservableObject {
             routePeerAccount = wire.accountKey
             routePeerEnabled = wire.enabled == true
             routePeerSeen = Date()
+            routePeerSentAtMs = sent
             return
         }
         guard routeEpoch == wire.epoch, routePeerAccount == wire.accountKey,

@@ -56,7 +56,10 @@ class RouteWire {
     }
     final type = map['type'];
     if (type == 'hello') {
-      if (!keys({..._base, 'enabled'}) || map['enabled'] is! bool) invalid();
+      if (!keys({..._base, 'enabled', 'sent_at_ms'}) ||
+          map['enabled'] is! bool || map['sent_at_ms'] is! int ||
+          (map['sent_at_ms']! as int) < 0 ||
+          (map['sent_at_ms']! as int) > 9007199254740991) invalid();
     } else if (type == 'delete' || type == 'deleted') {
       if (!keys(_base)) invalid();
     } else {
@@ -206,6 +209,13 @@ class WatchRouteSync {
   bool _configured = false;
   bool _receiptLoaded = false;
   int _cursor = 0;
+  int _lastHelloMs = 0;
+
+  int _nextHelloMs() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _lastHelloMs = now > _lastHelloMs ? now : _lastHelloMs + 1;
+    return _lastHelloMs;
+  }
 
   String? get _user => auth?.userId;
   bool get _current => !_closed && owner != null && _user == owner;
@@ -223,9 +233,11 @@ class WatchRouteSync {
 
   void _reset() {
     if (!_current) return;
+    final old = _epoch;
     _pending.clear();
     _configured = false;
     _epoch = _ids.newId();
+    unawaited(transport.call<void>('stop', {'account_key': _key, 'epoch': old}));
     _cursor = 0;
     _schedule();
   }
@@ -279,6 +291,7 @@ class WatchRouteSync {
       final hello = RouteWire.parse(jsonEncode({
         ..._base('hello', _zero, _ids.newId()),
         'enabled': enabled,
+        'sent_at_ms': _nextHelloMs(),
       }));
       if (!await transport.control(hello) ||
           !_current || epoch != _epoch) return;

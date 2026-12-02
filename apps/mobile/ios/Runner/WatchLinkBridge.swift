@@ -231,11 +231,18 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
       if routeKey != key || routeEpoch != epoch || routeEnabled != enabled { resetRoutes() }
       do {
         let directory = try protectedRouteDirectory(account:key)
+        let outstanding = Set(session()?.outstandingFileTransfers.map { $0.file.fileURL.path } ?? [])
+        for file in try FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil)
+        where file.pathExtension == "route" && !outstanding.contains(file.path) {
+          try FileManager.default.removeItem(at:file)
+        }
         routeKey = key; routeEpoch = epoch; routeEnabled = enabled; routeDirectory = directory
         result(true)
       } catch { resetRoutes(); result(false) }
     case "stop":
-      resetRoutes()
+      if let args = call.arguments as? [String:Any],
+         args["account_key"] as? String == routeKey,
+         args["epoch"] as? String == routeEpoch { resetRoutes() }
       result(nil)
     case "control":
       guard let text = call.arguments as? String, currentRoute(text) != nil,
