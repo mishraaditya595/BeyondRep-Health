@@ -993,8 +993,12 @@ PR #156 merged at f67f0eb; all six head CI workflows passed. Physical checks rem
 | Native session launch, wrong/stale configuration, app relaunch and screen lock; no incorrectly typed Health copy | not run |
 | No GPS coordinates or vitals in live state, cloud, logs or telemetry; account switch and deletion checks | not run |
 
-CI, format, analyze, Flutter tests, Swift and native watch build must pass before device handoff. PR 2 depends on separate route/storage/Health feasibility evidence.
+CI, format, analyze, Flutter tests, Swift and native watch build must pass before device handoff. Owner deferred PR 1/2 hardware acceptance to PR 4; hardware evidence remains a release gate.
 
 ## Unified activities PR 2 / #153 — P0b feasibility (not passed)
 
 Draft ADR-0023; synthetic probe removed per review (historical ff08b41). See [device runbook](superpowers/specs/2026-12-02-apple-watch-route-feasibility.md). No production route transfer, Health route permission or migration implemented. Hardware transfer, private staging, storage benchmark, Health route attachment/readback, migration/re-pair and baseline PR 1 checks remain not run. Owner records hardware results at PR 4 before release, per updated #127 decision. No production probe.
+
+### PR 2 review follow-up — implementation and deploy gate
+
+P3/P4 native start, lifecycle, checkpoint, completion and live-state source changes added; no device evidence. ADR-0023 decision 4 and independent route transfer switch are approved; production archive, transport, receipts, deletion and Health route recovery are not yet implemented. The review SQL and pgTAP candidates are in docs/superpowers/specs/2026-12-02-watch-origin-validator-draft.sql and the adjacent test draft. They are deliberately outside the live migrations/tests because the local Supabase CLI is unavailable. Before merging this PR, generate the actual forward migration with `supabase migration new watch_origin_activity`, install the reviewed pgTAP changes, run full database CI and record its filename. Before **any** app build uploads watch-origin activities, owner runs manual `supabase-database` preview then apply using the full reviewed commit SHA. Do not deploy from an agent or run the draft SQL against the hosted project. All device tests remain not run.
