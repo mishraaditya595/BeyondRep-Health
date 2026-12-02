@@ -136,7 +136,10 @@ class WatchEmbeddingTest(unittest.TestCase):
             plistlib.loads(entitlements.read_bytes()),
             {"com.apple.developer.healthkit": True, "com.apple.developer.healthkit.access": []},
         )
-        self.assertEqual(plistlib.loads(info.read_bytes()), {"WKBackgroundModes": ["workout-processing"]})
+        self.assertEqual(plistlib.loads(info.read_bytes()), {
+            "WKBackgroundModes": ["workout-processing"],
+            "NSLocationWhenInUseUsageDescription": "BeyondRep uses your location during an outdoor activity to measure distance for your Apple Health workout.",
+        })
         share = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch and during a workout."
         update = "BeyondRep saves workouts you record or follow on your watch to Apple Health."
         configs = re.findall(
