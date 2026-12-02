@@ -1,0 +1,97 @@
+package `in`.beyondrep.wear.core.look
+
+import `in`.beyondrep.wear.core.glance.Metric
+import `in`.beyondrep.wear.core.session.WorkoutSummary
+import org.junit.jupiter.api.Test
+import java.time.Duration
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class WatchLookTest {
+    @Test
+    fun metricColorsAreTheDesignSystemDarkValues() {
+        assertEquals(0xFFD6FF60, MetricColor.TRAINING.argb)
+        assertEquals(0xFFFFD54A, MetricColor.TIME.argb)
+        assertEquals(0xFF5CC8FF, MetricColor.DISTANCE.argb)
+        assertEquals(0xFFFF6B6B, MetricColor.HEART.argb)
+        assertEquals(0xFF4EE6B0, MetricColor.ENERGY.argb)
+        assertEquals(0xFFC1A9FF, MetricColor.SLEEP.argb)
+        assertEquals(0xFFFFA24A, MetricColor.ACTIVITY.argb)
+        assertEquals(0xFFFF8AC2, MetricColor.BODY.argb)
+        assertEquals(8, MetricColor.entries.size)
+    }
+
+    @Test
+    fun heartIsNotTheDestructiveRed() {
+        assertNotEquals(0xFFFF8587, MetricColor.HEART.argb)
+    }
+
+    @Test
+    fun glanceMetricsMapToTheirColour() {
+        assertEquals(MetricColor.SLEEP, metricColorOf(Metric.SLEEP))
+        assertEquals(MetricColor.HEART, metricColorOf(Metric.RESTING_HR))
+        assertEquals(MetricColor.HEART, metricColorOf(Metric.HRV))
+        assertEquals(MetricColor.ACTIVITY, metricColorOf(Metric.STEPS))
+    }
+
+    @Test
+    fun sleepStagesAreShadesOfSleep() {
+        assertEquals(0xFF5B48A8, SleepStageShade.DEEP.argb)
+        assertEquals(0xFF8E7AE0, SleepStageShade.CORE.argb)
+        assertEquals(0xFFC1A9FF, SleepStageShade.REM.argb)
+        assertEquals(0xFFA5B0B8, SleepStageShade.AWAKE.argb)
+        assertEquals(MetricColor.SLEEP.argb, SleepStageShade.REM.argb)
+    }
+
+    @Test
+    fun energyBandWordsComeFromTheWire() {
+        val good = EnergyBand.fromWire("good")
+        assertEquals(EnergyBand.GOOD, good)
+        assertEquals("Good", good?.word)
+        assertFalse(good!!.isWarning)
+        assertEquals("Fair", EnergyBand.fromWire("fair")?.word)
+        val low = EnergyBand.fromWire("low")
+        assertEquals("Low", low?.word)
+        assertTrue(low!!.isWarning)
+        assertNull(EnergyBand.fromWire("excellent"))
+        assertNull(EnergyBand.fromWire("Good"))
+    }
+
+    @Test
+    fun aMissingValueTakesNoColour() {
+        assertNull(MetricColor.HEART.forValue("—"))
+        assertNull(MetricColor.HEART.forValue(null))
+        assertEquals(MetricColor.HEART, MetricColor.HEART.forValue("54"))
+    }
+
+    @Test
+    fun clockFormatsElapsedTime() {
+        assertEquals("0:00", WatchLook.clock(Duration.ZERO))
+        assertEquals("47:12", WatchLook.clock(Duration.ofSeconds(2832)))
+        assertEquals("1:17:32", WatchLook.clock(Duration.ofSeconds(4652)))
+        assertEquals("0:00", WatchLook.clock(Duration.ofSeconds(-5)))
+    }
+
+    @Test
+    fun summaryLinesColourTimeAndHeart() {
+        val lines = WatchLook.summaryLines(WorkoutSummary("s", "Push", Duration.ofSeconds(2832), 12, 71, null))
+        assertEquals(
+            listOf(
+                StatLine("Time", "47:12", null, MetricColor.TIME, "Time 47:12"),
+                StatLine("Sets", "12", null, null, "Sets 12"),
+                StatLine("Average heart rate", "71", "bpm", MetricColor.HEART, "Average heart rate 71 beats per minute"),
+            ),
+            lines,
+        )
+    }
+
+    @Test
+    fun summaryLinesLeaveOutAnUnknownHeartRate() {
+        val lines = WatchLook.summaryLines(WorkoutSummary("s", "Push", Duration.ofSeconds(2832), 12, null, null))
+        assertEquals(2, lines.size)
+        assertTrue(lines.none { it.color == MetricColor.HEART })
+    }
+}
