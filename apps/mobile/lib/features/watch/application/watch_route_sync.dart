@@ -9,9 +9,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/ids/uuid_factory.dart';
 import '../../account/account_auth_controller.dart';
 import '../../account/account_auth_provider.dart';
+import '../../progress/activity_route_state.dart';
 import '../../progress/workout_history_state.dart';
 import '../../workouts/data/activity_route_store.dart';
 import '../../workouts/data/workout_entities.dart';
+import '../../workouts/domain/activity.dart';
 import '../data/objectbox_watch_workout_importer.dart';
 import '../data/watch_link.dart';
 import '../domain/watch_account_key.dart';
@@ -199,6 +201,8 @@ class WatchRouteSync {
   final _ids = SecureUuidFactory();
   final _pending = <String, RouteWire>{};
   final _receipts = <String>{};
+  final _deletions = <String, RouteWire>{};
+  final _confirmedDeletes = <String>{};
   String _epoch = SecureUuidFactory().newId();
   Timer? _timer;
   Timer? _scheduled;
@@ -237,6 +241,8 @@ class WatchRouteSync {
     if (!_current || _locking) return;
     final old = _epoch;
     _pending.clear();
+    _deletions.clear();
+    _confirmedDeletes.clear();
     _configured = false;
     _epoch = _ids.newId();
     unawaited(transport.call<void>('stop', {'account_key': _key, 'epoch': old}));
@@ -316,9 +322,12 @@ class WatchRouteSync {
         if (!_current || epoch != _epoch || enabled != _enabled) return;
         final session = eligible[(_cursor + i) % eligible.length];
         if (session.deletedAtMs != null) {
+          if (_confirmedDeletes.contains(session.uuid)) continue;
           final deletion = RouteWire.parse(jsonEncode(
             _base('delete', session.uuid, _ids.newId()),
           ));
+          if (_deletions.length >= 128) _deletions.remove(_deletions.keys.first);
+          _deletions[deletion.transferId] = deletion;
           await transport.control(deletion);
           continue;
         }
@@ -392,6 +401,7 @@ class WatchRouteSync {
         ref.read(routeTransferEnabledProvider.notifier).setEnabled(false);
       }
       _locking = false;
+      if (_current) _schedule();
     }
   }
 
@@ -412,7 +422,7 @@ class WatchRouteSync {
       _reset();
       return null;
     }
-    if (!_configured || !_receiptLoaded || !_enabled) return null;
+    if (!_configured || !_receiptLoaded || _locking) return null;
     try {
       final args = call.arguments;
       final json = call.method == 'control'
@@ -423,6 +433,19 @@ class WatchRouteSync {
       if (json == null) return null;
       final wire = RouteWire.parse(json);
       if (wire.account != _key || wire.epoch != _epoch) return null;
+      if (call.method == 'control' && wire.type == 'deleted') {
+        final deletion = _deletions[wire.transferId];
+        if (deletion != null && deletion.sameWorkout(wire)) {
+          _confirmedDeletes.add(wire.workoutId);
+          _deletions.remove(wire.transferId);
+          _receipts.remove(wire.workoutId);
+          await transport.call<bool>('forgetReceipt', {
+            'account_key': _key, 'id': wire.workoutId,
+          });
+        }
+        return null;
+      }
+      if (!_enabled) return null;
       final expected = _pending[wire.transferId];
       if (expected == null || !wire.sameWorkout(expected)) return null;
       // Re-read the bound session/tombstone, never trust a stale manifest.
@@ -474,6 +497,12 @@ class WatchRouteSync {
               _receipts.contains(wire.workoutId)) {
             await transport.control(wire.reply('receipt'));
             if (_current && result == CompletedRouteImport.stored) {
+              final kind = ActivityKind.fromWire(session.activityKind);
+              if (kind != null) {
+                ref.invalidate(activityRouteProvider((
+                  sessionUuid: wire.workoutId, kind: kind,
+                )));
+              }
               ref.invalidate(completedWorkoutHistoryProvider);
             }
           }

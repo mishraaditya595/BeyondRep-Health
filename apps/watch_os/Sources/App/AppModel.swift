@@ -837,7 +837,7 @@ final class AppModel: ObservableObject {
             // is off. The phone's durable workout tombstone is authoritative.
             do {
                 try archive.delete(accountKey:wire.accountKey,workoutId:wire.workoutId)
-                routeManifests.removeValue(forKey:wire.transferId)
+                routeManifests = routeManifests.filter { $0.value.workoutId != wire.workoutId }
                 if let ack = try? wire.json(type:"deleted") { link?.sendRouteControl(ack) }
                 revision += 1
             } catch { }
@@ -858,8 +858,10 @@ final class AppModel: ObservableObject {
                 else { return }
                 let digest = ActivityRoutePacket.digest(packet)
                 if wire.digest == digest && wire.size == packet.count {
-                    try? archive.markDelivered(accountKey:wire.accountKey,workoutId:wire.workoutId,sha256:digest)
-                    if let receipt = try? wire.json(type:"receipt",packet:packet) { link?.sendRouteControl(receipt) }
+                    do {
+                        try archive.markDelivered(accountKey:wire.accountKey,workoutId:wire.workoutId,sha256:digest)
+                        if let receipt = try? wire.json(type:"receipt",packet:packet) { link?.sendRouteControl(receipt) }
+                    } catch { }
                 } else if wire.digest == nil, let directory = routeDirectory,
                           let metadata = try? wire.json(type:"file",packet:packet) {
                     link?.sendRouteFile(metadata,packet:packet,directory:directory)

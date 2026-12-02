@@ -434,8 +434,8 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 const NsCardTitle('Route'),
                 const SizedBox(height: 10),
                 Text(
-                  'No route on this phone. A route stays on the phone that '
-                  'recorded it.',
+                  'No local route for this activity. A surviving paired '
+                  'device may restore it when route transfer is enabled.',
                   style: muted,
                 ),
               ],
@@ -462,7 +462,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 height: isWideWindow(context) ? 320 : 220,
               ),
               const SizedBox(height: 8),
-              Text('Your route is kept only on this phone.', style: muted),
+              Text('Your route is kept on your devices, not in BeyondRep backup.', style: muted),
             ],
           ),
         ),
