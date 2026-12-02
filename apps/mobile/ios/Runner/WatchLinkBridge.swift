@@ -669,7 +669,9 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
     // Persist revocation before attempting OS delivery. A late incoming
     // file fails the generation check even while Flutter is not running.
     try writeBackgroundGrant(revoked)
-    _ = announceBackground(revoked)
+    if revoked["peer"] as? String == peerIdentity() {
+      _ = announceBackground(revoked)
+    }
     let inbox = try backgroundInbox(key)
     try FileManager.default.removeItem(at:inbox)
   }

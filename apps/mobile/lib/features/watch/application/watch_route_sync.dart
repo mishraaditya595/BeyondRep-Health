@@ -368,6 +368,9 @@ class WatchRouteSync {
       if (_current && epoch == _epoch && device.supported &&
           device.paired && device.installed) {
         await _pumpBackground(enabled, epoch);
+        // The durable channel already reconciles missing copies. Avoid a
+        // second live offer loop (and charging-policy bypass) on this peer.
+        if (_backgroundEpoch != null) return;
       }
       if (!_current ||
           epoch != _epoch ||
@@ -438,7 +441,11 @@ class WatchRouteSync {
       'enabled': enabled,
     });
     bool current() => _current && !_locking && liveEpoch == _epoch;
-    if (!current() || grant == null || !RouteWire._uuid.hasMatch(grant)) return;
+    if (!current()) return;
+    if (grant == null || !RouteWire._uuid.hasMatch(grant)) {
+      _backgroundEpoch = null;
+      return;
+    }
     if (_backgroundEpoch != grant) {
       _backgroundEpoch = grant;
       _backgroundAttempts.clear();
@@ -464,10 +471,7 @@ class WatchRouteSync {
       final id = session.uuid;
       final deleted = session.deletedAtMs != null;
       if (deleted && _confirmedDeletes.contains(id)) continue;
-      if (!deleted && _backgroundAcknowledged.contains(id) &&
-          routes.completedPacket(session) != null) {
-        continue;
-      }
+      if (!deleted && _backgroundAcknowledged.contains(id)) continue;
       final previous = _backgroundAttempts[id];
       if (previous != null &&
           now.difference(previous) < const Duration(minutes: 5)) {

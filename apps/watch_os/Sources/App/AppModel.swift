@@ -950,9 +950,10 @@ final class AppModel: ObservableObject {
         guard let archive = routeArchive, let directory = routeDirectory else { return }
         let now = activityNow()
         let device = WKInterfaceDevice.current()
+        let wasEnabled = device.isBatteryMonitoringEnabled
         device.isBatteryMonitoringEnabled = true
         let charging = device.batteryState == .charging || device.batteryState == .full
-        device.isBatteryMonitoringEnabled = false
+        device.isBatteryMonitoringEnabled = wasEnabled
         // Newly completed work is queued immediately. Historical backfill
         // waits for charging; unavailable battery state fails closed for it.
         guard now - entry.completedAtMs <= 86_400_000 || charging,

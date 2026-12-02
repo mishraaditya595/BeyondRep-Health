@@ -1176,6 +1176,7 @@ public final class WatchRouteArchive {
             try db.execute("UPDATE background_route_grants SET enabled=0 WHERE account_key=?", [.text(key)])
             try db.execute("DELETE FROM background_route_attempts WHERE account_key=?", [.text(key)])
             if wipe {
+                try db.execute("DELETE FROM background_route_grants WHERE account_key=?", [.text(key)])
                 try db.execute("DELETE FROM route_points WHERE account_key=?", [.text(key)])
                 try db.execute("DELETE FROM routes WHERE account_key=?", [.text(key)])
                 try db.execute("DELETE FROM route_tombstones WHERE account_key=?", [.text(key)])

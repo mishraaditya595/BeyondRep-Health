@@ -546,6 +546,143 @@ void main() {
     }
   });
 
+  testWidgets('background inbox waits for summary without live reachability', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final directory = Directory.systemTemp.createTempSync('route-background');
+    final store = Store(getObjectBoxModel(), directory: directory.path);
+    final routes = ObjectBoxActivityRouteStore(store);
+    const id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const transfer = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const grant = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const start = 1790000000000;
+    const end = start + 60000;
+    final packet = ActivityRoutePacket.encode([
+      Int32List.fromList([100, -100, 0, 50, 200, -200, 10, 50]),
+    ]);
+    final wire = RouteWire.parse(
+      jsonEncode({
+        'v': 1,
+        'type': 'file',
+        'account_key': watchAccountKey(accountA),
+        'epoch': grant,
+        'transfer_id': transfer,
+        'workout_id': id,
+        'origin': 'beyondrep_watch',
+        'kind': 'run',
+        'start_ms': start,
+        'end_ms': end,
+        'sha256': ActivityRoutePacket.digest(packet),
+        'size': packet.length,
+      }),
+    );
+    const channel = MethodChannel('beyondrep/watch_routes');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final receipts = <String>{};
+    final controls = <RouteWire>[];
+    var staged = true;
+    var revoked = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'transferPreference':
+        case 'configure':
+        case 'stop':
+        case 'beginCleanup':
+        case 'finishCleanup':
+          return true;
+        case 'receiptIds':
+          return receipts.toList();
+        case 'pendingCleanup':
+        case 'backgroundCharging':
+          return false;
+        case 'backgroundConfigure':
+          return grant;
+        case 'backgroundAckIds':
+          return <String>[];
+        case 'backgroundInbox':
+          return staged ? <String>[transfer] : <String>[];
+        case 'backgroundRead':
+          return {'metadata': wire.encode(), 'packet': packet};
+        case 'backgroundFinish':
+          staged = false;
+          return true;
+        case 'markReceipt':
+          receipts.add((call.arguments as Map)['id'] as String);
+          return true;
+        case 'backgroundMarkAck':
+          return true;
+        case 'backgroundControl':
+          final message = RouteWire.parse(call.arguments as String);
+          if (message.type == 'receipt') {
+            expect(receipts, contains(id));
+            expect(routes.readSegments(id), isNotEmpty);
+          }
+          controls.add(message);
+          return true;
+        case 'backgroundRevoke':
+          revoked = true;
+          return true;
+        case 'forgetReceipt':
+          receipts.remove((call.arguments as Map)['id']);
+          return true;
+      }
+      return null;
+    });
+    final h = _Harness(
+      tester,
+      store: store,
+      extraOverrides: [activityRouteStoreProvider.overrideWithValue(routes)],
+    );
+    h.link.deviceOverride = const WatchDeviceStatus(
+      supported: true,
+      paired: true,
+      installed: true,
+      reachable: false,
+    );
+    await h.start();
+    final controller = h.container.read(watchRouteSyncProvider)!;
+    try {
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(staged, isTrue);
+      expect(controls, isEmpty);
+      expect(routes.readSegments(id), isEmpty);
+      store.box<WorkoutSessionEntity>().put(
+        WorkoutSessionEntity(
+          uuid: id,
+          name: 'Synthetic run',
+          status: 'completed',
+          origin: 'beyondrep_watch',
+          startedAtMs: start,
+          completedAtMs: end,
+          originalOffsetMinutes: 0,
+          updatedAtMs: end,
+          activityKind: 'run',
+          activityIndoor: false,
+          activityDistanceSource: 'platform_measured',
+          activityDistanceMeters: 10,
+        ),
+      );
+      h.container.invalidate(completedWorkoutHistoryProvider);
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(staged, isFalse);
+      expect(receipts, {id});
+      expect(controls.single.type, 'receipt');
+      expect(routes.readSegments(id), isNotEmpty);
+      expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
+      await h.auth.signOut();
+      expect(revoked, isTrue);
+      expect(routes.readSegments(id), isEmpty);
+    } finally {
+      controller.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+      store.close();
+      directory.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('signed in sends binding, plans and health in one context', (
     tester,
   ) async {
