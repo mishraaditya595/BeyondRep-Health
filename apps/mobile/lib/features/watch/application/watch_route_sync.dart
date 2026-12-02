@@ -72,8 +72,9 @@ class RouteWire {
           map['enabled'] is! bool ||
           map['sent_at_ms'] is! int ||
           (map['sent_at_ms']! as int) < 0 ||
-          (map['sent_at_ms']! as int) > 9007199254740991)
+          (map['sent_at_ms']! as int) > 9007199254740991) {
         invalid();
+      }
     } else if (type == 'delete' || type == 'deleted') {
       if (!keys(_base)) invalid();
     } else {
@@ -338,8 +339,9 @@ class WatchRouteSync {
           'sent_at_ms': _nextHelloMs(),
         }),
       );
-      if (!await transport.control(hello) || !_current || epoch != _epoch)
+      if (!await transport.control(hello) || !_current || epoch != _epoch) {
         return;
+      }
       final entries = routes.routeManifest();
       if (entries.isEmpty) return;
       // Even with route exchange off, propagate known workout deletions.
@@ -356,8 +358,9 @@ class WatchRouteSync {
           final deletion = RouteWire.parse(
             jsonEncode(_base('delete', session.uuid, _ids.newId())),
           );
-          if (_deletions.length >= 128)
+          if (_deletions.length >= 128) {
             _deletions.remove(_deletions.keys.first);
+          }
           _deletions[deletion.transferId] = deletion;
           await transport.control(deletion);
           continue;
@@ -613,12 +616,14 @@ class WatchRouteSync {
   }
 }
 
-final watchRouteSyncProvider = Provider<WatchRouteSync?>((ref) {
+WatchRouteSync? createWatchRouteSync(Ref ref) {
   if (defaultTargetPlatform != TargetPlatform.iOS) return null;
   final controller = WatchRouteSync(ref);
   ref.onDispose(controller.dispose);
   return controller;
-});
+}
+
+final watchRouteSyncProvider = Provider<WatchRouteSync?>(createWatchRouteSync);
 
 class WatchRouteSyncHost extends ConsumerWidget {
   const WatchRouteSyncHost({required this.child, super.key});

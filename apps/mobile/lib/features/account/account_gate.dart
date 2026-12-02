@@ -148,6 +148,7 @@ class _BoundAccountWorkoutAppState extends State<BoundAccountWorkoutApp> {
             catalogDirectoryProvider.overrideWithValue(_catalogDirectory!),
             accountAuthControllerProvider.overrideWithValue(widget.controller),
             routeTransferEnabledProvider.overrideWith(RouteTransferSetting.new),
+            watchRouteSyncProvider.overrideWith(createWatchRouteSync),
             // A factory, not a value: build() reruns on every auth notification
             // and a fresh unequal value would invalidate the health summary.
             healthReaderProvider.overrideWith(
