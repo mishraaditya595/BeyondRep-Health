@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import CoreLocation
 import SwiftUI
 import WatchKit
 #if canImport(BeyondRepWatchCore)
@@ -78,6 +79,9 @@ final class AppModel: ObservableObject {
     private static let followerJoinEvery: TimeInterval = 30
 
     private let journal: WatchJournal?
+    private let routeDirectory: URL?
+    private var routeArchive: WatchRouteArchive?
+    private var lastRouteLocation: CLLocation?
     private let inbox: PhoneInbox?
     private var midnightTask: Task<Void, Never>?
 
@@ -97,11 +101,13 @@ final class AppModel: ObservableObject {
         }
         let journal = url.flatMap { try? WatchJournal(url: $0) }
         self.journal = journal
+        self.routeDirectory = url?.deletingLastPathComponent().appendingPathComponent("activity-routes-v1", isDirectory: true)
         self.inbox = journal.map { PhoneInbox(journal: $0) }
         pruneStale()
         refresh()
         scheduleMidnightRefresh()
         recorder.onRemoteMessage = { [weak self] data in self?.receive(liveMessage: data) }
+        recorder.onRouteLocations = { [weak self] locations in self?.recordRouteLocations(locations) }
     }
 
     deinit {
@@ -114,15 +120,17 @@ final class AppModel: ObservableObject {
     }
 
     func receive(applicationContext: [String: Any]) {
-        acknowledge(try? inbox?.receive(applicationContext: applicationContext))
+        let outcomes = try? inbox?.receive(applicationContext: applicationContext)
         refresh()
+        if processRouteCleanups() { acknowledge(outcomes) }
         // A health snapshot changes what the phone's numbers are; read ours again.
         Task { await refreshWatchHealth() }
     }
 
     func receive(userInfo: [String: Any]) {
-        acknowledge(try? inbox?.receive(userInfo: userInfo))
+        let outcomes = try? inbox?.receive(userInfo: userInfo)
         refresh()
+        if processRouteCleanups() { acknowledge(outcomes) }
         // An ack removes a sent workout; a new binding may free queued ones.
         sendQueued()
     }
@@ -245,6 +253,7 @@ final class AppModel: ObservableObject {
     func refresh() {
         guard let journal else { return }
         if let activity, activity.accountKey != boundAccount?.accountKey {
+            stopLocalRoute()
             self.activity = nil
             activityError = nil
             activityHeartbeat?.cancel()
@@ -253,6 +262,7 @@ final class AppModel: ObservableObject {
             if finishingActivityId == nil { recorder.discard() }
         }
         if activityTerminal?.accountKey != boundAccount?.accountKey { activityTerminal = nil }
+        _ = processRouteCleanups()
         // The phone signed in as someone else: a followed workout is dropped.
         if let follower, boundAccount?.accountKey != follower.accountKey { endFollower(.discard(sessionId: follower.sessionId ?? "")) }
         let now = Date()
@@ -644,6 +654,130 @@ final class AppModel: ObservableObject {
         didAct()
     }
 
+    // MARK: Private local activity routes
+
+    private func protectedRouteArchive() throws -> WatchRouteArchive {
+        if let routeArchive { return routeArchive }
+        guard var directory = routeDirectory, let journal else { throw WatchRouteArchive.ArchiveError.missing }
+        let files = FileManager.default
+        let protection = FileProtectionType.completeUntilFirstUserAuthentication
+        try files.createDirectory(at: directory, withIntermediateDirectories: true,
+                                  attributes: [.protectionKey: protection])
+        try files.setAttributes([.protectionKey: protection], ofItemAtPath: directory.path)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try directory.setResourceValues(values)
+        guard try directory.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true
+        else { throw WatchRouteArchive.ArchiveError.invalid }
+        let url = directory.appendingPathComponent("routes.sqlite")
+        if !files.fileExists(atPath: url.path) {
+            try Data().write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+        try files.setAttributes([.protectionKey: protection], ofItemAtPath: url.path)
+        let attributes = try files.attributesOfItem(atPath: url.path)
+        guard (attributes[.protectionKey] as? String) == protection.rawValue ||
+              (attributes[.protectionKey] as? FileProtectionType) == protection
+        else { throw WatchRouteArchive.ArchiveError.invalid }
+        let archive = try WatchRouteArchive(url: url, boundAccount: { try journal.binding()?.accountKey })
+        routeArchive = archive
+        return archive
+    }
+
+    /// Retry a durable cleanup before any read/write or account-clear ACK.
+    /// If private storage is unavailable the route path fails closed.
+    @discardableResult
+    private func processRouteCleanups() -> Bool {
+        guard let journal else { return false }
+        do {
+            let jobs = try journal.routeAccountCleanups()
+            if jobs.isEmpty { return true }
+            let archive = try protectedRouteArchive()
+            for job in jobs {
+                try archive.clearAccount(job.accountKey, wipe: job.wipe)
+                try journal.finishRouteAccountCleanup(accountKey: job.accountKey, wipe: job.wipe)
+            }
+            return true
+        } catch { return false }
+    }
+
+    private func startLocalRoute(_ state: ActivitySession) {
+        guard !state.indoor, state.phase == .active, boundAccount?.accountKey == state.accountKey,
+              processRouteCleanups() else { return }
+        do {
+            let archive = try protectedRouteArchive()
+            try archive.begin(accountKey: state.accountKey, workoutId: state.id,
+                              kind: state.kind.rawValue, startedAtMs: state.startedAtMs)
+            lastRouteLocation = nil
+            recorder.startRouteCapture()
+        } catch {
+            activityError = "Private route storage unavailable. Activity can continue."
+        }
+    }
+
+    private func stopLocalRoute() {
+        recorder.stopRouteCapture()
+        lastRouteLocation = nil
+    }
+
+    private func recordRouteLocations(_ locations: [CLLocation]) {
+        guard let state = activity, state.phase == .active, !state.indoor,
+              boundAccount?.accountKey == state.accountKey, processRouteCleanups(),
+              let archive = routeArchive else { return }
+        for location in locations.prefix(256) {
+            let coordinate = location.coordinate
+            let accuracy = location.horizontalAccuracy
+            let ms = Int64((location.timestamp.timeIntervalSince1970 * 1000).rounded(.down))
+            guard CLLocationCoordinate2DIsValid(coordinate), accuracy.isFinite,
+                  (0...25).contains(accuracy), ms >= state.startedAtMs, ms <= activityNow(),
+                  (ms-state.startedAtMs)/100 <= Int64(ActivityRoutePacket.maxElapsedDeciseconds)
+            else { continue }
+            var startsSegment = lastRouteLocation == nil
+            if let previous = lastRouteLocation {
+                let delta = location.timestamp.timeIntervalSince(previous.timestamp)
+                guard delta >= 1 else { continue }
+                let distance = location.distance(from: previous)
+                guard distance.isFinite else { continue }
+                // No distance is added to the native summary. Break gaps and
+                // implausible jumps rather than drawing an invented chord.
+                let maxSpeed: Double = state.kind == .cycle ? 30 : state.kind == .run ? 12 : 4
+                startsSegment = delta > 30 || distance / delta > maxSpeed
+                if !startsSegment && distance < 3 { continue }
+            }
+            let point = ActivityRoutePacket.Point(
+                latitudeE7: Int32((coordinate.latitude * 1e7).rounded()),
+                longitudeE7: Int32((coordinate.longitude * 1e7).rounded()),
+                elapsedDeciseconds: Int32((ms-state.startedAtMs)/100),
+                accuracyDm: Int32((accuracy*10).rounded()))
+            do {
+                try archive.append(accountKey: state.accountKey, workoutId: state.id,
+                                   points: [point], startsSegment: startsSegment)
+                lastRouteLocation = location
+            } catch WatchRouteArchive.ArchiveError.invalid {
+                // Cached or repeated samples after restore are harmless.
+                continue
+            } catch {
+                stopLocalRoute()
+                activityError = "Route storage stopped. Workout summary is unaffected."
+                return
+            }
+        }
+    }
+
+    private func settleLocalRoute(_ state: ActivitySession) {
+        guard !state.indoor, let end = state.endedAtMs, processRouteCleanups() else { return }
+        try? protectedRouteArchive().finish(accountKey: state.accountKey, workoutId: state.id, completedAtMs: end)
+    }
+
+    var routeHistory: [WatchRouteArchive.Entry] {
+        guard let key = boundAccount?.accountKey, processRouteCleanups() else { return [] }
+        return (try? protectedRouteArchive().entries(accountKey: key)) ?? []
+    }
+
+    func routePreview(_ id: String) -> [[ActivityRoutePacket.Point]] {
+        guard let key = boundAccount?.accountKey, processRouteCleanups() else { return [] }
+        return (try? protectedRouteArchive().segments(accountKey: key, workoutId: id)) ?? []
+    }
+
     // MARK: Standalone activities
 
     private func activityNow() -> Int64 {
@@ -684,6 +818,7 @@ final class AppModel: ObservableObject {
             activityLastSentMs = 0
             activity = state
             activityError = nil
+            startLocalRoute(state)
             let configuration = HKWorkoutConfiguration()
             switch kind {
             case .walk: configuration.activityType = .walking
@@ -698,6 +833,7 @@ final class AppModel: ObservableObject {
                 recorder.discard()
             }
             guard activity?.id == state.id, boundAccount?.accountKey == account.accountKey else {
+                stopLocalRoute()
                 recorder.discard()
                 return
             }
@@ -766,12 +902,21 @@ final class AppModel: ObservableObject {
             activityError = nil
             if next.phase != previous.phase {
                 switch next.phase {
-                case .paused: recorder.pause()
-                case .active: recorder.resume()
+                case .paused:
+                    stopLocalRoute()
+                    recorder.pause()
+                case .active:
+                    recorder.resume()
+                    startLocalRoute(next)
                 case .finishing:
+                    stopLocalRoute()
                     finishingActivityId = next.id
                     Task { await completeActivityFinish(next, recovering: false) }
                 case .discarded:
+                    stopLocalRoute()
+                    if !next.indoor, processRouteCleanups() {
+                        try? protectedRouteArchive().delete(accountKey: next.accountKey, workoutId: next.id)
+                    }
                     activityTerminal = next
                     activity = nil
                     let ended = activityMessage(next)
@@ -817,6 +962,7 @@ final class AppModel: ObservableObject {
         guard boundAccount?.accountKey == state.accountKey else { return }
         do {
             _ = try journal.completeActivity(state, healthkitWorkoutUuid: uuid)
+            settleLocalRoute(state)
             activityTerminal = try journal.completedActivities(accountKey: state.accountKey).first { $0.id == state.id }
             activity = nil
             activityError = nil
@@ -928,6 +1074,10 @@ final class AppModel: ObservableObject {
     private func performRestore() async {
         guard let journal else { return }
         if let account = boundAccount, workout == nil, follower == nil, activity == nil {
+            // Reconcile a crash after summary commit but before route finalization.
+            for completed in (try? journal.completedActivities(accountKey: account.accountKey)) ?? [] {
+                settleLocalRoute(completed)
+            }
             if let restored = try? journal.activeActivity(accountKey: account.accountKey) {
                 activity = restored
                 if await recorder.recover(workoutId: restored.id) {
@@ -937,6 +1087,7 @@ final class AppModel: ObservableObject {
                         recorder.discard()
                     }
                 }
+                if restored.phase == .active { startLocalRoute(restored) }
                 activityChanged()
                 return
             }

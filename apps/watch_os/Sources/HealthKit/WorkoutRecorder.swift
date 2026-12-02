@@ -80,9 +80,36 @@ final class WorkoutRecorder: NSObject, ObservableObject {
     var onRemoteMessage: (@MainActor (Data) -> Void)?
 
     private let store = HKHealthStore()
-    // HealthKit owns the native outdoor measurement. We request when-in-use
-    // authorization only; this app never starts a second location stream.
+    // The native HealthKit distance remains authoritative. Only standalone
+    // outdoor activities request a separate local route stream.
     private let location = CLLocationManager()
+    private var wantsRouteCapture = false
+    var onRouteLocations: (@MainActor ([CLLocation]) -> Void)?
+
+    func startRouteCapture() {
+        wantsRouteCapture = true
+        location.delegate = self
+        location.desiredAccuracy = kCLLocationAccuracyBest
+        location.distanceFilter = 5
+        updateRouteCaptureAuthorization()
+    }
+
+    func stopRouteCapture() {
+        wantsRouteCapture = false
+        location.stopUpdatingLocation()
+    }
+
+    private func updateRouteCaptureAuthorization() {
+        guard wantsRouteCapture else { return }
+        switch location.authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways:
+            location.startUpdatingLocation()
+        case .notDetermined:
+            location.requestWhenInUseAuthorization()
+        default:
+            location.stopUpdatingLocation()
+        }
+    }
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     private var workoutId: String?
@@ -313,6 +340,7 @@ final class WorkoutRecorder: NSObject, ObservableObject {
     }
 
     private func clear() {
+        stopRouteCapture()
         isMirroring = false
         session = nil
         builder = nil
@@ -393,5 +421,23 @@ extension WorkoutRecorder: HKLiveWorkoutBuilderDelegate {
             if let kcal { self?.activeKilocalories = kcal }
             if let average { self?.averageHeartRate = average }
         }
+    }
+}
+
+
+extension WorkoutRecorder: CLLocationManagerDelegate {
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        Task { @MainActor [weak self] in self?.updateRouteCaptureAuthorization() }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        Task { @MainActor [weak self] in
+            guard let self, self.wantsRouteCapture else { return }
+            self.onRouteLocations?(locations)
+        }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        // A missing fix never invents a route or distance; no location logging.
     }
 }

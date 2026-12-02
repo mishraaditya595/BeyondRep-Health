@@ -13,6 +13,8 @@ enum WatchRoute: Hashable {
     case readiness
     case sync
     case activities
+    case routeHistory
+    case routePreview(String)
     /// The Next program workout, or the plan with this id.
     case today
     case plan(String)
@@ -111,6 +113,10 @@ struct RootView: View {
             SyncView(line: model.syncLine, waiting: model.waiting)
         case .activities:
             ActivityStartView(model: model)
+        case .routeHistory:
+            RouteHistoryView(model: model)
+        case .routePreview(let id):
+            RoutePreviewView(model: model, workoutId: id)
         case .today:
             PlanPreviewView(model: model, planId: nil)
         case .plan(let id):
@@ -140,6 +146,7 @@ private struct ActivityStartView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Start activity").watchTitle()
+                NavigationLink("Local route history", value: WatchRoute.routeHistory)
                 ForEach(ActivitySession.Kind.allCases, id: \.self) { kind in
                     Button(kind == .hike ? "Hike" : "Outdoor " + kind.rawValue) {
                         Task { await model.startActivity(kind: kind, indoor: false) }
@@ -191,5 +198,73 @@ private struct StandaloneActivityView: View {
         .confirmationDialog("Discard activity?", isPresented: $confirming) {
             Button("Discard", role: .destructive) { model.activityAction("discard") }
         }
+    }
+}
+
+
+/// Private on-device preview only: no map tiles, network or Health samples.
+private struct RouteHistoryView: View {
+    @ObservedObject var model: AppModel
+    var body: some View {
+        List {
+            if model.routeHistory.isEmpty {
+                Text("No local routes").font(.caption)
+            }
+            ForEach(model.routeHistory) { entry in
+                NavigationLink(value: WatchRoute.routePreview(entry.id)) {
+                    VStack(alignment: .leading) {
+                        Text(entry.kind.capitalized)
+                        Text(Date(timeIntervalSince1970: Double(entry.completedAtMs)/1000), style: .date)
+                            .font(.caption2)
+                        Text("\(entry.pointCount) points").font(.caption2)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Routes")
+    }
+}
+
+private struct RoutePreviewView: View {
+    @ObservedObject var model: AppModel
+    let workoutId: String
+    var body: some View {
+        let segments = model.routePreview(workoutId)
+        VStack {
+            if segments.isEmpty {
+                Text("Route unavailable")
+            } else {
+                Canvas { context, size in
+                    let all = segments.flatMap { $0 }
+                    guard let first = all.first else { return }
+                    var minLat = Double(first.latitudeE7), maxLat = minLat
+                    var minLon = Double(first.longitudeE7), maxLon = minLon
+                    for point in all {
+                        minLat = min(minLat, Double(point.latitudeE7))
+                        maxLat = max(maxLat, Double(point.latitudeE7))
+                        minLon = min(minLon, Double(point.longitudeE7))
+                        maxLon = max(maxLon, Double(point.longitudeE7))
+                    }
+                    let span = max(maxLat-minLat, maxLon-minLon, 1)
+                    let scale = max(0, min(size.width, size.height)-12) / span
+                    for segment in segments {
+                        var path = Path()
+                        for (index, point) in segment.enumerated() {
+                            let p = CGPoint(x: size.width/2 + (Double(point.longitudeE7)-(minLon+maxLon)/2)*scale,
+                                            y: size.height/2 - (Double(point.latitudeE7)-(minLat+maxLat)/2)*scale)
+                            if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
+                            if segment.count == 1 {
+                                path.addEllipse(in: CGRect(x:p.x-2,y:p.y-2,width:4,height:4))
+                            }
+                        }
+                        context.stroke(path, with: .color(.primary), lineWidth: 2)
+                    }
+                }
+                .frame(height: 115)
+                .accessibilityLabel("Local route outline")
+                Text("Route outline · no map").font(.caption2)
+            }
+        }
+        .navigationTitle("Route")
     }
 }
