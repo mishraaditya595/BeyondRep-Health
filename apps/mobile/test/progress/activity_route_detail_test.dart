@@ -108,8 +108,9 @@ void main() {
       final title = tester
           .widget<ActivityRouteMap>(find.byType(ActivityRouteMap))
           .title;
-      expect(title, isNotNull);
-      expect(find.text(title!), findsWidgets);
+      final name = h.store.box<WorkoutSessionEntity>().getAll().single.name;
+      expect(name, isNotEmpty);
+      expect(title, name);
       expect(find.text('Route'), findsOneWidget);
       expect(
         find.text('Your route is kept only on this phone.'),

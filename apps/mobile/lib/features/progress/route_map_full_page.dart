@@ -88,7 +88,7 @@ class _RouteMapFullPageState extends ConsumerState<RouteMapFullPage> {
                       ),
                     ),
                   Align(
-                    alignment: Alignment.bottomCenter,
+                    alignment: Alignment.bottomLeft,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,5 +1,7 @@
 import 'package:beyondrep/core/design/floating_icon_button.dart';
 import 'package:beyondrep/core/design/page_header.dart';
+import 'package:beyondrep/features/progress/activity_route_map.dart'
+    show routePaceLegend;
 import 'package:beyondrep/features/progress/route_map_full_page.dart';
 import 'package:beyondrep/features/progress/route_map_tiles.dart';
 import 'package:beyondrep/features/workouts/domain/route_pace.dart';
@@ -34,7 +36,6 @@ RoutePace _pace() => RoutePace([
   PaceChunk(points: _segments[1], t: 1),
 ]);
 
-const _legend = 'Green is your faster pace, orange your slower';
 Finder _credit() => find.text('© OpenMapTiles © OpenStreetMap');
 
 Future<void> _open(
@@ -163,9 +164,25 @@ void main() {
 
   testWidgets('legend shows only with pace', (tester) async {
     await _open(tester);
-    expect(find.text(_legend), findsNothing);
+    expect(find.text(routePaceLegend), findsNothing);
     await _open(tester, pace: _pace());
-    expect(find.text(_legend), findsOneWidget);
+    expect(find.text(routePaceLegend), findsOneWidget);
+  });
+
+  testWidgets('the legend sits bottom-left with or without the credit', (
+    tester,
+  ) async {
+    await _open(tester, pace: _pace(), width: 800);
+    final alone = tester.getRect(find.text(routePaceLegend));
+    expect(alone.left, lessThanOrEqualTo(24));
+    await _open(
+      tester,
+      tiles: _tiles(),
+      withStyle: true,
+      pace: _pace(),
+      width: 800,
+    );
+    expect(tester.getRect(find.text(routePaceLegend)).left, alone.left);
   });
 
   testWidgets('credit shows only with tiles and a style', (tester) async {
@@ -210,7 +227,7 @@ void main() {
       textScale: 2,
     );
     expect(tester.takeException(), isNull);
-    final legend = tester.getRect(find.text(_legend));
+    final legend = tester.getRect(find.text(routePaceLegend));
     final credit = tester.getRect(_credit());
     expect(legend.overlaps(credit), isFalse);
     final screen = Offset.zero & const Size(320, 800);
