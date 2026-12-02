@@ -108,11 +108,10 @@ class MethodChannelWatchLiveLink implements WatchLiveLink {
   Future<bool> sendState(String json) => _invoke('sendState', {'json': json});
 
   @override
-  Future<bool> startWatchApp({String? activityKind, bool? indoor}) =>
-      _invoke('startWatchApp', activityKind == null ? null : {
-        'kind': activityKind,
-        'indoor': indoor,
-      });
+  Future<bool> startWatchApp({String? activityKind, bool? indoor}) => _invoke(
+    'startWatchApp',
+    activityKind == null ? null : {'kind': activityKind, 'indoor': indoor},
+  );
 
   Future<bool> _invoke(String method, [Object? arguments]) async {
     try {
@@ -142,7 +141,8 @@ class NoopWatchLiveLink implements WatchLiveLink {
   Future<bool> sendState(String json) async => false;
 
   @override
-  Future<bool> startWatchApp({String? activityKind, bool? indoor}) async => false;
+  Future<bool> startWatchApp({String? activityKind, bool? indoor}) async =>
+      false;
 }
 
 final watchLiveLinkProvider = Provider<WatchLiveLink>(

@@ -1031,9 +1031,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('a swim never launches or updates the watch', (
-      tester,
-    ) async {
+    testWidgets('a swim never launches or updates the watch', (tester) async {
       final h = _Harness(tester, store: store);
       await h.start();
       final engine = h.container.read(liveWorkoutEngineProvider);
@@ -1061,9 +1059,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('a watch command for a swim is not applied', (
-      tester,
-    ) async {
+    testWidgets('a watch command for a swim is not applied', (tester) async {
       final h = _Harness(tester, store: store);
       await h.start();
       final started = await startAct(h, _sessionId);
@@ -1124,9 +1120,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('a swim after a strength workout stays silent', (
-      tester,
-    ) async {
+    testWidgets('a swim after a strength workout stays silent', (tester) async {
       final h = _Harness(tester, store: store);
       await h.start();
       final strength = await h.seed();

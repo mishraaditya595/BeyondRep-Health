@@ -141,15 +141,19 @@ SessionState buildPhoneSessionState({
   final moving = activity == null
       ? null
       : activity.movingSeconds ??
-          ((activityEnd.difference(session.startedAtUtc).inMilliseconds -
-                      activityPause - (outdoor?.autoPausedMs ?? 0)) ~/ 1000)
-              .clamp(0, maxMovingSeconds).toInt();
+            ((activityEnd.difference(session.startedAtUtc).inMilliseconds -
+                        activityPause -
+                        (outdoor?.autoPausedMs ?? 0)) ~/
+                    1000)
+                .clamp(0, maxMovingSeconds)
+                .toInt();
   final distance = activity == null
       ? null
       : (endReason == null ? outdoor?.distanceMeters : null) ??
-          activity.distanceMeters;
+            activity.distanceMeters;
   final measuredSpeed = outdoor?.currentSpeedMps;
-  final speed = endReason == null &&
+  final speed =
+      endReason == null &&
           !paused &&
           distance != null &&
           distance > 0 &&
@@ -183,21 +187,26 @@ SessionState buildPhoneSessionState({
     endReason: endReason,
     pausedAtUtc: paused && endReason == null
         ? (activity?.pausedAtUtc ?? pausedAt) == null
-            ? null
-            : _utc((activity?.pausedAtUtc ?? pausedAt)!)
+              ? null
+              : _utc((activity?.pausedAtUtc ?? pausedAt)!)
         : null,
     pausedSeconds: activity == null
         ? (pausedSeconds > 0 ? pausedSeconds : null)
         : ((activity.pausedMs ~/ 1000) > 0 ? activity.pausedMs ~/ 1000 : null),
-    activity: activity == null ? null : {
-      'kind': activity.kind.wire,
-      'indoor': activity.indoor,
-      if (distance != null) 'distance_meters': distance.clamp(0, maxActivityDistanceMeters).toInt(),
-      'moving_seconds': ?moving,
-      'pace_seconds_per_km': ?pace,
-      if (speed != null && activity.kind == ActivityKind.cycle)
-        'speed_meters_per_second': speed,
-    },
+    activity: activity == null
+        ? null
+        : {
+            'kind': activity.kind.wire,
+            'indoor': activity.indoor,
+            if (distance != null)
+              'distance_meters': distance
+                  .clamp(0, maxActivityDistanceMeters)
+                  .toInt(),
+            'moving_seconds': ?moving,
+            'pace_seconds_per_km': ?pace,
+            if (speed != null && activity.kind == ActivityKind.cycle)
+              'speed_meters_per_second': speed,
+          },
     appliedCommandIds: applied,
     rejectedCommands: rejected,
     exercises: [
@@ -413,7 +422,8 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     }
     _lastView = view;
     _syncTimer();
-    if (view.session.activity == null || newSession ||
+    if (view.session.activity == null ||
+        newSession ||
         previousStatus != view.session.status) {
       _broadcast(force: view.session.activity != null);
     }
@@ -430,8 +440,12 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     if (reason == null) return;
     _trackPause(last);
     if (_accountKey == null) return;
-    final completed = last.session.activity == null ? null : _stored(last.session.uuid);
-    final terminal = completed == null ? last : ActiveWorkoutView(completed, last.checkpoint);
+    final completed = last.session.activity == null
+        ? null
+        : _stored(last.session.uuid);
+    final terminal = completed == null
+        ? last
+        : ActiveWorkoutView(completed, last.checkpoint);
     final json = _stateJson(terminal, endReason: reason);
     _endedJson = json;
     _endedUntil = _clock().add(_endedResendFor);
@@ -514,7 +528,9 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       }
       _lastActivitySentAt = now;
       if (endReason == null && !activity.indoor && activity.kind.hasRoute) {
-        outdoor = ref.read(outdoorRecorderProvider.notifier).snapshotFor(view.session.uuid);
+        outdoor = ref
+            .read(outdoorRecorderProvider.notifier)
+            .snapshotFor(view.session.uuid);
       }
     }
     final state = buildPhoneSessionState(
@@ -685,18 +701,22 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     OutdoorRouteRecorder? recorder;
     var committed = false;
     try {
-      if (!view.session.activity!.indoor && view.session.activity!.kind.hasRoute) {
+      if (!view.session.activity!.indoor &&
+          view.session.activity!.kind.hasRoute) {
         recorder = ref.read(outdoorRecorderProvider.notifier);
         await recorder.hold(at);
       }
-      if (!ref.mounted || _accountKey != account || _finishingActivity != id) return;
+      if (!ref.mounted || _accountKey != account || _finishingActivity != id)
+        return;
       final latest = _stored(uuid);
       if (latest == null || latest.revision != view.session.revision) {
         _settle(id, 'not_allowed');
         return;
       }
       final result = _run(() {
-        ref.read(workoutActionsProvider).finishActivity(latest, finishedAtUtc: at);
+        ref
+            .read(workoutActionsProvider)
+            .finishActivity(latest, finishedAtUtc: at);
         return null;
       });
       committed = result == null;
@@ -708,7 +728,8 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     } finally {
       if (ref.mounted && _accountKey == account && _finishingActivity == id) {
         _finishingActivity = null;
-        if (!committed && recorder?.snapshotFor(uuid) != null) recorder?.release();
+        if (!committed && recorder?.snapshotFor(uuid) != null)
+          recorder?.release();
       }
     }
   }

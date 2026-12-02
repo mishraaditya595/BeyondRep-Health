@@ -335,8 +335,16 @@ sealed class WatchMessage {
             },
           );
           final kind = a.oneOf('kind', {
-            'walk', 'run', 'cycle', 'hike', 'football', 'cricket',
-            'basketball', 'tennis', 'badminton', 'other_sport',
+            'walk',
+            'run',
+            'cycle',
+            'hike',
+            'football',
+            'cricket',
+            'basketball',
+            'tennis',
+            'badminton',
+            'other_sport',
           });
           final indoor = a.boolean('indoor');
           final distance = a.optionalInteger('distance_meters', max: 1000000);
