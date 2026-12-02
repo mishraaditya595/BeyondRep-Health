@@ -137,22 +137,22 @@
 - [ ] **Step 4: Run the tests.** Run `flutter test test/progress/`. Expected: PASS. Then run `dart format --output=none --set-exit-if-changed lib test` and `flutter analyze`.
 - [ ] **Step 5: Commit.** `feat(map): route card on vector tiles with a tiny credit`.
 
-### Task 4: Licence check, ADR-0020, privacy and release docs
+### Task 4: Licence check, ADR-0021, privacy and release docs
 
 **Files:**
-- Create: `docs/adr/0020-vector-route-map-openfreemap.md`
-- Modify: `docs/adr/0018-phone-activities.md` (stage 3: drop the colour matrix text and point to ADR-0020 for the map source and credit)
+- Create: `docs/adr/0021-vector-route-map-openfreemap.md`
+- Modify: `docs/adr/0018-phone-activities.md` (stage 3: drop the colour matrix text and point to ADR-0021 for the map source and credit)
 - Modify: `docs/PRIVACY_POLICY_INPUTS.md` (processor row: OpenFreeMap replaces the OpenStreetMap Foundation; location note and 6.1/6.2 answers recheck; tile requests now also include style fonts; "a new map tile provider" trigger)
 - Modify: `apps/website/src/pages/privacy.astro` (map paragraph, provider row, data location, using what OpenFreeMap's privacy page says it logs and where it is based)
 - Modify: `docs/RELEASE.md` (new "Vector route map stage 1" device checks: light and dark look, offline first open, credit sheet links, account deletion clears the cache, low-end Android scroll smoothness)
 - Modify: `docs/ROADMAP.md` if it lists the route map source
 - Modify: `docs/REPOSITORY_LAYOUT.md` if Task 1 needed it
 
-- [ ] **Step 1: Check the licence.** Read the OSMF Attribution Guidelines (`https://osmfoundation.org/wiki/Licence/Attribution_Guidelines`), OpenFreeMap's terms and privacy page (`https://openfreemap.org`, `https://openfreemap.org/privacy/`) and the OpenMapTiles licence. Write down whether a visible "© OpenStreetMap" plus a tap-for-more sheet is acceptable. If it is not, change `MAP_TILE_ATTRIBUTION`'s default to `OpenFreeMap © OpenMapTiles © OpenStreetMap` and update the Task 3 tests, keeping the same size, no box and one line. Record the finding and the links in ADR-0020.
-- [ ] **Step 2: Write ADR-0020.** Cover the context (raster tiles and the matrix), the decision (`flutter_map_vector_tiles` 2.12.0, OpenFreeMap, bundled Daylight styles, defines, headers, cache, credit), the alternatives (`maplibre_gl` 3D, `vector_map_tiles`, keeping raster), what OpenFreeMap receives, the self-host path before public launch (a PMTiles or TileJSON source via `MAP_VECTOR_TILEJSON_URL` and `MAP_GLYPHS_URL`), and the stages (2 pace colours, 3 full-screen map). Status: "Implemented in source, not released or device-verified" after merge.
+- [ ] **Step 1: Check the licence.** Read the OSMF Attribution Guidelines (`https://osmfoundation.org/wiki/Licence/Attribution_Guidelines`), OpenFreeMap's terms and privacy page (`https://openfreemap.org`, `https://openfreemap.org/privacy/`) and the OpenMapTiles licence. Write down whether a visible "© OpenStreetMap" plus a tap-for-more sheet is acceptable. If it is not, change `MAP_TILE_ATTRIBUTION`'s default to `OpenFreeMap © OpenMapTiles © OpenStreetMap` and update the Task 3 tests, keeping the same size, no box and one line. Record the finding and the links in ADR-0021.
+- [ ] **Step 2: Write ADR-0021.** Cover the context (raster tiles and the matrix), the decision (`flutter_map_vector_tiles` 2.12.0, OpenFreeMap, bundled Daylight styles, defines, headers, cache, credit), the alternatives (`maplibre_gl` 3D, `vector_map_tiles`, keeping raster), what OpenFreeMap receives, the self-host path before public launch (a PMTiles or TileJSON source via `MAP_VECTOR_TILEJSON_URL` and `MAP_GLYPHS_URL`), and the stages (2 pace colours, 3 full-screen map). Status: "Implemented in source, not released or device-verified" after merge.
 - [ ] **Step 3: Update the privacy inputs, website privacy page, RELEASE.md, ADR-0018 and ROADMAP.** Then run the website checks: `cd apps/website && npm ci && npm test && npm run build && npm run check-links`. If `check-links` can't reach external hosts from the sandbox, record that as not run.
 - [ ] **Step 4: Run the repository checks.** Run `python3 -m unittest discover -s tool -p 'test_*.py'` from the root. Expected: PASS.
-- [ ] **Step 5: Commit.** `docs(map): ADR-0020 vector route map and privacy updates`.
+- [ ] **Step 5: Commit.** `docs(map): ADR-0021 vector route map and privacy updates`.
 
 ### Task 5: Full verification
 
