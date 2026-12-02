@@ -69,8 +69,8 @@ class LocationPermissionsTest(unittest.TestCase):
             info = plistlib.load(f)
         self.assertEqual(
             info.get("NSLocationWhenInUseUsageDescription"),
-            "BeyondRep uses your location during an outdoor activity to measure "
-            "distance for your Apple Health workout.",
+            "BeyondRep uses your location during outdoor activities to measure workout "
+            "distance and save your standalone activity route privately on this watch.",
         )
         for key in ("NSLocationAlwaysUsageDescription", "NSLocationAlwaysAndWhenInUseUsageDescription"):
             self.assertNotIn(key, info)

@@ -818,7 +818,6 @@ final class AppModel: ObservableObject {
             activityLastSentMs = 0
             activity = state
             activityError = nil
-            startLocalRoute(state)
             let configuration = HKWorkoutConfiguration()
             switch kind {
             case .walk: configuration.activityType = .walking
@@ -837,6 +836,7 @@ final class AppModel: ObservableObject {
                 recorder.discard()
                 return
             }
+            startLocalRoute(state)
             activityChanged()
         } catch {
             activityError = "Could not start activity."
