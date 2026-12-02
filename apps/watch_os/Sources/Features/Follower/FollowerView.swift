@@ -72,7 +72,7 @@ struct FollowerHeader: View {
                 Label(recorder.heartRate.map(String.init) ?? "\u{2014}", systemImage: "heart.fill")
                     .labelStyle(.titleAndIcon)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Palette.heart)
+                    .foregroundStyle(recorder.heartRate == nil ? Palette.secondary : Palette.heart)
                     .accessibilityLabel(recorder.heartRate.map { "Heart rate \($0)" } ?? "Heart rate not available")
                 Spacer()
                 if !dimmed {
@@ -305,7 +305,7 @@ struct FollowerRestPage: View {
             Circle().stroke(Palette.surface, lineWidth: 8)
             Circle()
                 .trim(from: 0, to: fraction)
-                .stroke(Palette.time, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .stroke(dimmed ? Palette.secondary : Palette.time, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text(dimmed ? "\(max(1, (seconds + 59) / 60)) min" : String(format: "%d:%02d", seconds / 60, seconds % 60))
                 .font(.title2.weight(.bold).monospacedDigit())
@@ -334,9 +334,7 @@ struct FollowerOverviewPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
-                Text(state.name)
-                    .font(.footnote.weight(.heavy))
-                    .foregroundStyle(Palette.ink)
+                Text(state.name).watchTitle()
                 ForEach(state.exercises, id: \.exerciseId) { exercise in
                     HStack {
                         Text(exercise.name)
@@ -367,8 +365,7 @@ struct FollowerOverviewPage: View {
         .sheet(item: $confirming) { which in
             VStack(spacing: 6) {
                 Text(which == .finish ? "Finish on your iPhone?" : "Discard this workout?")
-                    .font(.footnote.weight(.heavy))
-                    .foregroundStyle(Palette.ink)
+                    .watchTitle()
                     .multilineTextAlignment(.center)
                 if which == .discard {
                     Text("Your iPhone asks you to confirm.")

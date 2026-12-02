@@ -51,7 +51,7 @@ struct RestPage: View {
             Circle().stroke(Palette.surface, lineWidth: 8)
             Circle()
                 .trim(from: 0, to: fraction)
-                .stroke(Palette.time, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .stroke(dimmed ? Palette.secondary : Palette.time, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             // The always-on dimmed state shows whole minutes, no seconds.
             Text(dimmed ? "\(max(1, (seconds + 59) / 60)) min" : String(format: "%d:%02d", seconds / 60, seconds % 60))

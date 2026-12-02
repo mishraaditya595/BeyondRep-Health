@@ -283,6 +283,7 @@ class WatchScreensTest {
         showRoot(initialPage = 1, fontScale = 1.3f)
         waitForText("Week 1 day 1")
         compose.onNodeWithText("Week 1 day 1").assertIsDisplayed()
+        compose.onNodeWithText("Next", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

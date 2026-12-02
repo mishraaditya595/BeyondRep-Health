@@ -33,7 +33,7 @@ struct EndConfirmView: View {
                         dismiss()
                         Task { await model.finishWorkout() }
                     }
-                    .primaryAction()
+                    .primaryAction(enabled: hasSets)
                     .disabled(!hasSets)
                     .frame(minHeight: 44)
                     if !hasSets {

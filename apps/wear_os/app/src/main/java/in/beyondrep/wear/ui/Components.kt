@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Text
+import `in`.beyondrep.wear.core.glance.GlanceState
 import `in`.beyondrep.wear.core.look.EnergyBand
 import `in`.beyondrep.wear.core.look.MetricColor
 
@@ -125,7 +126,7 @@ fun MetricValue(
     size: MetricSize = MetricSize.MEDIUM,
     modifier: Modifier = Modifier,
 ) {
-    if (value == null || value == "—") {
+    if (value == null || value == GlanceState.MISSING) {
         Row(modifier) { BrText("—", color = Palette.secondary, size = size.valueSp, weight = FontWeight.Bold, maxLines = 1) }
         return
     }
@@ -159,7 +160,7 @@ fun BrTag(text: String, warning: Boolean = false, modifier: Modifier = Modifier)
 @Composable
 fun BandMark(band: String) {
     val parsed = EnergyBand.fromWire(band) ?: return
-    if (parsed == EnergyBand.LOW) {
+    if (parsed.isWarning) {
         BrTag(parsed.word, warning = true)
     } else {
         Box(Modifier.clearAndSetSemantics {}) { BrText(parsed.word, color = Palette.band(parsed), size = 11) }

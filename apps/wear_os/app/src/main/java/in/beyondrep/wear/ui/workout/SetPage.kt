@@ -36,12 +36,16 @@ import `in`.beyondrep.wear.ui.Palette
 import `in`.beyondrep.wear.ui.Surface
 import java.time.Duration
 
+/** A missing heart rate is a muted dash, never the heart colour. */
+internal fun heartRateColor(heartRate: Int?, color: androidx.compose.ui.graphics.Color): androidx.compose.ui.graphics.Color =
+    if (heartRate == null) Palette.secondary else color
+
 /** The heart rate and elapsed time row at the top of the Set and Overview pages. */
 @Composable
 internal fun HeartRateText(heartRate: Int?, color: androidx.compose.ui.graphics.Color = Palette.heart, size: Int = 11) {
     val description = heartRate?.let { "Heart rate $it beats per minute" } ?: "Heart rate not available"
     BrText(
-        heartRate?.toString() ?: "—", color = color, size = size, weight = FontWeight.SemiBold,
+        heartRate?.toString() ?: "—", color = heartRateColor(heartRate, color), size = size, weight = FontWeight.SemiBold,
         modifier = Modifier.clearAndSetSemantics { contentDescription = description },
     )
 }

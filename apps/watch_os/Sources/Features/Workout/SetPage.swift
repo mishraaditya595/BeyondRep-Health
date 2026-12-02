@@ -65,7 +65,7 @@ struct SetPage: View {
             Label(recorder.heartRate.map(String.init) ?? "\u{2014}", systemImage: "heart.fill")
                 .labelStyle(.titleAndIcon)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(Palette.heart)
+                .foregroundStyle(recorder.heartRate == nil ? Palette.secondary : Palette.heart)
                 .accessibilityLabel(recorder.heartRate.map { "Heart rate \($0)" } ?? "Heart rate not available")
             Spacer()
             if !dimmed {

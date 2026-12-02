@@ -57,7 +57,7 @@ The attached research is a feasibility study, not a built watch prototype. Its c
 Both watches are dark only and use the dark column of [Metric colours](DESIGN_SYSTEM.md#metric-colours). The values live in each core (`apps/wear_os/core/src/main/kotlin/in/beyondrep/wear/core/look/WatchLook.kt` and `BeyondRepWatchCore/Look/WatchLook.swift`, tested); the `Palette`s only turn them into colours.
 A number and its smaller unit take the metric colour, labels are ink, and a missing value is a muted "—".
 Energy is mint, with a Good, Fair or Low band word (Low as a warning tag). Sleep stages are shades of the sleep colour.
-There is one ink semibold title style, the Next tag, cards at radius 12 and inner boxes at 10, and a lime fill only for Log set, Start, Save workout and summary Done.
+There is one ink semibold title style, the Next tag, cards at radius 12 and inner boxes at 10, and a lime fill on the primary workout action of each screen (Log set, Start (on Wear OS the Next card's Start), Save workout, summary Done). A missing live heart rate is a muted "—", never the heart colour.
 Implemented in source; not device-verified.
 
 ## Repository entry points

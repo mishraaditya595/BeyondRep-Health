@@ -56,7 +56,7 @@ private fun Stat(line: StatLine) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
-        BrText(line.label, size = 11)
+        BrText(line.label, size = 11, modifier = Modifier.weight(1f))
         MetricValue(line.value, line.unit, line.color, MetricSize.SMALL)
     }
 }

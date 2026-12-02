@@ -11,12 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import `in`.beyondrep.wear.core.session.WorkoutController
 import `in`.beyondrep.wear.ui.BrButton
 import `in`.beyondrep.wear.ui.BrText
+import `in`.beyondrep.wear.ui.BrTitle
 import `in`.beyondrep.wear.ui.Palette
 
 /** Jump to an exercise or add one. Adding lists the phone's recent exercises. */
@@ -38,7 +38,7 @@ fun ExercisesScreen(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (adding) {
-            item { BrText("Add exercise", color = Palette.secondary, size = 13, weight = FontWeight.ExtraBold) }
+            item { BrTitle("Add exercise") }
             if (recent.isEmpty()) {
                 item {
                     BrText(
@@ -49,7 +49,7 @@ fun ExercisesScreen(
             }
             for (exercise in recent) item { BrButton(exercise.name, { onAdd(exercise) }, Modifier.fillMaxWidth(0.85f)) }
         } else {
-            item { BrText("Exercises", color = Palette.secondary, size = 13, weight = FontWeight.ExtraBold) }
+            item { BrTitle("Exercises") }
             for (exercise in template.exercises) {
                 item {
                     val ids = exercise.sets.map { it.setId }.toSet()

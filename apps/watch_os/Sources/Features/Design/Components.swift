@@ -94,10 +94,10 @@ struct EnergyBandMark: View {
 }
 
 extension View {
-    /// The lime filled button.
-    func primaryAction() -> some View {
+    /// The lime filled button; disabled, it is a muted surface fill with secondary text (as on Wear OS).
+    func primaryAction(enabled: Bool = true) -> some View {
         buttonStyle(.borderedProminent)
-            .tint(Palette.performance)
-            .foregroundStyle(Palette.canvas)
+            .tint(enabled ? Palette.performance : Palette.surface)
+            .foregroundStyle(enabled ? Palette.canvas : Palette.secondary)
     }
 }

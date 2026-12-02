@@ -31,7 +31,7 @@ struct OverviewPage: View {
                 }
                 row("Heart rate") {
                     Text(recorder.heartRate.map(String.init) ?? "\u{2014}")
-                        .foregroundStyle(Palette.heart)
+                        .foregroundStyle(recorder.heartRate == nil ? Palette.secondary : Palette.heart)
                         .accessibilityLabel(recorder.heartRate.map { "Heart rate \($0)" } ?? "Heart rate not available")
                 }
                 row("Sets") {
