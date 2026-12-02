@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import CoreFoundation
 
 /// What an applied `ack` did to a session.
 public enum AckEffect: Equatable {
@@ -1070,6 +1071,43 @@ public final class WatchRouteArchive {
         return segments
     }
 
+    /// Called only with a live, current phone manifest that names a known
+    /// completed outdoor workout. Import and receiver delivery marker commit
+    /// together; replay never replaces a different route or tombstone.
+    public func importReplica(_ manifest: RouteWire, packet: Data) throws {
+        let key = manifest.accountKey, id = manifest.workoutId
+        try check(key,id)
+        guard manifest.type == "file", let start = manifest.start, let end = manifest.end,
+              let kind = manifest.kind, let hash = manifest.digest, manifest.size == packet.count,
+              let limit = Int32(exactly:(end-start)/100)
+        else { throw ArchiveError.invalid }
+        let points = try ActivityRoutePacket.decode(packet, sha256:hash, maxElapsedDeciseconds:limit)
+        try db.transaction {
+            guard try !tombstoned(key,id) else { throw ArchiveError.conflict }
+            if let row = try db.query("SELECT start_ms,end_ms,kind FROM routes WHERE account_key=? AND workout_id=?",args(key,id)).first {
+                guard row == [.int(start),.int(end),.text(kind)],
+                      try ActivityRoutePacket.encode(segments(accountKey:key,workoutId:id)) == packet
+                else { throw ArchiveError.conflict }
+            } else {
+                let total = try int(db.query("SELECT count(*) FROM route_points")[0][0])
+                guard total + Int64(points.reduce(0) { $0 + $1.count }) <= Int64(maxArchivePoints)
+                else { throw ArchiveError.full }
+                try db.execute("INSERT INTO routes(account_key,workout_id,start_ms,end_ms,kind,delivered) VALUES(?,?,?,?,?,1)",
+                    args(key,id) + [.int(start),.int(end),.text(kind)])
+                var seq: Int64 = 0
+                for (segment, run) in points.enumerated() {
+                    for p in run {
+                        try db.execute("INSERT INTO route_points(account_key,workout_id,seq,segment,lat,lon,elapsed,accuracy) VALUES(?,?,?,?,?,?,?,?)",
+                            args(key,id) + [.int(seq),.int(Int64(segment)),.int(Int64(p.latitudeE7)),.int(Int64(p.longitudeE7)),
+                                            .int(Int64(p.elapsedDeciseconds)),.int(Int64(p.accuracyDm))])
+                        seq += 1
+                    }
+                }
+            }
+            try db.execute("UPDATE routes SET delivered=1 WHERE account_key=? AND workout_id=?",args(key,id))
+        }
+    }
+
     public func markDelivered(accountKey key: String, workoutId id: String, sha256: String) throws {
         try check(key,id)
         let packet = try ActivityRoutePacket.encode(segments(accountKey:key,workoutId:id))
@@ -1100,5 +1138,107 @@ public final class WatchRouteArchive {
                 try db.execute("DELETE FROM routes WHERE account_key=? AND delivered=1", [.text(key)])
             }
         }
+    }
+}
+
+
+/// Closed control/metadata contract for the paired route channel. Never
+/// serialized into the workout or live-state protocols.
+public struct RouteWire: Equatable {
+    public let type: String
+    public let accountKey: String
+    public let epoch: String
+    public let transferId: String
+    public let workoutId: String
+    public let origin: String?
+    public let kind: String?
+    public let start: Int64?
+    public let end: Int64?
+    public let digest: String?
+    public let size: Int?
+    public let enabled: Bool?
+
+    public init(json: String) throws {
+        guard json.utf8.count <= 2048,
+              let object = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+        else { throw WatchRouteArchive.ArchiveError.invalid }
+        let base: Set<String> = ["v","type","account_key","epoch","transfer_id","workout_id"]
+        let detail: Set<String> = ["origin","kind","start_ms","end_ms","sha256","size"]
+        guard let type = object["type"] as? String,
+              let key = object["account_key"] as? String,
+              key.count == 64, key.allSatisfy({ "0123456789abcdef".contains($0) }),
+              let epoch = object["epoch"] as? String, Self.uuid(epoch),
+              let transfer = object["transfer_id"] as? String, Self.uuid(transfer),
+              let workout = object["workout_id"] as? String, Self.uuid(workout),
+              Self.integer(object["v"]) == 1
+        else { throw WatchRouteArchive.ArchiveError.invalid }
+        self.type = type
+        accountKey = key
+        self.epoch = epoch
+        transferId = transfer
+        workoutId = workout
+        if type == "hello" {
+            guard Set(object.keys) == base.union(["enabled"]),
+                  let enabled = object["enabled"] as? NSNumber,
+                  CFGetTypeID(enabled) == CFBooleanGetTypeID()
+            else { throw WatchRouteArchive.ArchiveError.invalid }
+            self.enabled = enabled.boolValue
+            origin = nil; kind = nil; start = nil; end = nil; digest = nil; size = nil
+        } else if type == "delete" || type == "deleted" {
+            guard Set(object.keys) == base else { throw WatchRouteArchive.ArchiveError.invalid }
+            enabled = nil; origin = nil; kind = nil; start = nil; end = nil; digest = nil; size = nil
+        } else {
+            guard ["manifest","request","file","receipt"].contains(type),
+                  Set(object.keys) == base.union(detail),
+                  let origin = object["origin"] as? String, ["northstar_phone","beyondrep_watch"].contains(origin),
+                  let kind = object["kind"] as? String, ["walk","run","cycle","hike"].contains(kind),
+                  let start = Self.integer(object["start_ms"]), let end = Self.integer(object["end_ms"]),
+                  start >= 0, end >= start, (end-start)/100 <= Int64(ActivityRoutePacket.maxElapsedDeciseconds)
+            else { throw WatchRouteArchive.ArchiveError.invalid }
+            let hash = object["sha256"] as? String
+            let count = Self.integer(object["size"])
+            if type == "manifest" && object["sha256"] is NSNull && object["size"] is NSNull {
+                digest = nil; size = nil
+            } else {
+                guard let hash, hash.count == 64, hash.allSatisfy({ "0123456789abcdef".contains($0) }),
+                      let count, (36...Int64(ActivityRoutePacket.maxBytes)).contains(count)
+                else { throw WatchRouteArchive.ArchiveError.invalid }
+                digest = hash; size = Int(count)
+            }
+            self.origin = origin; self.kind = kind; self.start = start; self.end = end; enabled = nil
+        }
+    }
+
+    private static func uuid(_ value: String) -> Bool {
+        UUID(uuidString:value) != nil && value == value.lowercased() && value.count == 36
+    }
+
+    private static func integer(_ value: Any?) -> Int64? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+              number.doubleValue.isFinite,
+              abs(number.doubleValue) <= 9_007_199_254_740_991,
+              number.doubleValue.rounded(.towardZero) == number.doubleValue
+        else { return nil }
+        return number.int64Value
+    }
+
+    public func sameWorkout(_ other: RouteWire) -> Bool {
+        accountKey == other.accountKey && epoch == other.epoch && transferId == other.transferId &&
+            workoutId == other.workoutId && origin == other.origin && kind == other.kind &&
+            start == other.start && end == other.end
+    }
+
+    public func json(type next: String, packet: Data? = nil) throws -> String {
+        var raw: [String: Any] = ["v":1,"type":next,"account_key":accountKey,"epoch":epoch,
+                                  "transfer_id":transferId,"workout_id":workoutId]
+        if next != "delete" && next != "deleted" {
+            guard let origin, let kind, let start, let end else { throw WatchRouteArchive.ArchiveError.invalid }
+            raw["origin"] = origin; raw["kind"] = kind; raw["start_ms"] = start; raw["end_ms"] = end
+            raw["sha256"] = packet.map(ActivityRoutePacket.digest) ?? digest
+            raw["size"] = packet?.count ?? size
+        }
+        let result = String(decoding: try JSONSerialization.data(withJSONObject: raw), as: UTF8.self)
+        _ = try RouteWire(json:result)
+        return result
     }
 }

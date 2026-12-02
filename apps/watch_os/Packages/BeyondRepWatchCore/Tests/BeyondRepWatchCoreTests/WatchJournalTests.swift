@@ -225,6 +225,29 @@ final class WatchJournalTests: XCTestCase {
         XCTAssertTrue(try journal.routeAccountCleanups().isEmpty)
     }
 
+    func testRouteReplicaRequiresMatchingIdentityAndCannotResurrect() throws {
+        let journal = try WatchJournal(url:url)
+        try journal.saveBinding(TestMessages.binding(key))
+        let archive = try WatchRouteArchive(url:dir.appendingPathComponent("replica.sqlite"),
+            boundAccount:{try journal.binding()?.accountKey})
+        let packet = try ActivityRoutePacket.encode([[.init(latitudeE7:100,longitudeE7:-100,elapsedDeciseconds:0,accuracyDm:50)]])
+        let hash = ActivityRoutePacket.digest(packet)
+        let raw: [String:Any] = ["v":1,"type":"file","account_key":key,
+            "epoch":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","transfer_id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            "workout_id":session,"origin":"northstar_phone","kind":"run","start_ms":1000000,"end_ms":1001000,
+            "sha256":hash,"size":packet.count]
+        let wire = try RouteWire(json:String(decoding:JSONSerialization.data(withJSONObject:raw),as:UTF8.self))
+        try archive.importReplica(wire,packet:packet)
+        try archive.importReplica(wire,packet:packet)
+        XCTAssertEqual(try archive.entries(accountKey:key).first?.delivered,true)
+        XCTAssertThrowsError(try archive.importReplica(wire,packet:packet+Data([0])))
+        var invalid = raw
+        invalid["coordinates"] = [0,0]
+        XCTAssertThrowsError(try RouteWire(json:String(decoding:JSONSerialization.data(withJSONObject:invalid),as:UTF8.self)))
+        try archive.delete(accountKey:key,workoutId:session)
+        XCTAssertThrowsError(try archive.importReplica(wire,packet:packet))
+    }
+
     func testRecordIsAtomic() throws {
         let journal = try WatchJournal(url: url)
         try recordSession(journal, sets: 0)
