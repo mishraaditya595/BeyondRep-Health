@@ -14,20 +14,8 @@ struct TrendDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text(detail.title)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Palette.accent(metric))
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(detail.value)
-                        .font(.system(.title2, design: .rounded).weight(.bold))
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.ink)
-                    if let unit = detail.unit, detail.value != GlanceState.missing {
-                        Text(unit)
-                            .font(.caption2)
-                            .foregroundStyle(Palette.secondary)
-                    }
-                }
+                Text(detail.title).watchTitle()
+                MetricValueText(value: detail.value, unit: detail.unit, color: metric.color, size: .large)
                 if let caption = detail.caption {
                     Text(caption)
                         .font(.caption2)
@@ -78,7 +66,7 @@ struct WeekChart: View {
             ForEach(present, id: \.date) { point in
                 if style == .bars {
                     BarMark(x: .value("Day", point.date, unit: .day), y: .value("Value", y(point)))
-                        .foregroundStyle(point.isToday ? tint : tint.opacity(0.45))
+                        .foregroundStyle(point.isToday ? tint : tint.opacity(0.25))
                 } else {
                     LineMark(x: .value("Day", point.date, unit: .day), y: .value("Value", y(point)))
                         .foregroundStyle(tint)

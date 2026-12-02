@@ -10,14 +10,6 @@ struct ReadinessDetailView: View {
     let reason: String?
     let factors: [Glance.Factor]
 
-    private var color: Color {
-        switch line.band {
-        case "good": return Palette.performance
-        case "fair": return Palette.caution
-        default: return Palette.destructive
-        }
-    }
-
     private func name(_ input: String) -> String {
         switch input {
         case "sleep": return "Sleep"
@@ -32,11 +24,14 @@ struct ReadinessDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    ReadinessRing(score: line.score, color: color, size: 52)
-                    Text(line.headline)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+                    ReadinessRing(score: line.score, size: 52)
+                    VStack(alignment: .leading, spacing: 2) {
+                        EnergyBandMark(band: line.band)
+                        Text(line.headline)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Palette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Energy \(line.score) of 100, \(line.headline)")
@@ -50,7 +45,7 @@ struct ReadinessDetailView: View {
                     HStack {
                         Text(name(factor.input))
                             .font(.caption2)
-                            .foregroundStyle(Palette.secondary)
+                            .foregroundStyle(Palette.ink)
                         Spacer(minLength: 4)
                         Text(factor.status)
                             .font(.caption2.weight(.semibold))

@@ -11,17 +11,12 @@ struct SleepDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Sleep")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Palette.sleep)
-                Text(detail.value)
-                    .font(.system(.title2, design: .rounded).weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.ink)
+                Text("Sleep").watchTitle()
+                MetricValueText(value: detail.value, unit: nil, color: .sleep, size: .large)
                 if let caption = detail.caption {
                     Text(caption)
                         .font(.caption2)
-                        .foregroundStyle(Palette.performance)
+                        .foregroundStyle(Palette.sleep)
                 }
                 if let stages = detail.stages {
                     StagesBar(stages: stages)
@@ -47,10 +42,10 @@ private struct StagesBar: View {
 
     private var parts: [(name: String, minutes: Int, color: Color)] {
         [
-            ("Deep", stages.deep, Palette.sleep),
-            ("Core", stages.core, Palette.sleep.opacity(0.55)),
-            ("REM", stages.rem, Palette.steps),
-            ("Awake", stages.awake, Palette.caution),
+            ("Deep", stages.deep, Palette.stage(.deep)),
+            ("Core", stages.core, Palette.stage(.core)),
+            ("REM", stages.rem, Palette.stage(.rem)),
+            ("Awake", stages.awake, Palette.stage(.awake)),
         ]
     }
 
