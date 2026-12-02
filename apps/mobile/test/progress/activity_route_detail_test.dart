@@ -124,7 +124,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('Your route is kept only on this phone.'),
+        find.text('Your route is kept on your devices, not in BeyondRep backup.'),
         findsOneWidget,
       );
       expect(find.widgetWithText(NsCardTitle, 'Splits'), findsOneWidget);
@@ -187,14 +187,14 @@ void main() {
     await open(tester, null);
     expect(
       find.text(
-        'No route on this phone. A route stays on the phone that recorded it.',
+        'No local route for this activity. A surviving paired device may restore it when route transfer is enabled.',
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.ancestor(
-          of: find.textContaining('No route on this phone'),
+          of: find.textContaining('No local route for this activity'),
           matching: find.byType(Card),
         ),
         matching: find.widgetWithText(NsCardTitle, 'Route'),
