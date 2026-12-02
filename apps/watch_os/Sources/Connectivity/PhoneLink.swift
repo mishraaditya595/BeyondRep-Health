@@ -52,8 +52,78 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     /// A live message from the iPhone's open app (`["json": String]`), the
     /// fallback when the workout session is not mirrored. No reply is used.
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if let route = message["route_v1"] as? String, message.count == 1 {
+            guard session.activationState == .activated, session.isCompanionAppInstalled,
+                  route.utf8.count <= 2048 else { return }
+            onMain { $0.receiveRouteControl(route) }
+            return
+        }
         guard let json = message["json"] as? String else { return }
         onMain { $0.receive(liveMessage: Data(json.utf8)) }
+    }
+
+    /// Copy into bounded memory before the delegate returns: WC owns the
+    /// temporary receive URL. No receipt until the protected archive commits.
+    func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard session.activationState == .activated, session.isCompanionAppInstalled,
+              let metadata = file.metadata, metadata.count == 1,
+              let json = metadata["route_v1"] as? String,
+              let wire = try? RouteWire(json: json), wire.type == "file",
+              let size = wire.size,
+              let handle = try? FileHandle(forReadingFrom: file.fileURL)
+        else { return }
+        defer { try? handle.close() }
+        guard let bytes = try? handle.read(upToCount: size + 1), bytes.count == size else { return }
+        onMain { $0.receiveRouteFile(json, packet: bytes) }
+    }
+
+    @MainActor
+    func sendRouteControl(_ json: String) {
+        guard json.utf8.count <= 2048, WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isCompanionAppInstalled, session.isReachable else { return }
+        session.sendMessage(["route_v1": json], replyHandler: nil, errorHandler: nil)
+    }
+
+    @MainActor
+    func sendRouteFile(_ json: String, packet: Data, directory: URL) {
+        guard let wire = try? RouteWire(json:json), wire.type == "file", wire.size == packet.count,
+              WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isCompanionAppInstalled, session.isReachable,
+              !session.outstandingFileTransfers.contains(where: { $0.file.metadata?["route_v1"] != nil })
+        else { return }
+        let url = directory.appendingPathComponent(wire.transferId + ".route")
+        do {
+            try packet.write(to:url,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+            var checked = url
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try checked.setResourceValues(values)
+            guard try checked.resourceValues(forKeys:[.isExcludedFromBackupKey]).isExcludedFromBackup == true
+            else { try? FileManager.default.removeItem(at:url); return }
+            _ = session.transferFile(url,metadata:["route_v1":json])
+        } catch { try? FileManager.default.removeItem(at:url) }
+    }
+
+    func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        guard let metadata = fileTransfer.file.metadata,
+              let json = metadata["route_v1"] as? String,
+              let wire = try? RouteWire(json:json),
+              fileTransfer.file.fileURL.lastPathComponent == wire.transferId + ".route"
+        else { return }
+        try? FileManager.default.removeItem(at:fileTransfer.file.fileURL)
+        // Transport completion is not delivery; the next manifest retries.
+    }
+
+    @MainActor
+    func cancelRouteFiles() {
+        guard WCSession.isSupported() else { return }
+        for transfer in WCSession.default.outstandingFileTransfers
+        where transfer.file.metadata?["route_v1"] != nil {
+            transfer.cancel()
+            try? FileManager.default.removeItem(at:transfer.file.fileURL)
+        }
     }
 
     /// Sends one live message while the iPhone app is reachable. False when it

@@ -82,6 +82,11 @@ final class AppModel: ObservableObject {
     private let routeDirectory: URL?
     private var routeArchive: WatchRouteArchive?
     private var lastRouteLocation: CLLocation?
+    private var routeEpoch: String?
+    private var routePeerAccount: String?
+    private var routePeerEnabled = false
+    private var routeManifests: [String: RouteWire] = [:]
+    private var routePeerSeen = Date.distantPast
     private let inbox: PhoneInbox?
     private var midnightTask: Task<Void, Never>?
 
@@ -262,6 +267,7 @@ final class AppModel: ObservableObject {
             if finishingActivityId == nil { recorder.discard() }
         }
         if activityTerminal?.accountKey != boundAccount?.accountKey { activityTerminal = nil }
+        if routePeerAccount != boundAccount?.accountKey { resetRoutePeer() }
         _ = processRouteCleanups()
         // The phone signed in as someone else: a followed workout is dropped.
         if let follower, boundAccount?.accountKey != follower.accountKey { endFollower(.discard(sessionId: follower.sessionId ?? "")) }
@@ -776,6 +782,105 @@ final class AppModel: ObservableObject {
     func routePreview(_ id: String) -> [[ActivityRoutePacket.Point]] {
         guard let key = boundAccount?.accountKey, processRouteCleanups() else { return [] }
         return (try? protectedRouteArchive().segments(accountKey: key, workoutId: id)) ?? []
+    }
+
+    // MARK: Paired route exchange (disabled until a current phone opts in)
+
+    private func resetRoutePeer() {
+        routeEpoch = nil
+        routePeerAccount = nil
+        routePeerEnabled = false
+        routeManifests.removeAll()
+        link?.cancelRouteFiles()
+        // Only our staging files, never the protected SQLite archive.
+        if let directory = routeDirectory,
+           let files = try? FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil) {
+            for file in files where file.pathExtension == "route" { try? FileManager.default.removeItem(at:file) }
+        }
+    }
+
+    private func acceptsRoute(_ wire: RouteWire) -> Bool {
+        boundAccount?.accountKey == wire.accountKey &&
+            routePeerAccount == wire.accountKey && routeEpoch == wire.epoch &&
+            routePeerEnabled && Date().timeIntervalSince(routePeerSeen) < 180 &&
+            processRouteCleanups()
+    }
+
+    func receiveRouteControl(_ json: String) {
+        guard let wire = try? RouteWire(json:json),
+              boundAccount?.accountKey == wire.accountKey, processRouteCleanups()
+        else { return }
+        if wire.type == "hello" {
+            if routeEpoch != wire.epoch || routePeerAccount != wire.accountKey || wire.enabled != true {
+                resetRoutePeer()
+            }
+            routeEpoch = wire.epoch
+            routePeerAccount = wire.accountKey
+            routePeerEnabled = wire.enabled == true
+            routePeerSeen = Date()
+            return
+        }
+        guard routeEpoch == wire.epoch, routePeerAccount == wire.accountKey,
+              Date().timeIntervalSince(routePeerSeen) < 180,
+              let archive = try? protectedRouteArchive()
+        else { return }
+        if wire.type == "delete" {
+            // Deletions continue even while the independent route-copy switch
+            // is off. The phone's durable workout tombstone is authoritative.
+            do {
+                try archive.delete(accountKey:wire.accountKey,workoutId:wire.workoutId)
+                routeManifests.removeValue(forKey:wire.transferId)
+                if let ack = try? wire.json(type:"deleted") { link?.sendRouteControl(ack) }
+                revision += 1
+            } catch { }
+            return
+        }
+        guard acceptsRoute(wire) else { return }
+        if wire.type == "manifest" {
+            // Current phone manifest was derived from an existing completed
+            // outdoor workout; it is the sole authorization for a file.
+            if routeManifests.count >= 128 { routeManifests.removeAll() }
+            routeManifests[wire.transferId] = wire
+            let local = (try? archive.entries(accountKey:wire.accountKey))?.first { $0.id == wire.workoutId }
+            if let local {
+                guard local.startedAtMs == wire.start, local.completedAtMs == wire.end,
+                      local.kind == wire.kind,
+                      let segments = try? archive.segments(accountKey:wire.accountKey,workoutId:wire.workoutId),
+                      let packet = try? ActivityRoutePacket.encode(segments)
+                else { return }
+                let digest = ActivityRoutePacket.digest(packet)
+                if wire.digest == digest && wire.size == packet.count {
+                    try? archive.markDelivered(accountKey:wire.accountKey,workoutId:wire.workoutId,sha256:digest)
+                    if let receipt = try? wire.json(type:"receipt",packet:packet) { link?.sendRouteControl(receipt) }
+                } else if wire.digest == nil, let directory = routeDirectory,
+                          let metadata = try? wire.json(type:"file",packet:packet) {
+                    link?.sendRouteFile(metadata,packet:packet,directory:directory)
+                }
+                // A conflicting route is never overwritten.
+            } else if wire.digest != nil, let request = try? wire.json(type:"request") {
+                link?.sendRouteControl(request)
+            }
+        } else if wire.type == "receipt",
+                  let expected = routeManifests[wire.transferId], wire.sameWorkout(expected),
+                  let hash = wire.digest {
+            // A receipt is independent of the workout ACK.
+            try? archive.markDelivered(accountKey:wire.accountKey,workoutId:wire.workoutId,sha256:hash)
+            revision += 1
+        }
+    }
+
+    func receiveRouteFile(_ json: String, packet: Data) {
+        guard let wire = try? RouteWire(json:json), wire.type == "file", acceptsRoute(wire),
+              let expected = routeManifests[wire.transferId], wire.sameWorkout(expected),
+              expected.digest == wire.digest, expected.size == wire.size,
+              let archive = try? protectedRouteArchive()
+        else { return }
+        do {
+            try archive.importReplica(wire,packet:packet)
+            // Atomic archive commit above is the durable receiver receipt.
+            if let receipt = try? wire.json(type:"receipt") { link?.sendRouteControl(receipt) }
+            revision += 1
+        } catch { }
     }
 
     // MARK: Standalone activities
