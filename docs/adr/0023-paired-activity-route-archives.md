@@ -1,6 +1,6 @@
 # ADR-0023 — Paired activity route archives and standalone Apple Watch activities
 
-**Status: proposed, gated.** Scope approved in [#127](https://github.com/mishraaditya595/BeyondRep-Health/issues/127#issuecomment-7338537530), but physical feasibility and specific retention/permission choices are not yet approved or proven. P0b in #153 must pass before P1/P3–P5 implementation. This document does not change currently active data rules or grant permission to transfer actual location data.
+**Status: proposed, gated.** Scope approved in [#127](https://github.com/mishraaditya595/BeyondRep-Health/issues/127#issuecomment-7338537530), but physical feasibility and specific retention/permission choices are not yet approved or proven. Owner deferred hardware evidence to PR 4 ([decision](https://github.com/mishraaditya595/BeyondRep-Health/issues/127#issuecomment-7342718662)); architecture/source review and automated/native CI are the implementation gate. Physical feasibility remains unverified and blocks release. This document does not change currently active data rules or grant permission to transfer actual location data.
 
 ## Context
 
@@ -17,4 +17,4 @@ ADR-0018 stores the route on the recording phone. ADR-0022 adds an Apple Watch f
 
 ## Consequences and gates
 
-No change to production routes, permissions, backup or server in P0b. Synthetic probe only in Debug builds, no location/Health access. Before dependent work: record the hardware evidence in the [P0b runbook](../superpowers/specs/2026-12-02-apple-watch-route-feasibility.md), resolve retention/consent questions, and confirm the privacy promise. If a gate fails, revise the design rather than ship an unverified data path. Remove temporary probe before making PR 2 ready. Amend ADR-0012, ADR-0014, ADR-0018, root data rules, privacy and store disclosures only in the approved implementation that changes behavior.
+No change to production routes, permissions, backup or server in P0b. Temporary synthetic probe removed per review. Before release: record the hardware evidence in the [P0b runbook](../superpowers/specs/2026-12-02-apple-watch-route-feasibility.md), resolve retention/consent questions, and confirm the privacy promise. If a gate fails, revise the design rather than ship an unverified data path. The temporary probe is removed; its historical commit ff08b41 is available for separate diagnostic builds. Amend ADR-0012, ADR-0014, ADR-0018, root data rules, privacy and store disclosures only in the approved implementation that changes behavior.

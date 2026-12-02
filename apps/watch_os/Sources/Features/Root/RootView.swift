@@ -22,9 +22,6 @@ enum WatchRoute: Hashable {
 struct RootView: View {
     @ObservedObject var model: AppModel
     @State private var page: WatchPage = .home
-#if DEBUG
-    @State private var probeStatus = "Synthetic data only."
-#endif
     @AppStorage("didShowTrainHint") private var didShowTrainHint = false
 
     private var isReady: Bool {
@@ -108,27 +105,7 @@ struct RootView: View {
                 NoDataView()
             }
         case .sync:
-            // P0b synthetic probe UI (Debug builds only).
-#if DEBUG
-            ScrollView {
-                VStack(spacing: 8) {
-                    SyncView(line: model.syncLine, waiting: model.waiting)
-                    Text("Developer route probe").font(.caption.weight(.semibold))
-                    Text(probeStatus).font(.caption2)
-                    Button("Send synthetic probe") {
-                        probeStatus = model.link?.sendSyntheticRouteProbe() ?? "Link unavailable."
-                    }
-                    Button("Check probe") {
-                        probeStatus = model.link?.syntheticRouteProbeStatus() ?? "Link unavailable."
-                    }
-                    Button("Clear probe") {
-                        probeStatus = model.link?.clearSyntheticRouteProbe() ?? "Link unavailable."
-                    }
-                }
-            }
-#else
             SyncView(line: model.syncLine, waiting: model.waiting)
-#endif
         case .today:
             PlanPreviewView(model: model, planId: nil)
         case .plan(let id):

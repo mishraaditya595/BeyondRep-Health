@@ -167,23 +167,6 @@ class WatchEmbeddingTest(unittest.TestCase):
         self.assertIn("HKQuantityType(.distanceWalkingRunning)", read)
         self.assertIn("HKQuantityType(.distanceCycling)", read)
 
-    def test_p0b_transfer_probe_is_debug_only_and_synthetic(self):
-        watch = (WATCH / "Sources" / "Connectivity" / "PhoneLink.swift").read_text(encoding="utf-8")
-        phone = (ROOT / "apps" / "mobile" / "ios" / "Runner" / "WatchLinkBridge.swift").read_text(encoding="utf-8")
-        root = (WATCH / "Sources" / "Features" / "Root" / "RootView.swift").read_text(encoding="utf-8")
-        for source in (watch, phone):
-            probe = source.split("// P0b synthetic route transfer probe", 1)[1].split("#endif", 1)[0]
-            self.assertIn("#if DEBUG", probe)
-            self.assertIn("1_048_576", probe)
-            self.assertIn("transferFile(", probe)
-            self.assertIn("didReceive file: WCSessionFile", probe)
-            self.assertIn("p0b_probe", probe)
-            self.assertNotIn("CLLocation", probe)
-            self.assertNotIn("HealthKit", probe)
-        ui = root.split("// P0b synthetic probe UI", 1)[1].split("#endif", 1)[0]
-        self.assertIn("#if DEBUG", ui)
-        self.assertIn("sendSyntheticRouteProbe", ui)
-
     def _bundle_ready(self):
         ruby, bundle = shutil.which("ruby"), shutil.which("bundle")
         if not ruby or not bundle:

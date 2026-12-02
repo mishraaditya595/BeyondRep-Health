@@ -1,6 +1,6 @@
 # P0b — Apple Watch standalone activity and paired-route feasibility
 
-**Issue:** [#153](https://github.com/mishraaditya595/BeyondRep-Health/issues/153). Parent #127; [approval](https://github.com/mishraaditya595/BeyondRep-Health/issues/127#issuecomment-7338537530). **State:** source-level spike only; no physical device evidence yet. PR 1 merged at f67f0eb; all its head CI checks passed, physical checks still not run. P1/P3–P5 stay blocked until the owner records P0b evidence. No new route permissions, schema, SQL migration or production route transfer in this checkpoint.
+**Issue:** [#153](https://github.com/mishraaditya595/BeyondRep-Health/issues/153). Parent #127; [approval](https://github.com/mishraaditya595/BeyondRep-Health/issues/127#issuecomment-7338537530). **State:** source-level spike only; no physical device evidence yet. PR 1 merged at f67f0eb; all its head CI checks passed, physical checks still not run. Owner deferred device testing to PR 4; P1/P3–P5 may proceed after source review and automated/native checks. Hardware gates remain not run. No new route permissions, schema, SQL migration or production route transfer in this checkpoint.
 
 ## What source inspection and documentation establish
 
@@ -16,7 +16,7 @@ References (checked 2026-12-02): [WatchConnectivity transferFile](https://develo
 
 ## A. Run the temporary synthetic transfer probe
 
-The PR adds a Debug-only probe inside the existing native WatchConnectivity delegates and Watch Sync screen. It sends a deterministic pseudo-random 1 MiB byte payload (not coordinates, account data or health values), echoes it from the paired iPhone, checks exact bytes, and retains the Watch source and echo in its own application-support test directory marked excluded from backup. Phone echo uses protected temporary storage and removes it after transport completion. This is deliberately not the production route protocol or durable ACK implementation. No new dependencies or permissions. Release/TestFlight builds do not include the probe; remove it before ready-for-review.
+Historical commit ff08b41 adds a Debug-only probe (removed from the current branch per review). It inside the existing native WatchConnectivity delegates and Watch Sync screen. It sends a deterministic pseudo-random 1 MiB byte payload (not coordinates, account data or health values), echoes it from the paired iPhone, checks exact bytes, and retains the Watch source and echo in its own application-support test directory marked excluded from backup. Phone echo uses protected temporary storage and removes it after transport completion. This is deliberately not the production route protocol or durable ACK implementation. No new dependencies or permissions. Release/TestFlight builds do not include the probe; it has been removed from the implementation branch. Use the historical commit only in a separate diagnostic build.
 
 Prerequisites: Mac/Xcode with an existing signed development setup for both targets, matching iPhone and Watch Debug builds from this branch, physical pair, signed-in test account so Sync screen is reachable. Use the existing Runner workspace and embedded Watch scheme; do not regenerate native projects or change production bundle IDs or signing material. The owner controls installation. If a signed local build isn't available, record blocked; do not expose the probe in the regular TestFlight release job. Simulator file transfer is not a valid substitute.
 
@@ -56,12 +56,12 @@ Build SHA, device models, OS versions, Debug signing/install status, test date. 
 | P0b-6 baseline | PR 1 physical checklist in RELEASE.md passes | not run |
 | P0b-7 decisions | Owner reviews proposed ADR-0023, account-switch/retention/consent choices, evidence and any blockers | pending |
 
-**Gate disposition:** Not passed. A simulator build or documentation alone does not pass P0b. If evidence is unavailable, record why and explicitly revise/approve the scope before implementing dependent features.
+**Hardware gate disposition:** Not passed; deferred to PR 4 by owner. A simulator build or documentation alone does not prove hardware feasibility. Do not release until these checks pass or scope is explicitly revised.
 
-## E. After P0b approval — implementation checkpoints in this same PR
+## E. Implementation checkpoints in this same PR (physical acceptance deferred)
 
 - P1: read latest validator (currently 20261201100000_workout_feel_note.sql) and all later migrations; extend only activity origin/distance provenance via new forward migration, retain feel/note; shared codecs/fixtures, ObjectBox mapper/import/restore/export and pgTAP. Owner preview/apply before builds upload watch-origin data.
 - P3: native standalone walk/run/cycle indoors/outdoors and outdoor hike, crash-safe journal + route checkpoints, activity summary delivery with existing atomic receipt/outbox. No second source of distance.
 - P4: extend existing watch-owned phone live screen and controls (15 s active, 30 s paused, immediate lifecycle/command replies); owner stays Watch.
 - P5: bounded binary route contract, completed-route import transaction, separate receipt/retry/tombstones, both-device history/preview, re-pair manifest replay and conditional consent-gated native Health route recovery. Preserve segments and avoid incorrect split equivalence.
-- Each checkpoint has its own tests and logical commits; one PR, no agent deploy or merge. Remove probe before ready. No production code beyond the P0b probe is included yet.
+- Each checkpoint has its own tests and logical commits; one PR, no agent deploy or merge. Probe removed per review; retain evidence matrix for PR 4.

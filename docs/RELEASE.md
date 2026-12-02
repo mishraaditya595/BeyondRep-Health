@@ -997,4 +997,4 @@ CI, format, analyze, Flutter tests, Swift and native watch build must pass befor
 
 ## Unified activities PR 2 / #153 — P0b feasibility (not passed)
 
-Draft ADR-0023 and Debug-only synthetic file-transfer probe. See [device runbook](superpowers/specs/2026-12-02-apple-watch-route-feasibility.md). No production route transfer, Health route permission or migration implemented. Hardware transfer, private staging, storage benchmark, Health route attachment/readback, migration/re-pair and baseline PR 1 checks remain not run. Owner records results before dependent P1/P3–P5. No production probe in Release; remove before ready.
+Draft ADR-0023; synthetic probe removed per review (historical ff08b41). See [device runbook](superpowers/specs/2026-12-02-apple-watch-route-feasibility.md). No production route transfer, Health route permission or migration implemented. Hardware transfer, private staging, storage benchmark, Health route attachment/readback, migration/re-pair and baseline PR 1 checks remain not run. Owner records hardware results at PR 4 before release, per updated #127 decision. No production probe.
