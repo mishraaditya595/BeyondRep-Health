@@ -5,6 +5,8 @@ import `in`.beyondrep.wear.core.activity.ActivityMessages
 import `in`.beyondrep.wear.core.contracts.WatchMessage
 import `in`.beyondrep.wear.core.contracts.WatchMessageBody
 import `in`.beyondrep.wear.core.activity.ActivityKind
+import `in`.beyondrep.wear.core.activity.RoutePoint
+import `in`.beyondrep.wear.core.activity.ActivityRoutePacket
 import `in`.beyondrep.wear.core.activity.ActivityPhase
 import `in`.beyondrep.wear.core.store.ActivityRow
 import `in`.beyondrep.wear.exercise.ExerciseOwner
@@ -41,6 +43,9 @@ class ActivityRunner(
     val error: StateFlow<String?> = problem
     val isRecording: Boolean get() = current.value?.session?.heartbeatMillis != null
     private var readings: Job? = null
+    private var routeReadings: Job? = null
+    private val routeProblem = MutableStateFlow(false)
+    val routeIncomplete: StateFlow<Boolean> = routeProblem
     private var observer: Job? = null
     private var nativeOwned = false
     private var terminal: ActivityRow? = null
@@ -88,6 +93,7 @@ class ActivityRunner(
             current.value = row
             terminal = null
             confirmedCommand = null
+            routeProblem.value = false
             graph.bump()
             platform(Unit) { service.startForeground() }
             nativeOwned = platform(false) { sensors.startActivity(kind, indoor) }
@@ -97,6 +103,19 @@ class ActivityRunner(
 
     private fun listen() {
         readings?.cancel()
+        routeReadings?.cancel()
+        routeReadings = scope.launch {
+            sensors.location.collect { sample ->
+                lock.withLock {
+                    val row = current.value ?: return@withLock
+                    val elapsed = (sample.atMillis - row.session.startedAtMillis) / 100
+                    if (!sample.lat.isFinite() || sample.lat !in -90.0..90.0 || !sample.lon.isFinite() || sample.lon !in -180.0..180.0 || !sample.accuracy.isFinite() || sample.accuracy !in 0.0..25.0 || elapsed !in 0..ActivityRoutePacket.MAX_ELAPSED.toLong()) return@withLock
+                    try {
+                        graph.journal.appendActivityRoutePoint(row.id, row.accountKey, RoutePoint((sample.lat * 1e7).roundToInt(), (sample.lon * 1e7).roundToInt(), elapsed.toInt(), (sample.accuracy * 10).roundToInt()), sample.atMillis, clock().toEpochMilli())
+                    } catch (_: Exception) { routeProblem.value = true }
+                }
+            }
+        }
         readings = scope.launch {
             sensors.distance.collect { value ->
                 if (!value.isFinite() || value < 0 || value > 1_000_000) return@collect
@@ -122,6 +141,8 @@ class ActivityRunner(
             val key = graph.journal.binding()?.accountKey ?: return@withLock
             val row = graph.journal.activeActivity(key) ?: return@withLock
             current.value = row
+            routeProblem.value = false
+            graph.journal.breakActivityRoute(row.id, key, clock().toEpochMilli())
             graph.bump()
             platform(Unit) { service.startForeground() }
             // Do not replace a lost native session with a new cumulative distance stream.
@@ -209,6 +230,8 @@ class ActivityRunner(
     private suspend fun stopNative() {
         readings?.cancel()
         readings = null
+        routeReadings?.cancel()
+        routeReadings = null
         if (nativeOwned) platform(Unit) { sensors.end() }
         nativeOwned = false
         platform(Unit) { service.stop() }

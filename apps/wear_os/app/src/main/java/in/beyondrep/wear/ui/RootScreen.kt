@@ -1,5 +1,11 @@
 package `in`.beyondrep.wear.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +64,14 @@ fun RootScreen(viewModel: WatchViewModel) {
     }
     val activity by viewModel.activity.collectAsState()
     val activityError by viewModel.activityError.collectAsState()
+    val routeIncomplete by viewModel.routeIncomplete.collectAsState()
+    val context = LocalContext.current
+    var pendingLocation by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        val start = pendingLocation
+        pendingLocation = null
+        start?.invoke()
+    }
     val phoneFollower by viewModel.phoneFollower.collectAsState()
     var picker by remember { mutableStateOf(false) }
     var activityNow by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -72,7 +86,12 @@ fun RootScreen(viewModel: WatchViewModel) {
             BlockedScreen(activityError ?: "Activity unavailable", viewModel::dismissActivity)
         }
         activity != null -> MaterialTheme {
-            ActivityRecordingScreen(checkNotNull(activity), activityNow, viewModel::activityCommand, viewModel::dismissActivity)
+            val row = checkNotNull(activity)
+            var route by remember(row.id) { mutableStateOf(emptyList<List<`in`.beyondrep.wear.core.activity.RoutePoint>>()) }
+            LaunchedEffect(row.id, row.session.phase) {
+                if (row.session.phase == `in`.beyondrep.wear.core.activity.ActivityPhase.COMPLETED) route = viewModel.completedRoute(row)
+            }
+            ActivityRecordingScreen(row, activityNow, viewModel::activityCommand, viewModel::dismissActivity, route, routeIncomplete)
         }
         phoneFollower != null && runner !is RunnerState.Running -> MaterialTheme {
             PhoneFollowerScreen(checkNotNull(phoneFollower), activityNow, viewModel::phoneCommand)
@@ -80,7 +99,12 @@ fun RootScreen(viewModel: WatchViewModel) {
         picker && ui is WatchUi.Ready && runner is RunnerState.Idle -> MaterialTheme {
             ActivityPicker({ kind, indoor ->
                 picker = false
-                gate.afterPrompt { viewModel.startActivity(kind, indoor) }
+                gate.afterPrompt {
+                    if (!indoor && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                        pendingLocation = { viewModel.startActivity(kind, indoor) }
+                        locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    } else viewModel.startActivity(kind, indoor)
+                }
             }, { picker = false })
         }
         else -> RootContent(ui, 0, WorkoutUi(runner, now, revision, ambient, status), actions,

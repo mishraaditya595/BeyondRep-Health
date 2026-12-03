@@ -1,6 +1,8 @@
 package `in`.beyondrep.wear.exercise
 
 import android.Manifest
+import android.os.SystemClock
+import androidx.health.services.client.data.LocationAccuracy
 import `in`.beyondrep.wear.core.activity.ActivityKind
 import android.content.Context
 import android.content.pm.PackageManager
@@ -59,12 +61,16 @@ interface ExerciseSensors {
 }
 
 /** [ExerciseSensors] over Health Services `ExerciseClient`: strength training, heart rate and calories where supported and allowed, no GPS, no auto-pause. */
+data class ActivityLocation(val lat: Double, val lon: Double, val accuracy: Double, val atMillis: Long)
+
 class HealthServicesSensors(private val context: Context) : ExerciseSensors {
     private val client: ExerciseClient get() = HealthServices.getClient(context).exerciseClient
     private val flow = MutableSharedFlow<SensorReading>(extraBufferCapacity = 64)
     private var callback: ExerciseUpdateCallback? = null
     private val distanceFlow = MutableSharedFlow<Double>(extraBufferCapacity = 16)
     val distance: Flow<Double> = distanceFlow.asSharedFlow()
+    private val locations = MutableSharedFlow<ActivityLocation>(extraBufferCapacity = 256)
+    val location: Flow<ActivityLocation> = locations.asSharedFlow()
 
     override val readings: Flow<SensorReading> = flow.asSharedFlow()
 
@@ -106,6 +112,13 @@ class HealthServicesSensors(private val context: Context) : ExerciseSensors {
                 }
                 update.latestMetrics.getData(DataType.DISTANCE_TOTAL)?.let { distanceFlow.tryEmit(it.total) }
                 val now = Instant.now()
+                if (allowed(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                    val boot = now.toEpochMilli() - SystemClock.elapsedRealtime()
+                    for (point in update.latestMetrics.getData(DataType.LOCATION)) {
+                        val accuracy = (point.accuracy as? LocationAccuracy)?.horizontalPositionErrorMeters ?: continue
+                        locations.tryEmit(ActivityLocation(point.value.latitude, point.value.longitude, accuracy, boot + point.timeDurationFromBoot.toMillis()))
+                    }
+                }
                 update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.let {
                     flow.tryEmit(SensorReading.HeartRate(it.value, now))
                 }
@@ -144,7 +157,7 @@ class HealthServicesSensors(private val context: Context) : ExerciseSensors {
         return SensorStart(DataType.HEART_RATE_BPM in dataTypes, DataType.CALORIES_TOTAL in dataTypes)
     }
 
-    /** Activity-specific platform measurement. GPS remains off until the route/permission path is integrated. */
+    /** Activity-specific platform measurement; GPS only for authorized outdoor recording. */
     suspend fun startActivity(kind: ActivityKind, indoor: Boolean): Boolean {
         val type = when (kind) {
             ActivityKind.WALK -> ExerciseType.WALKING
@@ -159,10 +172,12 @@ class HealthServicesSensors(private val context: Context) : ExerciseSensors {
         if (DataType.DISTANCE_TOTAL in available && allowed(Manifest.permission.ACTIVITY_RECOGNITION)) wanted += DataType.DISTANCE_TOTAL
         if (DataType.HEART_RATE_BPM in available && allowed(Manifest.permission.BODY_SENSORS)) wanted += DataType.HEART_RATE_BPM
         if (DataType.CALORIES_TOTAL in available && allowed(Manifest.permission.ACTIVITY_RECOGNITION)) wanted += DataType.CALORIES_TOTAL
+        val gps = !indoor && allowed(Manifest.permission.ACCESS_FINE_LOCATION) && DataType.LOCATION in available
+        if (gps) wanted += DataType.LOCATION
         if (wanted.isEmpty()) return false
         register()
         client.startExerciseAsync(ExerciseConfig.builder(type).setDataTypes(wanted)
-            .setIsAutoPauseAndResumeEnabled(false).setIsGpsEnabled(false).build()).await()
+            .setIsAutoPauseAndResumeEnabled(false).setIsGpsEnabled(gps).build()).await()
         return true
     }
 

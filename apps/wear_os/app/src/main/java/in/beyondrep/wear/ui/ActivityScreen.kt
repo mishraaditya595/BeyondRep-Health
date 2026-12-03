@@ -1,5 +1,9 @@
 package `in`.beyondrep.wear.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.geometry.Offset
+import `in`.beyondrep.wear.core.activity.RoutePoint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +39,7 @@ fun ActivityPicker(start: (ActivityKind, Boolean) -> Unit, back: () -> Unit) {
 }
 
 @Composable
-fun ActivityRecordingScreen(row: ActivityRow, nowMillis: Long, command: (String) -> Unit, dismiss: () -> Unit) {
+fun ActivityRecordingScreen(row: ActivityRow, nowMillis: Long, command: (String) -> Unit, dismiss: () -> Unit, route: List<List<RoutePoint>> = emptyList(), routeIncomplete: Boolean = false) {
     val session = row.session
     val ended = session.phase == ActivityPhase.COMPLETED
     val paused = session.phase == ActivityPhase.PAUSED
@@ -49,7 +53,9 @@ fun ActivityRecordingScreen(row: ActivityRow, nowMillis: Long, command: (String)
             BrText(session.distanceMeters?.let { String.format(Locale.getDefault(), "%.2f km", it / 1000.0) }
                 ?: "Distance unavailable", align = TextAlign.Center)
         }
+        if (routeIncomplete) item { BrText("Route capture incomplete", align = TextAlign.Center) }
         if (ended) {
+            if (!session.indoor) item { if (route.isNotEmpty()) ActivityRouteOutline(route) else BrText("Route unavailable", align = TextAlign.Center) }
             item { BrButton("Done", dismiss, Modifier.fillMaxWidth(0.88f), prominent = true) }
         } else if (confirm != null) {
             item { BrText(if (confirm == "finish") "Save this activity?" else "Discard this activity?", align = TextAlign.Center) }
@@ -59,6 +65,27 @@ fun ActivityRecordingScreen(row: ActivityRow, nowMillis: Long, command: (String)
             item { BrButton(if (paused) "Resume" else "Pause", { command(if (paused) "resume" else "pause") }, Modifier.fillMaxWidth(0.88f), prominent = true) }
             item { BrButton("Finish", { confirm = "finish" }, Modifier.fillMaxWidth(0.88f)) }
             item { BrButton("Discard", { confirm = "discard" }, Modifier.fillMaxWidth(0.88f), destructive = true) }
+        }
+    }
+}
+
+/** Segment breaks stay visible; no map requests, location logging or straight-line gap joins. */
+@Composable
+fun ActivityRouteOutline(route: List<List<RoutePoint>>) {
+    val points = route.flatten()
+    if (points.isEmpty()) return
+    val minX = points.minOf { it.longitudeE7 }.toDouble()
+    val minY = points.minOf { it.latitudeE7 }.toDouble()
+    val spanX = (points.maxOf { it.longitudeE7 } - minX).coerceAtLeast(1.0)
+    val maxY = points.maxOf { it.latitudeE7 }.toDouble()
+    val spanY = (maxY - minY).coerceAtLeast(1.0)
+    Canvas(Modifier.fillMaxWidth(0.8f).height(94.dp)) {
+        val scale = minOf(size.width / spanX, size.height / spanY)
+        fun at(p: RoutePoint) = Offset(((p.longitudeE7 - minX) * scale + (size.width - spanX * scale) / 2).toFloat(),
+            ((maxY - p.latitudeE7.toDouble()) * scale + (size.height - spanY * scale) / 2).toFloat())
+        for (segment in route) {
+            if (segment.size == 1) drawCircle(Palette.ink, radius = 2.dp.toPx(), center = at(segment.first()))
+            else for (i in 1 until segment.size) drawLine(Palette.ink, at(segment[i - 1]), at(segment[i]), 2.dp.toPx())
         }
     }
 }

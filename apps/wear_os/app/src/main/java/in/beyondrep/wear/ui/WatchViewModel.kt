@@ -91,6 +91,10 @@ class WatchViewModel(
     val workout: StateFlow<RunnerState> = runner.state
     val activity = graph.activityRunner.state
     val activityError = graph.activityRunner.error
+    val routeIncomplete = graph.activityRunner.routeIncomplete
+    suspend fun completedRoute(row: `in`.beyondrep.wear.core.store.ActivityRow) = withContext(graph.dispatcher) {
+        graph.journal.completedActivityRoute(row.accountKey, row.id)
+    }
     val phoneFollower = graph.live.follower
 
     fun phoneCommand(name: String, set: SetValues?, exerciseId: String?, restSeconds: Int?) {

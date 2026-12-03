@@ -74,7 +74,7 @@ internal object WorkoutServiceState {
  */
 class WorkoutServiceControl(private val context: Context) : ServiceControl {
     override fun startForeground() {
-        if (!mayRunHealthService(context)) return
+        if (!mayRunHealthService(context) && !mayRunLocationService(context)) return
         WorkoutServiceState.starting()
         ContextCompat.startForegroundService(context, Intent(context, WorkoutService::class.java))
     }
@@ -89,6 +89,10 @@ class WorkoutServiceControl(private val context: Context) : ServiceControl {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
                 granted(context, Manifest.permission.BODY_SENSORS) ||
                 granted(context, Manifest.permission.ACTIVITY_RECOGNITION)
+
+        fun mayRunLocationService(context: Context): Boolean =
+            WatchGraph.get(context.applicationContext).activityRunner.state.value?.session?.let { !it.indoor && it.heartbeatMillis != null } == true &&
+                granted(context, Manifest.permission.ACCESS_FINE_LOCATION)
 
         private fun granted(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -109,7 +113,7 @@ class WorkoutService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!WorkoutServiceControl.mayRunHealthService(this)) {
+        if (!WorkoutServiceControl.mayRunHealthService(this) && !WorkoutServiceControl.mayRunLocationService(this)) {
             // A permission was revoked since Start: record without the service.
             WorkoutServiceState.ended()
             stopSelf()
@@ -139,11 +143,8 @@ class WorkoutService : Service() {
             .setStatus(status(text))
             .build()
             .also { it.apply(applicationContext) }
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
-        } else {
-            0
-        }
+        val type = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && WorkoutServiceControl.mayRunHealthService(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0) or
+            (if (WorkoutServiceControl.mayRunLocationService(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification.build(), type)
         } catch (_: Exception) {
