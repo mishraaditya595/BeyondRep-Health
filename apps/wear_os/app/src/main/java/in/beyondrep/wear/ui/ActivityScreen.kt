@@ -89,3 +89,31 @@ fun ActivityRouteOutline(route: List<List<RoutePoint>>) {
         }
     }
 }
+
+@Composable
+fun ActivityHistoryScreen(rows: List<ActivityRow>, selected: ActivityRow?, route: List<List<RoutePoint>>,
+                          select: (ActivityRow) -> Unit, delete: () -> Unit, back: () -> Unit) {
+    var confirm by remember(selected?.id) { mutableStateOf(false) }
+    ScalingLazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        item { BrTitle(selected?.name ?: "Activity history") }
+        if (selected == null) {
+            if (rows.isEmpty()) item { BrText("No saved activities") }
+            for (row in rows) {
+                val date = java.time.Instant.ofEpochMilli(row.session.startedAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                item { BrButton("${row.name} · $date", { select(row) }, Modifier.fillMaxWidth(0.88f)) }
+            }
+        } else {
+            if (route.isEmpty()) item { BrText("Route unavailable") }
+            else {
+                item { ActivityRouteOutline(route) }
+                if (confirm) {
+                    item { BrText("Delete this local route? It may be the only copy.", align = TextAlign.Center) }
+                    item { BrButton("Delete route", delete, Modifier.fillMaxWidth(0.88f), destructive = true) }
+                    item { BrButton("Cancel", { confirm = false }, Modifier.fillMaxWidth(0.88f)) }
+                } else item { BrButton("Delete local route", { confirm = true }, Modifier.fillMaxWidth(0.88f)) }
+            }
+        }
+        item { BrButton("Back", back, Modifier.fillMaxWidth(0.88f)) }
+    }
+}

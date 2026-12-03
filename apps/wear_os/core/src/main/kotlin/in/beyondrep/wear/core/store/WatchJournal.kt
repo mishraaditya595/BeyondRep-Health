@@ -61,7 +61,7 @@ class JournalException(message: String) : Exception(message)
  * action writes state and the outbound message together, so after a crash both exist or neither
  * does. The schema is Swift's journal version 8 without the `links` table (Wear sends no
  * `workout_link`), plus `session_health` (stage 3b: the heart rate and calories of a finished
- * workout, kept only until the phone's ack or 7 days); `user_version` 3 adds the activity checkpoint table. Every table is created
+ * workout, kept only until the phone's ack or 7 days); `user_version` 4 includes activity checkpoints, live follower snapshots and local route points. Every table is created
  * with IF NOT EXISTS, so a stage 3a database (`user_version` 1) gains the new table and keeps its rows.
  */
 class WatchJournal(
@@ -513,9 +513,10 @@ class WatchJournal(
             db.execute("DELETE FROM link_state WHERE EXISTS (SELECT 1 FROM binding WHERE account_key = ?)", listOf(text(key)))
             db.execute("DELETE FROM binding WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM applied_commands WHERE session_id IN (SELECT id FROM activities WHERE account_key=? AND (phase='DISCARDED' OR delivery IN ('delivered','rejected') OR ?=1))", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
-            db.execute("DELETE FROM activity_route_points WHERE account_key = ? AND activity_id IN (SELECT id FROM activities WHERE account_key = ? AND (phase = 'DISCARDED' OR delivery IN ('delivered','rejected') OR ?=1))", listOf(text(key), text(key), int(if (wipeUnsent) 1 else 0)))
-            db.execute("DELETE FROM activity_route_breaks WHERE activity_id IN (SELECT id FROM activities WHERE account_key = ? AND (phase = 'DISCARDED' OR delivery IN ('delivered','rejected') OR ?=1))", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
-            db.execute("DELETE FROM activities WHERE account_key = ? AND (phase = 'DISCARDED' OR delivery IN ('delivered','rejected'))", listOf(text(key)))
+            // Summary ACK is not a route ACK. Without route transfer, keep the only copy quarantined on sign-out.
+            db.execute("DELETE FROM activity_route_points WHERE account_key = ? AND ?=1", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
+            db.execute("DELETE FROM activity_route_breaks WHERE activity_id IN (SELECT id FROM activities WHERE account_key = ? AND ?=1)", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
+            db.execute("DELETE FROM activities WHERE account_key = ? AND (phase = 'DISCARDED' OR delivery IN ('delivered','rejected')) AND NOT EXISTS (SELECT 1 FROM activity_route_points WHERE activity_id=activities.id)", listOf(text(key)))
             if (!wipeUnsent) return@transaction
             db.execute("DELETE FROM activities WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM events WHERE session_id IN (SELECT session_id FROM sessions WHERE account_key = ?)", listOf(text(key)))
@@ -718,6 +719,13 @@ class WatchJournal(
         db.execute("INSERT INTO activity_route_points(account_key,activity_id,ordinal,segment,lat,lon,elapsed,accuracy) VALUES(?,?,?,?,?,?,?,?)",
             listOf(text(key), text(id), int(ordinal), int(segment), int(point.latitudeE7), int(point.longitudeE7), int(point.elapsedDeciseconds), int(point.accuracyDecimetres)))
         db.execute("DELETE FROM activity_route_breaks WHERE activity_id=?", listOf(text(id)))
+        true
+    }
+
+    /** Explicit user deletion frees local route capacity without changing the workout summary. */
+    fun deleteLocalActivityRoute(key: String, id: String): Boolean = db.transaction {
+        if (binding()?.accountKey != key || activityById(key, id)?.session?.phase != ActivityPhase.COMPLETED) return@transaction false
+        db.execute("DELETE FROM activity_route_points WHERE account_key=? AND activity_id=?", listOf(text(key), text(id)))
         true
     }
 

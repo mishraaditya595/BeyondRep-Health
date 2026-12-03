@@ -408,12 +408,12 @@ class WatchJournalTest {
     }
 
     @Test
-    fun schemaVersionIsTwoAndReopeningKeepsRows() {
+    fun schemaVersionIsFourAndReopeningKeepsRows() {
         val journal = open()
         journal.saveBinding(TestMessages.binding())
         val reopened = open()
         assertEquals(TestMessages.keyA, reopened.binding()?.accountKey)
-        assertEquals(SqlValue.Int64(3), db().query("PRAGMA user_version").first().first())
+        assertEquals(SqlValue.Int64(4), db().query("PRAGMA user_version").first().first())
     }
 
     // Heart rate and calories of a finished workout (stage 3b)
@@ -560,7 +560,7 @@ class WatchJournalTest {
         val journal = open()
         assertEquals(key, journal.binding()?.accountKey)
         assertEquals("delivered", journal.delivery(session))
-        assertEquals(SqlValue.Int64(3), db().query("PRAGMA user_version").first().first())
+        assertEquals(SqlValue.Int64(4), db().query("PRAGMA user_version").first().first())
         journal.saveWorkoutHealth(session, key, healthMessage(), endedMs)
         assertEquals(1, journal.pendingWorkoutHealth(key, 10).size)
     }

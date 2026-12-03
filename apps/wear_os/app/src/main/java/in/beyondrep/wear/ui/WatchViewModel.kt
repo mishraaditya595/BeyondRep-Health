@@ -92,6 +92,16 @@ class WatchViewModel(
     val activity = graph.activityRunner.state
     val activityError = graph.activityRunner.error
     val routeIncomplete = graph.activityRunner.routeIncomplete
+    suspend fun activityHistory() = withContext(graph.dispatcher) {
+        graph.journal.binding()?.accountKey?.let(graph.journal::completedActivities).orEmpty()
+    }
+    fun deleteActivityRoute(row: `in`.beyondrep.wear.core.store.ActivityRow) {
+        viewModelScope.launch {
+            withContext(graph.dispatcher) {
+                if (graph.journal.deleteLocalActivityRoute(row.accountKey, row.id)) graph.bump()
+            }
+        }
+    }
     suspend fun completedRoute(row: `in`.beyondrep.wear.core.store.ActivityRow) = withContext(graph.dispatcher) {
         graph.journal.completedActivityRoute(row.accountKey, row.id)
     }

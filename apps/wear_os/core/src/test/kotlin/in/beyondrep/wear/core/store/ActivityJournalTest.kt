@@ -98,7 +98,12 @@ class ActivityJournalTest {
                 journal.applyAck(summary.messageId, "stored")
                 assertEquals(listOf(listOf(first), listOf(next)), journal.completedActivityRoute(key, id))
                 assertTrue(journal.completedActivityRoute(TestMessages.keyB, id).isEmpty())
+                journal.clearAccount(key, wipeUnsent = false)
+                assertTrue(journal.completedActivityRoute(key, id).isEmpty())
+                journal.saveBinding(TestMessages.binding())
+                assertEquals(listOf(listOf(first), listOf(next)), journal.completedActivityRoute(key, id))
                 journal.clearAccount(key, wipeUnsent = true)
+                journal.saveBinding(TestMessages.binding())
                 assertTrue(journal.completedActivityRoute(key, id).isEmpty())
             }
         } finally { dir.toFile().deleteRecursively() }
