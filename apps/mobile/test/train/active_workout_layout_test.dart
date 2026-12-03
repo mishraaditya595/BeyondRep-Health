@@ -176,7 +176,7 @@ void main() {
     startDay([_press]);
     await show(tester);
     expect(find.textContaining('completed of'), findsNothing);
-    expect(find.text('Open on Apple Watch'), findsNothing);
+    expect(find.text('Follow on watch'), findsNothing);
     expect(find.text('60s'), findsNothing);
     expect(find.text('90s'), findsNothing);
     expect(find.text('120s'), findsNothing);
@@ -220,16 +220,16 @@ void main() {
     await openWorkoutMenu(tester);
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('Discard workout'), findsOneWidget);
-    expect(find.text('Open on Apple Watch'), findsNothing);
+    expect(find.text('Follow on watch'), findsNothing);
   });
 
-  testWidgets('workout options offers Open on Apple Watch when installed', (
+  testWidgets('workout options offers Follow on watch when installed', (
     tester,
   ) async {
     startDay([_press]);
     await show(tester, watchInstalled: true);
     await openWorkoutMenu(tester);
-    expect(find.text('Open on Apple Watch'), findsOneWidget);
+    expect(find.text('Follow on watch'), findsOneWidget);
   });
 
   testWidgets('Discard workout from the menu asks, then discards', (

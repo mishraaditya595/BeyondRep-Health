@@ -59,6 +59,7 @@ void main() {
         child: const MaterialApp(home: Scaffold(body: LiveWatchWorkoutCard())),
       ),
     );
+    debugDefaultTargetPlatformOverride = null;
     expect(find.text('Workout on your Apple Watch'), findsOneWidget);
   });
 }
