@@ -455,7 +455,8 @@ class WatchRouteSync {
       _backgroundAcknowledged.clear();
     }
     final acknowledged = await transport.call<List<Object?>>(
-      'backgroundAckIds', _key,
+      'backgroundAckIds',
+      _key,
     );
     if (!current() || acknowledged == null) return;
     _backgroundAcknowledged.addAll(acknowledged.whereType<String>());
@@ -481,7 +482,8 @@ class WatchRouteSync {
         continue;
       }
       final completedAt = session.completedAtMs;
-      if (!deleted && !charging &&
+      if (!deleted &&
+          !charging &&
           (completedAt == null ||
               now.millisecondsSinceEpoch - completedAt > 86400000)) {
         continue;
@@ -490,15 +492,19 @@ class WatchRouteSync {
       RouteWire wire;
       try {
         wire = deleted
-            ? RouteWire.parse(jsonEncode({
-                ..._base('delete', id, _ids.newId()),
-                'epoch': grant,
-              }))
-            : RouteWire.parse(jsonEncode({
-                ..._manifest(session, packet).fields,
-                'epoch': grant,
-                'type': packet == null ? 'manifest' : 'file',
-              }));
+            ? RouteWire.parse(
+                jsonEncode({
+                  ..._base('delete', id, _ids.newId()),
+                  'epoch': grant,
+                }),
+              )
+            : RouteWire.parse(
+                jsonEncode({
+                  ..._manifest(session, packet).fields,
+                  'epoch': grant,
+                  'type': packet == null ? 'manifest' : 'file',
+                }),
+              );
       } on FormatException {
         continue;
       }
@@ -518,32 +524,40 @@ class WatchRouteSync {
 
   Future<void> _drainBackground(String grant, String liveEpoch) async {
     bool current() =>
-        _current && !_locking && liveEpoch == _epoch && grant == _backgroundEpoch;
+        _current &&
+        !_locking &&
+        liveEpoch == _epoch &&
+        grant == _backgroundEpoch;
     final ids = await transport.call<List<Object?>>('backgroundInbox', _key);
     if (!current() || ids == null) return;
     for (final id in ids.whereType<String>().take(16)) {
       if (!current()) return;
       final args = {'account_key': _key, 'id': id, 'epoch': grant};
       final entry = await transport.call<Map<Object?, Object?>>(
-        'backgroundRead', args,
+        'backgroundRead',
+        args,
       );
       if (!current()) return;
       if (entry == null) continue;
       bool consume = false;
       try {
         final wire = RouteWire.parse(entry['metadata'] as String);
-        if (wire.account != _key || wire.epoch != grant ||
+        if (wire.account != _key ||
+            wire.epoch != grant ||
             wire.transferId != id) {
           consume = true;
         } else {
-          final session = routes.routeManifest()
-              .where((s) => s.uuid == wire.workoutId).firstOrNull;
+          final session = routes
+              .routeManifest()
+              .where((s) => s.uuid == wire.workoutId)
+              .firstOrNull;
           if (wire.type == 'deleted') {
             if (session?.deletedAtMs != null) {
               _confirmedDeletes.add(wire.workoutId);
               _receipts.remove(wire.workoutId);
               await transport.call<bool>('forgetReceipt', {
-                'account_key': _key, 'id': wire.workoutId,
+                'account_key': _key,
+                'id': wire.workoutId,
               });
             }
             consume = true;
@@ -576,9 +590,12 @@ class WatchRouteSync {
                 await _markReceipt(wire.workoutId);
                 if (!current()) return;
                 if (_receipts.contains(wire.workoutId)) {
-                  consume = await transport.call<bool>(
-                    'backgroundControl', wire.reply('receipt').encode(),
-                  ) == true;
+                  consume =
+                      await transport.call<bool>(
+                        'backgroundControl',
+                        wire.reply('receipt').encode(),
+                      ) ==
+                      true;
                   if (!current()) return;
                   if (consume) {
                     await _markBackgroundAcknowledged(wire, grant);
@@ -586,9 +603,12 @@ class WatchRouteSync {
                   if (current() && result == CompletedRouteImport.stored) {
                     final kind = ActivityKind.fromWire(session.activityKind);
                     if (kind != null) {
-                      ref.invalidate(activityRouteProvider((
-                        sessionUuid: wire.workoutId, kind: kind,
-                      )));
+                      ref.invalidate(
+                        activityRouteProvider((
+                          sessionUuid: wire.workoutId,
+                          kind: kind,
+                        )),
+                      );
                     }
                     ref.invalidate(completedWorkoutHistoryProvider);
                   }
@@ -629,7 +649,9 @@ class WatchRouteSync {
   Future<bool> _markBackgroundAcknowledged(RouteWire wire, String grant) async {
     if (!_current || _locking || grant != _backgroundEpoch) return false;
     final saved = await transport.call<bool>('backgroundMarkAck', {
-      'account_key': _key, 'epoch': grant, 'id': wire.workoutId,
+      'account_key': _key,
+      'epoch': grant,
+      'id': wire.workoutId,
     });
     if (saved == true && _current && grant == _backgroundEpoch) {
       _backgroundAcknowledged.add(wire.workoutId);

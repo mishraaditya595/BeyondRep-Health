@@ -584,6 +584,7 @@ void main() {
     final controls = <RouteWire>[];
     var staged = true;
     var revoked = false;
+    var receiptAfterCommit = false;
     messenger.setMockMethodCallHandler(channel, (call) async {
       switch (call.method) {
         case 'transferPreference':
@@ -615,9 +616,10 @@ void main() {
           return true;
         case 'backgroundControl':
           final message = RouteWire.parse(call.arguments as String);
+          // No expect() here: it is guarded and throws while a pump runs.
           if (message.type == 'receipt') {
-            expect(receipts, contains(id));
-            expect(routes.readSegments(id), isNotEmpty);
+            receiptAfterCommit =
+                receipts.contains(id) && routes.readSegments(id).isNotEmpty;
           }
           controls.add(message);
           return true;
@@ -665,10 +667,13 @@ void main() {
         ),
       );
       h.container.invalidate(completedWorkoutHistoryProvider);
+      // The history rebuild (which schedules the retry) runs in a frame.
+      await _elapse(tester, const Duration(seconds: 1));
       await _elapse(tester, const Duration(seconds: 1));
       expect(staged, isFalse);
       expect(receipts, {id});
       expect(controls.single.type, 'receipt');
+      expect(receiptAfterCommit, isTrue);
       expect(routes.readSegments(id), isNotEmpty);
       expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
       await h.auth.signOut();
