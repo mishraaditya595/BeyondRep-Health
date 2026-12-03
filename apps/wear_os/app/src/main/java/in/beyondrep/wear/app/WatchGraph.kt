@@ -8,6 +8,7 @@ import `in`.beyondrep.wear.link.DataItems
 import `in`.beyondrep.wear.link.DataLayerLink
 import `in`.beyondrep.wear.link.OutboxFlusher
 import `in`.beyondrep.wear.link.WearDataItems
+import `in`.beyondrep.wear.link.WearLiveLink
 import `in`.beyondrep.wear.store.AndroidSqlDatabase
 import `in`.beyondrep.wear.workout.ActivityRunner
 import `in`.beyondrep.wear.exercise.HealthServicesSensors
@@ -82,7 +83,10 @@ class WatchGraph(
         ActivityRunner(this, HealthServicesSensors(appContext), WorkoutServiceControl(appContext))
     }
 
+    val live: WearLiveLink by lazy { WearLiveLink(this, appContext) }
+
     suspend fun restoreRecording() {
+        live.start()
         activityRunner.restore()
         if (!activityRunner.isRecording) runner.restore()
         else outbox.flush()

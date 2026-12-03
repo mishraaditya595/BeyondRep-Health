@@ -1,6 +1,9 @@
 package `in`.beyondrep.wear.workout
 
 import `in`.beyondrep.wear.app.WatchGraph
+import `in`.beyondrep.wear.core.activity.ActivityMessages
+import `in`.beyondrep.wear.core.contracts.WatchMessage
+import `in`.beyondrep.wear.core.contracts.WatchMessageBody
 import `in`.beyondrep.wear.core.activity.ActivityKind
 import `in`.beyondrep.wear.core.activity.ActivityPhase
 import `in`.beyondrep.wear.core.store.ActivityRow
@@ -40,6 +43,8 @@ class ActivityRunner(
     private var readings: Job? = null
     private var observer: Job? = null
     private var nativeOwned = false
+    private var terminal: ActivityRow? = null
+    private var confirmedCommand: String? = null
 
     private suspend fun <T> platform(default: T, block: suspend () -> T): T = try {
         withTimeoutOrNull(10_000) { block() } ?: default
@@ -56,6 +61,8 @@ class ActivityRunner(
                     if (graph.journal.binding()?.accountKey != row.accountKey) {
                         stopNative()
                         current.value = null
+                        terminal = null
+                        confirmedCommand = null
                     }
                 }
             }
@@ -79,6 +86,8 @@ class ActivityRunner(
                 return@withLock
             }
             current.value = row
+            terminal = null
+            confirmedCommand = null
             graph.bump()
             platform(Unit) { service.startForeground() }
             nativeOwned = platform(false) { sensors.startActivity(kind, indoor) }
@@ -149,6 +158,7 @@ class ActivityRunner(
                 "pause" -> if (nativeOwned) platform(Unit) { sensors.pause() }
                 "resume" -> if (nativeOwned) platform(Unit) { sensors.resume() }
                 "finish", "discard" -> {
+                    terminal = current.value
                     stopNative()
                     if (command == "discard") current.value = null
                 }
@@ -156,6 +166,45 @@ class ActivityRunner(
         }
         graph.outbox.flush()
     }
+
+    suspend fun snapshot(): WatchMessage? = withContext(graph.dispatcher) {
+        lock.withLock {
+            val row = current.value ?: terminal ?: return@withLock null
+            if (graph.journal.binding()?.accountKey != row.accountKey) return@withLock null
+            val now = maxOf(clock().toEpochMilli(), row.session.lastUpdatedAtMillis)
+            if (row.session.heartbeatMillis == null && now - row.session.lastUpdatedAtMillis > 120_000) return@withLock null
+            val log = graph.journal.commandLog(row.id)
+            val confirmed = confirmedCommand?.let { id -> log.firstOrNull { it.commandId == id } }
+            val ordered = log.filter { it.commandId != confirmed?.commandId } + listOfNotNull(confirmed)
+            ActivityMessages.live(row.session, row.id, row.name, row.accountKey, UUID.randomUUID().toString(),
+                now, row.sequence, ordered.filter { it.result == "applied" }.map { it.commandId },
+                ordered.filter { it.result == "rejected" }.associate { it.commandId to (it.reason ?: "not_allowed") })
+        }
+    }
+
+    suspend fun remote(message: WatchMessage): Boolean = withContext(graph.dispatcher) {
+        lock.withLock {
+            val command = (message.body as? WatchMessageBody.SessionCommandBody)?.command ?: return@withLock false
+            val row = current.value ?: terminal ?: return@withLock false
+            if (message.accountKey != row.accountKey || command.sessionId != row.id) return@withLock false
+            val saved = graph.journal.applyActivityCommand(message, clock().toEpochMilli()) ?: return@withLock false
+            confirmedCommand = command.commandId.lowercase()
+            if (saved.session.phase != row.session.phase) {
+                current.value = saved
+                when (saved.session.phase) {
+                    ActivityPhase.PAUSED -> if (nativeOwned) platform(Unit) { sensors.pause() }
+                    ActivityPhase.ACTIVE -> if (nativeOwned) platform(Unit) { sensors.resume() }
+                    ActivityPhase.COMPLETED, ActivityPhase.DISCARDED -> {
+                        terminal = saved
+                        stopNative()
+                        if (saved.session.phase == ActivityPhase.DISCARDED) current.value = null
+                    }
+                }
+            }
+            graph.bump()
+            true
+        }
+    }.also { if (it) graph.outbox.flush() }
 
     private suspend fun stopNative() {
         readings?.cancel()

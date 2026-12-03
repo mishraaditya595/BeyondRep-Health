@@ -64,7 +64,7 @@ object ActivityMessages {
         }
         session.pausedAtMillis?.let { body["paused_at_utc"] = timestamp(it) }
         if (session.pausedMillis > 0) body["paused_seconds"] = JsonPrimitive(session.pausedMillis / 1000)
-        if (applied.isNotEmpty()) body["applied_command_ids"] = JsonArray(applied.distinct().takeLast(20).map(::JsonPrimitive))
+        if (applied.isNotEmpty()) body["applied_command_ids"] = JsonArray(applied.distinct().takeLast(20).map { JsonPrimitive(it) })
         if (rejected.isNotEmpty()) body["rejected_commands"] = JsonArray(rejected.entries.toList().takeLast(20).map {
             JsonObject(mapOf("command_id" to JsonPrimitive(it.key), "reason" to JsonPrimitive(it.value)))
         })

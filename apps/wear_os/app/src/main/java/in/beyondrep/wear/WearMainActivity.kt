@@ -59,7 +59,7 @@ class WearMainActivity : ComponentActivity() {
         lifecycleScope.launch {
             // The phone coming within reach: put what is waiting for it.
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                graph.phoneReachable.collect { if (it) graph.outbox.flush() }
+                graph.phoneReachable.collect { if (it) { graph.outbox.flush(); graph.live.join(); graph.live.publish(true) } }
             }
         }
         lifecycleScope.launch {
@@ -90,6 +90,7 @@ class WearMainActivity : ComponentActivity() {
             }
             reachability.refresh()
             graph.outbox.flush()
+            graph.live.join()
         }
     }
 

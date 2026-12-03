@@ -176,7 +176,7 @@ class WatchJournal(
             // A discarded session leaves nothing to resend against; a completed one keeps its rows
             // until the phone's ack, so a resent `finish` stays a duplicate.
             if (sessionState.status == "abandoned") {
-                db.execute("DELETE FROM applied_commands WHERE session_id = ?", listOf(text(sessionId)))
+                db.execute("DELETE FROM applied_commands WHERE session_id = ? AND NOT EXISTS (SELECT 1 FROM activities WHERE id=?)", listOf(text(sessionId), text(sessionId)))
             }
         }
     }
@@ -508,6 +508,7 @@ class WatchJournal(
             // The received time belongs to the bound account, so it goes with it.
             db.execute("DELETE FROM link_state WHERE EXISTS (SELECT 1 FROM binding WHERE account_key = ?)", listOf(text(key)))
             db.execute("DELETE FROM binding WHERE account_key = ?", listOf(text(key)))
+            db.execute("DELETE FROM applied_commands WHERE session_id IN (SELECT id FROM activities WHERE account_key=? AND (phase='DISCARDED' OR delivery IN ('delivered','rejected') OR ?=1))", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
             db.execute("DELETE FROM activities WHERE account_key = ? AND (phase = 'DISCARDED' OR delivery IN ('delivered','rejected'))", listOf(text(key)))
             if (!wipeUnsent) return@transaction
             db.execute("DELETE FROM activities WHERE account_key = ?", listOf(text(key)))
