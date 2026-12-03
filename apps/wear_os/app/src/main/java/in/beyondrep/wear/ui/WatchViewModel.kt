@@ -89,6 +89,18 @@ class WatchViewModel(
 
     /** The running workout, its summary or the "another app" message. */
     val workout: StateFlow<RunnerState> = runner.state
+    val activity = graph.activityRunner.state
+    val activityError = graph.activityRunner.error
+
+    fun startActivity(kind: `in`.beyondrep.wear.core.activity.ActivityKind, indoor: Boolean) {
+        viewModelScope.launch { graph.activityRunner.start(kind, indoor) }
+    }
+
+    fun activityCommand(command: String) {
+        viewModelScope.launch { graph.activityRunner.command(command) }
+    }
+
+    fun dismissActivity() = graph.activityRunner.dismiss()
 
     /** The journal revision: the controller is mutable, so workout screens recompute on it. */
     val revision: StateFlow<Long> = graph.revision

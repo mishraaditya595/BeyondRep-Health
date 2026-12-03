@@ -135,6 +135,7 @@ class WorkoutRunner(
         withContext(graph.dispatcher) {
             if (running != null) return@withContext
             val binding = graph.journal.binding() ?: return@withContext
+            if (graph.journal.activeActivity(binding.accountKey) != null || graph.journal.follower() != null) return@withContext
             if (sensorCall(ExerciseOwner.NONE) { sensors.owner() } == ExerciseOwner.OTHER_APP) {
                 _state.value = RunnerState.Blocked(OTHER_APP_MESSAGE)
                 return@withContext
@@ -305,6 +306,7 @@ class WorkoutRunner(
             withContext(graph.dispatcher) {
                 val journal = graph.journal
                 val binding = journal.binding()
+                if (binding != null && journal.activeActivity(binding.accountKey) != null) return@withContext
                 abandonUnownedSessions(binding?.accountKey)
                 var restored: WorkoutController? = null
                 if (binding != null && running == null) {

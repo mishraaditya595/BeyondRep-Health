@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +56,32 @@ fun RootScreen(viewModel: WatchViewModel) {
             override fun start(target: StartTarget) = gate.afterPrompt { viewModel.start(target) }
         }
     }
-    RootContent(ui, 0, WorkoutUi(runner, now, revision, ambient, status), actions)
+    val activity by viewModel.activity.collectAsState()
+    val activityError by viewModel.activityError.collectAsState()
+    var picker by remember { mutableStateOf(false) }
+    var activityNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(activity?.id, ambient) {
+        while (activity != null) {
+            activityNow = System.currentTimeMillis()
+            kotlinx.coroutines.delay(if (ambient) 60_000L else 1_000L)
+        }
+    }
+    when {
+        activityError != null -> MaterialTheme {
+            BlockedScreen(activityError ?: "Activity unavailable", viewModel::dismissActivity)
+        }
+        activity != null -> MaterialTheme {
+            ActivityRecordingScreen(checkNotNull(activity), activityNow, viewModel::activityCommand, viewModel::dismissActivity)
+        }
+        picker && ui is WatchUi.Ready && runner is RunnerState.Idle -> MaterialTheme {
+            ActivityPicker({ kind, indoor ->
+                picker = false
+                gate.afterPrompt { viewModel.startActivity(kind, indoor) }
+            }, { picker = false })
+        }
+        else -> RootContent(ui, 0, WorkoutUi(runner, now, revision, ambient, status), actions,
+            onActivity = { picker = true })
+    }
 }
 
 @Composable
@@ -62,6 +90,7 @@ fun RootContent(
     initialPage: Int = 0,
     workout: WorkoutUi = WorkoutUi.IDLE,
     actions: WorkoutActions = WorkoutActions.None,
+    onActivity: (() -> Unit)? = null,
 ) {
     MaterialTheme {
         Box(Modifier.fillMaxSize().background(Palette.canvas)) {
@@ -75,7 +104,7 @@ fun RootContent(
                 runner is RunnerState.Blocked -> BlockedScreen(runner.reason, actions::dismiss)
                 ui == WatchUi.Loading -> Unit
                 ui == WatchUi.Unbound -> UnboundScreen()
-                ui is WatchUi.Ready -> Browser(ui, initialPage, actions)
+                ui is WatchUi.Ready -> Browser(ui, initialPage, actions, onActivity)
             }
         }
     }
@@ -94,11 +123,11 @@ private fun BlockedScreen(reason: String, onOk: () -> Unit) {
 }
 
 @Composable
-private fun Browser(ui: WatchUi.Ready, initialPage: Int, actions: WorkoutActions) {
+private fun Browser(ui: WatchUi.Ready, initialPage: Int, actions: WorkoutActions, onActivity: (() -> Unit)?) {
     val nav = rememberSwipeDismissableNavController()
     SwipeDismissableNavHost(navController = nav, startDestination = Routes.PAGES) {
         composable(Routes.PAGES) {
-            Pages(ui, initialPage, onOpen = { nav.navigate(it) }, onStart = actions::start)
+            Pages(ui, initialPage, onOpen = { nav.navigate(it) }, onStart = actions::start, onActivity = onActivity)
         }
         composable(Routes.READINESS) { ReadinessDetailScreen(ui.glance) }
         composable(
@@ -129,7 +158,7 @@ private fun Browser(ui: WatchUi.Ready, initialPage: Int, actions: WorkoutActions
 }
 
 @Composable
-private fun Pages(ui: WatchUi.Ready, initialPage: Int, onOpen: (String) -> Unit, onStart: (StartTarget) -> Unit) {
+private fun Pages(ui: WatchUi.Ready, initialPage: Int, onOpen: (String) -> Unit, onStart: (StartTarget) -> Unit, onActivity: (() -> Unit)?) {
     val pager = rememberPagerState(initialPage = initialPage, pageCount = { 2 })
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
@@ -139,7 +168,7 @@ private fun Pages(ui: WatchUi.Ready, initialPage: Int, onOpen: (String) -> Unit,
             } else {
                 TrainScreen(
                     ui, onOpenToday = { onOpen(Routes.TODAY) }, onOpenPlan = { onOpen(Routes.plan(it)) },
-                    onStart = onStart,
+                    onStart = onStart, onActivity = onActivity,
                 )
             }
         }

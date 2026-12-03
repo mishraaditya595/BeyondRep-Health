@@ -1,6 +1,7 @@
 package `in`.beyondrep.wear.exercise
 
 import android.Manifest
+import `in`.beyondrep.wear.core.activity.ActivityKind
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -62,6 +63,8 @@ class HealthServicesSensors(private val context: Context) : ExerciseSensors {
     private val client: ExerciseClient get() = HealthServices.getClient(context).exerciseClient
     private val flow = MutableSharedFlow<SensorReading>(extraBufferCapacity = 64)
     private var callback: ExerciseUpdateCallback? = null
+    private val distanceFlow = MutableSharedFlow<Double>(extraBufferCapacity = 16)
+    val distance: Flow<Double> = distanceFlow.asSharedFlow()
 
     override val readings: Flow<SensorReading> = flow.asSharedFlow()
 
@@ -101,6 +104,7 @@ class HealthServicesSensors(private val context: Context) : ExerciseSensors {
                     flow.tryEmit(SensorReading.Unavailable)
                     return
                 }
+                update.latestMetrics.getData(DataType.DISTANCE_TOTAL)?.let { distanceFlow.tryEmit(it.total) }
                 val now = Instant.now()
                 update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.let {
                     flow.tryEmit(SensorReading.HeartRate(it.value, now))
@@ -139,6 +143,30 @@ class HealthServicesSensors(private val context: Context) : ExerciseSensors {
         client.startExerciseAsync(config).await()
         return SensorStart(DataType.HEART_RATE_BPM in dataTypes, DataType.CALORIES_TOTAL in dataTypes)
     }
+
+    /** Activity-specific platform measurement. GPS remains off until the route/permission path is integrated. */
+    suspend fun startActivity(kind: ActivityKind, indoor: Boolean): Boolean {
+        val type = when (kind) {
+            ActivityKind.WALK -> ExerciseType.WALKING
+            ActivityKind.RUN -> if (indoor) ExerciseType.RUNNING_TREADMILL else ExerciseType.RUNNING
+            ActivityKind.CYCLE -> if (indoor) ExerciseType.BIKING_STATIONARY else ExerciseType.BIKING
+            ActivityKind.HIKE -> ExerciseType.HIKING
+        }
+        val capabilities = client.getCapabilitiesAsync().await()
+        if (type !in capabilities.supportedExerciseTypes) return false
+        val available = capabilities.getExerciseTypeCapabilities(type).supportedDataTypes
+        val wanted = mutableSetOf<DataType<*, *>>()
+        if (DataType.DISTANCE_TOTAL in available && allowed(Manifest.permission.ACTIVITY_RECOGNITION)) wanted += DataType.DISTANCE_TOTAL
+        if (DataType.HEART_RATE_BPM in available && allowed(Manifest.permission.BODY_SENSORS)) wanted += DataType.HEART_RATE_BPM
+        if (DataType.CALORIES_TOTAL in available && allowed(Manifest.permission.ACTIVITY_RECOGNITION)) wanted += DataType.CALORIES_TOTAL
+        if (wanted.isEmpty()) return false
+        register()
+        client.startExerciseAsync(ExerciseConfig.builder(type).setDataTypes(wanted)
+            .setIsAutoPauseAndResumeEnabled(false).setIsGpsEnabled(false).build()).await()
+        return true
+    }
+
+    fun attachActivity() = register()
 
     override suspend fun attach(): SensorStart {
         val (_, dataTypes) = plan()
