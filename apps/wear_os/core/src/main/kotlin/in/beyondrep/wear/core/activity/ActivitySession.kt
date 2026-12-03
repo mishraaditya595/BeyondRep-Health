@@ -80,6 +80,13 @@ data class ActivitySession private constructor(
     }
 
     companion object {
+        internal fun restore(
+            kind: ActivityKind, indoor: Boolean, startedAtMillis: Long, phase: ActivityPhase,
+            lastUpdatedAtMillis: Long, pausedMillis: Long, pausedAtMillis: Long?, endedAtMillis: Long?,
+            distanceMeters: Int?, movingSeconds: Int?,
+        ): ActivitySession = ActivitySession(kind, indoor, startedAtMillis, phase, lastUpdatedAtMillis,
+            pausedMillis, pausedAtMillis, endedAtMillis, distanceMeters, movingSeconds)
+
         fun start(kind: ActivityKind, indoor: Boolean, atMillis: Long): ActivitySession {
             require(atMillis >= 0)
             require(kind != ActivityKind.HIKE || !indoor)
