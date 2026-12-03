@@ -1017,3 +1017,15 @@ HealthKit workout-route consent/read/share/attachment is explicitly deferred per
 | Existing phone route map and Watch outline/history; measured archive capacity and battery; recovery from surviving same-account copy after pairing change (not guaranteed on erase or unpair) | not run |
 
 Physical checks deferred to PR 4, before release. No native device or hosted deployment claimed.
+
+
+### Unified activity — Wear OS parity (issue #154, P6–P7)
+
+Partial implementation in the issue branch; not integrated, deployed, released or device-verified. The Kotlin core has standalone activity transitions, contract message builders and the bounded BRAR route packet codec. These are not exposed in the app yet. No route transmission or new permissions are enabled. The route codec's checksum is integrity only, not peer authentication.
+
+- [ ] P6: journal checkpoints, atomic completion/outbox and recovery; native Health Services capabilities, permission and sensor lifecycle; Compose recording UI; offline route retention and Health Connect workout export.
+- [ ] P7: both strength/activity live directions, command deduplication, stale snapshot/terminal ordering, actual 15-second active and 30-second paused cadence, reconnect and simultaneous-start exclusion.
+- [ ] P7: nearby-only ChannelClient feasibility including disconnect/reroute, protected staging, durable route receipts/deletion, account isolation, preview and same-account replay; authorized native Health Connect route attachment/recovery.
+- [ ] Automated Kotlin/Android/Flutter integration checks and owner physical-device matrix (not run at time of writing).
+
+No new migration in this partial work. Before enabling upload of watch-origin activity summaries, the owner must apply the existing approved PR 2 forward migration through the documented manual deployment process.
