@@ -27,9 +27,9 @@ class ActivitySessionTest {
         val paused = measured.pause(6_000)
         assertSame(paused, paused.measure(150, 4, 8_000))
         val resumed = paused.resume(11_000)
-        assertEquals(5_000, resumed.pausedMillis)
+        assertEquals(5_000L, resumed.pausedMillis)
         val ended = resumed.measure(180, 5, 13_000).finish(14_000)
-        assertEquals(8_000, ended.unpausedMillis(99_000))
+        assertEquals(8_000L, ended.unpausedMillis(99_000))
         assertEquals(180, ended.distanceMeters)
         assertEquals(5, ended.movingSeconds)
         assertEquals(ActivityPhase.COMPLETED, ended.phase)
@@ -51,8 +51,8 @@ class ActivitySessionTest {
     @Test
     fun pausedFinishFreezesClockAndTerminalCannotReopen() {
         val ended = start().pause(4_000).finish(10_000)
-        assertEquals(6_000, ended.pausedMillis)
-        assertEquals(3_000, ended.unpausedMillis(15_000))
+        assertEquals(6_000L, ended.pausedMillis)
+        assertEquals(3_000L, ended.unpausedMillis(15_000))
         assertFailsWith<IllegalArgumentException> { ended.resume(20_000) }
         assertFailsWith<IllegalArgumentException> { ended.discard(20_000) }
     }
@@ -60,8 +60,8 @@ class ActivitySessionTest {
     @Test
     fun commandAndCadenceRespectLifecycle() {
         val active = start()
-        assertEquals(15_000, active.heartbeatMillis)
-        assertEquals(30_000, active.pause(2_000).heartbeatMillis)
+        assertEquals(15_000L, active.heartbeatMillis)
+        assertEquals(30_000L, active.pause(2_000).heartbeatMillis)
         assertNull(active.discard(2_000).heartbeatMillis)
         assertFailsWith<IllegalArgumentException> { active.resume(2_000) }
         assertFailsWith<IllegalArgumentException> { active.pause(999) }

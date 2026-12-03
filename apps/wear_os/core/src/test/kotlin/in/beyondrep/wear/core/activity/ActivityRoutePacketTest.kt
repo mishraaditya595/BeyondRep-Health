@@ -44,7 +44,7 @@ class ActivityRoutePacketTest {
         for ((offset, value) in listOf(
             0 to 0, 4 to 2, 8 to Int.MAX_VALUE, 12 to Int.MAX_VALUE,
             16 to 0, 20 to 900000001, 24 to -1800000001, 28 to -1,
-            32 to 251, 56 to 9,
+            32 to 251, 64 to 9,
         )) {
             val changed = bytes.copyOf()
             ByteBuffer.wrap(changed).putInt(offset, value)
