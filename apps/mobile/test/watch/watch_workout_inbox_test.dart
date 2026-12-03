@@ -12,6 +12,7 @@ import 'package:beyondrep/features/watch/application/watch_workout_inbox.dart';
 import 'package:beyondrep/features/watch/application/watch_sync_controller.dart';
 import 'package:beyondrep/features/watch/data/objectbox_watch_workout_importer.dart';
 import 'package:beyondrep/features/watch/data/watch_link.dart';
+import 'package:beyondrep/features/watch/data/watch_live_link.dart';
 import 'package:beyondrep/features/watch/data/watch_workout_receipt_entity.dart';
 import 'package:beyondrep/features/watch/domain/watch_account_key.dart';
 import 'package:beyondrep/features/watch/domain/watch_message.dart';
@@ -302,6 +303,8 @@ void main() {
           accountAuthControllerProvider.overrideWithValue(auth),
           objectBoxStoreProvider.overrideWithValue(store),
           watchLinkProvider.overrideWithValue(link),
+          // This repository test has no Flutter engine or native live link.
+          watchLiveLinkProvider.overrideWithValue(const NoopWatchLiveLink()),
           watchMessageIdsProvider.overrideWithValue(_Ids()),
           wallClockProvider.overrideWithValue(
             () => DateTime.utc(2026, 10, 23, 12),
@@ -323,6 +326,8 @@ void main() {
           .handle(_fixture(accountKey: watchAccountKey(accountA)));
       expect(result, WatchImportResult.stored);
       expect(kicks, 1);
+      expect(link.sent, hasLength(1));
+      expect(link.ackAt(0).result, 'stored');
     });
 
     test('onLinked kicks the export', () async {
