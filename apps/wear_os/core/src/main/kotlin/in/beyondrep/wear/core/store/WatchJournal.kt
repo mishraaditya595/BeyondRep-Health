@@ -1,6 +1,8 @@
 package `in`.beyondrep.wear.core.store
 
 import `in`.beyondrep.wear.core.link.PhoneStateOrder
+import `in`.beyondrep.wear.core.activity.ActivityRoutePacket
+import `in`.beyondrep.wear.core.activity.RoutePoint
 import `in`.beyondrep.wear.core.activity.ActivityKind
 import `in`.beyondrep.wear.core.activity.ActivityMessages
 import `in`.beyondrep.wear.core.activity.ActivityPhase
@@ -83,7 +85,9 @@ class WatchJournal(
             db.execute("CREATE TABLE IF NOT EXISTS activities(id TEXT PRIMARY KEY, account_key TEXT NOT NULL, offset_minutes INTEGER NOT NULL, sequence INTEGER NOT NULL, kind TEXT NOT NULL, indoor INTEGER NOT NULL, started_ms INTEGER NOT NULL, phase TEXT NOT NULL, updated_ms INTEGER NOT NULL, paused_ms INTEGER NOT NULL, paused_at_ms INTEGER, ended_ms INTEGER, distance_m INTEGER, moving_s INTEGER, delivery TEXT)")
             db.execute("CREATE INDEX IF NOT EXISTS activities_account_phase ON activities(account_key, phase)")
             db.execute("CREATE TABLE IF NOT EXISTS phone_live(slot INTEGER PRIMARY KEY CHECK(slot=1), account_key TEXT NOT NULL, json TEXT NOT NULL, received_ms INTEGER NOT NULL)")
-            db.execute("PRAGMA user_version = 3")
+            db.execute("CREATE TABLE IF NOT EXISTS activity_route_points(account_key TEXT NOT NULL, activity_id TEXT NOT NULL, ordinal INTEGER NOT NULL, segment INTEGER NOT NULL, lat INTEGER NOT NULL, lon INTEGER NOT NULL, elapsed INTEGER NOT NULL, accuracy INTEGER NOT NULL, PRIMARY KEY(activity_id, ordinal))")
+            db.execute("CREATE TABLE IF NOT EXISTS activity_route_breaks(activity_id TEXT PRIMARY KEY, min_ms INTEGER NOT NULL)")
+            db.execute("PRAGMA user_version = 4")
         }
     }
 
@@ -500,8 +504,8 @@ class WatchJournal(
      */
     fun clearAccount(key: String, wipeUnsent: Boolean) {
         db.transaction {
+            db.execute("DELETE FROM follower WHERE account_key = ? AND EXISTS (SELECT 1 FROM phone_live WHERE account_key = ?)", listOf(text(key), text(key)))
             db.execute("DELETE FROM phone_live WHERE account_key = ?", listOf(text(key)))
-            db.execute("DELETE FROM follower WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM plans WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM health WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM session_health WHERE account_key = ?", listOf(text(key)))
@@ -509,6 +513,8 @@ class WatchJournal(
             db.execute("DELETE FROM link_state WHERE EXISTS (SELECT 1 FROM binding WHERE account_key = ?)", listOf(text(key)))
             db.execute("DELETE FROM binding WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM applied_commands WHERE session_id IN (SELECT id FROM activities WHERE account_key=? AND (phase='DISCARDED' OR delivery IN ('delivered','rejected') OR ?=1))", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
+            db.execute("DELETE FROM activity_route_points WHERE account_key = ? AND activity_id IN (SELECT id FROM activities WHERE account_key = ? AND (phase = 'DISCARDED' OR delivery IN ('delivered','rejected') OR ?=1))", listOf(text(key), text(key), int(if (wipeUnsent) 1 else 0)))
+            db.execute("DELETE FROM activity_route_breaks WHERE activity_id IN (SELECT id FROM activities WHERE account_key = ? AND (phase = 'DISCARDED' OR delivery IN ('delivered','rejected') OR ?=1))", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
             db.execute("DELETE FROM activities WHERE account_key = ? AND (phase = 'DISCARDED' OR delivery IN ('delivered','rejected'))", listOf(text(key)))
             if (!wipeUnsent) return@transaction
             db.execute("DELETE FROM activities WHERE account_key = ?", listOf(text(key)))
@@ -659,6 +665,15 @@ class WatchJournal(
         val values = activityValues(row)
         db.execute("UPDATE activities SET account_key=?,offset_minutes=?,sequence=?,kind=?,indoor=?,started_ms=?,phase=?,updated_ms=?,paused_ms=?,paused_at_ms=?,ended_ms=?,distance_m=?,moving_s=? WHERE id=?",
             values.drop(1) + values.first())
+        if (old.phase == ActivityPhase.PAUSED && next.phase == ActivityPhase.ACTIVE) {
+            breakActivityRoute(row.id, row.accountKey, next.lastUpdatedAtMillis)
+        }
+        if (next.phase == ActivityPhase.DISCARDED) {
+            db.execute("DELETE FROM activity_route_points WHERE activity_id=? AND account_key=?", listOf(text(row.id), text(row.accountKey)))
+        }
+        if (next.phase == ActivityPhase.DISCARDED || next.phase == ActivityPhase.COMPLETED) {
+            db.execute("DELETE FROM activity_route_breaks WHERE activity_id=?", listOf(text(row.id)))
+        }
         if (next.phase == ActivityPhase.COMPLETED) {
             val message = ActivityMessages.completed(next, row.id, row.name, row.accountKey, makeId(),
                 next.lastUpdatedAtMillis, row.sequence, row.offsetMinutes)
@@ -673,6 +688,45 @@ class WatchJournal(
             }
         }
         row
+    }
+
+    /** A route is local only; neither the summary outbox nor live state contains points or hashes. */
+    fun breakActivityRoute(id: String, key: String, atMillis: Long) {
+        if (binding()?.accountKey != key || activeActivity(key)?.id != id) return
+        db.execute("INSERT OR REPLACE INTO activity_route_breaks(activity_id,min_ms) VALUES(?,?)", listOf(text(id), int(atMillis)))
+    }
+
+    /** Returns false on invalid samples; capacity throws so the UI can report incomplete capture. */
+    fun appendActivityRoutePoint(id: String, key: String, point: RoutePoint, sampleMillis: Long, nowMillis: Long): Boolean = db.transaction {
+        val row = activeActivity(key) ?: return@transaction false
+        if (binding()?.accountKey != key || row.id != id || row.session.indoor || row.session.phase != ActivityPhase.ACTIVE) return@transaction false
+        val elapsed = sampleMillis - row.session.startedAtMillis
+        if (elapsed < 0 || sampleMillis > nowMillis || elapsed / 100 != point.elapsedDeciseconds.toLong() ||
+            point.elapsedDeciseconds !in 0..ActivityRoutePacket.MAX_ELAPSED ||
+            point.latitudeE7 !in -900_000_000..900_000_000 || point.longitudeE7 !in -1_800_000_000..1_800_000_000 ||
+            point.accuracyDecimetres !in 0..250) return@transaction false
+        val boundary = db.query("SELECT min_ms FROM activity_route_breaks WHERE activity_id=?", listOf(text(id))).firstOrNull()?.let { intAt(it, 0) }
+        if (boundary != null && sampleMillis < boundary) return@transaction false
+        val last = db.query("SELECT ordinal,segment,elapsed FROM activity_route_points WHERE activity_id=? AND account_key=? ORDER BY ordinal DESC LIMIT 1", listOf(text(id), text(key))).firstOrNull()
+        val lastElapsed = last?.let { intAt(it, 2) }
+        if (lastElapsed != null && point.elapsedDeciseconds.toLong() <= lastElapsed) return@transaction false
+        val ordinal = (last?.let { intAt(it, 0) } ?: -1) + 1
+        val segment = if (last == null) 0L else checkNotNull(intAt(last, 1)) +
+            if (boundary != null || point.elapsedDeciseconds.toLong() - checkNotNull(lastElapsed) > 300) 1L else 0L
+        val total = checkNotNull(intAt(db.query("SELECT COUNT(*) FROM activity_route_points").single(), 0))
+        if (ordinal >= ActivityRoutePacket.MAX_POINTS || segment >= ActivityRoutePacket.MAX_SEGMENTS || total >= 1_000_000) throw JournalException("route_capacity")
+        db.execute("INSERT INTO activity_route_points(account_key,activity_id,ordinal,segment,lat,lon,elapsed,accuracy) VALUES(?,?,?,?,?,?,?,?)",
+            listOf(text(key), text(id), int(ordinal), int(segment), int(point.latitudeE7), int(point.longitudeE7), int(point.elapsedDeciseconds), int(point.accuracyDecimetres)))
+        db.execute("DELETE FROM activity_route_breaks WHERE activity_id=?", listOf(text(id)))
+        true
+    }
+
+    fun completedActivityRoute(key: String, id: String): List<List<RoutePoint>> {
+        if (binding()?.accountKey != key || activityById(key, id)?.session?.phase != ActivityPhase.COMPLETED) return emptyList()
+        return db.query("SELECT segment,lat,lon,elapsed,accuracy FROM activity_route_points WHERE account_key=? AND activity_id=? ORDER BY ordinal", listOf(text(key), text(id)))
+            .groupBy { intAt(it, 0) }.values.map { segment ->
+                segment.map { RoutePoint(checkNotNull(intAt(it, 1)).toInt(), checkNotNull(intAt(it, 2)).toInt(), checkNotNull(intAt(it, 3)).toInt(), checkNotNull(intAt(it, 4)).toInt()) }
+            }
     }
 
     fun activeSession(accountKey: String): ActiveSession? {

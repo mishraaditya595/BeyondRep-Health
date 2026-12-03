@@ -9,6 +9,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.assertFalse
+import `in`.beyondrep.wear.core.activity.RoutePoint
 
 class ActivityJournalTest {
     @Test
@@ -65,5 +68,39 @@ class ActivityJournalTest {
         } finally {
             dir.toFile().deleteRecursively()
         }
+    }
+    @Test
+    fun localRouteSurvivesReopenAndSummaryAckButNotAccountWipe() {
+        val dir = Files.createTempDirectory("activity-route")
+        val path = dir.resolve("watch.sqlite")
+        val id = TestMessages.id()
+        val key = TestMessages.keyA
+        val first = RoutePoint(100, 200, 10, 50)
+        val next = RoutePoint(200, 300, 40, 60)
+        try {
+            JdbcSqlDatabase(path).use { db ->
+                val journal = WatchJournal(db)
+                journal.saveBinding(TestMessages.binding())
+                val row = journal.startActivity(id, ActivityKind.RUN, false, 1_000, 0)
+                assertTrue(journal.appendActivityRoutePoint(id, key, first, 2_000, 2_000))
+                assertFalse(journal.appendActivityRoutePoint(id, key, first, 2_000, 2_000))
+                val paused = journal.updateActivity(row, row.session.pause(3_000))
+                assertFalse(journal.appendActivityRoutePoint(id, key, next, 5_000, 5_000))
+                journal.updateActivity(paused, paused.session.resume(4_000))
+            }
+            JdbcSqlDatabase(path).use { db ->
+                val journal = WatchJournal(db)
+                val row = assertNotNull(journal.activeActivity(key))
+                assertTrue(journal.appendActivityRoutePoint(id, key, next, 5_000, 5_000))
+                journal.updateActivity(row, row.session.finish(6_000))
+                val summary = journal.pendingCompleted(key, 10).single()
+                assertFalse(summary.encode().contains("latitude"))
+                journal.applyAck(summary.messageId, "stored")
+                assertEquals(listOf(listOf(first), listOf(next)), journal.completedActivityRoute(key, id))
+                assertTrue(journal.completedActivityRoute(TestMessages.keyB, id).isEmpty())
+                journal.clearAccount(key, wipeUnsent = true)
+                assertTrue(journal.completedActivityRoute(key, id).isEmpty())
+            }
+        } finally { dir.toFile().deleteRecursively() }
     }
 }
