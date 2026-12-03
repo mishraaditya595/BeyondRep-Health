@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/design/dialogs.dart';
@@ -332,7 +333,9 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
         if (!activity && _watchAppInstalled)
           const NsAction(
             value: 'watch',
-            label: 'Open on Apple Watch',
+            label: defaultTargetPlatform == TargetPlatform.iOS
+                ? 'Open on Apple Watch'
+                : 'Follow on watch',
             icon: Icons.watch_outlined,
           ),
         NsAction(

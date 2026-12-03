@@ -91,6 +91,11 @@ class WatchViewModel(
     val workout: StateFlow<RunnerState> = runner.state
     val activity = graph.activityRunner.state
     val activityError = graph.activityRunner.error
+    val phoneFollower = graph.live.follower
+
+    fun phoneCommand(name: String, set: SetValues?, exerciseId: String?, restSeconds: Int?) {
+        viewModelScope.launch { graph.live.command(name, set, exerciseId, restSeconds) }
+    }
 
     fun startActivity(kind: `in`.beyondrep.wear.core.activity.ActivityKind, indoor: Boolean) {
         viewModelScope.launch { graph.activityRunner.start(kind, indoor) }

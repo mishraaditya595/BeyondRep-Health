@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +19,7 @@ import '../../train/active_workout_state.dart' show activeWorkoutProvider;
 import '../../workouts/domain/workout_models.dart';
 import '../application/live_watch_workout.dart';
 import '../domain/live_watch_workout.dart';
+import '../domain/watch_platform.dart';
 
 /// Follows and controls a workout that runs on the Apple Watch. The watch owns
 /// it: every change here is a command, shown as "Saving…" until the watch
@@ -58,8 +60,8 @@ class _WatchWorkoutMirrorPageState
     showNsMessage(
       context,
       end.completed
-          ? 'Saved on your Apple Watch'
-          : 'Workout discarded on your Apple Watch',
+          ? 'Saved on your ${watchNameInSentence(defaultTargetPlatform)}'
+          : 'Workout discarded on your ${watchNameInSentence(defaultTargetPlatform)}',
     );
     // Back to where the person came from; a page opened without a stack
     // (a restored route) goes to Train.
@@ -75,7 +77,7 @@ class _WatchWorkoutMirrorPageState
       context,
       title: 'Finish workout?',
       message: ref.read(liveWatchWorkoutProvider).workout?.activity != null
-          ? 'Save the activity recorded on your Apple Watch.'
+          ? 'Save the activity recorded on your ${watchNameInSentence(defaultTargetPlatform)}.'
           : 'Only recorded sets count toward workout history.',
       cancelLabel: 'Keep training',
       confirmLabel: 'Finish workout',
@@ -126,7 +128,7 @@ class _WatchWorkoutMirrorPageState
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const NsBackButton(),
-        title: const Text('Apple Watch workout'),
+        title: Text('${watchName(defaultTargetPlatform)} workout'),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -243,8 +245,8 @@ class _Empty extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'No workout is running on your Apple Watch.',
+                Text(
+                  'No workout is running on your ${watchNameInSentence(defaultTargetPlatform)}.',
                   textAlign: TextAlign.center,
                 ),
                 TextButton(
@@ -292,7 +294,7 @@ class _Header extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(workout.name, style: theme.textTheme.titleLarge),
-            const NsTag('Apple Watch'),
+            NsTag(watchName(defaultTargetPlatform)),
             if (workout.isPaused) const NsTag('Paused'),
           ],
         ),
@@ -318,7 +320,7 @@ class _Header extends StatelessWidget {
         ),
         if (stale) ...[
           const SizedBox(height: 8),
-          const NsTag('Apple Watch out of reach', warning: true),
+          NsTag('${watchName(defaultTargetPlatform)} out of reach', warning: true),
           const NsStatusLine('Showing the last update. Changes are off.'),
         ],
       ],
@@ -658,7 +660,7 @@ class _SetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!current) return child;
     return Semantics(
-      label: 'Current set on your Apple Watch',
+      label: 'Current set on your ${watchNameInSentence(defaultTargetPlatform)}',
       child: Column(
         key: const ValueKey('live-current-set'),
         crossAxisAlignment: CrossAxisAlignment.start,

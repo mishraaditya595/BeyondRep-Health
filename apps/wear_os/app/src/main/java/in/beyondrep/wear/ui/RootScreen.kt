@@ -58,10 +58,11 @@ fun RootScreen(viewModel: WatchViewModel) {
     }
     val activity by viewModel.activity.collectAsState()
     val activityError by viewModel.activityError.collectAsState()
+    val phoneFollower by viewModel.phoneFollower.collectAsState()
     var picker by remember { mutableStateOf(false) }
     var activityNow by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(activity?.id, ambient) {
-        while (activity != null) {
+    LaunchedEffect(activity?.id, phoneFollower != null, ambient) {
+        while (activity != null || phoneFollower != null) {
             activityNow = System.currentTimeMillis()
             kotlinx.coroutines.delay(if (ambient) 60_000L else 1_000L)
         }
@@ -72,6 +73,9 @@ fun RootScreen(viewModel: WatchViewModel) {
         }
         activity != null -> MaterialTheme {
             ActivityRecordingScreen(checkNotNull(activity), activityNow, viewModel::activityCommand, viewModel::dismissActivity)
+        }
+        phoneFollower != null && runner !is RunnerState.Running -> MaterialTheme {
+            PhoneFollowerScreen(checkNotNull(phoneFollower), activityNow, viewModel::phoneCommand)
         }
         picker && ui is WatchUi.Ready && runner is RunnerState.Idle -> MaterialTheme {
             ActivityPicker({ kind, indoor ->
