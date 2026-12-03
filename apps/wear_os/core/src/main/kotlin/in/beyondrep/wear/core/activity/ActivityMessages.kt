@@ -22,6 +22,8 @@ object ActivityMessages {
         messageId: String,
         sentAtMillis: Long,
         sequence: Int,
+        applied: List<String> = emptyList(),
+        rejected: Map<String, String> = emptyMap(),
     ): WatchMessage {
         require(sentAtMillis >= session.lastUpdatedAtMillis)
         val status = when (session.phase) {
@@ -62,6 +64,10 @@ object ActivityMessages {
         }
         session.pausedAtMillis?.let { body["paused_at_utc"] = timestamp(it) }
         if (session.pausedMillis > 0) body["paused_seconds"] = JsonPrimitive(session.pausedMillis / 1000)
+        if (applied.isNotEmpty()) body["applied_command_ids"] = JsonArray(applied.distinct().takeLast(20).map(::JsonPrimitive))
+        if (rejected.isNotEmpty()) body["rejected_commands"] = JsonArray(rejected.entries.toList().takeLast(20).map {
+            JsonObject(mapOf("command_id" to JsonPrimitive(it.key), "reason" to JsonPrimitive(it.value)))
+        })
         val message = WatchMessage(
             messageId, Instant.ofEpochMilli(sentAtMillis).toString(), accountKey,
             WatchMessageBody.SessionState(id, JsonObject(body)),

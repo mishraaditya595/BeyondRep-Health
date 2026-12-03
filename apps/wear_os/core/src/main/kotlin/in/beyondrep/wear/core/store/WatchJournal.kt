@@ -1,5 +1,6 @@
 package `in`.beyondrep.wear.core.store
 
+import `in`.beyondrep.wear.core.link.PhoneStateOrder
 import `in`.beyondrep.wear.core.activity.ActivityKind
 import `in`.beyondrep.wear.core.activity.ActivityMessages
 import `in`.beyondrep.wear.core.activity.ActivityPhase
@@ -81,6 +82,7 @@ class WatchJournal(
             db.execute("CREATE TABLE IF NOT EXISTS session_health(session_id TEXT PRIMARY KEY, account_key TEXT NOT NULL, message_id TEXT NOT NULL, message_json TEXT NOT NULL, ended_at_ms INTEGER NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS activities(id TEXT PRIMARY KEY, account_key TEXT NOT NULL, offset_minutes INTEGER NOT NULL, sequence INTEGER NOT NULL, kind TEXT NOT NULL, indoor INTEGER NOT NULL, started_ms INTEGER NOT NULL, phase TEXT NOT NULL, updated_ms INTEGER NOT NULL, paused_ms INTEGER NOT NULL, paused_at_ms INTEGER, ended_ms INTEGER, distance_m INTEGER, moving_s INTEGER, delivery TEXT)")
             db.execute("CREATE INDEX IF NOT EXISTS activities_account_phase ON activities(account_key, phase)")
+            db.execute("CREATE TABLE IF NOT EXISTS phone_live(slot INTEGER PRIMARY KEY CHECK(slot=1), account_key TEXT NOT NULL, json TEXT NOT NULL, received_ms INTEGER NOT NULL)")
             db.execute("PRAGMA user_version = 3")
         }
     }
@@ -260,6 +262,27 @@ class WatchJournal(
     fun follower(): FollowerRow? {
         val row = db.query("SELECT session_id, account_key, joined_at_ms, phase FROM follower WHERE slot = 1").firstOrNull() ?: return null
         return FollowerRow(textAt(row, 0) ?: return null, textAt(row, 1) ?: return null, intAt(row, 2) ?: return null, textAt(row, 3) ?: return null)
+    }
+
+    fun phoneState(key: String): WatchMessage? =
+        db.query("SELECT json FROM phone_live WHERE slot=1 AND account_key=?", listOf(text(key)))
+            .firstOrNull()?.let { textAt(it, 0) }?.let(WatchMessage::decode)
+
+    fun phoneStateReceivedAt(key: String): Long? =
+        db.query("SELECT received_ms FROM phone_live WHERE slot=1 AND account_key=?", listOf(text(key)))
+            .firstOrNull()?.let { intAt(it, 0) }
+
+    /** Never creates a second recording owner. The terminal snapshot stays as a replay tombstone. */
+    fun savePhoneState(message: WatchMessage, receivedAtMs: Long): Boolean = db.transaction {
+        val state = message.body as? WatchMessageBody.SessionState ?: return@transaction false
+        val key = binding()?.accountKey ?: return@transaction false
+        if (message.accountKey != key || activeActivity(key) != null || activeSession(key) != null) return@transaction false
+        if (!PhoneStateOrder.accepts(phoneState(key), message)) return@transaction false
+        db.execute("INSERT OR REPLACE INTO phone_live(slot,account_key,json,received_ms) VALUES(1,?,?,?)",
+            listOf(text(key), text(message.encode()), int(receivedAtMs)))
+        if (PhoneStateOrder.value(state, "status") == "ended") clearFollower()
+        else saveFollower(state.sessionId, key, receivedAtMs, "following")
+        true
     }
 
     fun clearFollower() {
@@ -477,6 +500,8 @@ class WatchJournal(
      */
     fun clearAccount(key: String, wipeUnsent: Boolean) {
         db.transaction {
+            db.execute("DELETE FROM phone_live WHERE account_key = ?", listOf(text(key)))
+            db.execute("DELETE FROM follower WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM plans WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM health WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM session_health WHERE account_key = ?", listOf(text(key)))
@@ -555,6 +580,37 @@ class WatchJournal(
     fun activeActivity(accountKey: String): ActivityRow? =
         db.query("SELECT $activityColumns FROM activities WHERE account_key = ? AND phase IN ('ACTIVE','PAUSED') LIMIT 1",
             listOf(text(accountKey))).firstOrNull()?.let(::activityRow)
+
+    fun activityById(accountKey: String, id: String): ActivityRow? =
+        db.query("SELECT $activityColumns FROM activities WHERE account_key=? AND id=?", listOf(text(accountKey), text(id)))
+            .firstOrNull()?.let(::activityRow)
+
+    /** Remote command and lifecycle change share one transaction. Repeated commands keep the original result. */
+    fun applyActivityCommand(message: WatchMessage, atMillis: Long): ActivityRow? = db.transaction {
+        val command = (message.body as? WatchMessageBody.SessionCommandBody)?.command ?: return@transaction null
+        val key = binding()?.accountKey ?: return@transaction null
+        if (key != message.accountKey) return@transaction null
+        val row = activityById(key, command.sessionId) ?: return@transaction null
+        val id = command.commandId.lowercase()
+        if (commandResult(row.id, id) != null) return@transaction row
+        val now = maxOf(atMillis, row.session.lastUpdatedAtMillis)
+        val next = try {
+            when (command.command) {
+                "pause" -> row.session.pause(now)
+                "resume" -> row.session.resume(now)
+                "finish" -> row.session.finish(now)
+                "discard" -> row.session.discard(now)
+                else -> null
+            }
+        } catch (_: IllegalArgumentException) { null }
+        if (next == null || command.set != null || command.exerciseId != null || command.restSeconds != null) {
+            recordCommand(row.id, id, "rejected", "not_allowed")
+            return@transaction row
+        }
+        val saved = updateActivity(row, next)
+        recordCommand(row.id, id, "applied", null)
+        saved
+    }
 
     fun completedActivities(accountKey: String): List<ActivityRow> =
         db.query("SELECT $activityColumns FROM activities WHERE account_key = ? AND phase = 'COMPLETED' ORDER BY ended_ms DESC",

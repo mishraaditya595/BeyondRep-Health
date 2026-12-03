@@ -1,6 +1,7 @@
 package `in`.beyondrep.wear.link
 
 import com.google.android.gms.wearable.DataEvent
+import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.WearableListenerService
@@ -16,6 +17,16 @@ import kotlinx.coroutines.withContext
  * keeps the process alive for that work.
  */
 class LinkListenerService : WearableListenerService() {
+    override fun onMessageReceived(event: MessageEvent) {
+        if (event.path != WearLiveLink.PATH || event.data.size !in 1..WearLiveLink.MAX_BYTES) return
+        val graph = WatchGraph.get(applicationContext)
+        try {
+            runBlocking { graph.live.receive(event.sourceNodeId, event.data.toString(Charsets.UTF_8)) }
+        } catch (_: Exception) {
+            // Live commands are retried by id; no raw payload is logged.
+        }
+    }
+
     override fun onDataChanged(events: DataEventBuffer) {
         // The buffer is released when this returns: copy what is needed first.
         val changes = events.mapNotNull { event ->
