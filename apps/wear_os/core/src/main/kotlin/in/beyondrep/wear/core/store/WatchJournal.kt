@@ -316,8 +316,9 @@ class WatchJournal(
     fun pendingWorkoutHealth(accountKey: String, limit: Int): List<WatchMessage> =
         decodeAll(
             db.query(
-                "SELECT h.message_json FROM session_health h JOIN sessions s ON s.session_id = h.session_id " +
-                    "WHERE h.account_key = ? AND s.delivery = 'delivered' ORDER BY h.rowid LIMIT ?",
+                "SELECT h.message_json FROM session_health h " +
+                    "WHERE h.account_key = ? AND (EXISTS (SELECT 1 FROM sessions s WHERE s.session_id = h.session_id AND s.account_key = h.account_key AND s.delivery = 'delivered') " +
+                    "OR EXISTS (SELECT 1 FROM activities a WHERE a.id = h.session_id AND a.account_key = h.account_key AND a.delivery = 'delivered')) ORDER BY h.rowid LIMIT ?",
                 listOf(text(accountKey), int(limit))))
 
     /** The account a stored series belongs to, null when no series has that message id. */
@@ -327,7 +328,7 @@ class WatchJournal(
 
     /** `queued`, `delivered` or `rejected`; null before the workout is queued. */
     fun delivery(sessionId: String): String? =
-        db.query("SELECT delivery FROM sessions WHERE session_id = ?", listOf(text(sessionId))).firstOrNull()?.let { textAt(it, 0) }
+        db.query("SELECT delivery FROM sessions WHERE session_id = ? UNION ALL SELECT delivery FROM activities WHERE id = ?", listOf(text(sessionId), text(sessionId))).firstOrNull()?.let { textAt(it, 0) }
 
     /** Every stored event of a session in sequence order, whatever its status. */
     fun events(sessionId: String): List<WorkoutEventV2> =
@@ -554,6 +555,10 @@ class WatchJournal(
     fun activeActivity(accountKey: String): ActivityRow? =
         db.query("SELECT $activityColumns FROM activities WHERE account_key = ? AND phase IN ('ACTIVE','PAUSED') LIMIT 1",
             listOf(text(accountKey))).firstOrNull()?.let(::activityRow)
+
+    fun completedActivities(accountKey: String): List<ActivityRow> =
+        db.query("SELECT $activityColumns FROM activities WHERE account_key = ? AND phase = 'COMPLETED' ORDER BY ended_ms DESC",
+            listOf(text(accountKey))).map(::activityRow)
 
     fun startActivity(id: String, kind: ActivityKind, indoor: Boolean, atMillis: Long, offsetMinutes: Int): ActivityRow =
         db.transaction {
