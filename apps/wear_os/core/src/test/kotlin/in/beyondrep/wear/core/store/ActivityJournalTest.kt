@@ -34,6 +34,9 @@ class ActivityJournalTest {
                 assertEquals(id, (queued.body as `in`.beyondrep.wear.core.contracts.WatchMessageBody.CompletedWorkout).workoutId)
                 journal.applyAck(queued.messageId, "stored")
                 assertEquals(0, journal.pendingCompleted(TestMessages.keyA, 10).size)
+                assertEquals(1, journal.pendingWorkoutHealth(TestMessages.keyA, 10).size)
+                assertEquals("delivered", journal.delivery(id))
+                assertEquals(id, journal.completedActivities(TestMessages.keyA).single().id)
                 assertNull(journal.activeActivity(TestMessages.keyA))
             }
         } finally {
