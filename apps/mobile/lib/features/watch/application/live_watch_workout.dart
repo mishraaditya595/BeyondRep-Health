@@ -201,8 +201,7 @@ class LiveWatchWorkoutController extends Notifier<LiveWatchState> {
     final sentAt = DateTime.parse(message.sentAtUtc).toUtc();
     final current = state.workout;
     if (current != null) {
-      if (message.messageId.toLowerCase() ==
-          current.messageId.toLowerCase()) {
+      if (message.messageId.toLowerCase() == current.messageId.toLowerCase()) {
         return;
       }
       final sameSession =

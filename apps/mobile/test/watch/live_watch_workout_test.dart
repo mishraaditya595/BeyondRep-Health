@@ -199,18 +199,10 @@ void main() {
     await h.start();
     const activity = <String, Object?>{'kind': 'run', 'indoor': false};
     h.link.receive(
-      _state(
-        at: const Duration(seconds: 20),
-        revision: 5,
-        activity: activity,
-      ),
+      _state(at: const Duration(seconds: 20), revision: 5, activity: activity),
     );
     h.link.receive(
-      _state(
-        at: const Duration(seconds: 10),
-        revision: 6,
-        activity: activity,
-      ),
+      _state(at: const Duration(seconds: 10), revision: 6, activity: activity),
     );
     expect(h.state.workout?.lastSequence, 6);
     h.link.receive(

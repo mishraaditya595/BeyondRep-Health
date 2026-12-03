@@ -185,21 +185,23 @@ void main() {
     expect(writer.writes.single.heartRate, isEmpty);
   });
 
-  test('watch activity uses its own stored kind and distance for Health Connect',
-      () async {
-    final row = workout()
-      ..activityKind = 'run'
-      ..activityIndoor = false
-      ..activityDistanceMeters = 5000
-      ..activityDistanceSource = 'platform_measured'
-      ..activityMovingSeconds = 2200;
-    store.box<WorkoutSessionEntity>().put(row);
-    expect((await inbox.handle(_health()))?.result, 'stored');
-    final activity = writer.writes.single.activity!;
-    expect(activity.kind, ActivityKind.run);
-    expect(activity.distanceMeters, 5000);
-    expect(activity.indoor, false);
-  });
+  test(
+    'watch activity uses its own stored kind and distance for Health Connect',
+    () async {
+      final row = workout()
+        ..activityKind = 'run'
+        ..activityIndoor = false
+        ..activityDistanceMeters = 5000
+        ..activityDistanceSource = 'platform_measured'
+        ..activityMovingSeconds = 2200;
+      store.box<WorkoutSessionEntity>().put(row);
+      expect((await inbox.handle(_health()))?.result, 'stored');
+      final activity = writer.writes.single.activity!;
+      expect(activity.kind, ActivityKind.run);
+      expect(activity.distanceMeters, 5000);
+      expect(activity.indoor, false);
+    },
+  );
 
   test('a message for another account is rejected wrong_account and writes '
       'nothing', () async {

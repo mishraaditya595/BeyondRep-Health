@@ -320,7 +320,10 @@ class _Header extends StatelessWidget {
         ),
         if (stale) ...[
           const SizedBox(height: 8),
-          NsTag('${watchName(defaultTargetPlatform)} out of reach', warning: true),
+          NsTag(
+            '${watchName(defaultTargetPlatform)} out of reach',
+            warning: true,
+          ),
           const NsStatusLine('Showing the last update. Changes are off.'),
         ],
       ],
@@ -660,7 +663,8 @@ class _SetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!current) return child;
     return Semantics(
-      label: 'Current set on your ${watchNameInSentence(defaultTargetPlatform)}',
+      label:
+          'Current set on your ${watchNameInSentence(defaultTargetPlatform)}',
       child: Column(
         key: const ValueKey('live-current-set'),
         crossAxisAlignment: CrossAxisAlignment.start,
