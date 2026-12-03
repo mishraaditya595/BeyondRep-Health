@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import CoreLocation
 import SwiftUI
 import WatchKit
 #if canImport(BeyondRepWatchCore)
@@ -17,6 +18,13 @@ final class AppModel: ObservableObject {
     /// The running (or just finished) workout. The controller is not
     /// observable, so every action bumps `revision` to redraw the screens.
     @Published private(set) var workout: WorkoutController?
+    @Published private(set) var activity: ActivitySession?
+    @Published private(set) var activityError: String?
+    private var finishingActivityId: String?
+    private var activityHeartbeat: Task<Void, Never>?
+    private var activityCadence: UInt64?
+    private var activityTerminal: ActivitySession?
+    private var activityLastSentMs: Int64 = 0
     @Published private(set) var revision = 0
     /// True from a Start tap until the session is running, so a double tap
     /// cannot start two sessions while HealthKit asks for permission.
@@ -71,6 +79,15 @@ final class AppModel: ObservableObject {
     private static let followerJoinEvery: TimeInterval = 30
 
     private let journal: WatchJournal?
+    private let routeDirectory: URL?
+    private var routeArchive: WatchRouteArchive?
+    private var lastRouteLocation: CLLocation?
+    private var routeEpoch: String?
+    private var routePeerAccount: String?
+    private var routePeerEnabled = false
+    private var routeManifests: [String: RouteWire] = [:]
+    private var routePeerSeen = Date.distantPast
+    private var routePeerSentAtMs: Int64 = -1
     private let inbox: PhoneInbox?
     private var midnightTask: Task<Void, Never>?
 
@@ -90,15 +107,18 @@ final class AppModel: ObservableObject {
         }
         let journal = url.flatMap { try? WatchJournal(url: $0) }
         self.journal = journal
+        self.routeDirectory = url?.deletingLastPathComponent().appendingPathComponent("activity-routes-v1", isDirectory: true)
         self.inbox = journal.map { PhoneInbox(journal: $0) }
         pruneStale()
         refresh()
         scheduleMidnightRefresh()
         recorder.onRemoteMessage = { [weak self] data in self?.receive(liveMessage: data) }
+        recorder.onRouteLocations = { [weak self] locations in self?.recordRouteLocations(locations) }
     }
 
     deinit {
         liveHeartbeat?.cancel()
+        activityHeartbeat?.cancel()
         midnightTask?.cancel()
         followerTicker?.cancel()
         restHapticTask?.cancel()
@@ -106,15 +126,17 @@ final class AppModel: ObservableObject {
     }
 
     func receive(applicationContext: [String: Any]) {
-        acknowledge(try? inbox?.receive(applicationContext: applicationContext))
+        let outcomes = try? inbox?.receive(applicationContext: applicationContext)
         refresh()
+        if processRouteCleanups() { acknowledge(outcomes) }
         // A health snapshot changes what the phone's numbers are; read ours again.
         Task { await refreshWatchHealth() }
     }
 
     func receive(userInfo: [String: Any]) {
-        acknowledge(try? inbox?.receive(userInfo: userInfo))
+        let outcomes = try? inbox?.receive(userInfo: userInfo)
         refresh()
+        if processRouteCleanups() { acknowledge(outcomes) }
         // An ack removes a sent workout; a new binding may free queued ones.
         sendQueued()
     }
@@ -155,6 +177,10 @@ final class AppModel: ObservableObject {
 
     /// Sends the state of the running workout on the live link, if there is one.
     func broadcastLiveState() {
+        if let activity = activity ?? activityTerminal, boundAccount?.accountKey == activity.accountKey {
+            if let message = activityMessage(activity) { liveLink.send(message) }
+            return
+        }
         guard let workout, let message = liveStateMessage(for: workout) else { return }
         liveLink.send(message)
     }
@@ -188,8 +214,17 @@ final class AppModel: ObservableObject {
             receiveFollowerState(phoneState)
             return
         }
-        guard let message = try? WatchMessage(json: data), case .sessionCommand(let command) = message.body,
-            let controller = workout, let outcome = try? controller.apply(message)
+        guard let message = try? WatchMessage(json: data), case .sessionCommand(let command) = message.body else { return }
+        if let activity, message.accountKey == activity.accountKey, command.sessionId.lowercased() == activity.id {
+            handleActivityCommand(command, accountKey: message.accountKey)
+            return
+        }
+        if let terminal = activityTerminal, message.accountKey == terminal.accountKey,
+            command.sessionId.lowercased() == terminal.id {
+            broadcastLiveState()
+            return
+        }
+        guard let controller = workout, let outcome = try? controller.apply(message)
         else { return }
         switch outcome {
         case .needsFinish:
@@ -215,7 +250,7 @@ final class AppModel: ObservableObject {
     /// Drops a binding the phone has not refreshed for 90 days (never during or while
     /// starting a workout, never unsent workouts). Errors are ignored; the next call retries.
     func pruneStale() {
-        guard !isStarting, workout == nil, follower == nil else { return }
+        guard !isStarting, workout == nil, follower == nil, activity == nil else { return }
         _ = try? journal?.pruneStale(nowMs: Int64(Date().timeIntervalSince1970 * 1000))
     }
 
@@ -223,6 +258,21 @@ final class AppModel: ObservableObject {
     /// called when the app becomes active.
     func refresh() {
         guard let journal else { return }
+        if let activity, activity.accountKey != boundAccount?.accountKey {
+            stopLocalRoute()
+            self.activity = nil
+            activityError = nil
+            activityHeartbeat?.cancel()
+            activityHeartbeat = nil
+            activityCadence = nil
+            if finishingActivityId == nil { recorder.discard() }
+        }
+        if activityTerminal?.accountKey != boundAccount?.accountKey { activityTerminal = nil }
+        if routePeerAccount != boundAccount?.accountKey {
+            resetRoutePeer()
+            routePeerSentAtMs = -1
+        }
+        _ = processRouteCleanups()
         // The phone signed in as someone else: a followed workout is dropped.
         if let follower, boundAccount?.accountKey != follower.accountKey { endFollower(.discard(sessionId: follower.sessionId ?? "")) }
         let now = Date()
@@ -315,7 +365,7 @@ final class AppModel: ObservableObject {
     func joinPhoneWorkout(configuration: HKWorkoutConfiguration) async {
         // A relaunch is still restoring a session of its own: wait for it.
         await restoreTask?.value
-        guard let account = boundAccount, workout == nil, follower == nil, !isStarting, summary == nil else { return }
+        guard let account = boundAccount, workout == nil, activity == nil, finishingActivityId == nil, follower == nil, !isStarting, summary == nil else { return }
         // Set before the first await so a second launch cannot join twice.
         let created = FollowerSession(accountKey: account.accountKey, makeId: { UUID().uuidString.lowercased() })
         follower = created
@@ -555,7 +605,7 @@ final class AppModel: ObservableObject {
     var inputUnit: String { boundAccount?.unit ?? "kg" }
 
     /// Starting needs an account binding (the phone signed in) and no workout running.
-    var canStart: Bool { boundAccount != nil && workout == nil && follower == nil }
+    var canStart: Bool { boundAccount != nil && workout == nil && activity == nil && finishingActivityId == nil && follower == nil }
 
     /// A stable id for this watch install, written into every event.
     private var deviceId: String {
@@ -592,7 +642,8 @@ final class AppModel: ObservableObject {
     }
 
     func startWorkout(_ template: WorkoutTemplate) async {
-        guard let journal, let account = boundAccount, workout == nil, follower == nil, !isStarting else { return }
+        guard let journal, let account = boundAccount, canStart, !isStarting else { return }
+        activityTerminal = nil
         isStarting = true
         defer { isStarting = false }
         // A discard in progress still holds the previous HealthKit session.
@@ -611,6 +662,527 @@ final class AppModel: ObservableObject {
         // heart rate and without a saved HKWorkout.
         try? await recorder.begin(workoutId: controller.workoutId, at: controller.startedAt)
         didAct()
+    }
+
+    // MARK: Private local activity routes
+
+    private func protectedRouteArchive() throws -> WatchRouteArchive {
+        if let routeArchive { return routeArchive }
+        guard var directory = routeDirectory, let journal else { throw WatchRouteArchive.ArchiveError.missing }
+        let files = FileManager.default
+        let protection = FileProtectionType.completeUntilFirstUserAuthentication
+        try files.createDirectory(at: directory, withIntermediateDirectories: true,
+                                  attributes: [.protectionKey: protection])
+        try files.setAttributes([.protectionKey: protection], ofItemAtPath: directory.path)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try directory.setResourceValues(values)
+        guard try directory.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true
+        else { throw WatchRouteArchive.ArchiveError.invalid }
+        let url = directory.appendingPathComponent("routes.sqlite")
+        if !files.fileExists(atPath: url.path) {
+            try Data().write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+        try files.setAttributes([.protectionKey: protection], ofItemAtPath: url.path)
+        let attributes = try files.attributesOfItem(atPath: url.path)
+        guard (attributes[.protectionKey] as? String) == protection.rawValue ||
+              (attributes[.protectionKey] as? FileProtectionType) == protection
+        else { throw WatchRouteArchive.ArchiveError.invalid }
+        let archive = try WatchRouteArchive(url: url, boundAccount: { try journal.binding()?.accountKey })
+        routeArchive = archive
+        return archive
+    }
+
+    /// Retry a durable cleanup before any read/write or account-clear ACK.
+    /// If private storage is unavailable the route path fails closed.
+    @discardableResult
+    private func processRouteCleanups() -> Bool {
+        guard let journal else { return false }
+        do {
+            let jobs = try journal.routeAccountCleanups()
+            if jobs.isEmpty { return true }
+            let archive = try protectedRouteArchive()
+            for job in jobs {
+                link?.cancelBackgroundRoutes()
+                link?.cancelRouteFiles()
+                if let directory = routeDirectory { link?.cleanOrphanRouteStaging(directory:directory) }
+                try archive.clearAccount(job.accountKey, wipe: job.wipe)
+                try journal.finishRouteAccountCleanup(accountKey: job.accountKey, wipe: job.wipe)
+            }
+            return true
+        } catch { return false }
+    }
+
+    private func startLocalRoute(_ state: ActivitySession) {
+        guard !state.indoor, state.phase == .active, boundAccount?.accountKey == state.accountKey,
+              processRouteCleanups() else { return }
+        do {
+            let archive = try protectedRouteArchive()
+            try archive.begin(accountKey: state.accountKey, workoutId: state.id,
+                              kind: state.kind.rawValue, startedAtMs: state.startedAtMs)
+            lastRouteLocation = nil
+            recorder.startRouteCapture()
+        } catch {
+            activityError = "Private route storage unavailable. Activity can continue."
+        }
+    }
+
+    private func stopLocalRoute() {
+        recorder.stopRouteCapture()
+        lastRouteLocation = nil
+    }
+
+    private func recordRouteLocations(_ locations: [CLLocation]) {
+        guard let state = activity, state.phase == .active, !state.indoor,
+              boundAccount?.accountKey == state.accountKey, processRouteCleanups(),
+              let archive = routeArchive else { return }
+        for location in locations.prefix(256) {
+            let coordinate = location.coordinate
+            let accuracy = location.horizontalAccuracy
+            let ms = Int64((location.timestamp.timeIntervalSince1970 * 1000).rounded(.down))
+            guard CLLocationCoordinate2DIsValid(coordinate), accuracy.isFinite,
+                  (0...25).contains(accuracy), ms >= state.startedAtMs, ms <= activityNow(),
+                  (ms-state.startedAtMs)/100 <= Int64(ActivityRoutePacket.maxElapsedDeciseconds)
+            else { continue }
+            var startsSegment = lastRouteLocation == nil
+            if let previous = lastRouteLocation {
+                let delta = location.timestamp.timeIntervalSince(previous.timestamp)
+                guard delta >= 1 else { continue }
+                let distance = location.distance(from: previous)
+                guard distance.isFinite else { continue }
+                // No distance is added to the native summary. Break gaps and
+                // implausible jumps rather than drawing an invented chord.
+                let maxSpeed: Double = state.kind == .cycle ? 30 : state.kind == .run ? 12 : 4
+                startsSegment = delta > 30 || distance / delta > maxSpeed
+                if !startsSegment && distance < 3 { continue }
+            }
+            let point = ActivityRoutePacket.Point(
+                latitudeE7: Int32((coordinate.latitude * 1e7).rounded()),
+                longitudeE7: Int32((coordinate.longitude * 1e7).rounded()),
+                elapsedDeciseconds: Int32((ms-state.startedAtMs)/100),
+                accuracyDm: Int32((accuracy*10).rounded()))
+            do {
+                try archive.append(accountKey: state.accountKey, workoutId: state.id,
+                                   points: [point], startsSegment: startsSegment)
+                lastRouteLocation = location
+            } catch WatchRouteArchive.ArchiveError.invalid {
+                // Cached or repeated samples after restore are harmless.
+                continue
+            } catch {
+                stopLocalRoute()
+                activityError = "Route storage stopped. Workout summary is unaffected."
+                return
+            }
+        }
+    }
+
+    private func settleLocalRoute(_ state: ActivitySession) {
+        guard !state.indoor, let end = state.endedAtMs, processRouteCleanups() else { return }
+        try? protectedRouteArchive().finish(accountKey: state.accountKey, workoutId: state.id, completedAtMs: end)
+    }
+
+    var routeHistory: [WatchRouteArchive.Entry] {
+        guard let key = boundAccount?.accountKey, processRouteCleanups() else { return [] }
+        return (try? protectedRouteArchive().entries(accountKey: key)) ?? []
+    }
+
+    func routePreview(_ id: String) -> [[ActivityRoutePacket.Point]] {
+        guard let key = boundAccount?.accountKey, processRouteCleanups() else { return [] }
+        return (try? protectedRouteArchive().segments(accountKey: key, workoutId: id)) ?? []
+    }
+
+    // MARK: Paired route exchange (disabled until a current phone opts in)
+
+    private func resetRoutePeer() {
+        routeEpoch = nil
+        routePeerAccount = nil
+        routePeerEnabled = false
+        routeManifests.removeAll()
+        link?.cancelRouteFiles()
+        // The live epoch must not delete independent background staging.
+        // Each transfer's finish/cancel callback owns its temporary file.
+    }
+
+    private func acceptsRoute(_ wire: RouteWire) -> Bool {
+        boundAccount?.accountKey == wire.accountKey &&
+            routePeerAccount == wire.accountKey && routeEpoch == wire.epoch &&
+            routePeerEnabled && Date().timeIntervalSince(routePeerSeen) < 180 &&
+            processRouteCleanups()
+    }
+
+    func receiveRouteControl(_ json: String) {
+        guard let wire = try? RouteWire(json:json),
+              boundAccount?.accountKey == wire.accountKey, processRouteCleanups()
+        else { return }
+        if wire.type == "hello" {
+            guard let sent = wire.sentAtMs, sent > routePeerSentAtMs,
+                  abs(Double(sent)/1000 - Date().timeIntervalSince1970) <= 180
+            else { return }
+            if routeEpoch != wire.epoch || routePeerAccount != wire.accountKey || wire.enabled != true {
+                resetRoutePeer()
+            }
+            routeEpoch = wire.epoch
+            routePeerAccount = wire.accountKey
+            routePeerEnabled = wire.enabled == true
+            routePeerSeen = Date()
+            routePeerSentAtMs = sent
+            return
+        }
+        guard routeEpoch == wire.epoch, routePeerAccount == wire.accountKey,
+              Date().timeIntervalSince(routePeerSeen) < 180,
+              let archive = try? protectedRouteArchive()
+        else { return }
+        if wire.type == "delete" {
+            // Deletions continue even while the independent route-copy switch
+            // is off. The phone's durable workout tombstone is authoritative.
+            do {
+                try archive.delete(accountKey:wire.accountKey,workoutId:wire.workoutId)
+                routeManifests = routeManifests.filter { $0.value.workoutId != wire.workoutId }
+                if let ack = try? wire.json(type:"deleted") { link?.sendRouteControl(ack) }
+                revision += 1
+            } catch { }
+            return
+        }
+        guard acceptsRoute(wire) else { return }
+        if wire.type == "manifest" {
+            // Current phone manifest was derived from an existing completed
+            // outdoor workout; it is the sole authorization for a file.
+            if routeManifests.count >= 128 { routeManifests.removeAll() }
+            routeManifests[wire.transferId] = wire
+            let local = (try? archive.entries(accountKey:wire.accountKey))?.first { $0.id == wire.workoutId }
+            if let local {
+                guard local.startedAtMs == wire.start, local.completedAtMs == wire.end,
+                      local.kind == wire.kind,
+                      let segments = try? archive.segments(accountKey:wire.accountKey,workoutId:wire.workoutId),
+                      let packet = try? ActivityRoutePacket.encode(segments)
+                else { return }
+                let digest = ActivityRoutePacket.digest(packet)
+                if wire.digest == digest && wire.size == packet.count {
+                    do {
+                        try archive.markDelivered(accountKey:wire.accountKey,workoutId:wire.workoutId,sha256:digest)
+                        if let receipt = try? wire.json(type:"receipt",packet:packet) { link?.sendRouteControl(receipt) }
+                    } catch { }
+                } else if wire.digest == nil, let directory = routeDirectory,
+                          let metadata = try? wire.json(type:"file",packet:packet) {
+                    link?.sendRouteFile(metadata,packet:packet,directory:directory)
+                }
+                // A conflicting route is never overwritten.
+            } else if wire.digest != nil, let request = try? wire.json(type:"request") {
+                link?.sendRouteControl(request)
+            }
+        } else if wire.type == "receipt",
+                  let expected = routeManifests[wire.transferId], wire.sameWorkout(expected),
+                  let hash = wire.digest {
+            // A receipt is independent of the workout ACK.
+            try? archive.markDelivered(accountKey:wire.accountKey,workoutId:wire.workoutId,sha256:hash)
+            revision += 1
+        }
+    }
+
+    func receiveRouteFile(_ json: String, packet: Data) {
+        guard let wire = try? RouteWire(json:json), wire.type == "file", acceptsRoute(wire),
+              let expected = routeManifests[wire.transferId], wire.sameWorkout(expected),
+              expected.digest == wire.digest, expected.size == wire.size,
+              let archive = try? protectedRouteArchive()
+        else { return }
+        do {
+            try archive.importReplica(wire,packet:packet)
+            // Atomic archive commit above is the durable receiver receipt.
+            if let receipt = try? wire.json(type:"receipt") { link?.sendRouteControl(receipt) }
+            revision += 1
+        } catch { }
+    }
+
+    // MARK: Background route delivery (independent of live manifests)
+
+    func receiveBackgroundRouteControl(_ json: String) {
+        guard let wire = try? RouteWire(json:json), boundAccount?.accountKey == wire.accountKey,
+              processRouteCleanups(), let archive = try? protectedRouteArchive()
+        else { return }
+        if wire.type == "hello" {
+            let old = try? archive.backgroundGrant(accountKey:wire.accountKey)
+            guard (try? archive.saveBackgroundGrant(wire)) == true else { return }
+            if old?.epoch != wire.epoch || wire.enabled != true { link?.cancelBackgroundRoutes() }
+            sendQueued()
+            return
+        }
+        guard let grant = try? archive.backgroundGrant(accountKey:wire.accountKey), grant.epoch == wire.epoch else { return }
+        if wire.type == "delete" {
+            do {
+                try archive.delete(accountKey:wire.accountKey,workoutId:wire.workoutId)
+                if let ack = try? wire.json(type:"deleted") { link?.sendBackgroundControl(ack) }
+                revision += 1
+            } catch { }
+            return
+        }
+        guard grant.enabled == true else { return }
+        if wire.type == "receipt", let digest = wire.digest {
+            try? archive.markDelivered(accountKey:wire.accountKey,workoutId:wire.workoutId,sha256:digest)
+            revision += 1
+        } else if wire.type == "manifest", wire.digest == nil,
+                  let entry = (try? archive.entries(accountKey:wire.accountKey))?.first(where: { $0.id == wire.workoutId }),
+                  entry.startedAtMs == wire.start, entry.completedAtMs == wire.end, entry.kind == wire.kind {
+            queueBackgroundRoute(entry, grant:grant, origin:wire.origin ?? "beyondrep_watch")
+        }
+    }
+
+    func receiveBackgroundRouteFile(_ json: String, packet: Data) {
+        guard let wire = try? RouteWire(json:json), wire.type == "file",
+              boundAccount?.accountKey == wire.accountKey, processRouteCleanups(),
+              let archive = try? protectedRouteArchive(),
+              let grant = try? archive.backgroundGrant(accountKey:wire.accountKey),
+              grant.enabled == true, grant.epoch == wire.epoch else { return }
+        // The authenticated phone's completed-workout descriptor is
+        // authoritative for phone-origin replicas. A conflicting local
+        // watch-owned workout must never be replaced.
+        if wire.origin == "beyondrep_watch",
+           let local = (try? journal?.completedActivities(accountKey:wire.accountKey))?.first(where: { $0.id == wire.workoutId }) {
+            guard !local.indoor, local.startedAtMs == wire.start,
+                  local.endedAtMs == wire.end, local.kind.rawValue == wire.kind else { return }
+        }
+        do {
+            try archive.importReplica(wire,packet:packet)
+            if let receipt = try? wire.json(type:"receipt") { link?.sendBackgroundControl(receipt) }
+            revision += 1
+        } catch { }
+    }
+
+    private func queueBackgroundRoute(_ entry: WatchRouteArchive.Entry, grant: RouteWire, origin: String) {
+        guard let archive = routeArchive, let directory = routeDirectory else { return }
+        let now = activityNow()
+        let device = WKInterfaceDevice.current()
+        let wasEnabled = device.isBatteryMonitoringEnabled
+        device.isBatteryMonitoringEnabled = true
+        let charging = device.batteryState == .charging || device.batteryState == .full
+        device.isBatteryMonitoringEnabled = wasEnabled
+        // Newly completed work is queued immediately. Historical backfill
+        // waits for charging; unavailable battery state fails closed for it.
+        guard now - entry.completedAtMs <= 86_400_000 || charging,
+              (try? archive.backgroundRetryAllowed(accountKey:grant.accountKey,workoutId:entry.id,epoch:grant.epoch,nowMs:now)) == true,
+              let segments = try? archive.segments(accountKey:grant.accountKey,workoutId:entry.id),
+              let packet = try? ActivityRoutePacket.encode(segments) else { return }
+        let raw: [String:Any] = ["v":1,"type":"file","account_key":grant.accountKey,
+            "epoch":grant.epoch,"transfer_id":UUID().uuidString.lowercased(),"workout_id":entry.id,
+            "origin":origin,"kind":entry.kind,"start_ms":entry.startedAtMs,"end_ms":entry.completedAtMs,
+            "sha256":ActivityRoutePacket.digest(packet),"size":packet.count]
+        guard let data = try? JSONSerialization.data(withJSONObject:raw),
+              link?.sendBackgroundFile(String(decoding:data,as:UTF8.self),packet:packet,directory:directory) == true else { return }
+        try? archive.markBackgroundAttempt(accountKey:grant.accountKey,workoutId:entry.id,epoch:grant.epoch,nowMs:now)
+    }
+
+    private func queueCompletedBackgroundRoutes() {
+        guard let key = boundAccount?.accountKey, processRouteCleanups(),
+              let archive = try? protectedRouteArchive(),
+              let grant = try? archive.backgroundGrant(accountKey:key), grant.enabled == true,
+              let entries = try? archive.entries(accountKey:key),
+              let completed = try? journal?.completedActivities(accountKey:key)
+        else { return }
+        if let directory = routeDirectory { link?.cleanOrphanRouteStaging(directory:directory) }
+        let ids = Set(completed.filter { !$0.indoor }.map { $0.id })
+        for entry in entries.filter({ !$0.delivered && ids.contains($0.id) }).prefix(4) {
+            queueBackgroundRoute(entry,grant:grant,origin:"beyondrep_watch")
+        }
+    }
+
+    // MARK: Standalone activities
+
+    private func activityNow() -> Int64 {
+        Int64((Date().timeIntervalSince1970 * 1000).rounded(.down))
+    }
+
+    private func activityDate(_ ms: Int64) -> Date {
+        Date(timeIntervalSince1970: Double(ms) / 1000)
+    }
+
+    private func activityMessage(_ state: ActivitySession) -> WatchMessage? {
+        guard let journal else { return nil }
+        let log = (try? journal.commandLog(sessionId: state.id)) ?? []
+        let now = max(activityNow(), activityLastSentMs + 1)
+        activityLastSentMs = now
+        return try? state.liveMessage(atMs: now, messageId: UUID().uuidString.lowercased(),
+            appliedCommandIds: log.filter { $0.result == "applied" }.map { $0.commandId },
+            rejectedCommands: log.filter { $0.result == "rejected" }.map {
+                SessionStateBuilder.Rejection(commandId: $0.commandId, reason: $0.reason ?? "not_allowed")
+            })
+    }
+
+    func startActivity(kind: ActivitySession.Kind, indoor: Bool) async {
+        guard let journal, let account = boundAccount, canStart, !isStarting else { return }
+        isStarting = true
+        defer { isStarting = false }
+        await endingTask?.value
+        _ = await recorder.requestAuthorization()
+        guard boundAccount?.accountKey == account.accountKey, canStart else { return }
+        let now = activityNow()
+        do {
+            let state = try ActivitySession(id: UUID().uuidString.lowercased(), accountKey: account.accountKey,
+                kind: kind, indoor: indoor, startedAtMs: now,
+                offsetMinutes: TimeZone.current.secondsFromGMT(for: activityDate(now)) / 60,
+                completionMessageId: UUID().uuidString.lowercased())
+            try journal.startActivity(state)
+            activityTerminal = nil
+            activityLastSentMs = 0
+            activity = state
+            activityError = nil
+            let configuration = HKWorkoutConfiguration()
+            switch kind {
+            case .walk: configuration.activityType = .walking
+            case .run: configuration.activityType = .running
+            case .cycle: configuration.activityType = .cycling
+            case .hike: configuration.activityType = .hiking
+            }
+            configuration.locationType = indoor ? .indoor : .outdoor
+            do {
+                try await recorder.begin(workoutId: state.id, at: activityDate(now), configuration: configuration)
+            } catch {
+                recorder.discard()
+            }
+            guard activity?.id == state.id, boundAccount?.accountKey == account.accountKey else {
+                stopLocalRoute()
+                recorder.discard()
+                return
+            }
+            startLocalRoute(state)
+            activityChanged()
+        } catch {
+            activityError = "Could not start activity."
+        }
+    }
+
+    private func checkpointActivity() {
+        guard let journal, var state = activity, state.phase == .active,
+            state.accountKey == boundAccount?.accountKey else { return }
+        let before = state.revision
+        let distance = recorder.activityDistanceMeters
+        do {
+            try state.checkpoint(atMs: max(activityNow(), state.lastAtMs), distanceMeters: distance,
+                source: distance == nil ? nil : .platformMeasured)
+            try journal.updateActivity(state, expectedRevision: before)
+            activity = state
+        } catch {
+            activityError = "Activity checkpoint not saved. Try again."
+        }
+    }
+
+    private func activityChanged() {
+        revision += 1
+        broadcastLiveState()
+        updateActivityHeartbeat()
+    }
+
+    private func updateActivityHeartbeat() {
+        let cadence: UInt64? = activity.flatMap {
+            $0.phase == .active ? 15 : $0.phase == .paused ? 30 : nil
+        }
+        guard cadence != activityCadence else { return }
+        activityHeartbeat?.cancel()
+        activityHeartbeat = nil
+        activityCadence = cadence
+        guard let cadence else { return }
+        activityHeartbeat = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: cadence * 1_000_000_000)
+                guard !Task.isCancelled, let self else { return }
+                self.checkpointActivity()
+                await self.recorder.retryMirroringIfNeeded()
+                guard !Task.isCancelled else { return }
+                self.broadcastLiveState()
+            }
+        }
+    }
+
+    func activityAction(_ command: String) {
+        guard let state = activity, !isStarting else { return }
+        handleActivityCommand(SessionCommand(sessionId: state.id,
+            commandId: UUID().uuidString.lowercased(), command: command), accountKey: state.accountKey)
+    }
+
+    private func handleActivityCommand(_ command: SessionCommand, accountKey: String) {
+        guard let journal, let previous = activity, previous.accountKey == accountKey,
+            boundAccount?.accountKey == accountKey, !isStarting, finishingActivityId == nil else { return }
+        if command.command == "pause" || command.command == "finish" { checkpointActivity() }
+        do {
+            let next = try journal.applyActivityCommand(command, accountKey: accountKey,
+                atMs: max(activityNow(), activity?.lastAtMs ?? previous.lastAtMs))
+            activity = next
+            activityError = nil
+            if next.phase != previous.phase {
+                switch next.phase {
+                case .paused:
+                    stopLocalRoute()
+                    recorder.pause()
+                case .active:
+                    recorder.resume()
+                    startLocalRoute(next)
+                case .finishing:
+                    stopLocalRoute()
+                    finishingActivityId = next.id
+                    Task { await completeActivityFinish(next, recovering: false) }
+                case .discarded:
+                    stopLocalRoute()
+                    if !next.indoor, processRouteCleanups() {
+                        try? protectedRouteArchive().delete(accountKey: next.accountKey, workoutId: next.id)
+                    }
+                    activityTerminal = next
+                    activity = nil
+                    let ended = activityMessage(next)
+                    let preceding = endingTask
+                    endingTask = Task { [weak self] in
+                        await preceding?.value
+                        if let ended { await self?.liveLink.sendEnded(ended) }
+                        self?.recorder.discard()
+                    }
+                case .completed: break
+                }
+            }
+            activityChanged()
+        } catch {
+            activityError = "Could not save activity change. Try again."
+        }
+    }
+
+    private func completeActivityFinish(_ state: ActivitySession, recovering: Bool) async {
+        defer { finishingActivityId = nil }
+        guard let journal, boundAccount?.accountKey == state.accountKey else { return }
+        let end = activityDate(state.endedAtMs ?? state.lastAtMs)
+        var uuid: String?
+        if recovering {
+            switch await recorder.savedWorkout(workoutId: state.id) {
+            case .found(let found): uuid = found
+            case .failed:
+                activityError = "Health save status unavailable. Retry."
+                return
+            case .notFound:
+                if await recorder.recover(workoutId: state.id, mirror: false) {
+                    guard recorder.matchesActivity(kind: state.kind.rawValue, indoor: state.indoor) else {
+                        recorder.discard()
+                        activityError = "Recovered workout type does not match."
+                        return
+                    }
+                    uuid = await recorder.finish(at: end)
+                }
+            }
+        } else {
+            uuid = await recorder.finish(at: end)
+        }
+        guard boundAccount?.accountKey == state.accountKey else { return }
+        do {
+            _ = try journal.completeActivity(state, healthkitWorkoutUuid: uuid)
+            settleLocalRoute(state)
+            activityTerminal = try journal.completedActivities(accountKey: state.accountKey).first { $0.id == state.id }
+            activity = nil
+            activityError = nil
+            sendQueued()
+            activityChanged()
+        } catch {
+            activityError = "Activity completion not saved. Retry."
+        }
+    }
+
+    func retryActivityFinish() {
+        guard let state = activity, state.phase == .finishing, finishingActivityId == nil else { return }
+        finishingActivityId = state.id
+        Task { await completeActivityFinish(state, recovering: true) }
     }
 
     /// Runs one controller action. A failed commit leaves the screen as it
@@ -707,6 +1279,32 @@ final class AppModel: ObservableObject {
 
     private func performRestore() async {
         guard let journal else { return }
+        if let account = boundAccount, workout == nil, follower == nil, activity == nil {
+            // Reconcile a crash after summary commit but before route finalization.
+            for completed in (try? journal.completedActivities(accountKey: account.accountKey)) ?? [] {
+                settleLocalRoute(completed)
+            }
+            if let restored = try? journal.activeActivity(accountKey: account.accountKey) {
+                activity = restored
+                if await recorder.recover(workoutId: restored.id) {
+                    if recorder.matchesActivity(kind: restored.kind.rawValue, indoor: restored.indoor) {
+                        if restored.phase == .paused { recorder.pause() }
+                    } else {
+                        recorder.discard()
+                    }
+                }
+                if restored.phase == .active { startLocalRoute(restored) }
+                activityChanged()
+                return
+            }
+            if let pending = (try? journal.pendingActivityFinishes(accountKey: account.accountKey))?.first {
+                activity = pending
+                finishingActivityId = pending.id
+                await completeActivityFinish(pending, recovering: true)
+                return
+            }
+        }
+        if activity != nil || finishingActivityId != nil { return }
         if let account = boundAccount, workout == nil,
             let restored = try? WorkoutController.restore(
                 journal: journal, accountKey: account.accountKey, unit: account.unit, deviceId: deviceId,
@@ -768,6 +1366,7 @@ final class AppModel: ObservableObject {
         where message.accountKey == account.accountKey && !outstanding.contains(message.messageId.lowercased()) {
             link?.send(completed: message)
         }
+        queueCompletedBackgroundRoutes()
     }
 
     private func didAct() {

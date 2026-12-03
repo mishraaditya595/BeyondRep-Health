@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/ids/uuid_factory.dart';
@@ -15,6 +16,7 @@ import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
 import 'package:beyondrep/features/train/train_library_state.dart';
 import 'package:beyondrep/features/watch/application/watch_sync_controller.dart';
+import 'package:beyondrep/features/watch/application/watch_route_sync.dart';
 import 'package:beyondrep/features/watch/application/watch_workout_health_inbox.dart';
 import 'package:beyondrep/features/watch/application/watch_status_provider.dart';
 import 'package:beyondrep/features/watch/data/objectbox_watch_workout_importer.dart';
@@ -26,9 +28,13 @@ import 'package:beyondrep/features/watch/domain/watch_account_key.dart';
 import 'package:beyondrep/features/watch/domain/watch_message.dart';
 import 'package:beyondrep/features/watch/domain/watch_status.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
+import 'package:beyondrep/features/workouts/data/activity_route_store.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride, TargetPlatform;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -245,6 +251,442 @@ String _idOf(_Call context, String type) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+    'paired routes follow the saved choice, reconcile, receipt and purge on sign-out',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      final directory = Directory.systemTemp.createTempSync('route-link-test');
+      final store = Store(getObjectBoxModel(), directory: directory.path);
+      final routes = ObjectBoxActivityRouteStore(store);
+      const a = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+      const b = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+      const start = 1790000000000;
+      const end = start + 60000;
+      final packet = ActivityRoutePacket.encode([
+        Int32List.fromList([100, -100, 0, 50, 200, -200, 10, 50]),
+      ]);
+      final sessions = store.box<WorkoutSessionEntity>();
+      for (final id in [a, b]) {
+        sessions.put(
+          WorkoutSessionEntity(
+            uuid: id,
+            name: 'Synthetic run',
+            status: 'completed',
+            origin: 'beyondrep_watch',
+            startedAtMs: start,
+            completedAtMs: end,
+            originalOffsetMinutes: 0,
+            updatedAtMs: end,
+            activityKind: 'run',
+            activityIndoor: false,
+            activityDistanceSource: 'platform_measured',
+            activityDistanceMeters: 10,
+          ),
+        );
+      }
+      expect(
+        store.runInTransaction(
+          TxMode.write,
+          () => routes.importCompletedWatchRouteInTransaction(
+            sessionUuid: b,
+            startedAtMs: start,
+            completedAtMs: end,
+            packet: packet,
+            sha256Hex: ActivityRoutePacket.digest(packet),
+            nowMs: end,
+          ),
+        ),
+        CompletedRouteImport.stored,
+      );
+
+      const channel = MethodChannel('beyondrep/watch_routes');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final controls = <RouteWire>[];
+      final receipts = <String>{};
+      var files = 0;
+      var pendingCleanup = false;
+      // This account turned transfer off earlier.
+      var saved = false;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        switch (call.method) {
+          case 'transferPreference':
+            expect(call.arguments, watchAccountKey(accountA));
+            return saved;
+          case 'setTransferPreference':
+            final args = call.arguments as Map;
+            expect(args['account_key'], watchAccountKey(accountA));
+            saved = args['enabled'] as bool;
+            return true;
+          case 'configure':
+          case 'stop':
+            return true;
+          case 'receiptIds':
+            return receipts.toList();
+          case 'pendingCleanup':
+            return pendingCleanup;
+          case 'beginCleanup':
+            pendingCleanup = true;
+            return true;
+          case 'finishCleanup':
+            pendingCleanup = false;
+            return true;
+          case 'control':
+            final wire = RouteWire.parse(call.arguments as String);
+            if (wire.type == 'receipt') {
+              expect(receipts, contains(wire.workoutId));
+              expect(routes.readSegments(wire.workoutId), isNotEmpty);
+            }
+            controls.add(wire);
+            return true;
+          case 'file':
+            files++;
+            return true;
+          case 'markReceipt':
+            receipts.add((call.arguments as Map)['id'] as String);
+            return true;
+          case 'forgetReceipt':
+            receipts.remove((call.arguments as Map)['id']);
+            return true;
+        }
+        return null;
+      });
+      final h = _Harness(
+        tester,
+        store: store,
+        extraOverrides: [activityRouteStoreProvider.overrideWithValue(routes)],
+      );
+      await h.start();
+      final controller = h.container.read(watchRouteSyncProvider)!;
+      try {
+        await _elapse(tester, const Duration(seconds: 1));
+        expect(controls.where((w) => w.type == 'manifest'), isEmpty);
+        expect(h.container.read(routeTransferEnabledProvider), isFalse);
+
+        expect(
+          await h.container
+              .read(routeTransferEnabledProvider.notifier)
+              .setEnabled(true),
+          isTrue,
+        );
+        expect(saved, isTrue);
+        await _elapse(tester, const Duration(seconds: 1));
+        final offered = controls.lastWhere(
+          (w) => w.type == 'manifest' && w.workoutId == a,
+        );
+        final outgoing = controls.lastWhere(
+          (w) => w.type == 'manifest' && w.workoutId == b,
+        );
+        expect(offered.digest, isNull);
+        expect(outgoing.digest, ActivityRoutePacket.digest(packet));
+
+        Future<void> receive(String method, Object arguments) async {
+          await messenger.handlePlatformMessage(
+            channel.name,
+            channel.codec.encodeMethodCall(MethodCall(method, arguments)),
+            (_) {},
+          );
+          await _elapse(tester, Duration.zero);
+        }
+
+        await receive('control', outgoing.reply('request').encode());
+        expect(files, 1);
+        final incoming = offered.reply('file', packet: packet);
+        final stale = RouteWire.parse(
+          jsonEncode({
+            ...incoming.fields,
+            'epoch': 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+          }),
+        );
+        await receive('file', {'metadata': stale.encode(), 'packet': packet});
+        expect(routes.readSegments(a), isEmpty);
+        await receive('file', {
+          'metadata': incoming.encode(),
+          'packet': Uint8List.fromList([...packet, 0]),
+        });
+        expect(routes.readSegments(a), isEmpty);
+        await receive('file', {
+          'metadata': incoming.encode(),
+          'packet': packet,
+        });
+        expect(routes.readSegments(a), isNotEmpty);
+        expect(receipts, {a});
+        expect(
+          controls.any((w) => w.type == 'receipt' && w.workoutId == a),
+          isTrue,
+        );
+        expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
+
+        // A new pairing invalidates previous offer/receipt identities.
+        h.link.stateChanges.add(null);
+        await _elapse(tester, const Duration(seconds: 1));
+        final refreshed = controls.lastWhere(
+          (w) => w.type == 'manifest' && w.workoutId == a,
+        );
+        expect(refreshed.epoch, isNot(offered.epoch));
+        await receive('control', outgoing.reply('receipt').encode());
+        expect(receipts, {a});
+
+        // Sign-out purges only the acknowledged route, retaining the summary
+        // and the unacknowledged route in the original account partition.
+        await h.auth.signOut();
+        await _elapse(tester, Duration.zero);
+        expect(routes.readSegments(a), isEmpty);
+        expect(routes.readSegments(b), isNotEmpty);
+        expect(sessions.count(), 2);
+        expect(receipts, isEmpty);
+        // Sign-out stops exchange but keeps the person's saved choice.
+        expect(saved, isTrue);
+      } finally {
+        controller.dispose();
+        messenger.setMockMethodCallHandler(channel, null);
+        debugDefaultTargetPlatformOverride = null;
+        store.close();
+        directory.deleteSync(recursive: true);
+      }
+    },
+  );
+
+  testWidgets('paired routes are on by default and wait for the saved choice', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final directory = Directory.systemTemp.createTempSync('route-default');
+    final store = Store(getObjectBoxModel(), directory: directory.path);
+    final routes = ObjectBoxActivityRouteStore(store);
+    const id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const start = 1790000000000;
+    const end = start + 60000;
+    final packet = ActivityRoutePacket.encode([
+      Int32List.fromList([100, -100, 0, 50, 200, -200, 10, 50]),
+    ]);
+    store.box<WorkoutSessionEntity>().put(
+      WorkoutSessionEntity(
+        uuid: id,
+        name: 'Synthetic run',
+        status: 'completed',
+        origin: 'beyondrep_watch',
+        startedAtMs: start,
+        completedAtMs: end,
+        originalOffsetMinutes: 0,
+        updatedAtMs: end,
+        activityKind: 'run',
+        activityIndoor: false,
+        activityDistanceSource: 'platform_measured',
+        activityDistanceMeters: 10,
+      ),
+    );
+    store.runInTransaction(
+      TxMode.write,
+      () => routes.importCompletedWatchRouteInTransaction(
+        sessionUuid: id,
+        startedAtMs: start,
+        completedAtMs: end,
+        packet: packet,
+        sha256Hex: ActivityRoutePacket.digest(packet),
+        nowMs: end,
+      ),
+    );
+    const channel = MethodChannel('beyondrep/watch_routes');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final controls = <RouteWire>[];
+    final preference = Completer<bool>();
+    final configured = <bool>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'transferPreference':
+          return preference.future;
+        case 'configure':
+          configured.add((call.arguments as Map)['enabled'] as bool);
+          return true;
+        case 'stop':
+        case 'finishCleanup':
+          return true;
+        case 'receiptIds':
+          return <String>[];
+        case 'pendingCleanup':
+          return false;
+        case 'control':
+          controls.add(RouteWire.parse(call.arguments as String));
+          return true;
+      }
+      return null;
+    });
+    final h = _Harness(
+      tester,
+      store: store,
+      extraOverrides: [activityRouteStoreProvider.overrideWithValue(routes)],
+    );
+    await h.start();
+    final controller = h.container.read(watchRouteSyncProvider)!;
+    try {
+      // Still loading: nothing is configured or announced.
+      await _elapse(tester, const Duration(seconds: 31));
+      expect(h.container.read(routeTransferEnabledProvider), isNull);
+      expect(configured, isEmpty);
+      expect(controls, isEmpty);
+
+      // Never turned off: on, and the route is offered without a tap.
+      preference.complete(true);
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(h.container.read(routeTransferEnabledProvider), isTrue);
+      expect(configured.last, isTrue);
+      expect(
+        controls.where((w) => w.type == 'manifest' && w.workoutId == id),
+        isNotEmpty,
+      );
+    } finally {
+      controller.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+      store.close();
+      directory.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('background inbox waits for summary without live reachability', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final directory = Directory.systemTemp.createTempSync('route-background');
+    final store = Store(getObjectBoxModel(), directory: directory.path);
+    final routes = ObjectBoxActivityRouteStore(store);
+    const id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const transfer = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const grant = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const start = 1790000000000;
+    const end = start + 60000;
+    final packet = ActivityRoutePacket.encode([
+      Int32List.fromList([100, -100, 0, 50, 200, -200, 10, 50]),
+    ]);
+    final wire = RouteWire.parse(
+      jsonEncode({
+        'v': 1,
+        'type': 'file',
+        'account_key': watchAccountKey(accountA),
+        'epoch': grant,
+        'transfer_id': transfer,
+        'workout_id': id,
+        'origin': 'beyondrep_watch',
+        'kind': 'run',
+        'start_ms': start,
+        'end_ms': end,
+        'sha256': ActivityRoutePacket.digest(packet),
+        'size': packet.length,
+      }),
+    );
+    const channel = MethodChannel('beyondrep/watch_routes');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final receipts = <String>{};
+    final controls = <RouteWire>[];
+    var staged = true;
+    var revoked = false;
+    var receiptAfterCommit = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'transferPreference':
+        case 'configure':
+        case 'stop':
+        case 'beginCleanup':
+        case 'finishCleanup':
+          return true;
+        case 'receiptIds':
+          return receipts.toList();
+        case 'pendingCleanup':
+        case 'backgroundCharging':
+          return false;
+        case 'backgroundConfigure':
+          return grant;
+        case 'backgroundAckIds':
+          return <String>[];
+        case 'backgroundInbox':
+          return staged ? <String>[transfer] : <String>[];
+        case 'backgroundRead':
+          return {'metadata': wire.encode(), 'packet': packet};
+        case 'backgroundFinish':
+          staged = false;
+          return true;
+        case 'markReceipt':
+          receipts.add((call.arguments as Map)['id'] as String);
+          return true;
+        case 'backgroundMarkAck':
+          return true;
+        case 'backgroundControl':
+          final message = RouteWire.parse(call.arguments as String);
+          // No expect() here: it is guarded and throws while a pump runs.
+          if (message.type == 'receipt') {
+            receiptAfterCommit =
+                receipts.contains(id) && routes.readSegments(id).isNotEmpty;
+          }
+          controls.add(message);
+          return true;
+        case 'backgroundRevoke':
+          revoked = true;
+          return true;
+        case 'forgetReceipt':
+          receipts.remove((call.arguments as Map)['id']);
+          return true;
+      }
+      return null;
+    });
+    final h = _Harness(
+      tester,
+      store: store,
+      extraOverrides: [activityRouteStoreProvider.overrideWithValue(routes)],
+    );
+    h.link.deviceOverride = const WatchDeviceStatus(
+      supported: true,
+      paired: true,
+      installed: true,
+      reachable: false,
+    );
+    await h.start();
+    final controller = h.container.read(watchRouteSyncProvider)!;
+    try {
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(staged, isTrue);
+      expect(controls, isEmpty);
+      expect(routes.readSegments(id), isEmpty);
+      store.box<WorkoutSessionEntity>().put(
+        WorkoutSessionEntity(
+          uuid: id,
+          name: 'Synthetic run',
+          status: 'completed',
+          origin: 'beyondrep_watch',
+          startedAtMs: start,
+          completedAtMs: end,
+          originalOffsetMinutes: 0,
+          updatedAtMs: end,
+          activityKind: 'run',
+          activityIndoor: false,
+          activityDistanceSource: 'platform_measured',
+          activityDistanceMeters: 10,
+        ),
+      );
+      h.container.invalidate(completedWorkoutHistoryProvider);
+      // The history rebuild (which schedules the retry) runs in a frame.
+      await _elapse(tester, const Duration(seconds: 1));
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(staged, isFalse);
+      expect(receipts, {id});
+      expect(controls.single.type, 'receipt');
+      expect(receiptAfterCommit, isTrue);
+      expect(routes.readSegments(id), isNotEmpty);
+      expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
+      await h.auth.signOut();
+      expect(revoked, isTrue);
+      expect(routes.readSegments(id), isEmpty);
+    } finally {
+      controller.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+      store.close();
+      directory.deleteSync(recursive: true);
+    }
+  });
 
   testWidgets('signed in sends binding, plans and health in one context', (
     tester,

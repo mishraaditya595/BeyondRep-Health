@@ -22,7 +22,7 @@ final class SQLiteDatabase {
     private var handle: OpaquePointer?
     private var depth = 0
 
-    init(url: URL) throws {
+    init(url: URL, useWAL: Bool = true) throws {
         let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
         guard sqlite3_open_v2(url.path, &handle, flags, nil) == SQLITE_OK else {
             let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "open failed"
@@ -30,9 +30,10 @@ final class SQLiteDatabase {
             throw SQLiteError(message: message)
         }
         sqlite3_busy_timeout(handle, 5000)
-        let mode = try query("PRAGMA journal_mode=WAL")
-        guard case .text(let actual)? = mode.first?.first, actual.lowercased() == "wal" else {
-            throw SQLiteError(message: "could not enable write-ahead logging")
+        let requested = useWAL ? "wal" : "delete"
+        let mode = try query("PRAGMA journal_mode=" + requested)
+        guard case .text(let actual)? = mode.first?.first, actual.lowercased() == requested else {
+            throw SQLiteError(message: "could not configure journal mode")
         }
         try execute("PRAGMA synchronous=FULL")
     }

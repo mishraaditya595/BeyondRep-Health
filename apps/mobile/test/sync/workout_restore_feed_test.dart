@@ -1149,9 +1149,29 @@ void main() {
       }
     });
 
-    test('rejects an activity from the watch origin', () {
+    test('restores supported watch activities and native provenance', () {
+      final snap = decodeActivity(
+        activityPayload({'distance_source': 'platform_measured'})
+          ..['origin'] = 'beyondrep_watch',
+      );
+      expect(snap.origin, WorkoutOrigin.watch);
+      expect(snap.activity!.distanceSource, DistanceSource.platformMeasured);
+      expect(snap.activity!.distanceMeters, 5000);
+    });
+
+    test('rejects unsupported watch kinds and native phone provenance', () {
+      for (final bad in [
+        {'kind': 'swim'},
+        {'kind': 'football'},
+        {'kind': 'hike', 'indoor': true},
+      ]) {
+        expectCode(
+          activityPayload(bad)..['origin'] = 'beyondrep_watch',
+          'invalid_activity',
+        );
+      }
       expectCode(
-        activityPayload()..['origin'] = 'beyondrep_watch',
+        activityPayload({'distance_source': 'platform_measured'}),
         'invalid_activity',
       );
     });

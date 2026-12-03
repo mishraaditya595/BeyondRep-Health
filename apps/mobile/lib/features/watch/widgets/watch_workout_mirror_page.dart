@@ -74,7 +74,9 @@ class _WatchWorkoutMirrorPageState
     final yes = await showNsConfirm(
       context,
       title: 'Finish workout?',
-      message: 'Only recorded sets count toward workout history.',
+      message: ref.read(liveWatchWorkoutProvider).workout?.activity != null
+          ? 'Save the activity recorded on your Apple Watch.'
+          : 'Only recorded sets count toward workout history.',
       cancelLabel: 'Keep training',
       confirmLabel: 'Finish workout',
     );
@@ -159,13 +161,16 @@ class _WatchWorkoutMirrorPageState
         onFinish: _confirmFinish,
         onDiscard: _confirmDiscard,
       ),
-      _Rest(
-        workout: workout,
-        now: _now,
-        live: state.isLive,
-        onStart: () => _live.startRest(workout.restSecondsToStart),
-        onSkip: _live.clearRest,
-      ),
+      if (workout.activity case final activity?)
+        _ActivityMetrics(activity: activity)
+      else
+        _Rest(
+          workout: workout,
+          now: _now,
+          live: state.isLive,
+          onStart: () => _live.startRest(workout.restSecondsToStart),
+          onSkip: _live.clearRest,
+        ),
       _CommandNotes(
         commands: [
           for (final c in state.commands)
@@ -202,6 +207,9 @@ class _WatchWorkoutMirrorPageState
       gutter,
       32 + MediaQuery.paddingOf(context).bottom,
     );
+    if (workout.activity != null) {
+      return ListView(padding: padding, children: top);
+    }
     if (isWideWindow(context)) {
       return ListView(
         padding: padding,
@@ -356,6 +364,47 @@ class _Controls extends StatelessWidget {
       ),
     ],
   );
+}
+
+class _ActivityMetrics extends StatelessWidget {
+  const _ActivityMetrics({required this.activity});
+
+  final LiveWatchActivity activity;
+
+  @override
+  Widget build(BuildContext context) {
+    final distance = activity.distanceMeters;
+    final moving = activity.movingSeconds;
+    final pace = activity.paceSecondsPerKm;
+    final speed = activity.speedMetersPerSecond;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(activity.indoor ? 'Indoor activity' : 'Outdoor activity'),
+              const SizedBox(height: 8),
+              Text(
+                distance == null
+                    ? 'Distance unavailable'
+                    : 'Distance: ${(distance / 1000).toStringAsFixed(2)} km',
+              ),
+              if (moving != null)
+                Text('Moving: ${_clock(Duration(seconds: moving))}'),
+              if (pace != null)
+                Text('Pace: ${_clock(Duration(seconds: pace))} /km'),
+              if (speed != null)
+                Text('Speed: ${(speed * 3.6).toStringAsFixed(1)} km/h'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Rest extends StatelessWidget {

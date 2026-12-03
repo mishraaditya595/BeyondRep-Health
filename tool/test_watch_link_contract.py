@@ -213,6 +213,19 @@ def workout_health_errors(body):
 
 def cross_field_errors(message):
     """Rules JSON Schema cannot express (see the contract README)."""
+    if message.get("type") == "completed_workout":
+        workout = message.get("body", {}).get("workout", {})
+        activity = workout.get("activity")
+        if isinstance(activity, dict):
+            try:
+                elapsed = (_parse_utc(workout["completed_at_utc"]) -
+                           _parse_utc(workout["started_at_utc"])).total_seconds()
+                moving = activity.get("moving_seconds")
+                if elapsed < 0 or (moving is not None and moving > elapsed):
+                    return ["activity moving time exceeds elapsed time"]
+            except (KeyError, TypeError, ValueError):
+                return ["invalid activity time"]
+        return []
     if message.get("type") == "workout_health":
         return workout_health_errors(message["body"])
     if message.get("type") != "health_snapshot":

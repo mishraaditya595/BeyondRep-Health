@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/design/beyondrep_theme.dart';
+import '../../../core/design/dialogs.dart';
 import '../../../core/design/page_header.dart';
 import '../../../core/design/section.dart';
 import '../application/watch_status_provider.dart';
+import '../application/watch_route_sync.dart';
 import '../domain/watch_platform.dart';
 import '../domain/watch_status.dart';
 import 'watch_time_format.dart';
@@ -71,6 +73,47 @@ class WatchAccountSection extends ConsumerWidget {
             icon: Icons.upload_outlined,
             title: summary,
             subtitle: 'Sent to watch',
+          ),
+        ],
+        if (defaultTargetPlatform == TargetPlatform.iOS &&
+            state.device.paired &&
+            state.device.installed) ...[
+          const SizedBox(height: 8),
+          NsListCard(
+            icon: Icons.route_outlined,
+            title: switch (ref.watch(routeTransferEnabledProvider)) {
+              true => 'Routes on Apple Watch · On',
+              false => 'Routes on Apple Watch · Off',
+              null => 'Routes on Apple Watch',
+            },
+            subtitle:
+                'Copies finished outdoor routes between this phone and '
+                'its Apple Watch. Never sent to BeyondRep servers.',
+            onTap: ref.watch(routeTransferEnabledProvider) == null
+                ? null
+                : () async {
+                    final setting = ref.read(
+                      routeTransferEnabledProvider.notifier,
+                    );
+                    if (ref.read(routeTransferEnabledProvider) == true) {
+                      await setting.setEnabled(false);
+                      return;
+                    }
+                    final accepted = await showNsConfirm(
+                      context,
+                      title: 'Copy routes to Apple Watch?',
+                      message:
+                          'Finished outdoor routes are copied between this '
+                          'phone and your paired Apple Watch, so each shows '
+                          'your routes. They are not backed up to BeyondRep '
+                          'servers. Turning this off keeps copies already '
+                          'made.',
+                      confirmLabel: 'Turn on',
+                    );
+                    if (accepted && context.mounted) {
+                      await setting.setEnabled(true);
+                    }
+                  },
           ),
         ],
         const SizedBox(height: 24),

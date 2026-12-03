@@ -61,6 +61,37 @@ class LiveExercise {
   bool get isTimed => kind == 'duration';
 }
 
+/// Owner-reported metrics; no location samples are carried by the live link.
+@immutable
+class LiveWatchActivity {
+  const LiveWatchActivity({
+    required this.kind,
+    required this.indoor,
+    this.distanceMeters,
+    this.movingSeconds,
+    this.paceSecondsPerKm,
+    this.speedMetersPerSecond,
+  });
+
+  factory LiveWatchActivity.fromJson(Map<String, Object?> json) =>
+      LiveWatchActivity(
+        kind: json['kind']! as String,
+        indoor: json['indoor']! as bool,
+        distanceMeters: (json['distance_meters'] as num?)?.toInt(),
+        movingSeconds: (json['moving_seconds'] as num?)?.toInt(),
+        paceSecondsPerKm: (json['pace_seconds_per_km'] as num?)?.toInt(),
+        speedMetersPerSecond: (json['speed_meters_per_second'] as num?)
+            ?.toDouble(),
+      );
+
+  final String kind;
+  final bool indoor;
+  final int? distanceMeters;
+  final int? movingSeconds;
+  final int? paceSecondsPerKm;
+  final double? speedMetersPerSecond;
+}
+
 /// A workout the Apple Watch owns, mirrored in memory only. The phone never
 /// stores it: the finished workout arrives later as a `completed_workout`.
 @immutable
@@ -74,6 +105,7 @@ class LiveWatchWorkout {
     required this.startedAt,
     required this.lastSequence,
     required this.exercises,
+    this.activity,
     this.pausedAt,
     this.pausedSeconds = 0,
     this.currentSetId,
@@ -92,6 +124,9 @@ class LiveWatchWorkout {
     status: s.status,
     startedAt: DateTime.parse(s.startedAtUtc).toUtc(),
     lastSequence: s.lastSequence,
+    activity: s.activity == null
+        ? null
+        : LiveWatchActivity.fromJson(s.activity!),
     pausedAt: s.pausedAtUtc == null
         ? null
         : DateTime.parse(s.pausedAtUtc!).toUtc(),
@@ -155,6 +190,7 @@ class LiveWatchWorkout {
   /// Command id to the watch's reason.
   final Map<String, String> rejectedCommands;
   final List<LiveExercise> exercises;
+  final LiveWatchActivity? activity;
 
   bool get isPaused => status == 'paused';
 

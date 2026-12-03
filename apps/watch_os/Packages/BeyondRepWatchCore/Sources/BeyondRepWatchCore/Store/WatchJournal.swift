@@ -1,4 +1,6 @@
 import Foundation
+import CryptoKit
+import CoreFoundation
 
 /// What an applied `ack` did to a session.
 public enum AckEffect: Equatable {
@@ -90,7 +92,11 @@ public final class WatchJournal {
             // after the ack so a link is never queued twice).
             try db.execute("CREATE TABLE IF NOT EXISTS follower(slot INTEGER PRIMARY KEY CHECK(slot = 1), session_id TEXT NOT NULL, account_key TEXT NOT NULL, joined_at_ms INTEGER NOT NULL, phase TEXT NOT NULL)")
             try db.execute("CREATE TABLE IF NOT EXISTS links(workout_id TEXT PRIMARY KEY, account_key TEXT NOT NULL, message_id TEXT NOT NULL, acked INTEGER NOT NULL DEFAULT 0)")
-            try db.setUserVersion(8)
+            // Version 9: independent activity checkpoint and completion receipt state.
+            try db.execute("CREATE TABLE IF NOT EXISTS activity_sessions(session_id TEXT PRIMARY KEY, account_key TEXT NOT NULL, phase TEXT NOT NULL, revision INTEGER NOT NULL, state_json TEXT NOT NULL, delivery TEXT)")
+            // Version 10: durable cleanup intent for the separate protected route archive.
+            try db.execute("CREATE TABLE IF NOT EXISTS route_account_cleanup(account_key TEXT PRIMARY KEY, wipe INTEGER NOT NULL)")
+            try db.setUserVersion(10)
         }
     }
 
@@ -283,6 +289,135 @@ public final class WatchJournal {
         }
     }
 
+    // MARK: Standalone activity checkpoint and completion
+
+    private func activityJSON(_ state: ActivitySession) throws -> String {
+        String(decoding: try JSONEncoder().encode(state), as: UTF8.self)
+    }
+
+    private func activityRows(_ sql: String, _ params: [SQLValue]) throws -> [ActivitySession] {
+        try db.query(sql, params).map { row in
+            guard case .text(let text)? = row.first else { throw JournalError.unknownSession }
+            return try JSONDecoder().decode(ActivitySession.self, from: Data(text.utf8))
+        }
+    }
+
+    private func requireActivityBinding(_ key: String) throws {
+        guard try binding()?.accountKey == key else { throw JournalError.unknownSession }
+    }
+
+    public func startActivity(_ state: ActivitySession) throws {
+        try db.transaction {
+            try requireActivityBinding(state.accountKey)
+            guard state.phase == .active, state.revision == 0,
+                try activeActivity(accountKey: state.accountKey) == nil,
+                try pendingActivityFinishes(accountKey: state.accountKey).isEmpty,
+                try activeSession(accountKey: state.accountKey) == nil,
+                try follower() == nil
+            else { throw SessionError.invalidTransition }
+            try db.execute(
+                "INSERT INTO activity_sessions(session_id,account_key,phase,revision,state_json) VALUES(?,?,?,?,?)",
+                [.text(state.id), .text(state.accountKey), .text(state.phase.rawValue),
+                 .int(Int64(state.revision)), .text(try activityJSON(state))])
+        }
+    }
+
+    /// A checkpoint CAS prevents old UI actions and delayed commands from
+    /// overwriting a newer durable state. Binding is checked in the transaction.
+    public func updateActivity(_ state: ActivitySession, expectedRevision: Int) throws {
+        try db.transaction {
+            try requireActivityBinding(state.accountKey)
+            guard state.revision == expectedRevision + 1, state.phase != .completed else {
+                throw SessionError.invalidTransition
+            }
+            let changed = try db.execute(
+                "UPDATE activity_sessions SET phase=?,revision=?,state_json=? WHERE session_id=? AND account_key=? AND revision=? AND phase IN ('active','paused')",
+                [.text(state.phase.rawValue), .int(Int64(state.revision)), .text(try activityJSON(state)),
+                 .text(state.id), .text(state.accountKey), .int(Int64(expectedRevision))])
+            guard changed == 1 else { throw SessionError.invalidTransition }
+        }
+    }
+
+    /// Resolve the command and commit its result and state in one transaction.
+    /// The first result wins across duplicates, restarts and delivery paths.
+    public func applyActivityCommand(
+        _ command: SessionCommand, accountKey: String, atMs: Int64
+    ) throws -> ActivitySession {
+        try db.transaction {
+            try requireActivityBinding(accountKey)
+            guard var state = try activityRows(
+                "SELECT state_json FROM activity_sessions WHERE session_id=? AND account_key=?",
+                [.text(command.sessionId.lowercased()), .text(accountKey)]).first
+            else { throw JournalError.unknownSession }
+            if try commandResult(sessionId: state.id, commandId: command.commandId) != nil {
+                return state
+            }
+            let before = state.revision
+            do {
+                switch command.command {
+                case "pause": try state.pause(atMs: atMs)
+                case "resume": try state.resume(atMs: atMs)
+                case "finish": try state.finish(atMs: atMs)
+                case "discard": try state.discard(atMs: atMs)
+                default: throw SessionError.invalidTransition
+                }
+            } catch SessionError.invalidTransition {
+                try insertCommand(sessionId: state.id, commandId: command.commandId,
+                                  result: "rejected", reason: "not_allowed")
+                return state
+            }
+            try updateActivity(state, expectedRevision: before)
+            try insertCommand(sessionId: state.id, commandId: command.commandId,
+                              result: "applied", reason: nil)
+            return state
+        }
+    }
+
+    public func activeActivity(accountKey: String) throws -> ActivitySession? {
+        guard try binding()?.accountKey == accountKey else { return nil }
+        return try activityRows(
+            "SELECT state_json FROM activity_sessions WHERE account_key=? AND phase IN ('active','paused') LIMIT 1",
+            [.text(accountKey)]).first
+    }
+
+    public func pendingActivityFinishes(accountKey: String) throws -> [ActivitySession] {
+        guard try binding()?.accountKey == accountKey else { return [] }
+        return try activityRows(
+            "SELECT state_json FROM activity_sessions WHERE account_key=? AND phase='finishing' ORDER BY rowid",
+            [.text(accountKey)])
+    }
+
+    public func completedActivities(accountKey: String) throws -> [ActivitySession] {
+        guard try binding()?.accountKey == accountKey else { return [] }
+        return try activityRows(
+            "SELECT state_json FROM activity_sessions WHERE account_key=? AND phase='completed' ORDER BY rowid DESC",
+            [.text(accountKey)])
+    }
+
+    /// Completion and its existing outbox row commit together. Replaying the
+    /// same finish returns the same message, even after the phone acknowledged it.
+    public func completeActivity(_ state: ActivitySession, healthkitWorkoutUuid: String?) throws -> WatchMessage {
+        try db.transaction {
+            try requireActivityBinding(state.accountKey)
+            guard let current = try activityRows(
+                "SELECT state_json FROM activity_sessions WHERE session_id=? AND account_key=?",
+                [.text(state.id), .text(state.accountKey)]).first else { throw JournalError.unknownSession }
+            if current.phase == .completed { return try current.completionMessage() }
+            guard current == state, current.phase == .finishing else { throw SessionError.invalidTransition }
+            var completed = current
+            try completed.complete(healthkitWorkoutUuid: healthkitWorkoutUuid)
+            let message = try completed.completionMessage()
+            try enqueue(message, sessionId: state.id)
+            if failAt == .afterCompletedEnqueue { throw JournalError.injectedFailure }
+            let changed = try db.execute(
+                "UPDATE activity_sessions SET phase='completed',revision=?,state_json=?,delivery='queued' WHERE session_id=? AND account_key=? AND revision=?",
+                [.int(Int64(completed.revision)), .text(try activityJSON(completed)), .text(state.id),
+                 .text(state.accountKey), .int(Int64(state.revision))])
+            guard changed == 1 else { throw SessionError.invalidTransition }
+            return message
+        }
+    }
+
     // MARK: Following a workout the phone owns
 
     /// Remembers the workout this watch follows (one at a time).
@@ -369,6 +504,9 @@ public final class WatchJournal {
             try db.execute("DELETE FROM applied_commands WHERE session_id = ?", [.text(sessionId)])
             try db.execute(
                 "UPDATE sessions SET delivery = ? WHERE session_id = ?",
+                [.text(rejected ? "rejected" : "delivered"), .text(sessionId)])
+            try db.execute(
+                "UPDATE activity_sessions SET delivery = ? WHERE session_id = ?",
                 [.text(rejected ? "rejected" : "delivered"), .text(sessionId)])
             if rejected { return AckEffect.rejected(sessionId: sessionId) }
             return AckEffect.delivered(sessionId: sessionId)
@@ -569,7 +707,15 @@ public final class WatchJournal {
             try db.execute(
                 "DELETE FROM link_state WHERE EXISTS (SELECT 1 FROM binding WHERE account_key = ?)", [.text(key)])
             try db.execute("DELETE FROM binding WHERE account_key = ?", [.text(key)])
+            try db.execute(
+                "INSERT INTO route_account_cleanup(account_key,wipe) VALUES(?,?) "
+                    + "ON CONFLICT(account_key) DO UPDATE SET wipe=MAX(wipe,excluded.wipe)",
+                [.text(key), .int(wipeUnsent ? 1 : 0)])
             guard wipeUnsent else { return }
+            try db.execute(
+                "DELETE FROM applied_commands WHERE session_id IN (SELECT session_id FROM activity_sessions WHERE account_key = ?)",
+                [.text(key)])
+            try db.execute("DELETE FROM activity_sessions WHERE account_key = ?", [.text(key)])
             try db.execute(
                 "DELETE FROM events WHERE session_id IN (SELECT session_id FROM sessions WHERE account_key = ?)",
                 [.text(key)])
@@ -581,6 +727,21 @@ public final class WatchJournal {
             try db.execute("DELETE FROM links WHERE account_key = ?", [.text(key)])
             try db.execute("DELETE FROM outbox WHERE account_key = ?", [.text(key)])
         }
+    }
+
+    /// Cleanup is a durable intent, so a crash between clearing the binding
+    /// and purging the separate route database cannot make a purge disappear.
+    public func routeAccountCleanups() throws -> [(accountKey: String, wipe: Bool)] {
+        try db.query("SELECT account_key,wipe FROM route_account_cleanup ORDER BY account_key").map { row in
+            guard case .text(let key) = row[0], case .int(let wipe) = row[1]
+            else { throw JournalError.unknownSession }
+            return (key, wipe != 0)
+        }
+    }
+
+    public func finishRouteAccountCleanup(accountKey: String, wipe: Bool) throws {
+        try db.execute("DELETE FROM route_account_cleanup WHERE account_key=? AND wipe=?",
+                       [.text(accountKey), .int(wipe ? 1 : 0)])
     }
 
     /// Drops a binding the phone has not refreshed for `maxSilenceDays`, and
@@ -600,8 +761,9 @@ public final class WatchJournal {
             {
                 let busy = try db.query(
                     "SELECT 1 FROM sessions WHERE account_key = ? AND status IN ('active','paused') "
-                        + "UNION SELECT 1 FROM follower WHERE account_key = ? LIMIT 1",
-                    [.text(binding.accountKey), .text(binding.accountKey)])
+                        + "UNION SELECT 1 FROM follower WHERE account_key = ? "
+                        + "UNION SELECT 1 FROM activity_sessions WHERE account_key = ? AND phase IN ('active','paused','finishing') LIMIT 1",
+                    [.text(binding.accountKey), .text(binding.accountKey), .text(binding.accountKey)])
                 if busy.isEmpty {
                     try recordCleared(binding.accountKey, sentAtMs: binding.sentAtMs)
                     try clearAccount(binding.accountKey, wipeUnsent: false)
@@ -644,5 +806,489 @@ public final class WatchJournal {
             return text
         }
         return (sessionId, events, replay(events), Set(commands))
+    }
+}
+
+/// Wire codec only: the caller must validate the paired peer, account,
+/// workout identity and deletion tombstone before accepting an archive.
+public enum ActivityRoutePacket {
+    public struct Point: Equatable {
+        public let latitudeE7: Int32
+        public let longitudeE7: Int32
+        public let elapsedDeciseconds: Int32
+        public let accuracyDm: Int32
+
+        public init(latitudeE7: Int32, longitudeE7: Int32, elapsedDeciseconds: Int32, accuracyDm: Int32) {
+            self.latitudeE7 = latitudeE7
+            self.longitudeE7 = longitudeE7
+            self.elapsedDeciseconds = elapsedDeciseconds
+            self.accuracyDm = accuracyDm
+        }
+    }
+
+    public static let maxBytes = 4 * 1024 * 1024
+    public static let maxPoints = 200_000
+    public static let maxSegments = 4096
+    public static let maxElapsedDeciseconds: Int32 = 99_999_990
+
+    public enum Invalid: Error { case packet }
+
+    private static func append(_ value: Int32, to bytes: inout Data) {
+        var word = value.bigEndian
+        Swift.withUnsafeBytes(of: &word) { bytes.append(contentsOf: $0) }
+    }
+
+    private static func validate(_ point: Point, after previous: Int32, until limit: Int32) throws {
+        guard (-900_000_000...900_000_000).contains(point.latitudeE7),
+              (-1_800_000_000...1_800_000_000).contains(point.longitudeE7),
+              point.elapsedDeciseconds >= 0, point.elapsedDeciseconds >= previous,
+              point.elapsedDeciseconds <= limit, (0...250).contains(point.accuracyDm)
+        else { throw Invalid.packet }
+    }
+
+    public static func digest(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    public static func encode(_ segments: [[Point]]) throws -> Data {
+        guard !segments.isEmpty, segments.count <= maxSegments else { throw Invalid.packet }
+        var count = 0
+        for segment in segments {
+            guard !segment.isEmpty, segment.count <= maxPoints - count else { throw Invalid.packet }
+            count += segment.count
+        }
+        guard 16 + segments.count * 4 + count * 16 <= maxBytes else { throw Invalid.packet }
+        var data = Data([0x42, 0x52, 0x41, 0x52])
+        append(1, to: &data)
+        append(Int32(segments.count), to: &data)
+        append(Int32(count), to: &data)
+        var previous: Int32 = -1
+        for segment in segments {
+            append(Int32(segment.count), to: &data)
+            for point in segment {
+                try validate(point, after: previous, until: maxElapsedDeciseconds)
+                previous = point.elapsedDeciseconds
+                append(point.latitudeE7, to: &data)
+                append(point.longitudeE7, to: &data)
+                append(point.elapsedDeciseconds, to: &data)
+                append(point.accuracyDm, to: &data)
+            }
+        }
+        return data
+    }
+
+    public static func decode(_ data: Data, sha256: String, maxElapsedDeciseconds limit: Int32) throws -> [[Point]] {
+        guard data.count >= 36, data.count <= maxBytes, limit >= 0,
+              limit <= maxElapsedDeciseconds, sha256.count == 64, digest(data) == sha256,
+              data.prefix(4) == Data([0x42, 0x52, 0x41, 0x52])
+        else { throw Invalid.packet }
+        let bytes = [UInt8](data)
+        var offset = 4
+        func read() throws -> Int32 {
+            guard offset <= bytes.count - 4 else { throw Invalid.packet }
+            let raw = (UInt32(bytes[offset]) << 24) | (UInt32(bytes[offset + 1]) << 16)
+                | (UInt32(bytes[offset + 2]) << 8) | UInt32(bytes[offset + 3])
+            offset += 4
+            return Int32(bitPattern: raw)
+        }
+        guard try read() == 1 else { throw Invalid.packet }
+        let segments = Int(try read())
+        let total = Int(try read())
+        guard (1...maxSegments).contains(segments), (1...maxPoints).contains(total),
+              segments <= total, 16 + segments * 4 + total * 16 == bytes.count
+        else { throw Invalid.packet }
+        var left = total
+        var previous: Int32 = -1
+        var result: [[Point]] = []
+        for _ in 0..<segments {
+            let count = Int(try read())
+            guard count > 0, count <= left else { throw Invalid.packet }
+            var points: [Point] = []
+            points.reserveCapacity(count)
+            for _ in 0..<count {
+                let point = Point(latitudeE7: try read(), longitudeE7: try read(),
+                                  elapsedDeciseconds: try read(), accuracyDm: try read())
+                try validate(point, after: previous, until: limit)
+                previous = point.elapsedDeciseconds
+                points.append(point)
+            }
+            left -= count
+            result.append(points)
+        }
+        guard left == 0, offset == bytes.count else { throw Invalid.packet }
+        return result
+    }
+}
+
+
+/// A separate, account-scoped local route database. On watchOS the caller
+/// must create/open it in protected, backup-excluded storage before any
+/// coordinates can be written. It is never a workout outbox.
+public final class WatchRouteArchive {
+    public struct Entry: Equatable, Identifiable {
+        public let id: String
+        public let startedAtMs: Int64
+        public let completedAtMs: Int64
+        public let kind: String
+        public let pointCount: Int
+        public let delivered: Bool
+    }
+
+    public enum ArchiveError: Error { case invalid, wrongAccount, missing, full, conflict }
+
+    private let db: SQLiteDatabase
+    private let boundAccount: () throws -> String?
+    private let maxArchivePoints: Int
+    // A conservative provisional cap; never evict the only copy to make
+    // room. The owner measures a production budget at the device gate.
+    public init(url: URL, maxArchivePoints: Int = 1_000_000,
+                boundAccount: @escaping () throws -> String?) throws {
+        guard maxArchivePoints > 0 else { throw ArchiveError.invalid }
+        self.boundAccount = boundAccount
+        self.maxArchivePoints = maxArchivePoints
+        db = try SQLiteDatabase(url: url, useWAL: false)
+        try db.execute("PRAGMA secure_delete=ON")
+        try db.transaction {
+            try db.execute("CREATE TABLE IF NOT EXISTS routes(account_key TEXT NOT NULL,workout_id TEXT NOT NULL,start_ms INTEGER NOT NULL,end_ms INTEGER,kind TEXT NOT NULL,delivered INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(account_key,workout_id))")
+            try db.execute("CREATE TABLE IF NOT EXISTS route_points(account_key TEXT NOT NULL,workout_id TEXT NOT NULL,seq INTEGER NOT NULL,segment INTEGER NOT NULL,lat INTEGER NOT NULL,lon INTEGER NOT NULL,elapsed INTEGER NOT NULL,accuracy INTEGER NOT NULL,PRIMARY KEY(account_key,workout_id,seq))")
+            try db.execute("CREATE TABLE IF NOT EXISTS route_tombstones(account_key TEXT NOT NULL,workout_id TEXT NOT NULL,PRIMARY KEY(account_key,workout_id))")
+            try db.execute("CREATE TABLE IF NOT EXISTS background_route_grants(account_key TEXT PRIMARY KEY,epoch TEXT NOT NULL,enabled INTEGER NOT NULL,sent_ms INTEGER NOT NULL)")
+            try db.execute("CREATE TABLE IF NOT EXISTS background_route_attempts(account_key TEXT NOT NULL,workout_id TEXT NOT NULL,epoch TEXT NOT NULL,attempt_ms INTEGER NOT NULL,PRIMARY KEY(account_key,workout_id,epoch))")
+        }
+    }
+
+    // The grant is delivered by the OS-paired phone, independently of the
+    // live reconciliation epoch. A delayed grant cannot undo revocation.
+    public func saveBackgroundGrant(_ wire: RouteWire) throws -> Bool {
+        try check(wire.accountKey,wire.workoutId)
+        guard wire.type == "hello", let enabled = wire.enabled, let sent = wire.sentAtMs
+        else { throw ArchiveError.invalid }
+        return try db.transaction {
+            let old = try db.query("SELECT sent_ms FROM background_route_grants WHERE account_key=?", [.text(wire.accountKey)]).first
+            if let old, try int(old[0]) >= sent { return false }
+            try db.execute("INSERT INTO background_route_grants(account_key,epoch,enabled,sent_ms) VALUES(?,?,?,?) ON CONFLICT(account_key) DO UPDATE SET epoch=excluded.epoch,enabled=excluded.enabled,sent_ms=excluded.sent_ms",
+                [.text(wire.accountKey),.text(wire.epoch),.int(enabled ? 1 : 0),.int(sent)])
+            try db.execute("DELETE FROM background_route_attempts WHERE account_key=? AND epoch<>?", [.text(wire.accountKey),.text(wire.epoch)])
+            return true
+        }
+    }
+
+    public func backgroundGrant(accountKey key: String) throws -> RouteWire? {
+        guard try boundAccount() == key else { throw ArchiveError.wrongAccount }
+        guard let row = try db.query("SELECT epoch,enabled,sent_ms FROM background_route_grants WHERE account_key=?", [.text(key)]).first,
+              case .text(let epoch) = row[0] else { return nil }
+        let reserved = "00000000-0000-4000-8000-000000000000"
+        let raw: [String:Any] = ["v":1,"type":"hello","account_key":key,"epoch":epoch,
+            "transfer_id":reserved,"workout_id":reserved,"enabled":try int(row[1]) != 0,"sent_at_ms":try int(row[2])]
+        return try RouteWire(json:String(decoding:JSONSerialization.data(withJSONObject:raw),as:UTF8.self))
+    }
+
+    public func backgroundRetryAllowed(accountKey key: String, workoutId id: String, epoch: String, nowMs: Int64) throws -> Bool {
+        try check(key,id)
+        guard let grant = try backgroundGrant(accountKey:key), grant.enabled == true, grant.epoch == epoch else { return false }
+        let row = try db.query("SELECT attempt_ms FROM background_route_attempts WHERE account_key=? AND workout_id=? AND epoch=?",args(key,id)+[.text(epoch)]).first
+        guard let row else { return true }
+        return nowMs - (try int(row[0])) >= 300_000
+    }
+
+    public func markBackgroundAttempt(accountKey key: String, workoutId id: String, epoch: String, nowMs: Int64) throws {
+        try check(key,id)
+        try db.execute("INSERT INTO background_route_attempts(account_key,workout_id,epoch,attempt_ms) VALUES(?,?,?,?) ON CONFLICT(account_key,workout_id,epoch) DO UPDATE SET attempt_ms=excluded.attempt_ms",
+            args(key,id)+[.text(epoch),.int(nowMs)])
+    }
+
+    private func check(_ key: String, _ id: String) throws {
+        guard key.count == 64, key.allSatisfy({ "0123456789abcdef".contains($0) }),
+              UUID(uuidString: id) != nil, id == id.lowercased()
+        else { throw ArchiveError.invalid }
+        guard try boundAccount() == key else { throw ArchiveError.wrongAccount }
+    }
+
+    private func args(_ key: String, _ id: String) -> [SQLValue] { [.text(key), .text(id)] }
+
+    private func int(_ value: SQLValue) throws -> Int64 {
+        guard case .int(let number) = value else { throw ArchiveError.invalid }
+        return number
+    }
+
+    private func tombstoned(_ key: String, _ id: String) throws -> Bool {
+        try !db.query("SELECT 1 FROM route_tombstones WHERE account_key=? AND workout_id=?", args(key, id)).isEmpty
+    }
+
+    public func begin(accountKey key: String, workoutId id: String, kind: String, startedAtMs: Int64) throws {
+        try check(key, id)
+        guard ["walk","run","cycle","hike"].contains(kind), startedAtMs >= 0 else { throw ArchiveError.invalid }
+        try db.transaction {
+            guard try !tombstoned(key, id) else { throw ArchiveError.conflict }
+            let existing = try db.query("SELECT start_ms,kind,end_ms FROM routes WHERE account_key=? AND workout_id=?", args(key,id))
+            if let row = existing.first {
+                guard row == [.int(startedAtMs), .text(kind), .null] else { throw ArchiveError.conflict }
+                return
+            }
+            try db.execute("INSERT INTO routes(account_key,workout_id,start_ms,kind) VALUES(?,?,?,?)",
+                           args(key,id) + [.int(startedAtMs),.text(kind)])
+        }
+    }
+
+    /// Appends at most a bounded batch. Sequence and segment are durable;
+    /// restarting the recorder starts a new segment rather than joining a gap.
+    public func append(accountKey key: String, workoutId id: String,
+                       points: [ActivityRoutePacket.Point], startsSegment: Bool) throws {
+        try check(key,id)
+        guard !points.isEmpty, points.count <= 256 else { throw ArchiveError.invalid }
+        _ = try ActivityRoutePacket.encode([points])
+        try db.transaction {
+            guard try !tombstoned(key,id),
+                  let row = try db.query("SELECT end_ms FROM routes WHERE account_key=? AND workout_id=?", args(key,id)).first,
+                  row[0] == .null else { throw ArchiveError.missing }
+            let tail = try db.query("SELECT seq,segment,elapsed FROM route_points WHERE account_key=? AND workout_id=? ORDER BY seq DESC LIMIT 1",args(key,id)).first
+            var seq = try tail.map { try int($0[0]) + 1 } ?? 0
+            let segment = try tail.map { try int($0[1]) + (startsSegment ? 1 : 0) } ?? 0
+            let lastTime = try tail.map { try int($0[2]) } ?? -1
+            let total = try int(db.query("SELECT count(*) FROM route_points")[0][0])
+            guard seq + Int64(points.count) <= Int64(ActivityRoutePacket.maxPoints),
+                  segment < Int64(ActivityRoutePacket.maxSegments),
+                  total + Int64(points.count) <= Int64(maxArchivePoints)
+            else { throw ArchiveError.full }
+            guard Int64(points[0].elapsedDeciseconds) > lastTime else { throw ArchiveError.invalid }
+            for p in points {
+                try db.execute("INSERT INTO route_points(account_key,workout_id,seq,segment,lat,lon,elapsed,accuracy) VALUES(?,?,?,?,?,?,?,?)",
+                    args(key,id) + [.int(seq),.int(segment),.int(Int64(p.latitudeE7)),.int(Int64(p.longitudeE7)),
+                                    .int(Int64(p.elapsedDeciseconds)),.int(Int64(p.accuracyDm))])
+                seq += 1
+            }
+        }
+    }
+
+    public func finish(accountKey key: String, workoutId id: String, completedAtMs: Int64) throws {
+        try check(key,id)
+        try db.transaction {
+            guard try !tombstoned(key,id),
+                  let row = try db.query("SELECT start_ms,end_ms FROM routes WHERE account_key=? AND workout_id=?",args(key,id)).first
+            else { throw ArchiveError.missing }
+            let start = try int(row[0])
+            guard completedAtMs >= start,
+                  (completedAtMs-start)/100 <= Int64(ActivityRoutePacket.maxElapsedDeciseconds)
+            else { throw ArchiveError.invalid }
+            if row[1] != .null {
+                guard row[1] == .int(completedAtMs) else { throw ArchiveError.conflict }
+                return
+            }
+            // Location callbacks may have a later timestamp than the user's
+            // finish tap; do not publish those points.
+            try db.execute("DELETE FROM route_points WHERE account_key=? AND workout_id=? AND elapsed>?",
+                           args(key,id) + [.int((completedAtMs-start)/100)])
+            try db.execute("UPDATE routes SET end_ms=? WHERE account_key=? AND workout_id=?",
+                           [.int(completedAtMs)] + args(key,id))
+        }
+    }
+
+    public func entries(accountKey key: String) throws -> [Entry] {
+        guard try boundAccount() == key else { throw ArchiveError.wrongAccount }
+        return try db.query(
+            "SELECT r.workout_id,r.start_ms,r.end_ms,r.kind,count(p.seq),r.delivered FROM routes r JOIN route_points p ON r.account_key=p.account_key AND r.workout_id=p.workout_id WHERE r.account_key=? AND r.end_ms IS NOT NULL GROUP BY r.workout_id ORDER BY r.end_ms DESC",
+            [.text(key)]).map { row in
+                guard case .text(let id) = row[0], case .text(let kind) = row[3]
+                else { throw ArchiveError.invalid }
+                return Entry(id:id, startedAtMs:try int(row[1]), completedAtMs:try int(row[2]),
+                    kind:kind, pointCount:Int(try int(row[4])), delivered:try int(row[5]) != 0)
+            }
+    }
+
+    public func segments(accountKey key: String, workoutId id: String) throws -> [[ActivityRoutePacket.Point]] {
+        try check(key,id)
+        guard try !tombstoned(key,id),
+              let row = try db.query("SELECT end_ms FROM routes WHERE account_key=? AND workout_id=?",args(key,id)).first,
+              row[0] != .null else { throw ArchiveError.missing }
+        var segments: [[ActivityRoutePacket.Point]] = []
+        var last: Int64 = -1
+        for row in try db.query("SELECT segment,lat,lon,elapsed,accuracy FROM route_points WHERE account_key=? AND workout_id=? ORDER BY seq",args(key,id)) {
+            let seg = try int(row[0])
+            if seg != last { segments.append([]); last = seg }
+            guard let lat = Int32(exactly: try int(row[1])), let lon = Int32(exactly: try int(row[2])),
+                  let at = Int32(exactly: try int(row[3])), let accuracy = Int32(exactly: try int(row[4]))
+            else { throw ArchiveError.invalid }
+            segments[segments.count-1].append(.init(latitudeE7:lat,longitudeE7:lon,elapsedDeciseconds:at,accuracyDm:accuracy))
+        }
+        return segments
+    }
+
+    /// Called only with a live, current phone manifest that names a known
+    /// completed outdoor workout. Import and receiver delivery marker commit
+    /// together; replay never replaces a different route or tombstone.
+    public func importReplica(_ manifest: RouteWire, packet: Data) throws {
+        let key = manifest.accountKey, id = manifest.workoutId
+        try check(key,id)
+        guard manifest.type == "file", let start = manifest.start, let end = manifest.end,
+              let kind = manifest.kind, let hash = manifest.digest, manifest.size == packet.count,
+              let limit = Int32(exactly:(end-start)/100)
+        else { throw ArchiveError.invalid }
+        let points = try ActivityRoutePacket.decode(packet, sha256:hash, maxElapsedDeciseconds:limit)
+        try db.transaction {
+            guard try !tombstoned(key,id) else { throw ArchiveError.conflict }
+            if let row = try db.query("SELECT start_ms,end_ms,kind FROM routes WHERE account_key=? AND workout_id=?",args(key,id)).first {
+                guard row == [.int(start),.int(end),.text(kind)],
+                      try ActivityRoutePacket.encode(segments(accountKey:key,workoutId:id)) == packet
+                else { throw ArchiveError.conflict }
+            } else {
+                let total = try int(db.query("SELECT count(*) FROM route_points")[0][0])
+                guard total + Int64(points.reduce(0) { $0 + $1.count }) <= Int64(maxArchivePoints)
+                else { throw ArchiveError.full }
+                try db.execute("INSERT INTO routes(account_key,workout_id,start_ms,end_ms,kind,delivered) VALUES(?,?,?,?,?,1)",
+                    args(key,id) + [.int(start),.int(end),.text(kind)])
+                var seq: Int64 = 0
+                for (segment, run) in points.enumerated() {
+                    for p in run {
+                        try db.execute("INSERT INTO route_points(account_key,workout_id,seq,segment,lat,lon,elapsed,accuracy) VALUES(?,?,?,?,?,?,?,?)",
+                            args(key,id) + [.int(seq),.int(Int64(segment)),.int(Int64(p.latitudeE7)),.int(Int64(p.longitudeE7)),
+                                            .int(Int64(p.elapsedDeciseconds)),.int(Int64(p.accuracyDm))])
+                        seq += 1
+                    }
+                }
+            }
+            try db.execute("UPDATE routes SET delivered=1 WHERE account_key=? AND workout_id=?",args(key,id))
+        }
+    }
+
+    public func markDelivered(accountKey key: String, workoutId id: String, sha256: String) throws {
+        try check(key,id)
+        let packet = try ActivityRoutePacket.encode(segments(accountKey:key,workoutId:id))
+        guard ActivityRoutePacket.digest(packet) == sha256 else { throw ArchiveError.conflict }
+        try db.execute("UPDATE routes SET delivered=1 WHERE account_key=? AND workout_id=?",args(key,id))
+    }
+
+    public func delete(accountKey key: String, workoutId id: String) throws {
+        try check(key,id)
+        try db.transaction {
+            try db.execute("INSERT OR IGNORE INTO route_tombstones(account_key,workout_id) VALUES(?,?)",args(key,id))
+            try db.execute("DELETE FROM route_points WHERE account_key=? AND workout_id=?",args(key,id))
+            try db.execute("DELETE FROM routes WHERE account_key=? AND workout_id=?",args(key,id))
+        }
+    }
+
+    /// Invoked only by the durable account-cleanup queue. Sign-out preserves
+    /// undelivered routes, hidden by binding; deletion erases every route.
+    public func clearAccount(_ key: String, wipe: Bool) throws {
+        guard key.count == 64, key.allSatisfy({ "0123456789abcdef".contains($0) }) else { throw ArchiveError.invalid }
+        try db.transaction {
+            // Keep the revocation watermark even across rebind; an older
+            // queued grant must not turn exchange back on.
+            try db.execute("UPDATE background_route_grants SET enabled=0 WHERE account_key=?", [.text(key)])
+            try db.execute("DELETE FROM background_route_attempts WHERE account_key=?", [.text(key)])
+            if wipe {
+                try db.execute("DELETE FROM background_route_grants WHERE account_key=?", [.text(key)])
+                try db.execute("DELETE FROM route_points WHERE account_key=?", [.text(key)])
+                try db.execute("DELETE FROM routes WHERE account_key=?", [.text(key)])
+                try db.execute("DELETE FROM route_tombstones WHERE account_key=?", [.text(key)])
+            } else {
+                try db.execute("DELETE FROM route_points WHERE account_key=? AND workout_id IN (SELECT workout_id FROM routes WHERE account_key=? AND delivered=1)", [.text(key),.text(key)])
+                try db.execute("DELETE FROM routes WHERE account_key=? AND delivered=1", [.text(key)])
+            }
+        }
+    }
+}
+
+
+/// Closed control/metadata contract for the paired route channel. Never
+/// serialized into the workout or live-state protocols.
+public struct RouteWire: Equatable {
+    public let type: String
+    public let accountKey: String
+    public let epoch: String
+    public let transferId: String
+    public let workoutId: String
+    public let origin: String?
+    public let kind: String?
+    public let start: Int64?
+    public let end: Int64?
+    public let digest: String?
+    public let size: Int?
+    public let enabled: Bool?
+    public let sentAtMs: Int64?
+
+    public init(json: String) throws {
+        guard json.utf8.count <= 2048,
+              let object = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+        else { throw WatchRouteArchive.ArchiveError.invalid }
+        let base: Set<String> = ["v","type","account_key","epoch","transfer_id","workout_id"]
+        let detail: Set<String> = ["origin","kind","start_ms","end_ms","sha256","size"]
+        guard let type = object["type"] as? String,
+              let key = object["account_key"] as? String,
+              key.count == 64, key.allSatisfy({ "0123456789abcdef".contains($0) }),
+              let epoch = object["epoch"] as? String, Self.uuid(epoch),
+              let transfer = object["transfer_id"] as? String, Self.uuid(transfer),
+              let workout = object["workout_id"] as? String, Self.uuid(workout),
+              Self.integer(object["v"]) == 1
+        else { throw WatchRouteArchive.ArchiveError.invalid }
+        self.type = type
+        accountKey = key
+        self.epoch = epoch
+        transferId = transfer
+        workoutId = workout
+        if type == "hello" {
+            guard Set(object.keys) == base.union(["enabled","sent_at_ms"]),
+                  let enabled = object["enabled"] as? NSNumber,
+                  CFGetTypeID(enabled) == CFBooleanGetTypeID(),
+                  let sent = Self.integer(object["sent_at_ms"]), sent >= 0
+            else { throw WatchRouteArchive.ArchiveError.invalid }
+            self.enabled = enabled.boolValue
+            sentAtMs = sent
+            origin = nil; kind = nil; start = nil; end = nil; digest = nil; size = nil
+        } else if type == "delete" || type == "deleted" {
+            guard Set(object.keys) == base else { throw WatchRouteArchive.ArchiveError.invalid }
+            enabled = nil; sentAtMs = nil; origin = nil; kind = nil; start = nil; end = nil; digest = nil; size = nil
+        } else {
+            guard ["manifest","request","file","receipt"].contains(type),
+                  Set(object.keys) == base.union(detail),
+                  let origin = object["origin"] as? String, ["northstar_phone","beyondrep_watch"].contains(origin),
+                  let kind = object["kind"] as? String, ["walk","run","cycle","hike"].contains(kind),
+                  let start = Self.integer(object["start_ms"]), let end = Self.integer(object["end_ms"]),
+                  start >= 0, end >= start, (end-start)/100 <= Int64(ActivityRoutePacket.maxElapsedDeciseconds)
+            else { throw WatchRouteArchive.ArchiveError.invalid }
+            let hash = object["sha256"] as? String
+            let count = Self.integer(object["size"])
+            if type == "manifest" && object["sha256"] is NSNull && object["size"] is NSNull {
+                digest = nil; size = nil
+            } else {
+                guard let hash, hash.count == 64, hash.allSatisfy({ "0123456789abcdef".contains($0) }),
+                      let count, (36...Int64(ActivityRoutePacket.maxBytes)).contains(count)
+                else { throw WatchRouteArchive.ArchiveError.invalid }
+                digest = hash; size = Int(count)
+            }
+            self.origin = origin; self.kind = kind; self.start = start; self.end = end; enabled = nil; sentAtMs = nil
+        }
+    }
+
+    private static func uuid(_ value: String) -> Bool {
+        UUID(uuidString:value) != nil && value == value.lowercased() && value.count == 36
+    }
+
+    private static func integer(_ value: Any?) -> Int64? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+              number.doubleValue.isFinite,
+              abs(number.doubleValue) <= 9_007_199_254_740_991,
+              number.doubleValue.rounded(.towardZero) == number.doubleValue
+        else { return nil }
+        return number.int64Value
+    }
+
+    public func sameWorkout(_ other: RouteWire) -> Bool {
+        accountKey == other.accountKey && epoch == other.epoch && transferId == other.transferId &&
+            workoutId == other.workoutId && origin == other.origin && kind == other.kind &&
+            start == other.start && end == other.end
+    }
+
+    public func json(type next: String, packet: Data? = nil) throws -> String {
+        var raw: [String: Any] = ["v":1,"type":next,"account_key":accountKey,"epoch":epoch,
+                                  "transfer_id":transferId,"workout_id":workoutId]
+        if next != "delete" && next != "deleted" {
+            guard let origin, let kind, let start, let end else { throw WatchRouteArchive.ArchiveError.invalid }
+            raw["origin"] = origin; raw["kind"] = kind; raw["start_ms"] = start; raw["end_ms"] = end
+            raw["sha256"] = packet.map(ActivityRoutePacket.digest) ?? digest
+            raw["size"] = packet?.count ?? size
+        }
+        let result = String(decoding: try JSONSerialization.data(withJSONObject: raw), as: UTF8.self)
+        _ = try RouteWire(json:result)
+        return result
     }
 }

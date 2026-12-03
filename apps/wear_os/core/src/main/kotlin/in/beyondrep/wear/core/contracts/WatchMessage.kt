@@ -2,6 +2,7 @@ package `in`.beyondrep.wear.core.contracts
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -303,6 +304,31 @@ data class WatchMessage(
                     val origin = (workout["origin"] as? JsonPrimitive)?.takeIf { it.isString }?.content
                     val workoutId = (workout["workout_id"] as? JsonPrimitive)?.takeIf { it.isString }?.content
                     if (origin != "beyondrep_watch" || workoutId == null) throw ContractException("invalid_value")
+                    if ("activity" in workout) {
+                        val w = StrictObject(workout, setOf(
+                            "schema_version", "workout_id", "origin", "status", "name", "started_at_utc",
+                            "completed_at_utc", "original_offset_minutes", "exercises", "activity",
+                        ))
+                        w.int("schema_version", min = 1, max = 1)
+                        w.uuid("workout_id")
+                        w.oneOf("status", setOf("completed"))
+                        w.string("name", max = 160)
+                        w.int("original_offset_minutes", min = -840, max = 840)
+                        val start = WatchTimestamp.milliseconds(w.dateTime("started_at_utc")) ?: throw ContractException("invalid_value")
+                        val end = WatchTimestamp.milliseconds(w.dateTime("completed_at_utc")) ?: throw ContractException("invalid_value")
+                        val a = w.obj("activity", setOf("kind", "indoor", "distance_meters", "distance_source", "moving_seconds", "effort"))
+                        val kind = a.oneOf("kind", setOf("walk", "run", "cycle", "hike"))
+                        val indoor = a.bool("indoor")
+                        val distance = if (a.dict["distance_meters"] == JsonNull) null else a.int("distance_meters", min = 1, max = 1000000)
+                        val source = if (a.dict["distance_source"] == JsonNull) null else a.oneOf("distance_source", setOf("gps", "typed", "platform_measured"))
+                        val moving = if (a.dict["moving_seconds"] == JsonNull) null else a.int("moving_seconds", max = 9999999)
+                        if (a.dict["effort"] != JsonNull) a.int("effort", min = 1, max = 10)
+                        if (end < start || (moving ?: 0).toLong() > (end - start) / 1000 ||
+                            (distance == null) != (source == null) ||
+                            (indoor && (kind == "hike" || source == "gps")) ||
+                            w.array("exercises", max = 0).isNotEmpty() || b.has("program_day")
+                        ) throw ContractException("invalid_value")
+                    }
                     val lastSequence = b.int("last_sequence")
                     val healthkitUuid = if (b.has("healthkit_workout_uuid")) b.uuid("healthkit_workout_uuid") else null
                     if (b.has("program_day")) {

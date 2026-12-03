@@ -980,7 +980,7 @@ The text input sheet (Start an empty workout, Rename workout, Rename program, De
 
 ## Unified activities PR 1 / #152 — Apple Watch follower (not run)
 
-Draft source changes in #156; no new database migration. Install matched iPhone/watch builds from the same commit, signed in and paired. First verify existing phone-only GPS and strength following; enable the existing Health save setting if testing fallback/reconciliation and authorize watch workout access.
+PR #156 merged at f67f0eb; all six head CI workflows passed. Physical checks remain not run; no new database migration. Install matched iPhone/watch builds from the same commit, signed in and paired. First verify existing phone-only GPS and strength following; enable the existing Health save setting if testing fallback/reconciliation and authorize watch workout access.
 
 | Physical check | Result |
 |---|---|
@@ -993,4 +993,27 @@ Draft source changes in #156; no new database migration. Install matched iPhone/
 | Native session launch, wrong/stale configuration, app relaunch and screen lock; no incorrectly typed Health copy | not run |
 | No GPS coordinates or vitals in live state, cloud, logs or telemetry; account switch and deletion checks | not run |
 
-CI, format, analyze, Flutter tests, Swift and native watch build must pass before device handoff. PR 2 depends on separate route/storage/Health feasibility evidence.
+CI, format, analyze, Flutter tests, Swift and native watch build must pass before device handoff. Owner deferred PR 1/2 hardware acceptance to PR 4; hardware evidence remains a release gate.
+
+## Unified activities PR 2 / #153 — P0b feasibility (not passed)
+
+Draft ADR-0023; synthetic probe removed per review (historical ff08b41). See [device runbook](superpowers/specs/2026-12-02-apple-watch-route-feasibility.md). Paired route transport and forward migration implemented in source. No HealthKit route permission implemented. Hardware transfer, private staging, storage benchmark, Health route attachment/readback, migration/re-pair and baseline PR 1 checks remain not run. Owner records hardware results at PR 4 before release, per updated #127 decision. No production probe.
+
+### PR 2 review follow-up — implementation and deploy gate
+
+P1/P3/P4/P5 source: forward validator `supabase/migrations/20261202123000_watch_origin_activity.sql`; 49-case pgTAP suite (12 additional tests); native standalone recorder and live follower; protected Watch route archive and outline/history; atomic phone route import; separate WatchConnectivity file exchange and durable receipt markers, durable background grant and protected native iPhone staging, queued control/file delivery, phone manifest fallback, local/paired tombstones, account cleanup, saved per-account on-by-default setting. Full database job passed on 84c69b0 (run 46882322360, job 143464597630); latest full CI still required. Reviewer asked for timestamped SQL directly; earlier migrations untouched. Before **any** app build uploads watch-origin activities, owner runs manual `supabase-database` preview then apply with reviewed full commit SHA. Agents never deploy or merge.
+
+HealthKit workout-route consent/read/share/attachment is explicitly deferred per the review's allowed option; no new Health route permission. Native workout and distance behavior remain existing HealthKit behavior. Route storage cap is provisional (1,000,000 total points on Watch; stop capture without evicting the only unsynced copy).
+
+| PR 4 physical acceptance (matched builds) | Evidence |
+|---|---|
+| Standalone indoor/outdoor walk/run/cycle/hike, denied location/HealthKit, active/paused/resume/finish/discard and process death; one summary and one native Health workout where authorized | not run |
+| 15s active/30s paused owner metrics, reconnect, commands, no double-counted distance | not run |
+| On by default and still on after an app restart; turn off and restart: stays off; from Account & sync, phone-to-Watch and Watch-to-phone completed route; independent route ACK after durable commit, screen lock/disconnect/relaunch/re-pair; disable cancels staging, no effect on local recording or summary sync | not run |
+| Complete a Watch workout with phone app suspended/not open; route arrives before/after summary, survives process restart; repeat phone-to-Watch with watch app not open. Verify OS delivery, not assumed after force-quit. | not run |
+| Recent routes queue without charging; historical backfill waits for charging, max four files per direction, no repeated delivered-route sends; native battery/power measurements. | not run |
+| Corruption, mismatch, stale peer/account, bounds, interrupted transfer and replays; verify no location bytes in logs/telemetry/cloud/export, protected storage excluded from unintended backup and OS transfer behavior | not run |
+| Delete on phone while Watch offline and switch off; reconnect, durable deletion tombstone, no resurrection; sign out purges acknowledged copies and hides unsynced old-account routes; account deletion erases all matching routes/staging/receipts | not run |
+| Existing phone route map and Watch outline/history; measured archive capacity and battery; recovery from surviving same-account copy after pairing change (not guaranteed on erase or unpair) | not run |
+
+Physical checks deferred to PR 4, before release. No native device or hosted deployment claimed.

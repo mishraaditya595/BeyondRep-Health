@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/objectbox_store_provider.dart';
@@ -63,7 +64,9 @@ void deleteActivityRouteInTransaction(Store store, String sessionUuid) {
   }
 }
 
-/// Phone-only GPS route storage for outdoor activities. Nothing here is ever
+enum CompletedRouteImport { stored, duplicate, unknown, rejected }
+
+/// Local GPS route storage for outdoor activities. Nothing here is ever
 /// part of an outbox payload, export or log.
 class ObjectBoxActivityRouteStore {
   ObjectBoxActivityRouteStore(Store store)
@@ -163,6 +166,158 @@ class ObjectBoxActivityRouteStore {
     });
   }
 
+  /// Import a completed watch-owned route into the already account-bound
+  /// store. Only call from the account-checking importer in a write
+  /// transaction. A committed header and its exact chunks are the durable
+  /// evidence for an independent route receipt; never replace existing data.
+  CompletedRouteImport importCompletedWatchRouteInTransaction({
+    required String sessionUuid,
+    required int startedAtMs,
+    required int completedAtMs,
+    required Uint8List packet,
+    required String sha256Hex,
+    required int nowMs,
+  }) {
+    final query = _sessions
+        .query(WorkoutSessionEntity_.uuid.equals(sessionUuid))
+        .build();
+    final WorkoutSessionEntity? session;
+    try {
+      session = query.findFirst();
+    } finally {
+      query.close();
+    }
+    if (session == null) return CompletedRouteImport.unknown;
+    if (session.deletedAtMs != null ||
+        !const {
+          'beyondrep_watch',
+          'northstar_phone',
+        }.contains(session.origin) ||
+        session.status != WorkoutStatus.completed.name ||
+        session.activityIndoor != false ||
+        !(ActivityKind.fromWire(session.activityKind)?.hasRoute ?? false) ||
+        session.startedAtMs != startedAtMs ||
+        session.completedAtMs != completedAtMs ||
+        completedAtMs < startedAtMs) {
+      return CompletedRouteImport.rejected;
+    }
+    final elapsed = (completedAtMs - startedAtMs) ~/ 100;
+    final List<Int32List> segments;
+    try {
+      segments = ActivityRoutePacket.decode(
+        packet,
+        sha256Hex: sha256Hex,
+        maxElapsedDeciseconds: elapsed,
+      );
+    } on FormatException {
+      return CompletedRouteImport.rejected;
+    }
+
+    final existing = _header(sessionUuid);
+    final chunkQuery = _chunks
+        .query(ActivityRouteChunkEntity_.sessionUuid.equals(sessionUuid))
+        .order(ActivityRouteChunkEntity_.sequence)
+        .build();
+    final List<ActivityRouteChunkEntity> chunks;
+    try {
+      chunks = chunkQuery.find();
+    } finally {
+      chunkQuery.close();
+    }
+    if (existing != null || chunks.isNotEmpty) {
+      if (existing == null || existing.chunkCount != chunks.length) {
+        return CompletedRouteImport.rejected;
+      }
+      final canonical = completedPacket(session);
+      if (canonical == null ||
+          ActivityRoutePacket.digest(canonical) != sha256Hex) {
+        return CompletedRouteImport.rejected;
+      }
+      return CompletedRouteImport.duplicate;
+    }
+
+    for (var i = 0; i < segments.length; i++) {
+      _chunks.put(
+        ActivityRouteChunkEntity(
+          sessionUuid: sessionUuid,
+          sequence: i,
+          startsSegment: true,
+          points: segments[i],
+        ),
+      );
+    }
+    final tail = segments.last;
+    final last = tail.length - 4;
+    _headers.put(
+      ActivityRouteEntity(
+        sessionUuid: sessionUuid,
+        distanceMeters: session.activityDistanceMeters?.toDouble() ?? 0,
+        chunkCount: segments.length,
+        lastLatitude: tail[last] / 1e7,
+        lastLongitude: tail[last + 1] / 1e7,
+        lastFixAtMs: startedAtMs + tail[last + 2] * 100,
+        lastAccuracyMeters: tail[last + 3] / 10,
+        updatedAtMs: nowMs,
+      ),
+    );
+    return CompletedRouteImport.stored;
+  }
+
+  /// The phone is authoritative for the completed-workout manifest, including
+  /// tombstones. No coordinates are exposed by this query.
+  List<WorkoutSessionEntity> routeManifest() =>
+      _sessions
+          .getAll()
+          .where(
+            (s) =>
+                s.deletedAtMs != null ||
+                (s.status == WorkoutStatus.completed.name &&
+                    s.activityIndoor == false &&
+                    (ActivityKind.fromWire(s.activityKind)?.hasRoute ?? false)),
+          )
+          .toList()
+        // Newest first, so a backfill offers recent routes before old ones.
+        ..sort((a, b) {
+          final byTime = _manifestAt(b).compareTo(_manifestAt(a));
+          return byTime != 0 ? byTime : a.uuid.compareTo(b.uuid);
+        });
+
+  static int _manifestAt(WorkoutSessionEntity s) =>
+      s.deletedAtMs ?? s.completedAtMs ?? s.startedAtMs;
+
+  /// Only finished, non-deleted route packets leave this account's store.
+  Uint8List? completedPacket(WorkoutSessionEntity session) {
+    if (session.deletedAtMs != null ||
+        session.status != WorkoutStatus.completed.name ||
+        session.activityIndoor != false ||
+        session.completedAtMs == null) {
+      return null;
+    }
+    final segments = readSegments(session.uuid);
+    if (segments.isEmpty) return null;
+    try {
+      final packet = ActivityRoutePacket.encode([
+        for (final segment in segments)
+          RoutePointCodec.pack(segment, session.startedAtMs),
+      ]);
+      ActivityRoutePacket.decode(
+        packet,
+        sha256Hex: ActivityRoutePacket.digest(packet),
+        maxElapsedDeciseconds:
+            (session.completedAtMs! - session.startedAtMs) ~/ 100,
+      );
+      return packet;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Purge only the route, never the completed summary or its outbox.
+  void purgeRoute(String workoutUuid) => _store.runInTransaction(
+    TxMode.write,
+    () => deleteActivityRouteInTransaction(_store, workoutUuid),
+  );
+
   /// The tracker state last written for [sessionUuid], or null when none.
   RouteTrackerSnapshot? readSnapshot(String sessionUuid) {
     final header = _header(sessionUuid);
@@ -196,7 +351,7 @@ class ObjectBoxActivityRouteStore {
     } finally {
       sessionQuery.close();
     }
-    if (session == null) return const [];
+    if (session == null || session.deletedAtMs != null) return const [];
     final chunkQuery = _chunks
         .query(ActivityRouteChunkEntity_.sessionUuid.equals(sessionUuid))
         .order(ActivityRouteChunkEntity_.sequence)
@@ -215,5 +370,156 @@ class ObjectBoxActivityRouteStore {
       );
     }
     return segments;
+  }
+}
+
+/// Wire codec only. The account-bound receiver must also check the paired
+/// peer, completed workout identity, receipt and deletion tombstone.
+abstract final class ActivityRoutePacket {
+  static const maxBytes = 4 * 1024 * 1024;
+  static const maxPoints = 200000;
+  static const maxSegments = 4096;
+  static const maxElapsedDeciseconds = 99999990;
+  static const _magic = 0x42524152;
+
+  static void _validate(
+    int lat,
+    int lon,
+    int time,
+    int accuracy,
+    int previous,
+    int limit,
+  ) {
+    if (lat < -900000000 ||
+        lat > 900000000 ||
+        lon < -1800000000 ||
+        lon > 1800000000 ||
+        time < 0 ||
+        time < previous ||
+        time > limit ||
+        accuracy < 0 ||
+        accuracy > 250) {
+      throw const FormatException('Invalid route packet');
+    }
+  }
+
+  static String digest(Uint8List bytes) => sha256.convert(bytes).toString();
+
+  static Uint8List encode(List<Int32List> segments) {
+    if (segments.isEmpty || segments.length > maxSegments) {
+      throw const FormatException('Invalid route packet');
+    }
+    var total = 0;
+    for (final segment in segments) {
+      if (segment.isEmpty ||
+          segment.length % 4 != 0 ||
+          segment.length ~/ 4 > maxPoints - total) {
+        throw const FormatException('Invalid route packet');
+      }
+      total += segment.length ~/ 4;
+    }
+    final length = 16 + segments.length * 4 + total * 16;
+    if (length > maxBytes) {
+      throw const FormatException('Invalid route packet');
+    }
+    final data = ByteData(length);
+    var offset = 0;
+    void write(int value) {
+      data.setInt32(offset, value, Endian.big);
+      offset += 4;
+    }
+
+    write(_magic);
+    write(1);
+    write(segments.length);
+    write(total);
+    var previous = -1;
+    for (final segment in segments) {
+      write(segment.length ~/ 4);
+      for (var i = 0; i < segment.length; i += 4) {
+        _validate(
+          segment[i],
+          segment[i + 1],
+          segment[i + 2],
+          segment[i + 3],
+          previous,
+          maxElapsedDeciseconds,
+        );
+        previous = segment[i + 2];
+        for (var j = 0; j < 4; j++) {
+          write(segment[i + j]);
+        }
+      }
+    }
+    return data.buffer.asUint8List();
+  }
+
+  static List<Int32List> decode(
+    Uint8List bytes, {
+    required String sha256Hex,
+    required int maxElapsedDeciseconds,
+  }) {
+    if (bytes.length < 36 ||
+        bytes.length > maxBytes ||
+        maxElapsedDeciseconds < 0 ||
+        maxElapsedDeciseconds > ActivityRoutePacket.maxElapsedDeciseconds ||
+        sha256Hex.length != 64 ||
+        digest(bytes) != sha256Hex) {
+      throw const FormatException('Invalid route packet');
+    }
+    final data = ByteData.sublistView(bytes);
+    var offset = 0;
+    int read() {
+      if (offset > bytes.length - 4) {
+        throw const FormatException('Invalid route packet');
+      }
+      final value = data.getInt32(offset, Endian.big);
+      offset += 4;
+      return value;
+    }
+
+    if (read() != _magic || read() != 1) {
+      throw const FormatException('Invalid route packet');
+    }
+    final count = read();
+    final total = read();
+    if (count < 1 ||
+        count > maxSegments ||
+        total < 1 ||
+        total > maxPoints ||
+        count > total ||
+        16 + count * 4 + total * 16 != bytes.length) {
+      throw const FormatException('Invalid route packet');
+    }
+    var left = total;
+    var previous = -1;
+    final result = <Int32List>[];
+    for (var s = 0; s < count; s++) {
+      final points = read();
+      if (points < 1 || points > left) {
+        throw const FormatException('Invalid route packet');
+      }
+      final segment = Int32List(points * 4);
+      for (var i = 0; i < segment.length; i += 4) {
+        for (var j = 0; j < 4; j++) {
+          segment[i + j] = read();
+        }
+        _validate(
+          segment[i],
+          segment[i + 1],
+          segment[i + 2],
+          segment[i + 3],
+          previous,
+          maxElapsedDeciseconds,
+        );
+        previous = segment[i + 2];
+      }
+      left -= points;
+      result.add(segment);
+    }
+    if (left != 0 || offset != bytes.length) {
+      throw const FormatException('Invalid route packet');
+    }
+    return result;
   }
 }

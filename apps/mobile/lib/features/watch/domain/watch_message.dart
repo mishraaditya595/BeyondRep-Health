@@ -478,6 +478,67 @@ sealed class WatchMessage {
             workout['workout_id'] is! String) {
           throw const WatchContractException('invalid_value');
         }
+        if (workout.containsKey('activity')) {
+          final w = StrictObject(
+            workout,
+            required: {
+              'schema_version',
+              'workout_id',
+              'origin',
+              'status',
+              'name',
+              'started_at_utc',
+              'completed_at_utc',
+              'original_offset_minutes',
+              'exercises',
+              'activity',
+            },
+          );
+          w.integer('schema_version', min: 1, max: 1);
+          w.uuid('workout_id');
+          w.oneOf('status', {'completed'});
+          w.string('name', max: 160);
+          w.integer('original_offset_minutes', min: -840, max: 840);
+          final start = DateTime.parse(w.dateTime('started_at_utc'));
+          final end = DateTime.parse(w.dateTime('completed_at_utc'));
+          final a = w.object(
+            'activity',
+            required: {
+              'kind',
+              'indoor',
+              'distance_meters',
+              'distance_source',
+              'moving_seconds',
+              'effort',
+            },
+          );
+          final kind = a.oneOf('kind', {'walk', 'run', 'cycle', 'hike'});
+          final indoor = a.boolean('indoor');
+          final distance = a.map['distance_meters'] == null
+              ? null
+              : a.integer('distance_meters', min: 1, max: 1000000);
+          final source = a.map['distance_source'] == null
+              ? null
+              : a.oneOf('distance_source', {
+                  'gps',
+                  'typed',
+                  'platform_measured',
+                });
+          final moving = a.map['moving_seconds'] == null
+              ? null
+              : a.integer('moving_seconds', max: 9999999);
+          if (a.map['effort'] != null) {
+            a.integer('effort', min: 1, max: 10);
+          }
+          if (end.isBefore(start) ||
+              (moving != null && moving > end.difference(start).inSeconds) ||
+              (distance == null) != (source == null) ||
+              (indoor && (kind == 'hike' || source == 'gps')) ||
+              w.list('exercises', max: 0).isNotEmpty ||
+              b.has('program_day')) {
+            throw const WatchContractException('invalid_value');
+          }
+        }
         ({String planId, String programId, String localDate})? programDay;
         if (b.has('program_day')) {
           final d = b.object(

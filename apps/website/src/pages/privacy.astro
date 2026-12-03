@@ -10,7 +10,7 @@ import { SITE } from '../site';
   <h2>The short version</h2>
   <ul>
     <li>Your workouts are stored on your phone. Only workouts you finish are backed up to your account.</li>
-    <li>We collect your email address so you can sign in. We do not ask for your name, phone number or contacts. Your phone uses location while recording an outdoor activity; your Apple Watch can also use location while following it to measure distance for Apple Health. Your phone-recorded route stays on your phone.</li>
+    <li>We collect your email address so you can sign in. We do not ask for your name, phone number or contacts. Your phone uses location while recording an outdoor activity; your Apple Watch can also use location while following it to measure distance for Apple Health. Outdoor routes stay on your devices; an independent opt-in allows private copies between your paired iPhone and Apple Watch.</li>
     <li>If you connect Apple Health or Health Connect, BeyondRep reads your sleep, heart, activity, workouts and body measurements to show you a daily summary, trends, your training history and an energy score. They never leave your phone and are never saved.</li>
     <li>There are no ads, no analytics, no tracking across apps or websites, and we do not sell or share your data.</li>
     <li>You can export your workouts or delete your account at any time from inside the app.</li>
@@ -45,7 +45,7 @@ import { SITE } from '../site';
   </p>
   <p>
     An activity you finish (a walk, run, ride, hike, swim or sport) is backed up the same way. Instead of exercises and
-    sets it contains the kind of activity, whether it was indoors, the distance and whether it came from GPS or was typed,
+    sets it contains the kind of activity, whether it was indoors, the distance and whether it came from GPS, was typed or measured by the native watch workout,
     the moving time and the effort you chose. Its route is not backed up.
   </p>
   <p>
@@ -78,9 +78,9 @@ import { SITE } from '../site';
     no and record the activity indoors instead.
   </p>
   <ul>
-    <li>When you follow an outdoor walk, run, ride or hike on Apple Watch, it may ask for location while in use to measure its own distance for your Apple Health workout. BeyondRep does not store or transfer a watch GPS route in this stage. The phone remains the owner of your BeyondRep distance and route.</li>
-    <li>Your route is saved only on your phone, to measure the distance and to show it on the activity afterwards. It is deleted when you delete the activity or your account.</li>
-    <li>Your route is never backed up to your account, included in exports, saved to Apple Health or Health Connect, logged or sent to anyone. Only the distance is backed up, with the activity.</li>
+    <li>When you follow an outdoor walk, run, ride or hike on Apple Watch, it may ask for location while in use to measure its own distance for your Apple Health workout. The phone remains the owner of your BeyondRep distance and route when you start there. When you start a supported outdoor activity on the Watch, it can also record its own local route, without adding GPS distance to native HealthKit distance.</li>
+    <li>Your route is stored locally on the recording device. Unless you turn off “Routes on Apple Watch” in the app, completed routes are copied between your paired iPhone and Apple Watch, only for the same signed-in account. The receiver confirms storage separately from workout sync. Deleting the activity on the phone removes its route and tells the paired Watch when it next connects; permanent account deletion erases associated local data. On sign-out, acknowledged route copies are removed and unsent routes stay isolated under the original account. A route can be lost if both local copies are erased.</li>
+    <li>Your route is never backed up to your BeyondRep account, included in exports, saved to Apple Health or Health Connect, or logged. It is only exchanged with your currently paired device, and you can turn that off. Only the distance is backed up, with the activity.</li>
     <li>To draw the route on a map, BeyondRep loads map data (tiles) and map fonts from <a href="https://openfreemap.org/privacy/">OpenFreeMap</a>, built on <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> data. Like any website, the OpenFreeMap servers receive your IP address, the app’s name and which map area is shown, with the tiles just around it. Their servers may sit behind Cloudflare, which then also receives your IP address. They say they anonymise their access logs and keep no IP addresses there by default; error logs may hold the IP address and the requested address and are kept for up to 7 days, and security-incident logs for up to 30 days. They never receive your route or your account.</li>
     <li>Map data is kept in your phone’s cache (up to about 50 MB) so it doesn’t have to be downloaded again, and is deleted when you delete your account.</li>
   </ul>
@@ -151,7 +151,7 @@ import { SITE } from '../site';
       <tr><td>Brevo’s delivery logs and contact record for your address</td><td>A limited period under Brevo’s own retention rules</td></tr>
       <tr><td>Database backups</td><td>Our current hosting plan keeps no database backups, so deleted data is not kept in a backup</td></tr>
       <tr><td>Data on your phone</td><td>You delete your account or uninstall the app. On iOS, the sign-in token in the Keychain can survive an uninstall.</td></tr>
-      <tr><td>Routes of outdoor activities (on your phone only)</td><td>You delete the activity or your account</td></tr>
+      <tr><td>Routes of outdoor activities (local devices only)</td><td>Activity or account deletion; acknowledged copies removed on sign-out, unsent copies isolated until rebind or deletion</td></tr>
       <tr><td>Map data in your phone’s cache</td><td>Replaced as the cache fills, removed by your phone when it clears app caches, and deleted with your account</td></tr>
       <tr><td>Apple Health and Health Connect values</td><td>Not kept</td></tr>
     </tbody>

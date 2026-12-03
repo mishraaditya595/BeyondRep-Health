@@ -51,6 +51,229 @@ final class WatchJournalTests: XCTestCase {
         try WatchMessage(json: FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/\(name).json"))
     }
 
+    func testStandaloneActivitySurvivesRestartAndCompletionAck() throws {
+        let journal = try WatchJournal(url: url)
+        try journal.saveBinding(TestMessages.binding(key))
+        var activity = try ActivitySession(
+            id: session, accountKey: key, kind: .run, indoor: true,
+            startedAtMs: 1000000, offsetMinutes: 330,
+            completionMessageId: "77777777-3333-4333-8333-000000000721")
+        try journal.startActivity(activity)
+        let prior = activity.revision
+        try activity.checkpoint(atMs: 1060000, distanceMeters: 250, source: .platformMeasured)
+        try journal.updateActivity(activity, expectedRevision: prior)
+        let beforePause = activity.revision
+        try activity.pause(atMs: 1060000)
+        try journal.updateActivity(activity, expectedRevision: beforePause)
+        let reopened = try WatchJournal(url: url)
+        var restored = try XCTUnwrap(reopened.activeActivity(accountKey: key))
+        XCTAssertEqual(restored, activity)
+        XCTAssertEqual(restored.movingSeconds(atMs: 1180000), 60)
+        let beforeResume = restored.revision
+        try restored.resume(atMs: 1180000)
+        try reopened.updateActivity(restored, expectedRevision: beforeResume)
+        let beforeFinish = restored.revision
+        try restored.finish(atMs: 1240000)
+        try reopened.updateActivity(restored, expectedRevision: beforeFinish)
+        XCTAssertEqual(restored.movingSeconds(atMs: 1300000), 120)
+        XCTAssertEqual(try reopened.pendingActivityFinishes(accountKey: key), [restored])
+        let message = try reopened.completeActivity(restored, healthkitWorkoutUuid: nil)
+        XCTAssertEqual(try reopened.completeActivity(restored, healthkitWorkoutUuid: nil).messageId, message.messageId)
+        XCTAssertEqual(try reopened.pendingCompleted(limit: 20).count, 1)
+        XCTAssertNil(try reopened.activeActivity(accountKey: key))
+        XCTAssertEqual(try reopened.applyAck(ackedMessageId: message.messageId, result: "stored"),
+                       .delivered(sessionId: session))
+        XCTAssertEqual(try reopened.pendingCompleted(limit: 20).count, 0)
+        XCTAssertEqual(try reopened.completedActivities(accountKey: key).count, 1)
+        XCTAssertEqual(try reopened.completedActivities(accountKey: key).first?.distanceMeters, 250)
+        try reopened.clearAccount(key, wipeUnsent: true)
+        XCTAssertTrue(try reopened.completedActivities(accountKey: key).isEmpty)
+    }
+
+    func testActivityRejectsStaleRevisionAndWrongAccount() throws {
+        let journal = try WatchJournal(url: url)
+        try journal.saveBinding(TestMessages.binding(key))
+        var activity = try ActivitySession(
+            id: session, accountKey: key, kind: .walk, indoor: false,
+            startedAtMs: 1000000, offsetMinutes: 0,
+            completionMessageId: "77777777-3333-4333-8333-000000000722")
+        try journal.startActivity(activity)
+        XCTAssertNil(activity.distanceMeters)
+        let before = activity.revision
+        try activity.pause(atMs: 1030000)
+        try journal.updateActivity(activity, expectedRevision: before)
+        XCTAssertThrowsError(try journal.updateActivity(activity, expectedRevision: before))
+        XCTAssertThrowsError(try activity.resume(atMs: 1020000))
+        try journal.clearAccount(key, wipeUnsent: false)
+        try journal.saveBinding(TestMessages.binding(TestMessages.keyB))
+        XCTAssertNil(try journal.activeActivity(accountKey: TestMessages.keyB))
+        XCTAssertThrowsError(try journal.updateActivity(activity, expectedRevision: activity.revision))
+    }
+
+    func testActivityRemoteCommandsAreAtomicAndReplaySafe() throws {
+        let journal = try WatchJournal(url: url)
+        try journal.saveBinding(TestMessages.binding(key))
+        let state = try ActivitySession(
+            id: session, accountKey: key, kind: .run, indoor: false,
+            startedAtMs: 1000000, offsetMinutes: 0,
+            completionMessageId: "77777777-3333-4333-8333-000000000731")
+        try journal.startActivity(state)
+        let pause = SessionCommand(sessionId: session,
+            commandId: "77777777-3333-4333-8333-000000000732", command: "pause")
+        let paused = try journal.applyActivityCommand(pause, accountKey: key, atMs: 1030000)
+        XCTAssertEqual(paused.phase, .paused)
+        let reopened = try WatchJournal(url: url)
+        XCTAssertEqual(try reopened.applyActivityCommand(pause, accountKey: key, atMs: 1120000), paused)
+        XCTAssertEqual(try reopened.commandResult(sessionId: session, commandId: pause.commandId)?.result, "applied")
+        let forbidden = SessionCommand(sessionId: session,
+            commandId: "77777777-3333-4333-8333-000000000733", command: "clear_rest")
+        XCTAssertEqual(try reopened.applyActivityCommand(forbidden, accountKey: key, atMs: 1120000), paused)
+        XCTAssertEqual(try reopened.commandResult(sessionId: session, commandId: forbidden.commandId)?.reason, "not_allowed")
+        XCTAssertThrowsError(try reopened.applyActivityCommand(pause, accountKey: TestMessages.keyB, atMs: 1120000))
+        let finish = SessionCommand(sessionId: session,
+            commandId: "77777777-3333-4333-8333-000000000734", command: "finish")
+        let finishing = try reopened.applyActivityCommand(finish, accountKey: key, atMs: 1120000)
+        XCTAssertEqual(finishing.phase, .finishing)
+        XCTAssertEqual(finishing.movingSeconds(atMs: 1200000), 30)
+        XCTAssertEqual(try reopened.applyActivityCommand(finish, accountKey: key, atMs: 1200000), finishing)
+        XCTAssertEqual(try reopened.pendingActivityFinishes(accountKey: key), [finishing])
+    }
+
+    func testActivityLiveMessageUsesOwnerMetricsAndPausedClock() throws {
+        var state = try ActivitySession(
+            id: session, accountKey: key, kind: .run, indoor: false,
+            startedAtMs: 1000000, offsetMinutes: 0,
+            completionMessageId: "77777777-3333-4333-8333-000000000735")
+        try state.checkpoint(atMs: 1300000, distanceMeters: 1000, source: .platformMeasured)
+        try state.pause(atMs: 1300000)
+        let message = try state.liveMessage(atMs: 1420000,
+            messageId: "77777777-3333-4333-8333-000000000736")
+        guard case .sessionState(let id, let raw) = message.body else {
+            return XCTFail("Expected session state")
+        }
+        XCTAssertEqual(id, session)
+        XCTAssertEqual(raw["owner"] as? String, "watch")
+        XCTAssertEqual(raw["status"] as? String, "paused")
+        XCTAssertNotNil(raw["paused_at_utc"])
+        XCTAssertEqual((raw["activity"] as? [String: Any])?["moving_seconds"] as? Int, 300)
+        XCTAssertEqual((raw["activity"] as? [String: Any])?["distance_meters"] as? Int, 1000)
+        XCTAssertEqual((raw["exercises"] as? [Any])?.count, 0)
+        XCTAssertNil(raw["rest_deadline_utc"])
+    }
+
+    func testRoutePacketValidatesSegmentsAndDigest() throws {
+        // Cross-platform golden: 2 segments, 3 synthetic points, big endian.
+        let fixture = try FixtureLoader.json("contracts/activity_route/v1/fixtures/route_packet.json")
+        let golden = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        let bytes = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(golden["base64"] as? String)))
+        let digest = try XCTUnwrap(golden["sha256"] as? String)
+        let route = try ActivityRoutePacket.decode(bytes, sha256: digest, maxElapsedDeciseconds: 600)
+        XCTAssertEqual(route.map { $0.count }, [2, 1])
+        XCTAssertEqual(route[0][0], ActivityRoutePacket.Point(latitudeE7: 100, longitudeE7: -100,
+                                                            elapsedDeciseconds: 0, accuracyDm: 50))
+        XCTAssertEqual(route[1][0].elapsedDeciseconds, 500)
+        XCTAssertEqual(try ActivityRoutePacket.encode(route), bytes)
+        XCTAssertThrowsError(try ActivityRoutePacket.decode(bytes, sha256: digest, maxElapsedDeciseconds: 499))
+        XCTAssertThrowsError(try ActivityRoutePacket.decode(bytes + Data([0]), sha256: digest, maxElapsedDeciseconds: 600))
+        XCTAssertThrowsError(try ActivityRoutePacket.decode(bytes, sha256: String(repeating: "0", count: 64), maxElapsedDeciseconds: 600))
+        XCTAssertThrowsError(try ActivityRoutePacket.encode([[
+            .init(latitudeE7: 900_000_001, longitudeE7: 0, elapsedDeciseconds: 0, accuracyDm: 50)
+        ]]))
+        XCTAssertThrowsError(try ActivityRoutePacket.encode([[
+            .init(latitudeE7: 0, longitudeE7: 0, elapsedDeciseconds: 2, accuracyDm: 50),
+            .init(latitudeE7: 0, longitudeE7: 0, elapsedDeciseconds: 1, accuracyDm: 50),
+        ]]))
+    }
+
+    func testRouteArchivePersistsAndQuarantinesUnsentRoutes() throws {
+        let journal = try WatchJournal(url: url)
+        try journal.saveBinding(TestMessages.binding(key))
+        let archiveURL = dir.appendingPathComponent("routes.sqlite")
+        let archive = try WatchRouteArchive(url: archiveURL, boundAccount: { try journal.binding()?.accountKey })
+        let other = "bbbbbbbb-bbbb-4bbb-8bbb-000000000001"
+        let p = ActivityRoutePacket.Point(latitudeE7: 100, longitudeE7: -100, elapsedDeciseconds: 0, accuracyDm: 50)
+        let q = ActivityRoutePacket.Point(latitudeE7: 200, longitudeE7: -200, elapsedDeciseconds: 50, accuracyDm: 50)
+        for id in [session,other] {
+            try archive.begin(accountKey:key,workoutId:id,kind:"run",startedAtMs:1000000)
+            try archive.append(accountKey:key,workoutId:id,points:[p],startsSegment:true)
+            try archive.append(accountKey:key,workoutId:id,points:[q],startsSegment:true)
+            try archive.finish(accountKey:key,workoutId:id,completedAtMs:1010000)
+        }
+        let reopened = try WatchRouteArchive(url:archiveURL,boundAccount:{try journal.binding()?.accountKey})
+        XCTAssertEqual(try reopened.segments(accountKey:key,workoutId:session), [[p],[q]])
+        let digest = ActivityRoutePacket.digest(try ActivityRoutePacket.encode([[p],[q]]))
+        XCTAssertThrowsError(try reopened.markDelivered(accountKey:key,workoutId:session,sha256:String(repeating:"0",count:64)))
+        try reopened.markDelivered(accountKey:key,workoutId:session,sha256:digest)
+        try journal.clearAccount(key,wipeUnsent:false)
+        XCTAssertThrowsError(try reopened.entries(accountKey:key))
+        let job = try XCTUnwrap(journal.routeAccountCleanups().first)
+        XCTAssertFalse(job.wipe)
+        try reopened.clearAccount(job.accountKey,wipe:job.wipe)
+        try journal.finishRouteAccountCleanup(accountKey:job.accountKey,wipe:job.wipe)
+        try journal.saveBinding(TestMessages.binding(TestMessages.keyB))
+        XCTAssertTrue(try reopened.entries(accountKey:TestMessages.keyB).isEmpty)
+        XCTAssertThrowsError(try reopened.entries(accountKey:key))
+        try journal.saveBinding(TestMessages.binding(key))
+        XCTAssertEqual(try reopened.entries(accountKey:key).map(\.id), [other])
+        try reopened.delete(accountKey:key,workoutId:other)
+        XCTAssertThrowsError(try reopened.begin(accountKey:key,workoutId:other,kind:"run",startedAtMs:1000000))
+        try journal.clearAccount(key,wipeUnsent:true)
+        let wipe = try XCTUnwrap(journal.routeAccountCleanups().first)
+        XCTAssertTrue(wipe.wipe)
+        try reopened.clearAccount(wipe.accountKey,wipe:wipe.wipe)
+        try journal.finishRouteAccountCleanup(accountKey:wipe.accountKey,wipe:wipe.wipe)
+        XCTAssertTrue(try journal.routeAccountCleanups().isEmpty)
+    }
+
+    func testRouteReplicaRequiresMatchingIdentityAndCannotResurrect() throws {
+        let journal = try WatchJournal(url:url)
+        try journal.saveBinding(TestMessages.binding(key))
+        let archive = try WatchRouteArchive(url:dir.appendingPathComponent("replica.sqlite"),
+            boundAccount:{try journal.binding()?.accountKey})
+        let packet = try ActivityRoutePacket.encode([[.init(latitudeE7:100,longitudeE7:-100,elapsedDeciseconds:0,accuracyDm:50)]])
+        let hash = ActivityRoutePacket.digest(packet)
+        let raw: [String:Any] = ["v":1,"type":"file","account_key":key,
+            "epoch":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","transfer_id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            "workout_id":session,"origin":"northstar_phone","kind":"run","start_ms":1000000,"end_ms":1001000,
+            "sha256":hash,"size":packet.count]
+        let wire = try RouteWire(json:String(decoding:JSONSerialization.data(withJSONObject:raw),as:UTF8.self))
+        try archive.importReplica(wire,packet:packet)
+        try archive.importReplica(wire,packet:packet)
+        XCTAssertEqual(try archive.entries(accountKey:key).first?.delivered,true)
+        XCTAssertThrowsError(try archive.importReplica(wire,packet:packet+Data([0])))
+        var invalid = raw
+        invalid["coordinates"] = [0,0]
+        XCTAssertThrowsError(try RouteWire(json:String(decoding:JSONSerialization.data(withJSONObject:invalid),as:UTF8.self)))
+        try archive.delete(accountKey:key,workoutId:session)
+        XCTAssertThrowsError(try archive.importReplica(wire,packet:packet))
+    }
+
+    func testBackgroundRouteGrantSurvivesRestartAndRejectsOldGeneration() throws {
+        let journal = try WatchJournal(url:url)
+        try journal.saveBinding(TestMessages.binding(key))
+        let path = dir.appendingPathComponent("background-routes.sqlite")
+        let archive = try WatchRouteArchive(url:path,boundAccount:{try journal.binding()?.accountKey})
+        let epoch = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        let next = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        func grant(_ generation: String, _ enabled: Bool, _ time: Int64) throws -> RouteWire {
+            let raw: [String:Any] = ["v":1,"type":"hello","account_key":key,
+                "epoch":generation,"transfer_id":session,"workout_id":"00000000-0000-4000-8000-000000000000",
+                "enabled":enabled,"sent_at_ms":time]
+            return try RouteWire(json:String(decoding:JSONSerialization.data(withJSONObject:raw),as:UTF8.self))
+        }
+        XCTAssertTrue(try archive.saveBackgroundGrant(grant(epoch,true,1000)))
+        let reopened = try WatchRouteArchive(url:path,boundAccount:{try journal.binding()?.accountKey})
+        XCTAssertEqual(try reopened.backgroundGrant(accountKey:key)?.epoch,epoch)
+        XCTAssertTrue(try reopened.saveBackgroundGrant(grant(next,false,2000)))
+        XCTAssertFalse(try reopened.saveBackgroundGrant(grant(epoch,true,1000)))
+        XCTAssertEqual(try reopened.backgroundGrant(accountKey:key)?.enabled,false)
+        try reopened.clearAccount(key,wipe:false)
+        XCTAssertEqual(try reopened.backgroundGrant(accountKey:key)?.enabled,false)
+        XCTAssertFalse(try reopened.saveBackgroundGrant(grant(epoch,true,1000)))
+        try journal.clearAccount(key,wipeUnsent:false)
+        XCTAssertThrowsError(try reopened.backgroundGrant(accountKey:key))
+    }
+
     func testRecordIsAtomic() throws {
         let journal = try WatchJournal(url: url)
         try recordSession(journal, sets: 0)
@@ -275,7 +498,7 @@ final class WatchJournalTests: XCTestCase {
         try journal.saveBinding(TestMessages.binding())
         XCTAssertEqual(try journal.binding()?.accountKey, TestMessages.keyA)
         let check = try SQLiteDatabase(url: url)
-        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(8))
+        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(10))
     }
 
     func testJournalMigratesAVersion3BindingTableKeepingItsRow() throws {
@@ -318,7 +541,7 @@ final class WatchJournalTests: XCTestCase {
         try journal.recordReceived(atMs: 1_234)
         XCTAssertEqual(try journal.lastReceivedMs(), 1_234)
         let check = try SQLiteDatabase(url: url)
-        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(8))
+        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(10))
     }
 
     func testRecordedReceivedTimeKeepsTheLatestAndSurvivesReopen() throws {
@@ -522,7 +745,7 @@ final class WatchJournalTests: XCTestCase {
         // The old row's type is filled in, so it counts as a queued completed workout.
         XCTAssertEqual(try journal.pendingCompleted(limit: 10).count, 1)
         let check = try SQLiteDatabase(url: url)
-        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(8))
+        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(10))
         XCTAssertTrue(try columns("outbox").contains("type"))
         XCTAssertTrue(try columns("outbox").contains("session_id"))
         XCTAssertTrue(try columns("sessions").contains("delivery"))
@@ -539,7 +762,7 @@ final class WatchJournalTests: XCTestCase {
 
         let journal = try WatchJournal(url: url)
         let check = try SQLiteDatabase(url: url)
-        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(8))
+        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(10))
         for column in ["result", "reason", "applied_at_ms"] {
             XCTAssertTrue(try columns("applied_commands").contains(column), column)
         }
@@ -770,7 +993,7 @@ final class WatchJournalTests: XCTestCase {
 
         let journal = try WatchJournal(url: url)
         let check = try SQLiteDatabase(url: url)
-        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(8))
+        XCTAssertEqual(try check.query("PRAGMA user_version").first?.first, .int(10))
         XCTAssertEqual(try journal.pendingCompleted(limit: 10).count, 1)
         XCTAssertNotNil(try journal.commandResult(sessionId: session, commandId: commandId))
         XCTAssertNil(try journal.follower())

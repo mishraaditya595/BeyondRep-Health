@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/features/workouts/data/activity_route_entities.dart';
@@ -71,6 +72,75 @@ void main() {
     RoutePoint(fix(12.9716, 77.5946, 0), startsSegment: true),
     RoutePoint(fix(12.9717, 77.5947, 5000)),
   ];
+
+  test('route manifest offers the newest routes first', () {
+    WorkoutSessionEntity outdoor(String id, int completedAtMs) =>
+        WorkoutSessionEntity(
+          uuid: id,
+          name: 'Synthetic run',
+          status: 'completed',
+          origin: 'northstar_phone',
+          startedAtMs: completedAtMs - 60000,
+          completedAtMs: completedAtMs,
+          originalOffsetMinutes: 0,
+          updatedAtMs: completedAtMs,
+          activityKind: 'run',
+          activityIndoor: false,
+        );
+    final base = t0.millisecondsSinceEpoch;
+    store.box<WorkoutSessionEntity>().putMany([
+      // Uuid order is the reverse of time order.
+      outdoor('00000000-0000-4000-8000-000000000a01', base + 3000000),
+      outdoor('00000000-0000-4000-8000-000000000a02', base + 1000000),
+      outdoor('00000000-0000-4000-8000-000000000a03', base + 2000000)
+        ..deletedAtMs = base + 4000000,
+    ]);
+    expect(routes.routeManifest().map((s) => s.uuid), [
+      '00000000-0000-4000-8000-000000000a03',
+      '00000000-0000-4000-8000-000000000a01',
+      '00000000-0000-4000-8000-000000000a02',
+    ]);
+  });
+
+  test('shared route packet preserves segments and rejects corruption', () {
+    final fixture = jsonDecode(
+      File('../../contracts/activity_route/v1/fixtures/route_packet.json')
+          .readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final bytes = base64Decode(fixture['base64'] as String);
+    final digest = fixture['sha256'] as String;
+    final segments = ActivityRoutePacket.decode(
+      bytes,
+      sha256Hex: digest,
+      maxElapsedDeciseconds: 600,
+    );
+    expect(segments.map((s) => s.length), [8, 4]);
+    expect(segments.first, [100, -100, 0, 50, 200, -200, 10, 60]);
+    expect(segments.last, [-300, 300, 500, 70]);
+    expect(ActivityRoutePacket.encode(segments), bytes);
+    expect(
+      () => ActivityRoutePacket.decode(
+        bytes,
+        sha256Hex: digest,
+        maxElapsedDeciseconds: 499,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => ActivityRoutePacket.decode(
+        Uint8List.fromList([...bytes, 0]),
+        sha256Hex: digest,
+        maxElapsedDeciseconds: 600,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => ActivityRoutePacket.encode([
+        Int32List.fromList([900000001, 0, 0, 50]),
+      ]),
+      throwsFormatException,
+    );
+  });
 
   test('codec round-trips within 1 cm, 100 ms and 0.1 m', () {
     final start = t0.millisecondsSinceEpoch;

@@ -312,6 +312,10 @@ class AccountAuthController extends ChangeNotifier {
   /// Called once with the owner after the server confirmed the permanent
   /// deletion, before local erasure. Failures here never affect deletion.
   final void Function(String owner)? onAccountDeleted;
+
+  /// Bound device scope may finish private route cleanup before sign-out.
+  /// Not used to authorize access or server deletion.
+  Future<void> Function()? prepareLocalSignOut;
   late final StreamSubscription<String?> _authSubscription;
   Timer? _sessionExpiryTimer;
   bool _refreshFailed = false;
@@ -802,6 +806,7 @@ class AccountAuthController extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
+      await prepareLocalSignOut?.call();
       // If removing this binding fails, retain the account and report an
       // error. Never present a successful sign-out while the grant persists.
       await _binding.clear();

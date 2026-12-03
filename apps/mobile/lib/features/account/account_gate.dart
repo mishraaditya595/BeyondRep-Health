@@ -23,6 +23,7 @@ import '../health/data/health_workout_writer.dart';
 import '../health/data/platform_health_reader.dart';
 import '../sync/workout_upload_coordinator.dart';
 import '../watch/application/watch_sync_controller.dart';
+import '../watch/application/watch_route_sync.dart';
 import '../watch/data/objectbox_watch_workout_importer.dart';
 import '../sync/objectbox_workout_restore_importer.dart';
 import '../sync/workout_conflict_resolution.dart';
@@ -146,6 +147,8 @@ class _BoundAccountWorkoutAppState extends State<BoundAccountWorkoutApp> {
             objectBoxStoreProvider.overrideWithValue(snapshot.requireData),
             catalogDirectoryProvider.overrideWithValue(_catalogDirectory!),
             accountAuthControllerProvider.overrideWithValue(widget.controller),
+            routeTransferEnabledProvider.overrideWith(RouteTransferSetting.new),
+            watchRouteSyncProvider.overrideWith(createWatchRouteSync),
             // A factory, not a value: build() reruns on every auth notification
             // and a fresh unequal value would invalidate the health summary.
             healthReaderProvider.overrideWith(
@@ -192,9 +195,11 @@ class _BoundAccountWorkoutAppState extends State<BoundAccountWorkoutApp> {
           ],
           child: const AccountWorkoutUploadHost(
             child: WatchSyncHost(
-              child: CatalogDefinitionSyncHost(
-                child: HealthExportHost(
-                  child: CatalogRefreshHost(child: BeyondRepApp()),
+              child: WatchRouteSyncHost(
+                child: CatalogDefinitionSyncHost(
+                  child: HealthExportHost(
+                    child: CatalogRefreshHost(child: BeyondRepApp()),
+                  ),
                 ),
               ),
             ),

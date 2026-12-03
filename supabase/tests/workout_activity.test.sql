@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(37);
+select plan(49);
 
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-0000000000c1','northstar-activity@example.invalid');
@@ -183,9 +183,9 @@ select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000034',
  '22023','a null activity rejected');
 select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000035',
  '00000000-0000-4000-8000-000000000199',
- pg_temp.doc('00000000-0000-4000-8000-000000000199', pg_temp.act(),
+ pg_temp.doc('00000000-0000-4000-8000-000000000199', pg_temp.act('{"kind":"other_sport"}'),
   '{"origin":"beyondrep_watch"}')),
- '22023','an activity from the watch origin rejected');
+ '22023','an unsupported watch activity rejected');
 select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000036',
  '00000000-0000-4000-8000-000000000199',
  pg_temp.doc('00000000-0000-4000-8000-000000000199', pg_temp.act(),
@@ -197,9 +197,70 @@ select is((select count(*) from public.workout_records
  where workout_id='00000000-0000-4000-8000-000000000199'),
  0::bigint,'no rejected activity left a record');
 
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000060',
+ '00000000-0000-4000-8000-000000000109',
+ pg_temp.doc('00000000-0000-4000-8000-000000000109', pg_temp.act('{"kind":"walk","indoor":false,"distance_source":"gps"}'),
+  '{"origin":"beyondrep_watch"}')),
+ 'applied','watch outdoor walk accepts GPS');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000061',
+ '00000000-0000-4000-8000-000000000110',
+ pg_temp.doc('00000000-0000-4000-8000-000000000110', pg_temp.act('{"kind":"run","distance_source":"platform_measured"}'),
+  '{"origin":"beyondrep_watch"}')),
+ 'applied','watch indoor run accepts native distance');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000062',
+ '00000000-0000-4000-8000-000000000111',
+ pg_temp.doc('00000000-0000-4000-8000-000000000111', pg_temp.act('{"kind":"cycle","distance_source":"platform_measured"}'),
+  '{"origin":"beyondrep_watch"}')),
+ 'applied','watch indoor cycle accepts native distance');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000063',
+ '00000000-0000-4000-8000-000000000112',
+ pg_temp.doc('00000000-0000-4000-8000-000000000112', pg_temp.act('{"kind":"hike","indoor":false,"distance_source":"gps"}'),
+  '{"origin":"beyondrep_watch"}')),
+ 'applied','watch outdoor hike accepts GPS');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000064',
+ '00000000-0000-4000-8000-000000000113',
+ pg_temp.doc('00000000-0000-4000-8000-000000000113', pg_temp.act('{"kind":"run","distance_meters":null,"distance_source":null}'),
+  '{"origin":"beyondrep_watch"}')),
+ 'applied','watch unknown distance preserved');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000065',
+ '00000000-0000-4000-8000-000000000199',
+ pg_temp.doc('00000000-0000-4000-8000-000000000199', pg_temp.act('{"kind":"hike","distance_source":"platform_measured"}'),
+  '{"origin":"beyondrep_watch"}')),
+ '22023','watch indoor hike rejected');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000066',
+ '00000000-0000-4000-8000-000000000199',
+ pg_temp.doc('00000000-0000-4000-8000-000000000199', pg_temp.act('{"kind":"swim"}'),
+  '{"origin":"beyondrep_watch"}')),
+ '22023','watch swim rejected');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000067',
+ '00000000-0000-4000-8000-000000000199',
+ pg_temp.doc('00000000-0000-4000-8000-000000000199', pg_temp.act('{"kind":"football"}'),
+  '{"origin":"beyondrep_watch"}')),
+ '22023','watch sport rejected');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000068',
+ '00000000-0000-4000-8000-000000000199',
+ pg_temp.doc('00000000-0000-4000-8000-000000000199', pg_temp.act('{"distance_source":"gps"}'),
+  '{"origin":"beyondrep_watch"}')),
+ '22023','watch indoor GPS rejected');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000069',
+ '00000000-0000-4000-8000-000000000199',
+ pg_temp.doc('00000000-0000-4000-8000-000000000199', pg_temp.act('{"distance_source":"platform_measured"}'),
+  '{"origin":"northstar_phone"}')),
+ '22023','phone native distance rejected');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-00000000006a',
+ '00000000-0000-4000-8000-000000000199',
+ pg_temp.doc('00000000-0000-4000-8000-000000000199', pg_temp.act('{"coordinates":[0,0]}'),
+  '{"origin":"beyondrep_watch"}')),
+ '22023','watch raw coordinates rejected');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-00000000006b',
+ '00000000-0000-4000-8000-000000000199',
+ pg_temp.doc('00000000-0000-4000-8000-000000000199', pg_temp.act('{}'),
+  '{"origin":"beyondrep_watch","feel":5}')),
+ '22023','watch activity feel rejected');
+
 -- Progress counts every activity as a workout with zero sets.
 select is((public.get_workout_progress('2026-11-29','2026-11-29')->'totals'->>'workouts')::integer,
- 8,'progress counts 6 activities, 1 empty workout and 1 strength workout');
+ 13,'progress counts 11 activities, 1 empty workout and 1 strength workout');
 select is((public.get_workout_progress('2026-11-29','2026-11-29')->'totals'->>'completed_working_sets')::integer,
  1,'only the strength workout adds a completed working set');
 select is((select (r->>'completed_working_sets')::integer

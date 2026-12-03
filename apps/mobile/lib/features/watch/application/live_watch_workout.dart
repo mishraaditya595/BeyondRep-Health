@@ -203,7 +203,11 @@ class LiveWatchWorkoutController extends Notifier<LiveWatchState> {
     if (current != null &&
         (sentAt.isBefore(current.sentAt) ||
             message.messageId.toLowerCase() ==
-                current.messageId.toLowerCase())) {
+                current.messageId.toLowerCase() ||
+            (message.activity != null &&
+                message.sessionId.toLowerCase() ==
+                    current.sessionId.toLowerCase() &&
+                message.lastSequence < current.lastSequence))) {
       return;
     }
     final sessionId = message.sessionId.toLowerCase();
@@ -339,6 +343,10 @@ class LiveWatchWorkoutController extends Notifier<LiveWatchState> {
     final key = _accountKey;
     final workout = state.workout;
     if (key == null || workout == null || state.stale) return null;
+    if (workout.activity != null &&
+        !const {'pause', 'resume', 'finish', 'discard'}.contains(command)) {
+      return null;
+    }
     final now = _clock();
     final commandId = _ids.newId().toLowerCase();
     final json = jsonEncode(

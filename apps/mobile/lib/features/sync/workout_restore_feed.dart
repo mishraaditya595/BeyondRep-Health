@@ -58,7 +58,6 @@ ActivitySummary _activity(
   required bool hasExercises,
 }) {
   if (hasExercises) _invalid('activity_with_exercises');
-  if (origin != WorkoutOrigin.phone) _invalid('invalid_activity');
   if (raw is! Map ||
       raw.length != _activityFields.length ||
       !_activityFields.every(raw.containsKey)) {
@@ -80,6 +79,11 @@ ActivitySummary _activity(
       (distance == null) != (sourceRaw == null) ||
       (sourceRaw != null && source == null) ||
       (source == DistanceSource.gps && indoor) ||
+      (source == DistanceSource.platformMeasured &&
+          origin != WorkoutOrigin.watch) ||
+      (origin == WorkoutOrigin.watch &&
+          (!kind.supportsWatchRecording ||
+              (kind == ActivityKind.hike && indoor))) ||
       (moving != null &&
           (moving is! int ||
               moving < 0 ||

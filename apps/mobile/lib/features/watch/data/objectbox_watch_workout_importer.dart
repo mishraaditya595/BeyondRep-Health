@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/account_store.dart';
@@ -7,6 +9,7 @@ import '../../sync/completed_snapshot_writer.dart';
 import '../../sync/objectbox_workout_restore_importer.dart'
     show RestoreImportException;
 import '../../sync/workout_restore_feed.dart';
+import '../../workouts/data/activity_route_store.dart';
 import '../../workouts/data/objectbox_workout_outbox.dart';
 import '../../workouts/data/workout_entities.dart';
 import '../../workouts/domain/workout_models.dart';
@@ -76,6 +79,10 @@ class ObjectBoxWatchWorkoutImporter {
     final message = messageId.toLowerCase();
     final workoutUuid = snapshot.uuid;
     _checkAccount();
+    if (snapshot.origin != WorkoutOrigin.watch ||
+        (snapshot.activity != null && programDay != null)) {
+      return WatchImportResult.invalid;
+    }
     try {
       return _store.runInTransaction(TxMode.write, () {
         final byMessage = _one(
@@ -136,6 +143,33 @@ class ObjectBoxWatchWorkoutImporter {
     } on _InvalidImport {
       return WatchImportResult.invalid;
     }
+  }
+
+  /// Stores route chunks separately from summary import/ACK. The transport
+  /// must validate the active paired peer and account binding before calling
+  /// this method. No route data enters the cloud outbox or workout receipt.
+  CompletedRouteImport importCompletedRoute({
+    required String workoutUuid,
+    required int startedAtMs,
+    required int completedAtMs,
+    required Uint8List packet,
+    required String sha256Hex,
+  }) {
+    _checkAccount();
+    return _store.runInTransaction(TxMode.write, () {
+      _checkAccount();
+      final result = ObjectBoxActivityRouteStore(_store)
+          .importCompletedWatchRouteInTransaction(
+            sessionUuid: workoutUuid.toLowerCase(),
+            startedAtMs: startedAtMs,
+            completedAtMs: completedAtMs,
+            packet: packet,
+            sha256Hex: sha256Hex,
+            nowMs: _clock().toUtc().millisecondsSinceEpoch,
+          );
+      _checkAccount();
+      return result;
+    });
   }
 
   /// Records the HKWorkout the watch saved while following a workout the phone
