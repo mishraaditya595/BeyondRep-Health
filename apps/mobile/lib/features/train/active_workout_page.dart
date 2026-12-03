@@ -331,7 +331,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
           icon: paused ? Icons.play_arrow : Icons.pause,
         ),
         if (!activity && _watchAppInstalled)
-          const NsAction(
+          NsAction(
             value: 'watch',
             label: defaultTargetPlatform == TargetPlatform.iOS
                 ? 'Open on Apple Watch'
