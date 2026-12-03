@@ -20,23 +20,23 @@ class ActivityRoutePacketTest {
 
     @Test
     fun sharedPacketRoundTripsWithoutBridgingSegments() {
-        val segments = ActivityRoutePacket.decode(bytes, 20, digest)
+        val segments = ActivityRoutePacket.decode(bytes, 500, digest)
         assertEquals(listOf(2, 1), segments.map { it.size })
         assertEquals(RoutePoint(100, -100, 0, 50), segments[0][0])
-        assertEquals(RoutePoint(-300, 300, 20, 70), segments[1][0])
-        assertContentEquals(bytes, ActivityRoutePacket.encode(segments, 20))
+        assertEquals(RoutePoint(-300, 300, 500, 70), segments[1][0])
+        assertContentEquals(bytes, ActivityRoutePacket.encode(segments, 500))
         assertEquals(digest, ActivityRoutePacket.sha256(bytes))
     }
 
     @Test
     fun rejectsCorruptionAndTruncation() {
         val corrupt = bytes.copyOf().also { it[it.lastIndex] = 1 }
-        assertFailsWith<IllegalArgumentException> { ActivityRoutePacket.decode(corrupt, 20, digest) }
+        assertFailsWith<IllegalArgumentException> { ActivityRoutePacket.decode(corrupt, 500, digest) }
         for (size in 0 until bytes.size) {
-            assertFailsWith<IllegalArgumentException> { ActivityRoutePacket.decode(bytes.copyOf(size), 20) }
+            assertFailsWith<IllegalArgumentException> { ActivityRoutePacket.decode(bytes.copyOf(size), 500) }
         }
-        assertFailsWith<IllegalArgumentException> { ActivityRoutePacket.decode(bytes + 0.toByte(), 20) }
-        assertFailsWith<IllegalArgumentException> { ActivityRoutePacket.decode(bytes, 19) }
+        assertFailsWith<IllegalArgumentException> { ActivityRoutePacket.decode(bytes + 0.toByte(), 500) }
+        assertFailsWith<IllegalArgumentException> { ActivityRoutePacket.decode(bytes, 499) }
     }
 
     @Test
@@ -49,7 +49,7 @@ class ActivityRoutePacketTest {
             val changed = bytes.copyOf()
             ByteBuffer.wrap(changed).putInt(offset, value)
             assertFailsWith<IllegalArgumentException>("offset $offset") {
-                ActivityRoutePacket.decode(changed, 20)
+                ActivityRoutePacket.decode(changed, 500)
             }
         }
     }
