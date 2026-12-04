@@ -35,6 +35,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var heartRateWriter: HeartRateWriter? = null
     private var weightWriter: WeightWriter? = null
     private var widgetBridge: WidgetBridge? = null
+    private var launchLinkEligible = false
     private var pendingExport: MethodChannel.Result? = null
     private var writeInProgress = false
     private var pendingFile: File? = null
@@ -62,12 +63,10 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // A recreated or history-restored activity must not replay an old widget link.
-        if (savedInstanceState == null &&
+        // A recreated or history-restored activity must not replay an old widget link. The
+        // engine is configured later (at onStart), so the bridge offers the link then.
+        launchLinkEligible = savedInstanceState == null &&
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
-        ) {
-            widgetBridge?.offerLaunch(intent)
-        }
         synchronized(exportStateLock) {
             if (!tempPurged) {
                 tempPurged = true
@@ -191,6 +190,10 @@ class MainActivity : FlutterFragmentActivity() {
         widgetBridge?.dispose()
         widgetBridge = WidgetBridge(this, flutterEngine.dartExecutor.binaryMessenger)
             .also { it.register() }
+        if (launchLinkEligible) {
+            launchLinkEligible = false
+            widgetBridge?.offerLaunch(intent)
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "beyondrep/notifications",

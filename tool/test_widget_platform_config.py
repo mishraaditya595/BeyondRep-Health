@@ -55,6 +55,37 @@ class WidgetPlatformConfigTest(unittest.TestCase):
         self.assertIn("renameTo", src)
         self.assertLess(src.index("snapshot.json.tmp"), src.index("renameTo"))
         self.assertIn('"beyondrep/widgets"', src)
+        self.assertNotIn("context.filesDir", src)
+        self.assertNotIn(" filesDir", src)
+        self.assertIn("FileOutputStream", src)
+        self.assertIn(".sync()", src)
+        self.assertLess(src.index(".sync()"), src.index("renameTo"))
+
+    def test_flutter_deep_linking_is_off_so_links_reach_the_dart_allowlist(self):
+        tree = ET.parse(APP / "android/app/src/main/AndroidManifest.xml")
+        main = next(
+            a
+            for a in tree.iter("activity")
+            if a.get(ANDROID_NS + "name") == ".MainActivity"
+        )
+        values = {
+            m.get(ANDROID_NS + "name"): m.get(ANDROID_NS + "value")
+            for m in main.findall("meta-data")
+        }
+        self.assertEqual(values.get("flutter_deeplinking_enabled"), "false")
+        with (APP / "ios/Runner/Info.plist").open("rb") as f:
+            info = plistlib.load(f)
+        self.assertIs(info.get("FlutterDeepLinkingEnabled"), False)
+
+    def test_main_activity_offers_the_launch_link_when_the_engine_is_configured(self):
+        src = (
+            APP / "android/app/src/main/kotlin/in/beyondrep/app/MainActivity.kt"
+        ).read_text()
+        start = src.index("override fun configureFlutterEngine")
+        end = src.index("override fun", start + 10)
+        self.assertIn("offerLaunch(intent)", src[start:end])
+        create = src[src.index("override fun onCreate") : start]
+        self.assertNotIn("offerLaunch", create)
 
 
 if __name__ == "__main__":

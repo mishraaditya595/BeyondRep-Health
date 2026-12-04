@@ -9,6 +9,7 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -77,7 +78,10 @@ class WidgetBridge(
                     val dir = directory
                     dir.mkdirs()
                     val temp = File(dir, "snapshot.json.tmp")
-                    temp.writeText(json, Charsets.UTF_8)
+                    FileOutputStream(temp).use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                        out.fd.sync()
+                    }
                     if (!temp.renameTo(File(dir, "snapshot.json"))) {
                         temp.delete()
                         throw java.io.IOException()
@@ -86,8 +90,10 @@ class WidgetBridge(
             }
             "clear" -> runOffMain(result) {
                 val dir = directory
-                File(dir, "snapshot.json.tmp").delete()
-                File(dir, "snapshot.json").delete()
+                for (name in listOf("snapshot.json.tmp", "snapshot.json")) {
+                    val file = File(dir, name)
+                    if (file.exists() && !file.delete()) throw java.io.IOException()
+                }
             }
             "takeLaunchLink" -> {
                 val link = launchLink
@@ -108,7 +114,13 @@ class WidgetBridge(
                 } catch (_: Exception) {
                     false
                 }
-                main.post { if (ok) result.success(null) else result.error("failed", null, null) }
+                main.post {
+                    try {
+                        if (ok) result.success(null) else result.error("failed", null, null)
+                    } catch (_: IllegalStateException) {
+                        // Flutter messenger was detached during teardown.
+                    }
+                }
             }
         } catch (_: java.util.concurrent.RejectedExecutionException) {
             result.error("failed", null, null)

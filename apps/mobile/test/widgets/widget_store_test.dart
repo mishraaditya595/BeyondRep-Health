@@ -21,7 +21,7 @@ void main() {
 
   test('publish sends the json', () async {
     mock((_) async => null);
-    final store = MethodChannelWidgetStore();
+    final store = MethodChannelWidgetStore.forTesting();
     await store.publish('{"a":1}');
     expect(calls.single.method, 'publish');
     expect(calls.single.arguments, '{"a":1}');
@@ -30,7 +30,7 @@ void main() {
   test('notImplemented makes later publishes no-ops without calling the '
       'channel', () async {
     mock((_) async => throw MissingPluginException());
-    final store = MethodChannelWidgetStore();
+    final store = MethodChannelWidgetStore.forTesting();
     await store.publish('{}');
     await store.publish('{}');
     expect(calls, hasLength(1));
@@ -38,7 +38,7 @@ void main() {
 
   test('clear after notImplemented is a no-op and does not throw', () async {
     mock((_) async => throw MissingPluginException());
-    final store = MethodChannelWidgetStore();
+    final store = MethodChannelWidgetStore.forTesting();
     await store.publish('{}');
     await store.clear();
     expect(calls, hasLength(1));
@@ -46,13 +46,13 @@ void main() {
 
   test('clear sends clear', () async {
     mock((_) async => null);
-    await MethodChannelWidgetStore().clear();
+    await MethodChannelWidgetStore.forTesting().clear();
     expect(calls.single.method, 'clear');
   });
 
   test('PlatformException is swallowed', () async {
     mock((_) async => throw PlatformException(code: 'x'));
-    final store = MethodChannelWidgetStore();
+    final store = MethodChannelWidgetStore.forTesting();
     await store.publish('{}');
     await store.clear();
     expect(calls, hasLength(2));
@@ -60,7 +60,7 @@ void main() {
 
   test('takeLaunchLink returns the link, null on failure', () async {
     mock((_) async => 'beyondrep://open/today');
-    final store = MethodChannelWidgetStore();
+    final store = MethodChannelWidgetStore.forTesting();
     expect(await store.takeLaunchLink(), 'beyondrep://open/today');
     mock((_) async => throw PlatformException(code: 'x'));
     expect(await store.takeLaunchLink(), isNull);
@@ -69,7 +69,7 @@ void main() {
   });
 
   test('links stream emits native link calls', () async {
-    final store = MethodChannelWidgetStore();
+    final store = MethodChannelWidgetStore.forTesting();
     final seen = <String>[];
     final sub = store.links.listen(seen.add);
     await messenger.handlePlatformMessage(

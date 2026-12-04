@@ -20,7 +20,7 @@ abstract interface class WidgetStore {
 }
 
 class MethodChannelWidgetStore implements WidgetStore {
-  MethodChannelWidgetStore() {
+  MethodChannelWidgetStore._() {
     _channel.setMethodCallHandler((call) async {
       final arg = call.arguments;
       if (call.method == 'link' && arg is String) _links.add(arg);
@@ -28,7 +28,12 @@ class MethodChannelWidgetStore implements WidgetStore {
     });
   }
 
-  static final MethodChannelWidgetStore shared = MethodChannelWidgetStore();
+  /// The only instance in the app: a second one would take over the native
+  /// link handler silently.
+  static final MethodChannelWidgetStore shared = MethodChannelWidgetStore._();
+
+  @visibleForTesting
+  factory MethodChannelWidgetStore.forTesting() => MethodChannelWidgetStore._();
 
   static const _channel = MethodChannel('beyondrep/widgets');
   final _links = StreamController<String>.broadcast();
