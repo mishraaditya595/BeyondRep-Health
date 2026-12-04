@@ -91,6 +91,163 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
+        <!-- Home screen widgets (#83 PR 2, ADR-0024): Glance receivers. They only read
+             the snapshot file; exported for the launcher, APPWIDGET_UPDATE only. -->
+        <receiver
+            android:name=".widgets.TodayWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_today_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today" />
+        </receiver>
+        <receiver
+            android:name=".widgets.NextWorkoutWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_next_workout_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_workout" />
+        </receiver>
+        <receiver
+            android:name=".widgets.EnergyWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_energy_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_energy" />
+        </receiver>
+        <receiver
+            android:name=".widgets.WeeklyWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_weekly_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weekly" />
+        </receiver>
+        <receiver
+            android:name=".widgets.RecoveryWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_recovery_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_recovery" />
+        </receiver>
+        <receiver
+            android:name=".widgets.SleepWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_sleep_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sleep" />
+        </receiver>
+        <receiver
+            android:name=".widgets.HealthOverviewWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_health_overview_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_health_overview" />
+        </receiver>
+        <receiver
+            android:name=".widgets.VolumeWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_volume_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_volume" />
+        </receiver>
+        <receiver
+            android:name=".widgets.StreakWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_streak_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_streak" />
+        </receiver>
+        <receiver
+            android:name=".widgets.ActivityWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_activity_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_activity" />
+        </receiver>
+        <receiver
+            android:name=".widgets.HeartWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_heart_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_heart" />
+        </receiver>
+        <receiver
+            android:name=".widgets.BodyWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_body_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_body" />
+        </receiver>
+        <receiver
+            android:name=".widgets.MetricWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_metric_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_metric" />
+        </receiver>
+        <!-- Metric widget setup screen (#83 PR 2): launched by the launcher, own task. -->
+        <activity
+            android:name=".widgets.MetricConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden"
+            android:theme="@style/MetricConfigTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -1,6 +1,6 @@
 # ADR-0024 — On-device widget snapshot
 
-**Status: accepted by the owner (decision card, project thread, 2026-12-04); implemented in source (PR 1 foundation).** Issue: [#83](https://github.com/mishraaditya595/BeyondRep-Health/issues/83). Design: [widgets foundation](../superpowers/specs/2026-12-04-widgets-foundation-design.md).
+**Status: accepted by the owner (decision card, project thread, 2026-12-04); implemented in source (PR 1 foundation). Android widgets implemented in source (PR 2).** Issue: [#83](https://github.com/mishraaditya595/BeyondRep-Health/issues/83). Design: [widgets foundation](../superpowers/specs/2026-12-04-widgets-foundation-design.md).
 
 **Amends:** [ADR-0008](0008-daily-health-summary-reads.md) and [ADR-0009](0009-health-insights-trends.md) ("no on-disk cache of health values"), [ADR-0013](0013-energy-score.md) (energy "never stored") and [HEALTH_DATA.md](../HEALTH_DATA.md), for the widget snapshot only.
 
@@ -21,5 +21,6 @@ Home screen widgets, Lock Screen accessories, complications and Tiles are drawn 
 ## Consequences
 
 - Widgets work without opening the app, within a day's freshness; energy and sleep update only after the app runs that day (no background health reads are added).
+- Midnight expiry relies on WorkManager. After a force-stop, aggressive battery optimisation or an OEM task killer, yesterday's health values can stay on the home screen until the app next opens.
 - Store privacy answers must mention that health summaries are shown in widgets on the device. `docs/PRIVACY_POLICY_INPUTS.md` gets a line in PR 1.
 - Apple widget extensions need an App Group and their own App IDs and profiles (PR 3 and PR 4).

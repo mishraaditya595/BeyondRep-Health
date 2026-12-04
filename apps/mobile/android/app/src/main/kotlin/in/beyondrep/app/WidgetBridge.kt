@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import `in`.beyondrep.app.widgets.WidgetRefresher
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -104,7 +105,10 @@ class WidgetBridge(
         }
     }
 
-    /** Runs [work] on the background thread; replies success or a code-only error on the main thread. */
+    /**
+     * Runs [work] on the background thread; replies success or a code-only error on the main thread.
+     * After a successful write or delete, every widget is refreshed (#83 PR 2).
+     */
     private fun runOffMain(result: MethodChannel.Result, work: () -> Unit) {
         try {
             io.execute {
@@ -113,6 +117,13 @@ class WidgetBridge(
                     true
                 } catch (_: Exception) {
                     false
+                }
+                if (ok) {
+                    // Re-render widgets from the new file; never changes the method result.
+                    try {
+                        WidgetRefresher.refresh(context)
+                    } catch (_: Exception) {
+                    }
                 }
                 main.post {
                     try {

@@ -1069,3 +1069,23 @@ Source only; no deployment or device evidence. No `supabase-database` job is nee
 | Flutter's own deep linking stays off: no `beyondrep://` link ever shows go_router's error page | not run |
 | After sign-out, `adb shell run-as in.beyondrep.app ls no_backup/widgets` shows no snapshot | not run |
 | The snapshot updates after finishing a workout (`run-as` file time changes) | not run |
+
+## Android widgets (#83 PR 2)
+
+Implemented in source; no deployment and no device evidence. No `supabase-database` job is needed (no migration), and there is no Dart behaviour change apart from a test. The Glance unit tests run in `mobile_ci` (step "Android widget unit tests"); no hosted run is recorded yet. All device checks below are not run.
+
+| Check | Evidence |
+|---|---|
+| Add, resize and remove each of the 13 widgets | not run |
+| Every widget in light and dark | not run |
+| Every widget at the largest font size | not run |
+| Signed out, widgets show "Open BeyondRep to set up" | not run |
+| Account switch: widgets show nothing from the previous account | not run |
+| Midnight expiry turns health values to "—" | not run |
+| Sunday week rollover | not run |
+| Every tap destination with the app closed and with the app open (it reuses the running app) | not run |
+| Metric widget: configure, reconfigure and cancel | not run |
+| Launcher preview images in the widget picker | not run |
+| Time zone change (rollover may be hours off until the app next publishes) | not run |
+| Small layouts at 2x2 on a real launcher | not run |
+| Force-stop, battery optimisation and OEM task killers, then wait past midnight (expiry relies on WorkManager; after a force-stop, values can stay until the app next opens) | not run |

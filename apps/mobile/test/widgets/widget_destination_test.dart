@@ -179,4 +179,39 @@ void main() {
       expect(_route(' beyondrep://open/train'), '/today');
     });
   });
+
+  // Keep in sync with Links.ALL_STATIC in
+  // android/app/src/main/kotlin/in/beyondrep/app/widgets/Links.kt.
+  group('Android widget links', () {
+    const links = [
+      'beyondrep://open/today',
+      'beyondrep://open/train',
+      'beyondrep://open/workout/active',
+      'beyondrep://open/progress',
+      'beyondrep://open/recovery',
+      'beyondrep://open/health',
+      'beyondrep://open/health/energy',
+      'beyondrep://open/health/sleep',
+      'beyondrep://open/health/heart',
+      'beyondrep://open/health/activity',
+      'beyondrep://open/health/body',
+      'beyondrep://open/workout/next?id=$_plan',
+    ];
+
+    for (final link in links) {
+      test('$link is a recognised destination', () {
+        final route = widgetRouteFor(
+          link,
+          nextPlanUuid: null,
+          hasPhoneSession: false,
+          hasWatchSession: false,
+        );
+        if (link == 'beyondrep://open/today') {
+          expect(route, '/today');
+        } else {
+          expect(route, isNot('/today'));
+        }
+      });
+    }
+  });
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widget colours, dark (Performance V2 tokens, docs/DESIGN_SYSTEM.md). -->
+<resources>
+    <color name="widget_surface">#171E24</color>
+    <color name="widget_ink">#F5F7F6</color>
+    <color name="widget_ink_secondary">#A5B0B8</color>
+    <color name="widget_training">#D6FF60</color>
+    <color name="widget_energy">#4EE6B0</color>
+    <color name="widget_sleep">#C1A9FF</color>
+    <color name="widget_heart">#FF6B6B</color>
+    <color name="widget_activity">#FFA24A</color>
+    <color name="widget_body">#FF8AC2</color>
+</resources>

@@ -2,6 +2,8 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
+    // Compose compiler plugin for Glance widgets. Kotlin itself comes from the Flutter Gradle plugin (android.builtInKotlin=false).
+    id("org.jetbrains.kotlin.plugin.compose")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -76,6 +78,17 @@ android {
         versionName = flutter.versionName
     }
 
+    buildFeatures {
+        compose = true
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
+    // Widget snapshot contract fixtures are test resources (valid/full.json ...).
+    sourceSets["test"].resources.srcDir("../../../../contracts/widget_snapshot/v1/fixtures")
+
     signingConfigs {
         if (uploadSigning != null) {
             create("upload") {
@@ -119,4 +132,13 @@ dependencies {
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+
+    // Home screen widgets (ADR-0024). WorkManager is pinned to what Glance 1.2.0 pulls.
+    implementation("androidx.glance:glance-appwidget:1.2.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+
+    testImplementation("junit:junit:4.13.2")
+    // Android's org.json is stubbed on the JVM, so unit tests bring the real one.
+    testImplementation("org.json:json:20250517")
+    testImplementation("androidx.glance:glance-appwidget-testing:1.2.0")
 }
