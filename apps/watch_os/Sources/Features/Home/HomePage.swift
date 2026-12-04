@@ -8,6 +8,7 @@ import BeyondRepWatchCore
 struct HomePage: View {
     let glance: GlanceState
     let syncLine: SyncLine
+    var update: UpdateNotice? = nil
     @Binding var page: WatchPage
 
     var body: some View {
@@ -19,7 +20,7 @@ struct HomePage: View {
                     .foregroundStyle(Palette.secondary)
                     .padding()
             case .ready(let glance):
-                GlanceContent(glance: glance, syncLine: syncLine)
+                GlanceContent(glance: glance, syncLine: syncLine, update: update)
             }
         }
         .background(Palette.canvas)
@@ -47,6 +48,7 @@ struct HomePage: View {
 private struct GlanceContent: View {
     let glance: Glance
     let syncLine: SyncLine
+    let update: UpdateNotice?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// At the largest text sizes two columns no longer fit.
@@ -58,6 +60,16 @@ private struct GlanceContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             SyncStatusLine(line: syncLine)
+            if let update {
+                NavigationLink(value: WatchRoute.sync) {
+                    Text(update.title)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Palette.caution)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens sync details")
+            }
             if let readiness = glance.readiness {
                 NavigationLink(value: WatchRoute.readiness) {
                     ReadinessHero(line: readiness, reason: glance.readinessReason)

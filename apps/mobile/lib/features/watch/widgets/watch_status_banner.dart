@@ -8,6 +8,7 @@ import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/page_header.dart';
 import '../application/watch_status_provider.dart';
 import '../domain/watch_status.dart';
+import '../domain/watch_platform.dart';
 import 'watch_install_steps_sheet.dart';
 import 'watch_time_format.dart';
 
@@ -46,6 +47,34 @@ class WatchStatusBanner extends ConsumerWidget {
           secondaryActionLabel: 'Not now',
           onSecondaryAction: () =>
               ref.read(watchLinkStateProvider.notifier).dismissInstallHint(),
+          onTap: () => context.push('/today/account'),
+        ),
+      );
+    }
+    if (status is WatchUpdateRequired || status is PhoneUpdateRequired) {
+      final watch = watchNameInSentence(defaultTargetPlatform);
+      final phone = isIos ? 'iPhone' : 'phone';
+      final updateWatch = status is WatchUpdateRequired;
+      return _padded(
+        InsightCard(
+          icon: Icons.system_update_outlined,
+          text: TextSpan(
+            children: [
+              TextSpan(
+                text: updateWatch
+                    ? 'Update BeyondRep on your $watch'
+                    : 'Update BeyondRep on this $phone',
+                style: Theme.of(context).strongSpan,
+              ),
+              TextSpan(
+                text: updateWatch
+                    ? '\nThe watch app is older than this $phone, so it may '
+                          'miss workouts and changes until it updates.'
+                    : '\nThe watch app is newer than this $phone, so some '
+                          'workouts may wait on the watch until you update.',
+              ),
+            ],
+          ),
           onTap: () => context.push('/today/account'),
         ),
       );

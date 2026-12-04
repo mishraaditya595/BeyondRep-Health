@@ -37,6 +37,21 @@ final class PhoneInboxTests: XCTestCase {
         XCTAssertEqual(try journal.binding()?.accountKey, M.keyB)
     }
 
+    func testThePhoneBuildLevelIsReadAndDeletedWorkoutsAreIgnored() throws {
+        XCTAssertNil(inbox.phoneLinkRevision)
+        var ctx = try context(M.binding(M.keyA))
+        ctx["deleted_workouts"] = String(
+            decoding: try FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/deleted_workouts.json"), as: UTF8.self)
+        let outcomes = try inbox.receive(applicationContext: ctx)
+        XCTAssertEqual(outcomes.count, 1)
+        XCTAssertEqual(inbox.rejectedCount, 0)
+        XCTAssertEqual(inbox.phoneLinkRevision, WatchMessage.linkRevision)
+        let legacy = String(
+            decoding: try FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/account_binding.json"), as: UTF8.self)
+        try inbox.receive(applicationContext: ["account_binding": legacy])
+        XCTAssertEqual(inbox.phoneLinkRevision, 1)
+    }
+
     func testBindingWithTheSameKeyKeepsPlansAndUpdatesTheUnit() throws {
         try inbox.receive(applicationContext: context(M.binding(M.keyA), M.plans(M.keyA)))
         try inbox.receive(applicationContext: context(M.binding(M.keyA, unit: "lb")))

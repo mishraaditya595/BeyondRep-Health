@@ -65,7 +65,7 @@ struct RootView: View {
     private var browser: some View {
         NavigationStack {
             TabView(selection: $page) {
-                HomePage(glance: model.glance, syncLine: model.syncLine, page: $page)
+                HomePage(glance: model.glance, syncLine: model.syncLine, update: model.updateNotice, page: $page)
                     .tag(WatchPage.home)
                 TrainPage(
                     glance: model.glance, canStart: model.canStart, isStarting: model.isStarting,
@@ -110,7 +110,7 @@ struct RootView: View {
                 NoDataView()
             }
         case .sync:
-            SyncView(line: model.syncLine, waiting: model.waiting)
+            SyncView(line: model.syncLine, waiting: model.waiting, update: model.updateNotice)
         case .activities:
             ActivityStartView(model: model)
         case .routeHistory:

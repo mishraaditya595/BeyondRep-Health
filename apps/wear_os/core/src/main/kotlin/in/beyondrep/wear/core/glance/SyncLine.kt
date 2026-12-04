@@ -1,5 +1,6 @@
 package `in`.beyondrep.wear.core.glance
 
+import `in`.beyondrep.wear.core.contracts.LINK_REVISION
 import `in`.beyondrep.wear.core.store.WatchJournal
 import java.time.Instant
 import java.time.ZoneId
@@ -58,6 +59,31 @@ data class WaitingWorkouts(val waiting: Int, val waitingOtherAccount: Int) {
         fun make(journal: WatchJournal): WaitingWorkouts {
             val counts = journal.waitingCounts(journal.binding()?.accountKey)
             return WaitingWorkouts(counts.thisAccount, counts.otherAccounts)
+        }
+    }
+}
+
+/**
+ * The phone and watch apps speak different `watch_link` build levels, so one of them needs an
+ * update before everything syncs. Shown on Home and the sync screen.
+ */
+enum class UpdateNotice(val title: String, val detail: String) {
+    UPDATE_WATCH(
+        "Update BeyondRep on this watch",
+        "The phone app is newer, so some changes may not reach this watch until you update.",
+    ),
+    UPDATE_PHONE(
+        "Update BeyondRep on your phone",
+        "The phone app is older, so it may miss workouts from this watch until it updates.",
+    ),
+    ;
+
+    companion object {
+        /** [phoneRevision] is the phone's build level, or null before the phone sent anything. */
+        fun of(phoneRevision: Int?): UpdateNotice? = when {
+            phoneRevision == null || phoneRevision == LINK_REVISION -> null
+            phoneRevision > LINK_REVISION -> UPDATE_WATCH
+            else -> UPDATE_PHONE
         }
     }
 }

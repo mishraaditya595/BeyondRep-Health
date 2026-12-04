@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock.dart';
 import '../../../core/ids/uuid_factory.dart';
 import '../../account/account_auth_controller.dart';
 import '../../account/account_auth_provider.dart';
@@ -224,12 +225,17 @@ final watchRouteTransportProvider = Provider<WatchRouteTransport>(
 /// tombstones). A missing route requests the surviving peer copy; an equal
 /// digest is a receipt; a different digest is never overwritten.
 class WatchRouteSync {
+  /// How long a staged route waits for its workout summary before it is
+  /// dropped: the watch keeps its own copy and offers it again later.
+  static const _summaryWaitMs = 7 * 86400000;
+
   WatchRouteSync(this.ref)
     : auth = ref.read(accountAuthControllerProvider),
       owner = ref.read(accountAuthControllerProvider)?.userId,
       transport = ref.read(watchRouteTransportProvider),
       link = ref.read(watchLinkProvider),
       routes = ref.read(activityRouteStoreProvider),
+      clock = ref.read(wallClockProvider),
       factory = ref.read(watchWorkoutImporterProvider) {
     if (owner == null) return;
     auth?.addListener(_accountChanged);
@@ -250,6 +256,7 @@ class WatchRouteSync {
   final WatchRouteTransport transport;
   final WatchLink link;
   final ObjectBoxActivityRouteStore routes;
+  final DateTime Function() clock;
   final ObjectBoxWatchWorkoutImporter Function(String, String? Function())
   factory;
   final _ids = SecureUuidFactory();
@@ -565,8 +572,14 @@ class WatchRouteSync {
             consume = true;
           } else if (session == null) {
             // File may arrive before the existing completed-workout message.
-            // Leave it staged; history change/relaunch retries the import.
-            continue;
+            // Leave it staged; history change/relaunch retries the import,
+            // for up to 7 days after the workout ended.
+            final endMs = wire.fields['end_ms'];
+            if (endMs is! int ||
+                clock().millisecondsSinceEpoch - endMs <= _summaryWaitMs) {
+              continue;
+            }
+            consume = true;
           } else if (session.deletedAtMs != null ||
               session.origin != wire.fields['origin'] ||
               session.activityKind != wire.fields['kind'] ||

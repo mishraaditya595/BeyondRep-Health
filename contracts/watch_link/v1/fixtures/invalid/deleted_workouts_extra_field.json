@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "link_revision": 2,
+  "message_id": "77777777-3333-4333-8333-00000000003a",
+  "type": "deleted_workouts",
+  "sent_at_utc": "2026-10-23T11:00:00Z",
+  "account_key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "body": {
+    "generated_at_utc": "2026-10-23T11:00:00Z",
+    "workout_ids": [],
+    "names": []
+  }
+}

@@ -42,6 +42,8 @@ class WatchAccountSection extends ConsumerWidget {
             WatchNotInstalled() => 'Not installed',
             WatchWaiting() => 'Waiting for the watch',
             WatchStale() => 'Not synced recently',
+            WatchUpdateRequired() => 'Update needed on watch',
+            PhoneUpdateRequired() => 'Update needed on phone',
             WatchHidden() => '',
           },
           subtitle: 'Status',

@@ -10,6 +10,7 @@ import `in`.beyondrep.wear.core.glance.GlanceState
 import `in`.beyondrep.wear.core.glance.Metric
 import `in`.beyondrep.wear.core.glance.PlanRow
 import `in`.beyondrep.wear.core.glance.SyncLine
+import `in`.beyondrep.wear.core.glance.UpdateNotice
 import `in`.beyondrep.wear.core.glance.WaitingWorkouts
 import `in`.beyondrep.wear.core.session.WorkoutTemplate
 import `in`.beyondrep.wear.core.contracts.SetValues
@@ -65,6 +66,8 @@ sealed interface WatchUi {
         val previews: Map<String?, WorkoutTemplate>,
         /** Exercises the phone listed as recent, for "+ Add exercise". */
         val recent: List<RecentExercise> = emptyList(),
+        /** The phone or this watch runs an older app, so not everything syncs. */
+        val update: UpdateNotice? = null,
     ) : WatchUi
 }
 
@@ -275,6 +278,7 @@ class WatchViewModel(
             details = details,
             previews = previews,
             recent = recent(raw),
+            update = UpdateNotice.of(graph.inbox.phoneLinkRevision),
         )
     }
 

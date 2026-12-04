@@ -100,3 +100,15 @@ Paused activities retain the 30-second phone heartbeat (unchanged moving time) s
 ### Standalone watch completed activity (PR 2)
 
 A watch-owned completed_workout may carry the existing six-key activity object with empty exercises. Supported kinds are walk, run, cycle and outdoor hike only. Distance source is gps (outdoor only), typed or platform_measured (native wearable measurement); distance/source are either both null or both present. Moving seconds are bounded by elapsed time; effort nullable. No program_day, feel, coordinates, raw health samples or route metadata in this message. The phone's existing atomic import/outbox and account checks remain authoritative. Phone-origin platform_measured is invalid. Production writers require the forward database migration before upload.
+
+## Build level (`link_revision`)
+
+Every message may carry `link_revision`, a whole number from 1 to 1000: the `watch_link/v1` build level of the app that sent it. A message without it comes from a build before the field existed and counts as level 1. `schema_version` stays 1: the field is additive, and builds that know it send it on every message. The current level is in [link_revision.json](link_revision.json) (2), and `tool/test_watch_link_contract.py` checks that Dart (`watchLinkRevision`), Swift (`WatchMessage.linkRevision`) and Kotlin (`LINK_REVISION`) all send that number.
+
+**Bump rule:** raise `current` in `link_revision.json` and the three constants together whenever a change adds a message type or a field an older build would reject (the decoders reject unknown keys). A change that only relaxes a rule does not need a bump.
+
+**What a receiver does with it:** it reads the level before strict decoding (`watchLinkRevisionOf`, `WatchMessage.linkRevision(of:)`, `WatchMessage.linkRevisionOf`), so even a message it cannot decode tells it whose app is older. Nothing else changes: a message that decodes is handled as before, and one that does not stays unacknowledged and is retried by its sender. When the peer's level is lower, the receiver asks the person to update the other device; when it is higher, to update this one. The level is kept in memory only. Fixtures: `valid/account_binding_link_revision.json`, `invalid/link_revision_*`.
+
+## Deleted watch workouts (`deleted_workouts`, level 2)
+
+`deleted_workouts` (phone to watch, in the application context, latest wins) lists up to 100 unique `workout_ids` of watch-recorded activities the account deleted on the phone in the last 30 days, newest deletion first, with `generated_at_utc`. It carries ids only, never routes or health values. Wear OS deletes its local route for each id, and the summary row once the phone has acknowledged it (an unsent summary stays until its ack). The Apple Watch decodes it and ignores it, because its routes follow the phone through route transfer. It is never acknowledged. Fixtures: `valid/deleted_workouts*.json`, `invalid/deleted_workouts_*`.

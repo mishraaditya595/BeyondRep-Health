@@ -2,6 +2,7 @@ package `in`.beyondrep.wear.core.glance
 
 import `in`.beyondrep.wear.core.FixtureLoader
 import `in`.beyondrep.wear.core.TestMessages
+import `in`.beyondrep.wear.core.contracts.LINK_REVISION
 import `in`.beyondrep.wear.core.contracts.WatchMessage
 import `in`.beyondrep.wear.core.store.JournalFiles
 import `in`.beyondrep.wear.core.store.WatchJournal
@@ -110,5 +111,14 @@ class SyncLineTest {
         assertEquals(0, waiting.waiting)
         assertEquals(1, waiting.waitingOtherAccount)
         assertEquals(listOf("1 from another account waiting"), waiting.lines)
+    }
+    @Test
+    fun updateNoticeNamesTheOlderApp() {
+        assertEquals(null, UpdateNotice.of(null))
+        assertEquals(null, UpdateNotice.of(LINK_REVISION))
+        assertEquals(UpdateNotice.UPDATE_PHONE, UpdateNotice.of(LINK_REVISION - 1))
+        assertEquals(UpdateNotice.UPDATE_WATCH, UpdateNotice.of(LINK_REVISION + 1))
+        assertEquals("Update BeyondRep on your phone", UpdateNotice.UPDATE_PHONE.title)
+        assertEquals("Update BeyondRep on this watch", UpdateNotice.UPDATE_WATCH.title)
     }
 }

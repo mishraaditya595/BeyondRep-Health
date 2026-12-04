@@ -11,6 +11,11 @@ public final class PhoneInbox {
     /// Well-formed entries that were not applied because a newer binding or a
     /// later clear for the account is already stored (for tests).
     public private(set) var ignoredCount = 0
+    /// The phone app's `watch_link` build level from the newest entry that had
+    /// one (1 for a phone build that sends none), or nil before any. Compare
+    /// with `WatchMessage.linkRevision` to tell which app needs updating; read
+    /// even from entries this build cannot decode.
+    public private(set) var phoneLinkRevision: Int?
     /// One entry per applied `ack` for a completed workout, so the app can refresh.
     public private(set) var lastAckEffects: [AckEffect] = []
 
@@ -48,6 +53,7 @@ public final class PhoneInbox {
 
     private func decode(_ value: Any?) -> WatchMessage? {
         guard let text = value as? String else { return nil }
+        if let revision = WatchMessage.linkRevision(of: Data(text.utf8)) { phoneLinkRevision = revision }
         return try? WatchMessage(json: Data(text.utf8))
     }
 

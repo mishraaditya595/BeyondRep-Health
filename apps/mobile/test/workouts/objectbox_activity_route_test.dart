@@ -102,6 +102,67 @@ void main() {
     ]);
   });
 
+  test('deleted watch activities are listed newest deletion first', () {
+    final base = t0.millisecondsSinceEpoch;
+    WorkoutSessionEntity session(
+      String id, {
+      required String origin,
+      String? kind = 'run',
+      int? deletedAtMs,
+    }) => WorkoutSessionEntity(
+      uuid: id,
+      name: 'Synthetic',
+      status: 'completed',
+      origin: origin,
+      startedAtMs: base,
+      completedAtMs: base + 60000,
+      originalOffsetMinutes: 0,
+      updatedAtMs: base + 60000,
+      activityKind: kind,
+      activityIndoor: kind == null ? null : false,
+    )..deletedAtMs = deletedAtMs;
+    store.box<WorkoutSessionEntity>().putMany([
+      session(
+        '00000000-0000-4000-8000-000000000b01',
+        origin: 'beyondrep_watch',
+        deletedAtMs: base + 1000,
+      ),
+      session(
+        '00000000-0000-4000-8000-000000000b02',
+        origin: 'beyondrep_watch',
+        deletedAtMs: base + 3000,
+      ),
+      // Too old, phone origin, a strength workout or not deleted: left out.
+      session(
+        '00000000-0000-4000-8000-000000000b03',
+        origin: 'beyondrep_watch',
+        deletedAtMs: base - 1,
+      ),
+      session(
+        '00000000-0000-4000-8000-000000000b04',
+        origin: 'northstar_phone',
+        deletedAtMs: base + 2000,
+      ),
+      session(
+        '00000000-0000-4000-8000-000000000b05',
+        origin: 'beyondrep_watch',
+        kind: null,
+        deletedAtMs: base + 2000,
+      ),
+      session(
+        '00000000-0000-4000-8000-000000000b06',
+        origin: 'beyondrep_watch',
+      ),
+    ]);
+    expect(routes.deletedWatchActivityIds(sinceMs: base), [
+      '00000000-0000-4000-8000-000000000b02',
+      '00000000-0000-4000-8000-000000000b01',
+    ]);
+    expect(routes.deletedWatchActivityIds(sinceMs: base, limit: 1), [
+      '00000000-0000-4000-8000-000000000b02',
+    ]);
+  });
+
   test('shared route packet preserves segments and rejects corruption', () {
     final fixture = jsonDecode(
       File('../../contracts/activity_route/v1/fixtures/route_packet.json')

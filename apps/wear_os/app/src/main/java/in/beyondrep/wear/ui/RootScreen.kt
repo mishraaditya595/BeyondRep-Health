@@ -189,7 +189,7 @@ private fun Browser(ui: WatchUi.Ready, initialPage: Int, actions: WorkoutActions
                 else -> TrendDetailScreen(detail, metric, ChartStyle.LINE)
             }
         }
-        composable(Routes.SYNC) { SyncScreen(ui.sync, ui.waiting) }
+        composable(Routes.SYNC) { SyncScreen(ui.sync, ui.waiting, ui.update) }
         composable(Routes.TODAY) {
             PlanPreviewScreen(ui.previews[null], ui.previews[null]?.let { { actions.start(StartTarget.Today) } })
         }

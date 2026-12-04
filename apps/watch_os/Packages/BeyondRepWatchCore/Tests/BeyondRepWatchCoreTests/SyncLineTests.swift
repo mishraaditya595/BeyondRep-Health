@@ -102,4 +102,14 @@ final class SyncLineTests: XCTestCase {
         XCTAssertEqual(waiting.waitingOtherAccount, 1)
         XCTAssertEqual(waiting.lines, ["1 from another account waiting"])
     }
+
+    // MARK: Update notice
+
+    func testUpdateNoticeNamesTheOlderApp() {
+        XCTAssertNil(UpdateNotice.of(phoneRevision: nil))
+        XCTAssertNil(UpdateNotice.of(phoneRevision: WatchMessage.linkRevision))
+        XCTAssertEqual(UpdateNotice.of(phoneRevision: WatchMessage.linkRevision - 1), .updatePhone)
+        XCTAssertEqual(UpdateNotice.of(phoneRevision: WatchMessage.linkRevision + 1), .updateWatch)
+        XCTAssertEqual(UpdateNotice.updatePhone.title, "Update BeyondRep on your iPhone")
+    }
 }
