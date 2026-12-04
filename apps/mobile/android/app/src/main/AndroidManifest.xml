@@ -51,9 +51,21 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Widget links go through the Dart allowlist, not go_router (#83). -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Home screen widget taps (#83): beyondrep://open/... Widgets use
+             PendingIntents, so no BROWSABLE: a web page cannot reach it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="beyondrep" android:host="open"/>
             </intent-filter>
         </activity>
         <!-- Health Connect permission rationale (Android 13 and lower): opens

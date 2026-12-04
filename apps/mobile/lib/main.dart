@@ -15,6 +15,7 @@ import 'features/watch/application/watch_wipe_retrier.dart';
 import 'features/watch/data/watch_link.dart';
 import 'features/watch/data/watch_status_store.dart';
 import 'features/watch/data/watch_wipe_queue.dart';
+import 'features/widgets/data/widget_store.dart';
 
 /// Only public client settings are provided at build time. Never accept or
 /// embed service_role / secret keys, database passwords or personal tokens.
@@ -27,6 +28,10 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const _AuthBootstrap());
 }
+
+bool get _isMobile =>
+    defaultTargetPlatform == TargetPlatform.iOS ||
+    defaultTargetPlatform == TargetPlatform.android;
 
 class _AuthBootstrap extends StatefulWidget {
   const _AuthBootstrap();
@@ -80,13 +85,19 @@ class _AuthBootstrapState extends State<_AuthBootstrap> {
           ),
         );
         unawaited(WatchStatusStore.clearStored());
+        if (_isMobile) unawaited(MethodChannelWidgetStore.shared.clear());
       },
     );
     await controller.restore();
     _controller = controller;
-    if ((defaultTargetPlatform == TargetPlatform.iOS ||
-            defaultTargetPlatform == TargetPlatform.android) &&
-        _wipeRetrier == null) {
+    if (_isMobile && controller.userId == null) {
+      // Signed out at start: a snapshot or tap link left by an earlier
+      // session must not open or show anything for the next account.
+      final store = MethodChannelWidgetStore.shared;
+      unawaited(store.clear());
+      unawaited(store.takeLaunchLink());
+    }
+    if (_isMobile && _wipeRetrier == null) {
       // One per process: a deletion wipe the watch has not confirmed yet is
       // resent until it acks, whichever account is signed in.
       _wipeRetrier = WatchWipeRetrier(

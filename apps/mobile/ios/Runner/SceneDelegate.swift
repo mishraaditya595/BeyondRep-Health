@@ -1,6 +1,66 @@
 import Flutter
 import UIKit
 
-class SceneDelegate: FlutterSceneDelegate {
+/// Home screen widget links (`beyondrep/widgets`, ADR-0024). The widget snapshot file is Android
+/// only in this phase, so `publish` and `clear` answer not implemented. A `beyondrep://open/...`
+/// link reaches Dart as the raw string received (`absoluteString`), because Dart's allowlist
+/// matches raw text; Dart re-validates it. Nothing is logged.
+final class WidgetLinkBridge {
+  static let shared = WidgetLinkBridge()
 
+  private var channel: FlutterMethodChannel?
+  private var launchLink: String?
+
+  func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "beyondrep/widgets", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "takeLaunchLink":
+        let link = self?.launchLink
+        self?.launchLink = nil
+        result(link)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    self.channel = channel
+  }
+
+  private func link(of context: UIOpenURLContext) -> String? {
+    let url = context.url
+    guard url.scheme == "beyondrep", url.host == "open" else { return nil }
+    return url.absoluteString
+  }
+
+  /// The URL that started the scene; kept until Dart takes it.
+  func offerLaunch(_ contexts: Set<UIOpenURLContext>) {
+    if let first = contexts.compactMap({ link(of: $0) }).first { launchLink = first }
+  }
+
+  /// A URL delivered to the running app.
+  func offerRunning(_ contexts: Set<UIOpenURLContext>) {
+    for link in contexts.compactMap({ link(of: $0) }) {
+      if let channel = channel {
+        channel.invokeMethod("link", arguments: link)
+      } else {
+        launchLink = link
+      }
+    }
+  }
+}
+
+class SceneDelegate: FlutterSceneDelegate {
+  override func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    WidgetLinkBridge.shared.offerLaunch(connectionOptions.urlContexts)
+    super.scene(scene, willConnectTo: session, options: connectionOptions)
+  }
+
+  override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    WidgetLinkBridge.shared.offerRunning(URLContexts)
+    super.scene(scene, openURLContexts: URLContexts)
+  }
 }

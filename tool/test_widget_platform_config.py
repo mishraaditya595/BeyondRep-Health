@@ -1,0 +1,92 @@
+"""Guards the native wiring of home screen widget links and the snapshot file (#83)."""
+from pathlib import Path
+import plistlib
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / "apps" / "mobile"
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+
+
+class WidgetPlatformConfigTest(unittest.TestCase):
+    def test_manifest_has_the_beyondrep_open_intent_filter_on_main_activity(self):
+        tree = ET.parse(APP / "android/app/src/main/AndroidManifest.xml")
+        main = next(
+            a
+            for a in tree.iter("activity")
+            if a.get(ANDROID_NS + "name") == ".MainActivity"
+        )
+        found = False
+        for f in main.findall("intent-filter"):
+            actions = {e.get(ANDROID_NS + "name") for e in f.findall("action")}
+            cats = {e.get(ANDROID_NS + "name") for e in f.findall("category")}
+            data = [
+                (e.get(ANDROID_NS + "scheme"), e.get(ANDROID_NS + "host"))
+                for e in f.findall("data")
+            ]
+            if (
+                "android.intent.action.VIEW" in actions
+                and "android.intent.category.DEFAULT" in cats
+                and "android.intent.category.BROWSABLE" not in cats
+                and data == [("beyondrep", "open")]
+            ):
+                found = True
+        self.assertTrue(found)
+
+    def test_info_plist_has_the_beyondrep_url_scheme(self):
+        with (APP / "ios/Runner/Info.plist").open("rb") as f:
+            info = plistlib.load(f)
+        types = info.get("CFBundleURLTypes", [])
+        self.assertTrue(
+            any(
+                t.get("CFBundleURLSchemes") == ["beyondrep"]
+                and t.get("CFBundleURLName") == "in.beyondrep.app.open"
+                for t in types
+            )
+        )
+
+    def test_widget_bridge_writes_under_no_backup_dir_with_temp_then_rename(self):
+        src = (
+            APP / "android/app/src/main/kotlin/in/beyondrep/app/WidgetBridge.kt"
+        ).read_text()
+        self.assertIn("noBackupFilesDir", src)
+        self.assertIn("snapshot.json.tmp", src)
+        self.assertIn("renameTo", src)
+        self.assertLess(src.index("snapshot.json.tmp"), src.index("renameTo"))
+        self.assertIn('"beyondrep/widgets"', src)
+        self.assertNotIn("context.filesDir", src)
+        self.assertNotIn(" filesDir", src)
+        self.assertIn("FileOutputStream", src)
+        self.assertIn(".sync()", src)
+        self.assertLess(src.index(".sync()"), src.index("renameTo"))
+
+    def test_flutter_deep_linking_is_off_so_links_reach_the_dart_allowlist(self):
+        tree = ET.parse(APP / "android/app/src/main/AndroidManifest.xml")
+        main = next(
+            a
+            for a in tree.iter("activity")
+            if a.get(ANDROID_NS + "name") == ".MainActivity"
+        )
+        values = {
+            m.get(ANDROID_NS + "name"): m.get(ANDROID_NS + "value")
+            for m in main.findall("meta-data")
+        }
+        self.assertEqual(values.get("flutter_deeplinking_enabled"), "false")
+        with (APP / "ios/Runner/Info.plist").open("rb") as f:
+            info = plistlib.load(f)
+        self.assertIs(info.get("FlutterDeepLinkingEnabled"), False)
+
+    def test_main_activity_offers_the_launch_link_when_the_engine_is_configured(self):
+        src = (
+            APP / "android/app/src/main/kotlin/in/beyondrep/app/MainActivity.kt"
+        ).read_text()
+        start = src.index("override fun configureFlutterEngine")
+        end = src.index("override fun", start + 10)
+        self.assertIn("offerLaunch(intent)", src[start:end])
+        create = src[src.index("override fun onCreate") : start]
+        self.assertNotIn("offerLaunch", create)
+
+
+if __name__ == "__main__":
+    unittest.main()

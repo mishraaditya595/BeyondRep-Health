@@ -34,6 +34,10 @@ On Android it also requests Health Connect's history permission where available.
 
 A health value must carry type/unit, measured time (UTC + relevant local calendar grouping), source application/device, platform sample ID where available, date last imported, permission/cache status. Display `—` for unavailable instead of 0; permission denied, no record, stale cache and unsupported type are distinct.
 
+## Widget snapshot (ADR-0024)
+
+Amended by [ADR-0024](adr/0024-widget-snapshot-on-device.md) for the widget snapshot only. The phone keeps one small JSON file (`contracts/widget_snapshot/v1`, at most 8192 bytes) so home screen widgets, drawn by the OS while the app is closed, can show next workout, week progress and, when the user has connected health, today's energy, sleep, resting heart rate, HRV, steps, active energy and weight. It is built from the same on-device code as the app screens and written only to the app's private storage (Android `no_backup/widgets`), keyed by the account, rewritten on change and deleted on sign-out, on an account change and when health access is revoked. It is never uploaded, backed up, exported, logged or sent to telemetry, and never joins a workout, outbox or sync payload. A missing value is an absent key, never 0. PR 1 implements the contract, builder, publisher and `beyondrep://open` links in source; no widget exists yet and nothing is device-verified.
+
 ## Health read pathway (read-only in MVP)
 
 | Feature | Platform inputs | Local policy |

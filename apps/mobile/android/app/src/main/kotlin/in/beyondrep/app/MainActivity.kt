@@ -34,6 +34,8 @@ class MainActivity : FlutterFragmentActivity() {
     private var wearLink: WearLinkBridge? = null
     private var heartRateWriter: HeartRateWriter? = null
     private var weightWriter: WeightWriter? = null
+    private var widgetBridge: WidgetBridge? = null
+    private var launchLinkEligible = false
     private var pendingExport: MethodChannel.Result? = null
     private var writeInProgress = false
     private var pendingFile: File? = null
@@ -61,6 +63,10 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A recreated or history-restored activity must not replay an old widget link. The
+        // engine is configured later (at onStart), so the bridge offers the link then.
+        launchLinkEligible = savedInstanceState == null &&
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
         synchronized(exportStateLock) {
             if (!tempPurged) {
                 tempPurged = true
@@ -181,6 +187,13 @@ class MainActivity : FlutterFragmentActivity() {
         weightWriter?.dispose()
         weightWriter = WeightWriter(this, flutterEngine.dartExecutor.binaryMessenger)
             .also { it.register() }
+        widgetBridge?.dispose()
+        widgetBridge = WidgetBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+            .also { it.register() }
+        if (launchLinkEligible) {
+            launchLinkEligible = false
+            widgetBridge?.offerLaunch(intent)
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "beyondrep/notifications",
@@ -338,7 +351,15 @@ class MainActivity : FlutterFragmentActivity() {
         }.start()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        widgetBridge?.offerRunning(intent)
+    }
+
     override fun onDestroy() {
+        widgetBridge?.dispose()
+        widgetBridge = null
         wearLink?.dispose()
         wearLink = null
         heartRateWriter?.dispose()

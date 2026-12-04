@@ -1,6 +1,7 @@
 # ADR-0008 — Daily health summary reads (Phase 3)
 
 **Status:** **Accepted** — decided by the human owner on 2026-11-24.
+Amended by ADR-0024 for the widget snapshot.
 **Amends:** [ADR-0003](0003-data-cloud-health.md) and `docs/HEALTH_DATA.md` for the Phase 3 read scope only (it narrows the optional expiring cache to none). Does not alter ADR-0005 backup scope. Design: [`docs/superpowers/specs/2026-11-24-phase-3-health-reads-design.md`](../superpowers/specs/2026-11-24-phase-3-health-reads-design.md).
 
 ## Context

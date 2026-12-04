@@ -1,6 +1,7 @@
 # ADR-0013 — Energy score replaces readiness
 
 **Status:** **Accepted** — decided by the human owner on 2026-11-27 (design approved). Stages 1 (energy on the Health tab hero and the readiness detail Today view), 2 (every other surface and the words) and 3 (personal tuning) are implemented in source, not released or device-verified.
+Amended by ADR-0024 for the widget snapshot.
 **Amends:** [ADR-0009](0009-health-insights-trends.md) stage 2 (readiness score, its 14-day baseline minimum and its midnight cut-off) and [ADR-0011](0011-read-workouts-from-health-platforms.md) decision 6 (training load stays a starting-value input). Does not alter ADR-0003 ownership, ADR-0005 backup scope or ADR-0012 watch rules. Design: [`docs/superpowers/specs/2026-11-27-energy-score-design.md`](../superpowers/specs/2026-11-27-energy-score-design.md).
 
 ## Context

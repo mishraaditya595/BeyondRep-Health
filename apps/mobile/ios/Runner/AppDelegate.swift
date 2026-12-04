@@ -160,6 +160,7 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     watchLink = WatchLinkBridge.register(messenger: engineBridge.applicationRegistrar.messenger())
     workoutMirror?.register(messenger: engineBridge.applicationRegistrar.messenger())
+    WidgetLinkBridge.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
     watchLink?.live = workoutMirror
     let channel = FlutterMethodChannel(
       name: "northstar/workout_export",
