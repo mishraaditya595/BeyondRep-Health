@@ -172,7 +172,7 @@ void main() {
     expect(json['schema_version'], 1);
   });
 
-  testWidgets('a burst of changes publishes once', (tester) async {
+  testWidgets('an unchanged snapshot is not published again', (tester) async {
     final h = _Harness(tester);
     await h.start();
     await _elapse(tester, const Duration(seconds: 3));
@@ -268,6 +268,19 @@ void main() {
     }
   });
 
+  testWidgets('a user change before dispose cancels the pending publish', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    await h.start();
+    // The change arrives while the debounce is pending.
+    await _elapse(tester, const Duration(milliseconds: 500));
+    h.api.sessionId = null;
+    await h.auth.signOut();
+    await _elapse(tester, const Duration(seconds: 5));
+    expect(h.store.published, isEmpty);
+  });
+
   testWidgets('dispose cancels the timer and clears the store', (tester) async {
     final h = _Harness(tester);
     await h.start();
@@ -335,7 +348,6 @@ void main() {
     final logs = <String>[];
     final original = debugPrint;
     debugPrint = (message, {wrapWidth}) => logs.add(message ?? '');
-    addTearDown(() => debugPrint = original);
     final h = _Harness(tester);
     h.store.failPublishes = 1;
     await h.start();
@@ -351,6 +363,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await _elapse(tester, const Duration(seconds: 3));
     expect(h.store.published, hasLength(2));
+    // Restored in the body: the binding checks it before teardown runs.
     debugPrint = original;
   });
 
@@ -358,7 +371,6 @@ void main() {
     final logs = <String>[];
     final original = debugPrint;
     debugPrint = (message, {wrapWidth}) => logs.add(message ?? '');
-    addTearDown(() => debugPrint = original);
     final h = _Harness(tester, clockThrows: true);
     await h.start();
     await _elapse(tester, const Duration(seconds: 3));

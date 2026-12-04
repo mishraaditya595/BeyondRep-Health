@@ -60,12 +60,34 @@ void main() {
 
   test('takeLaunchLink returns the link, null on failure', () async {
     mock((_) async => 'beyondrep://open/today');
-    final store = MethodChannelWidgetStore.forTesting();
-    expect(await store.takeLaunchLink(), 'beyondrep://open/today');
+    expect(
+      await MethodChannelWidgetStore.forTesting().takeLaunchLink(),
+      'beyondrep://open/today',
+    );
     mock((_) async => throw PlatformException(code: 'x'));
-    expect(await store.takeLaunchLink(), isNull);
+    expect(
+      await MethodChannelWidgetStore.forTesting().takeLaunchLink(),
+      isNull,
+    );
     mock((_) async => throw MissingPluginException());
+    expect(
+      await MethodChannelWidgetStore.forTesting().takeLaunchLink(),
+      isNull,
+    );
+  });
+
+  test('takeLaunchLink returns a link at most once per process but always '
+      'drains native', () async {
+    var native = 0;
+    mock((call) async {
+      native++;
+      return 'beyondrep://open/health/sleep';
+    });
+    final store = MethodChannelWidgetStore.forTesting();
+    expect(await store.takeLaunchLink(), 'beyondrep://open/health/sleep');
     expect(await store.takeLaunchLink(), isNull);
+    expect(await store.takeLaunchLink(), isNull);
+    expect(native, 3);
   });
 
   test('links stream emits native link calls', () async {

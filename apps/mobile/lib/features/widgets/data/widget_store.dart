@@ -12,7 +12,9 @@ abstract interface class WidgetStore {
 
   Future<void> clear();
 
-  /// The link that opened the app, once.
+  /// The link that opened the app: returned at most once per process, so a
+  /// scene reconnect cannot replay it after a later sign-in. Every call still
+  /// drains the native side.
   Future<String?> takeLaunchLink();
 
   /// Links delivered while the app runs, as the raw string received.
@@ -38,6 +40,7 @@ class MethodChannelWidgetStore implements WidgetStore {
   static const _channel = MethodChannel('beyondrep/widgets');
   final _links = StreamController<String>.broadcast();
   bool _unsupported = false;
+  bool _launchLinkTaken = false;
 
   @override
   Stream<String> get links => _links.stream;
@@ -63,7 +66,10 @@ class MethodChannelWidgetStore implements WidgetStore {
   @override
   Future<String?> takeLaunchLink() async {
     try {
-      return await _channel.invokeMethod<String>('takeLaunchLink');
+      final link = await _channel.invokeMethod<String>('takeLaunchLink');
+      if (_launchLinkTaken) return null;
+      _launchLinkTaken = link != null;
+      return link;
     } catch (error) {
       debugPrint('widget store takeLaunchLink failed: ${error.runtimeType}');
       return null;
