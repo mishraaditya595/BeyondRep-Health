@@ -1,6 +1,7 @@
 # ADR-0009 — Health insights and trends (Phase 3 extension)
 
 **Status:** **Accepted** — decided by the human owner on 2026-11-24 (design approved).
+Amended by ADR-0024 for the widget snapshot.
 **Amends:** [ADR-0008](0008-daily-health-summary-reads.md) items 1 (metrics and windows), 3 (cache) and 7 (Android history permission). Does not alter ADR-0005 backup scope or ADR-0003 ownership. Design: [`docs/superpowers/specs/2026-11-24-health-insights-design.md`](../superpowers/specs/2026-11-24-health-insights-design.md).
 
 ## Context

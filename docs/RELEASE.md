@@ -1053,3 +1053,18 @@ Source only; no deployment or device evidence. No database migration and no Supa
 | Wear OS: sign out on the phone, sign in as a different account; the first account's routes of activities the phone already received are gone from the watch, while a route whose activity has not synced yet stays. Signing back in as the same account (no other account in between) keeps them | not run |
 | Wear OS: a long outdoor recording with an existing route archive keeps logging points without stutter (capacity check no longer counts per point) | not run |
 | iPhone: a route that arrives in the background without its summary is dropped after 7 days and offered again by the watch when the summary is there | not run |
+
+## Widgets foundation (#83 PR 1, device checks, none run)
+
+Source only; no deployment or device evidence. No `supabase-database` job is needed for PR 1 (no migration), and no widget is visible yet: widgets arrive in PRs 2-4. The checks cover the snapshot file and the `beyondrep://open` links.
+
+| Check | Evidence |
+|---|---|
+| Android: `adb shell am start -a android.intent.action.VIEW -d beyondrep://open/health/sleep in.beyondrep.app` opens Sleep | not run |
+| Android cold start: kill the app, then `adb shell am start -a android.intent.action.VIEW -d beyondrep://open/progress in.beyondrep.app` opens Progress | not run |
+| iOS simulator: `xcrun simctl openurl booted beyondrep://open/train` opens Train | not run |
+| A crafted link `beyondrep://open/../x` opens Today | not run |
+| Signed in, a link opens its destination; signed out, a link opens sign-in then Today (the link is dropped and not replayed after sign-in or into another account) | not run |
+| Flutter's own deep linking stays off: no `beyondrep://` link ever shows go_router's error page | not run |
+| After sign-out, `adb shell run-as in.beyondrep.app ls no_backup/widgets` shows no snapshot | not run |
+| The snapshot updates after finishing a workout (`run-as` file time changes) | not run |
