@@ -141,6 +141,23 @@ class WidgetPlatformConfigTest(unittest.TestCase):
             self.assertIn(f"class {k}WidgetReceiver : GlanceAppWidgetReceiver()", src)
             self.assertIn(f"class {k}Widget : BeyondRepWidget(", src)
 
+    def test_widget_bridge_refreshes_widgets_only_after_success(self):
+        src = (
+            APP / "android/app/src/main/kotlin/in/beyondrep/app/WidgetBridge.kt"
+        ).read_text()
+        run = src[src.index("private fun runOffMain") :]
+        self.assertIn("WidgetRefresher.refresh(context)", run)
+        self.assertLess(run.index("work()"), run.index("WidgetRefresher.refresh(context)"))
+        self.assertIn("if (ok)", run[: run.index("WidgetRefresher.refresh(context)")])
+
+    def test_expiry_worker_is_unique_and_replaces(self):
+        src = (
+            APP / "android/app/src/main/kotlin/in/beyondrep/app/widgets/ExpiryWorker.kt"
+        ).read_text()
+        self.assertIn('"beyondrep_widget_expiry"', src)
+        self.assertIn("ExistingWorkPolicy.REPLACE", src)
+        self.assertIn("RefreshTime.next(", src)
+
 
 if __name__ == "__main__":
     unittest.main()
