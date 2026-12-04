@@ -164,8 +164,19 @@ fun Tag(text: String, colour: MetricColour) {
  * metric colour.
  */
 @Composable
-fun MetricValue(value: String, colour: MetricColour, size: TextUnit = 32.sp) {
+fun MetricValue(value: String, colour: MetricColour, size: TextUnit = 32.sp, unitText: String? = null) {
     val ink: ColorProvider = if (value == Format.MISSING) WidgetColors.inkSecondary else WidgetColors.of(colour)
+    if (unitText != null && value != Format.MISSING) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(value, style = valueStyle(ink, size), maxLines = 1)
+            Text(
+                " $unitText",
+                style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                maxLines = 1,
+            )
+        }
+        return
+    }
     val space = value.lastIndexOf(' ')
     val unit = if (space > 0) value.substring(space + 1) else ""
     if (unit.isNotEmpty() && unit.all { it.isLetter() }) {
@@ -194,7 +205,7 @@ fun StatBlock(stat: Stat, ui: WidgetUi, size: TextUnit = 32.sp) {
         StateMessage(ui.text(message))
         return
     }
-    MetricValue(stat.value, stat.colour, size)
+    MetricValue(stat.value, stat.colour, size, stat.unit?.let { ui.text(it) })
     if (!ui.largeText) {
         stat.detail?.let { Secondary(ui.text(it)) }
         stat.note?.let { Secondary(ui.text(it)) }
@@ -220,7 +231,7 @@ fun PairedStats(body: StatsBody, ui: WidgetUi) {
         if (message != null) {
             StateMessage(ui.text(message))
         } else {
-            MetricValue(stat.value, stat.colour, 20.sp)
+            MetricValue(stat.value, stat.colour, 20.sp, stat.unit?.let { ui.text(it) })
         }
         Secondary(ui.text(stat.label), 11.sp)
     }

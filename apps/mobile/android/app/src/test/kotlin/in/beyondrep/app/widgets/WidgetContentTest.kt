@@ -291,4 +291,37 @@ class WidgetContentTest {
         assertTrue(d.contains(Text(TextRes.LOAD_PERCENT, listOf("64%"))))
         assertTrue(d.contains(Text(TextRes.RECOVERED)))
     }
+
+    private val staleAsOf = Text(TextRes.AS_OF, listOf("10:30"))
+
+    @Test
+    fun metricEnergyStaleShowsAsOf() {
+        val fresh = ready(WidgetContent.metric(inputs(full), Metric.ENERGY)).body.stats[0]
+        assertNull(fresh.note)
+        val stale = withHealth { it.copy(stale = true) }
+        val stat = ready(WidgetContent.metric(inputs(stale), Metric.ENERGY)).body.stats[0]
+        assertEquals(staleAsOf, stat.note)
+    }
+
+    @Test
+    fun todayStaleCarriesNote() {
+        assertNull(ready(WidgetContent.today(inputs(full))).body.energy.staleNote)
+        val stale = withHealth { it.copy(stale = true) }
+        assertEquals(staleAsOf, ready(WidgetContent.today(inputs(stale))).body.energy.staleNote)
+    }
+
+    @Test
+    fun healthOverviewShowsAsOfWhenOnlyEnergyIsStale() {
+        val s = withHealth { it.copy(stale = true, sleep = null, heart = null, activity = null, body = null) }
+        val stats = ready(WidgetContent.healthOverview(inputs(s))).body.stats
+        assertEquals(staleAsOf, stats[0].note)
+    }
+
+    @Test
+    fun restingHrAndHrvCarryUnits() {
+        val stats = ready(WidgetContent.heart(inputs(full))).body.stats
+        assertEquals(Text(TextRes.UNIT_BPM), stats[0].unit)
+        assertEquals(Text(TextRes.UNIT_MS), stats[1].unit)
+        assertNull(ready(WidgetContent.activity(inputs(full))).body.stats[0].unit)
+    }
 }

@@ -13,6 +13,8 @@
     <string name="widget_day_to_learn">1 day to learn</string>
     <string name="widget_load_percent">Load %1$s</string>
     <string name="widget_as_of">As of %1$s</string>
+    <string name="widget_unit_bpm">bpm</string>
+    <string name="widget_unit_ms">ms</string>
     <string name="widget_recovered">Recovered</string>
     <string name="widget_not_available">Not available</string>
     <string name="widget_value">%1$s</string>

@@ -21,5 +21,6 @@ Home screen widgets, Lock Screen accessories, complications and Tiles are drawn 
 ## Consequences
 
 - Widgets work without opening the app, within a day's freshness; energy and sleep update only after the app runs that day (no background health reads are added).
+- Midnight expiry relies on WorkManager. After a force-stop, aggressive battery optimisation or an OEM task killer, yesterday's health values can stay on the home screen until the app next opens.
 - Store privacy answers must mention that health summaries are shown in widgets on the device. `docs/PRIVACY_POLICY_INPUTS.md` gets a line in PR 1.
 - Apple widget extensions need an App Group and their own App IDs and profiles (PR 3 and PR 4).

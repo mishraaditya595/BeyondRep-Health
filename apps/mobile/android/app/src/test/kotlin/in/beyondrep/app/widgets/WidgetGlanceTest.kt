@@ -69,6 +69,14 @@ class WidgetGlanceTest {
     }
 
     @Test
+    fun todayMediumShowsAsOfWhenStale() = runGlanceAppWidgetUnitTest {
+        val stale = full.copy(health = full.health!!.copy(stale = true))
+        setAppWidgetSize(WidgetSizes.MEDIUM)
+        provideComposable { TodayLayout(WidgetContent.today(inputs(stale)), ui) }
+        onNode(hasTextEqualTo("AS_OF[10:30]")).assertExists()
+    }
+
+    @Test
     fun noSnapshotAsksToSetUp() = runGlanceAppWidgetUnitTest {
         setAppWidgetSize(WidgetSizes.SMALL)
         provideComposable { EnergyLayout(WidgetContent.energy(inputs(null)), ui) }

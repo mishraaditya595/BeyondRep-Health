@@ -23,6 +23,8 @@ fun TextRes.stringId(): Int = when (this) {
     TextRes.DAY_TO_LEARN -> R.string.widget_day_to_learn
     TextRes.LOAD_PERCENT -> R.string.widget_load_percent
     TextRes.AS_OF -> R.string.widget_as_of
+    TextRes.UNIT_BPM -> R.string.widget_unit_bpm
+    TextRes.UNIT_MS -> R.string.widget_unit_ms
     TextRes.RECOVERED -> R.string.widget_recovered
     TextRes.NOT_AVAILABLE -> R.string.widget_not_available
     TextRes.VALUE -> R.string.widget_value

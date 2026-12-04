@@ -49,7 +49,7 @@ private fun GridStat(stat: Stat, ui: WidgetUi) {
     if (message != null) {
         Secondary(ui.text(message))
     } else {
-        MetricValue(stat.value, stat.colour, 20.sp)
+        MetricValue(stat.value, stat.colour, 20.sp, stat.unit?.let { ui.text(it) })
     }
     // Energy learning ("5 days to learn") is the one non-"As of" note.
     if (!ui.largeText) stat.note?.takeIf { it.res != TextRes.AS_OF }?.let { Secondary(ui.text(it), 11.sp) }

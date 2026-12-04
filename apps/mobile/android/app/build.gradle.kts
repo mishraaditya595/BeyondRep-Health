@@ -135,7 +135,6 @@ dependencies {
 
     // Home screen widgets (ADR-0024). WorkManager is pinned to what Glance 1.2.0 pulls.
     implementation("androidx.glance:glance-appwidget:1.2.0")
-    implementation("androidx.glance:glance-material3:1.2.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 
     testImplementation("junit:junit:4.13.2")

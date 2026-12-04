@@ -1088,3 +1088,4 @@ Implemented in source; no deployment and no device evidence. No `supabase-databa
 | Launcher preview images in the widget picker | not run |
 | Time zone change (rollover may be hours off until the app next publishes) | not run |
 | Small layouts at 2x2 on a real launcher | not run |
+| Force-stop, battery optimisation and OEM task killers, then wait past midnight (expiry relies on WorkManager; after a force-stop, values can stay until the app next opens) | not run |

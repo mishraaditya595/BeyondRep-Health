@@ -49,6 +49,8 @@ enum class TextRes {
     /** "1 day to learn" */ DAY_TO_LEARN,
     /** "Load %1$s" (muscle group load, spoken for a not yet recovered row) */ LOAD_PERCENT,
     /** "As of %1$s" */ AS_OF,
+    /** "bpm" */ UNIT_BPM,
+    /** "ms" */ UNIT_MS,
     /** "Recovered" */ RECOVERED,
     /** "Not available" */ NOT_AVAILABLE,
     /** "%1$s" (a value already formatted by Format) */ VALUE,
@@ -109,6 +111,8 @@ data class Stat(
     val contentDescription: List<Text>,
     /** Extra detail line, e.g. the weight's measured date; the stale "As of" stays in [note]. */
     val detail: Text? = null,
+    /** Small unit shown after the value ("bpm"); null when the value carries its own. */
+    val unit: Text? = null,
 )
 
 data class StatsBody(val stats: List<Stat>, val contentDescription: List<Text>)
@@ -121,6 +125,8 @@ data class EnergyBody(
     val tagColour: MetricColour,
     val asOf: String?,
     val learning: Text?,
+    /** "As of <time>" when the health values are stale and a score is shown; else null. */
+    val staleNote: Text?,
     val stale: Boolean,
     val message: Text?,
     val contentDescription: List<Text>,
@@ -348,9 +354,11 @@ object WidgetContent {
 
     private fun restingStat(c: Ctx) =
         c.healthStat(TextRes.LABEL_RESTING_HR, MetricColour.HEART) { Format.count(it.heart?.restingBpm, c.locale) }
+            .copy(unit = t(TextRes.UNIT_BPM))
 
     private fun hrvStat(c: Ctx) =
         c.healthStat(TextRes.LABEL_HRV, MetricColour.HEART) { Format.count(it.heart?.hrvMs, c.locale) }
+            .copy(unit = t(TextRes.UNIT_MS))
 
     private fun weightStat(c: Ctx): Stat {
         val stat = c.healthStat(TextRes.LABEL_WEIGHT, MetricColour.BODY) {
@@ -419,7 +427,10 @@ object WidgetContent {
 
         fun energyStat(): Stat {
             val e = energyBody()
-            return Stat(t(TextRes.LABEL_ENERGY), e.score, MetricColour.ENERGY, e.learning, e.message, e.contentDescription)
+            return Stat(
+                t(TextRes.LABEL_ENERGY), e.score, MetricColour.ENERGY, e.learning ?: e.staleNote, e.message,
+                e.contentDescription,
+            )
         }
 
         fun energyBody(): EnergyBody {
@@ -438,7 +449,7 @@ object WidgetContent {
                     val tag = if (energy.band == Band.LOW) MetricColour.AMBER else MetricColour.ENERGY
                     EnergyBody(
                         Format.count(energy.score, locale), energy.band, word, MetricColour.ENERGY, tag,
-                        asOf, null, stale, null,
+                        asOf, null, staleNote(true), stale, null,
                         listOf(label, value(Format.count(energy.score, locale)), word, t(TextRes.AS_OF, asOf)),
                     )
                 }
@@ -450,11 +461,11 @@ object WidgetContent {
                     }
                     EnergyBody(
                         Format.MISSING, null, null, MetricColour.ENERGY, MetricColour.ENERGY,
-                        null, learning, stale, null, listOf(label, learning),
+                        null, learning, null, stale, null, listOf(label, learning),
                     )
                 }
                 null -> EnergyBody(
-                    Format.MISSING, null, null, MetricColour.ENERGY, MetricColour.ENERGY, null, null, stale,
+                    Format.MISSING, null, null, MetricColour.ENERGY, MetricColour.ENERGY, null, null, null, stale,
                     message, describe(label, Format.MISSING, null, message),
                 )
             }

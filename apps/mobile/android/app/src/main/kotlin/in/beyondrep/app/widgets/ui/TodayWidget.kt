@@ -109,6 +109,7 @@ private fun HealthLines(e: EnergyBody, sleep: Stat, ui: WidgetUi) {
     }
     e.learning?.let { Secondary(ui.text(it)) }
     Secondary(ui.labelled(sleep.label, sleep.value))
+    if (!ui.largeText) e.staleNote?.let { Secondary(ui.text(it)) }
 }
 
 @Composable
