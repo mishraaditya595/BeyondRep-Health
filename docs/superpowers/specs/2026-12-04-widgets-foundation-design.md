@@ -16,12 +16,13 @@ PR 1 builds what the three native PRs consume: the contract, the Dart snapshot b
 2. Four PRs; PR 1 is the foundation; no scope reduction and no separate hardening PR (issue comment 7403333230).
 3. **2026-12-04, decision card in the project thread:** widgets may keep a small display-only copy of health and energy values on the device, per account, expired at local midnight, deleted on sign-out or revoked access, and hidden while the device is locked. Recorded as ADR-0024.
 
-Defaults proposed to the owner on 2026-12-04 and used here unless corrected:
+Defaults proposed to the owner on 2026-12-04:
 
 - No rest-day state. Programs are ordered routines without weekdays (UX simplify), so nothing confirms a rest day. "Next workout" is always the next routine in order.
 - The weekly target is the active program's routine length (number of workouts in one round). Without an active program the week shows only the count.
 - Personal Records is left out of the catalogue (the app has no personal-records feature, only a best set per finished workout); a separate issue will propose it.
-- Wear OS health complications use the phone's existing `health_snapshot` (the Wear app reads no health data itself, ADR-0015).
+- Confirmed by the owner 2026-12-04: no rest-day state, program routine length as the weekly target, Personal Records left out, no "planned" wording, four PRs only.
+- Wear OS health complications (owner, 2026-12-04): the Wear app reads what it can itself from Wear Health Services passive monitoring (daily steps, daily calories, heart rate), which adds watch permissions in PR 4 and amends ADR-0015. Values Health Services does not offer passively (resting heart rate, HRV, sleep) and phone-computed scores (energy, recovery) still come from the phone's `health_snapshot`.
 - No "planned" wording on any surface (plan wording guard); "18 sets", "1 workout left".
 
 ## Goals
