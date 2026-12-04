@@ -70,7 +70,8 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build
 
-  # The iPhone Runner with the Apple Watch app embedded (ADR-0004, ADR-0012).
+  # The iPhone Runner with the Apple Watch app (ADR-0004, ADR-0012) and the widget
+  # extension (#83) embedded.
   # Unsigned simulator build: it proves the target links, compiles and is copied
   # into Runner.app/Watch. It does not prove signing or a TestFlight upload.
   ios-with-watch:
@@ -131,6 +132,35 @@ jobs:
           print({k: watch.get(k) for k in expect})
           if bad:
               sys.exit(f"watch Info.plist differs (actual, expected): {bad}")
+          PY
+      - name: Assert the widget extension is embedded
+        working-directory: apps/mobile
+        run: |
+          app=build/ios/iphonesimulator/Runner.app
+          appex="$app/PlugIns/BeyondRepWidgets.appex"
+          test -d "$appex"
+          ls "$app/PlugIns"
+          python3 - "$app/Info.plist" "$appex/Info.plist" <<'PY'
+          import plistlib, sys
+          phone = plistlib.load(open(sys.argv[1], "rb"))
+          ext = plistlib.load(open(sys.argv[2], "rb"))
+          point = ext.get("NSExtension", {}).get("NSExtensionPointIdentifier")
+          actual = {
+              "CFBundleIdentifier": ext.get("CFBundleIdentifier"),
+              "NSExtensionPointIdentifier": point,
+              "CFBundleShortVersionString": ext.get("CFBundleShortVersionString"),
+              "CFBundleVersion": ext.get("CFBundleVersion"),
+          }
+          expect = {
+              "CFBundleIdentifier": "in.beyondrep.app.widgets",
+              "NSExtensionPointIdentifier": "com.apple.widgetkit-extension",
+              "CFBundleShortVersionString": phone["CFBundleShortVersionString"],
+              "CFBundleVersion": phone["CFBundleVersion"],
+          }
+          print(actual)
+          bad = {k: (actual[k], v) for k, v in expect.items() if actual[k] != v}
+          if bad:
+              sys.exit(f"widget extension Info.plist differs (actual, expected): {bad}")
           PY
       - name: Build the iPhone device app (unsigned release)
         # Same Xcode archive path as the Codemagic TestFlight job, minus signing.
