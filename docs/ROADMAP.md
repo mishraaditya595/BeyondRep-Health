@@ -49,7 +49,7 @@ Apple HealthKit and Android Health Connect for supported types; distinct per-fea
 
 ## Home screen widgets (#83)
 
-PR 1 (foundation) is implemented in source, not released or device-verified: ADR-0024, the `contracts/widget_snapshot/v1` contract, the Dart snapshot builder and publisher, the Android snapshot file and `beyondrep://open` links (Flutter's own deep linking stays off), and iOS link delivery. No widget is visible yet and no `supabase-database` job is needed. PRs 2-4 remain: PR 2 Android widgets, PR 3 iOS widgets and Lock Screen, PR 4 watches. PR 3 and PR 4 need Apple setup first (widget extension App IDs, an App Group, provisioning profiles and an owner-approved `codemagic.yaml` change). Device checks: [RELEASE.md](RELEASE.md).
+PR 1 (foundation) is implemented in source, not released or device-verified: ADR-0024, the `contracts/widget_snapshot/v1` contract, the Dart snapshot builder and publisher, the Android snapshot file and `beyondrep://open` links (Flutter's own deep linking stays off), and iOS link delivery. No widget is visible yet and no `supabase-database` job is needed. PR 2 (13 Android Jetpack Glance widgets, the Metric widget setup screen and JVM unit tests run in `mobile_ci`) is implemented in source, not released or device-verified. PRs 3-4 remain: PR 3 iOS widgets and Lock Screen, PR 4 watches. PR 3 and PR 4 need Apple setup first (widget extension App IDs, an App Group, provisioning profiles and an owner-approved `codemagic.yaml` change). Device checks: [RELEASE.md](RELEASE.md).
 
 ## Phase 4 — Apple Watch companion and tablet layouts
 
