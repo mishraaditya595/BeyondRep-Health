@@ -153,6 +153,19 @@ class WatchScreensTest {
     }
 
     @Test
+    fun anOlderPhoneAppShowsTheUpdateNotice() {
+        // The legacy fixture carries no build level, like a phone app from before it existed.
+        val legacy = String(
+            Files.readAllBytes(repoRoot().resolve("contracts/watch_link/v1/fixtures/valid/account_binding.json")), Charsets.UTF_8)
+        onJournal { graph.inbox.receiveContext(mapOf("account_binding" to legacy), java.time.Instant.parse("2026-10-23T01:00:00Z")) }
+        bind(); saveFullHealth()
+        showRoot()
+        waitForText("Update BeyondRep on your phone")
+        compose.onNodeWithText("Update BeyondRep on your phone").performClick()
+        waitForText("The phone app is older, so it may miss workouts from this watch until it updates.")
+    }
+
+    @Test
     fun homeShowsTheEnergyBandWord() {
         bind(); saveFullHealth()
         showRoot()

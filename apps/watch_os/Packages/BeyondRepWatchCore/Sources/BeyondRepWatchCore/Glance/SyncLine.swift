@@ -67,3 +67,32 @@ public struct WaitingWorkouts: Equatable {
         return out
     }
 }
+
+/// The iPhone and watch apps speak different `watch_link` build levels, so one
+/// of them needs an update before everything syncs. Shown on Home and Sync.
+public enum UpdateNotice: Equatable {
+    case updateWatch
+    case updatePhone
+
+    /// `phoneRevision` is the iPhone's build level, or nil before it sent anything.
+    public static func of(phoneRevision: Int?) -> UpdateNotice? {
+        guard let phoneRevision, phoneRevision != WatchMessage.linkRevision else { return nil }
+        return phoneRevision > WatchMessage.linkRevision ? .updateWatch : .updatePhone
+    }
+
+    public var title: String {
+        switch self {
+        case .updateWatch: return "Update BeyondRep on this watch"
+        case .updatePhone: return "Update BeyondRep on your iPhone"
+        }
+    }
+
+    public var detail: String {
+        switch self {
+        case .updateWatch:
+            return "The iPhone app is newer, so some changes may not reach this watch until you update."
+        case .updatePhone:
+            return "The iPhone app is older, so it may miss workouts from this watch until it updates."
+        }
+    }
+}

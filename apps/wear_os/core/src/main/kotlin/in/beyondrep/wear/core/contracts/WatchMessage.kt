@@ -58,7 +58,16 @@ sealed interface WatchMessageBody {
 
     /** A follower is attached; `sessionId` is null while the watch does not know the phone's session yet. */
     data class Join(val sessionId: String?) : WatchMessageBody
+
+    /** Watch-recorded workouts the phone deleted recently (latest wins); unique, at most 100. */
+    data class DeletedWorkouts(val generatedAtUtc: String, val workoutIds: List<String>) : WatchMessageBody
 }
+
+/**
+ * The `watch_link/v1` build level this app speaks. Bump it (here, in Dart and in Swift, with
+ * `contracts/watch_link/v1/link_revision.json`) whenever a new message type or field is added.
+ */
+const val LINK_REVISION = 2
 
 /** One `watch_link/v1` message (port of WatchMessage.swift). */
 data class WatchMessage(
@@ -66,6 +75,8 @@ data class WatchMessage(
     val sentAtUtc: String,
     val accountKey: String,
     val body: WatchMessageBody,
+    /** The sender's build level; null for a message from a build before the field existed (level 1). */
+    val linkRevision: Int? = LINK_REVISION,
 ) {
     val type: String
         get() = when (body) {
@@ -81,6 +92,7 @@ data class WatchMessage(
             is WatchMessageBody.WorkoutLink -> "workout_link"
             is WatchMessageBody.Join -> "join"
             is WatchMessageBody.WorkoutHealth -> "workout_health"
+            is WatchMessageBody.DeletedWorkouts -> "deleted_workouts"
         }
 
     private fun bodyObject(): JsonObject = when (val b = body) {
@@ -108,6 +120,12 @@ data class WatchMessage(
                 "healthkit_workout_uuid" to JsonPrimitive(b.healthkitWorkoutUuid),
             ),
         )
+        is WatchMessageBody.DeletedWorkouts -> JsonObject(
+            mapOf(
+                "generated_at_utc" to JsonPrimitive(b.generatedAtUtc),
+                "workout_ids" to JsonArray(b.workoutIds.map(::JsonPrimitive)),
+            ),
+        )
         is WatchMessageBody.Join -> JsonObject(
             b.sessionId?.let { mapOf("session_id" to JsonPrimitive(it)) } ?: emptyMap())
         is WatchMessageBody.WorkoutHealth -> {
@@ -130,13 +148,16 @@ data class WatchMessage(
         }
     }
 
-    fun toJson(): JsonObject = JsonObject(
-        mapOf(
-            "schema_version" to JsonPrimitive(1), "message_id" to JsonPrimitive(messageId),
-            "type" to JsonPrimitive(type), "sent_at_utc" to JsonPrimitive(sentAtUtc),
-            "account_key" to JsonPrimitive(accountKey), "body" to bodyObject(),
-        ),
-    )
+    fun toJson(): JsonObject {
+        val out = linkedMapOf<String, JsonElement>("schema_version" to JsonPrimitive(1))
+        linkRevision?.let { out["link_revision"] = StrictObject.number(it) }
+        out["message_id"] = JsonPrimitive(messageId)
+        out["type"] = JsonPrimitive(type)
+        out["sent_at_utc"] = JsonPrimitive(sentAtUtc)
+        out["account_key"] = JsonPrimitive(accountKey)
+        out["body"] = bodyObject()
+        return JsonObject(out)
+    }
 
     fun encode(): String = StrictObject.encode(toJson())
 
@@ -144,14 +165,42 @@ data class WatchMessage(
         private val types = setOf(
             "account_binding", "account_cleared", "plans_snapshot", "health_snapshot",
             "workout_event", "session_state", "session_command", "completed_workout", "ack",
-            "workout_link", "join", "workout_health",
+            "workout_link", "join", "workout_health", "deleted_workouts",
         )
+
+        /**
+         * The build level of a `watch_link/v1` envelope without checking the rest: 1 when the
+         * field is absent, null when the text is not a v1 envelope or the field is not 1..1000.
+         * Read before [decode], so a message this build cannot decode still tells whose app is older.
+         */
+        fun linkRevisionOf(json: String): Int? {
+            val o = try {
+                StrictObject.parse(json)
+            } catch (_: ContractException) {
+                return null
+            }
+            fun string(key: String) = (o[key] as? JsonPrimitive)?.isString == true
+            val version = try {
+                StrictObject.numberOf(o["schema_version"])
+            } catch (_: ContractException) {
+                return null
+            }
+            if (version != 1.0 || !string("message_id") || !string("type")) return null
+            if ("link_revision" !in o) return 1
+            return try {
+                StrictObject(JsonObject(mapOf("r" to o.getValue("link_revision"))), setOf("r")).int("r", min = 1, max = 1000)
+            } catch (_: ContractException) {
+                null
+            }
+        }
 
         fun decode(json: String): WatchMessage {
             val o = StrictObject(
                 StrictObject.parse(json),
                 required = setOf("schema_version", "message_id", "type", "sent_at_utc", "account_key", "body"),
+                optional = setOf("link_revision"),
             )
+            val revision = o.optionalInt("link_revision", min = 1, max = 1000)
             val version = StrictObject.numberOf(o.dict["schema_version"])
             if (version != 1.0) throw ContractException("unsupported_version")
             val typePrimitive = o.dict["type"] as? JsonPrimitive
@@ -368,6 +417,16 @@ data class WatchMessage(
                     }
                     WatchMessageBody.WorkoutHealth(workoutId, startText, endText, points, kcal)
                 }
+                "deleted_workouts" -> {
+                    val b = body(setOf("generated_at_utc", "workout_ids"))
+                    val generatedAt = b.dateTime("generated_at_utc")
+                    val ids = b.array("workout_ids", max = 100).map {
+                        StrictObject(JsonObject(mapOf("id" to it)), setOf("id")).uuid("id")
+                    }
+                    // Unique ids; JSON Schema `uniqueItems` compares exact strings.
+                    if (ids.toSet().size != ids.size) throw ContractException("invalid_value")
+                    WatchMessageBody.DeletedWorkouts(generatedAt, ids)
+                }
                 "join" -> {
                     val b = body(emptySet(), setOf("session_id"))
                     WatchMessageBody.Join(if (b.has("session_id")) b.uuid("session_id") else null)
@@ -386,7 +445,7 @@ data class WatchMessage(
                     WatchMessageBody.Ack(acked, result, reason)
                 }
             }
-            return WatchMessage(messageId, sentAtUtc, accountKey, parsed)
+            return WatchMessage(messageId, sentAtUtc, accountKey, parsed, revision)
         }
 
         private fun checkSessionState(b: StrictObject): WatchMessageBody {

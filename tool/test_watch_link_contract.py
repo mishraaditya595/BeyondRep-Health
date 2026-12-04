@@ -189,6 +189,8 @@ def reference_session_state(case):
         body["rejected_commands"] = ctx["rejected_commands"][-20:]
     return {
         "schema_version": 1,
+        # Builders stamp the sender's build level (link_revision.json).
+        "link_revision": load(LINK / "link_revision.json")["current"],
         "message_id": ctx["message_id"],
         "type": "session_state",
         "sent_at_utc": ctx["sent_at_utc"],
@@ -425,6 +427,34 @@ class WatchLinkContractTest(unittest.TestCase):
                     self.v2.validate(event)
                 self.validator.validate(case["expected"])
                 self.assertEqual(reference_session_state(case), case["expected"])
+
+
+
+class LinkRevisionTest(unittest.TestCase):
+    """Every platform sends the same link_revision as the contract file."""
+
+    SOURCES = {
+        "dart": (ROOT / "apps/mobile/lib/features/watch/domain/watch_message.dart",
+                 r"const watchLinkRevision = (\d+);"),
+        "swift": (ROOT / "apps/watch_os/Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Contracts/WatchMessage.swift",
+                  r"public static let linkRevision = (\d+)"),
+        "kotlin": (ROOT / "apps/wear_os/core/src/main/kotlin/in/beyondrep/wear/core/contracts/WatchMessage.kt",
+                   r"const val LINK_REVISION = (\d+)"),
+    }
+
+    def test_platform_constants_match_contract(self):
+        import re
+        current = load(LINK / "link_revision.json")["current"]
+        self.assertIsInstance(current, int)
+        self.assertGreaterEqual(current, 2)
+        for name, (path, pattern) in self.SOURCES.items():
+            found = re.findall(pattern, path.read_text(encoding="utf-8"))
+            self.assertEqual(found, [str(current)], name)
+
+    def test_valid_fixture_with_revision_matches_current(self):
+        current = load(LINK / "link_revision.json")["current"]
+        fixture = load(LINK / "fixtures" / "valid" / "account_binding_link_revision.json")
+        self.assertEqual(fixture["link_revision"], current)
 
 
 if __name__ == "__main__":

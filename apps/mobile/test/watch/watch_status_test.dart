@@ -1,4 +1,5 @@
 import 'package:beyondrep/features/watch/data/watch_status_store.dart';
+import 'package:beyondrep/features/watch/domain/watch_message.dart';
 import 'package:beyondrep/features/watch/domain/watch_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,22 +11,63 @@ const _installed = WatchDeviceStatus(
   reachable: true,
 );
 final _now = DateTime(2026, 11, 27, 12);
+const watchLinkRevisionForTests = watchLinkRevision;
 
 WatchStatus _status({
   WatchDeviceStatus device = _installed,
   bool signedIn = true,
   DateTime? confirmed,
   DateTime? unconfirmed,
+  int? peerRevision,
 }) => watchStatusOf(
   device: device,
   signedIn: signedIn,
   lastConfirmedAt: confirmed,
   unconfirmedSince: unconfirmed,
   now: _now,
+  peerLinkRevision: peerRevision,
 );
 
 void main() {
   group('watchStatusOf', () {
+    test('an older watch build asks to update the watch', () {
+      expect(
+        _status(confirmed: _now, peerRevision: watchLinkRevisionForTests - 1),
+        isA<WatchUpdateRequired>(),
+      );
+    });
+
+    test('a newer watch build asks to update this phone', () {
+      expect(
+        _status(peerRevision: watchLinkRevisionForTests + 1),
+        isA<PhoneUpdateRequired>(),
+      );
+    });
+
+    test('a matching or unknown watch build changes nothing', () {
+      expect(
+        _status(confirmed: _now, peerRevision: watchLinkRevisionForTests),
+        isA<WatchSynced>(),
+      );
+      expect(_status(confirmed: _now), isA<WatchSynced>());
+    });
+
+    test('update messages stay hidden when signed out or not installed', () {
+      expect(_status(signedIn: false, peerRevision: 1), isA<WatchHidden>());
+      expect(
+        _status(
+          device: const WatchDeviceStatus(
+            supported: true,
+            paired: true,
+            installed: false,
+            reachable: false,
+          ),
+          peerRevision: 1,
+        ),
+        isA<WatchNotInstalled>(),
+      );
+    });
+
     test('hidden when the device is not supported', () {
       expect(
         _status(device: WatchDeviceStatus.unsupported),

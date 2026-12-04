@@ -1,7 +1,39 @@
+import 'dart:convert';
+
 import 'contract_reader.dart';
 import 'workout_event_v2.dart';
 
 export 'contract_reader.dart' show WatchContractException;
+
+/// The watch_link feature level this build speaks
+/// (`contracts/watch_link/v1/link_revision.json`). Raise it whenever a message
+/// gains a field, type or value an older build would reject.
+const watchLinkRevision = 2;
+
+/// The sender's `link_revision`, read leniently before strict decoding so a
+/// message from a newer build still tells us its level: 1 when the field is
+/// absent (builds before it existed), null when [json] is not a v1 message
+/// envelope (`schema_version` 1 with a string `message_id` and `type`) or the
+/// field is not a whole number from 1 to 1000.
+int? watchLinkRevisionOf(String json) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(json);
+  } on FormatException {
+    return null;
+  }
+  if (decoded is! Map<String, Object?>) return null;
+  if (decoded['schema_version'] != 1 ||
+      decoded['message_id'] is! String ||
+      decoded['type'] is! String) {
+    return null;
+  }
+  if (!decoded.containsKey('link_revision')) return 1;
+  final v = decoded['link_revision'];
+  // Like the strict decoder, 2.0 is a whole number.
+  if (v is! num || v != v.roundToDouble() || v < 1 || v > 1000) return null;
+  return v.toInt();
+}
 
 const _types = {
   'account_binding',
@@ -16,6 +48,7 @@ const _types = {
   'workout_link',
   'join',
   'workout_health',
+  'deleted_workouts',
 };
 
 const _commands = {
@@ -48,17 +81,23 @@ sealed class WatchMessage {
     required this.messageId,
     required this.sentAtUtc,
     required this.accountKey,
+    this.linkRevision = watchLinkRevision,
   });
 
   final String messageId;
   final String sentAtUtc;
   final String accountKey;
 
+  /// The sender's feature level: [watchLinkRevision] for messages built
+  /// here, null for a decoded message from a build that did not send one.
+  final int? linkRevision;
+
   String get type;
   Map<String, Object?> get bodyJson;
 
   Map<String, Object?> toJson() => {
     'schema_version': 1,
+    'link_revision': ?linkRevision,
     'message_id': messageId,
     'type': type,
     'sent_at_utc': sentAtUtc,
@@ -77,6 +116,7 @@ sealed class WatchMessage {
         'account_key',
         'body',
       },
+      optional: {'link_revision'},
     );
     final version = o.map['schema_version'];
     if (version is! num) throw const WatchContractException('invalid_value');
@@ -85,6 +125,7 @@ sealed class WatchMessage {
     if (type is! String || !_types.contains(type)) {
       throw const WatchContractException('unknown_type');
     }
+    final revision = o.optionalInteger('link_revision', min: 1, max: 1000);
     final id = o.uuid('message_id');
     final sent = o.dateTime('sent_at_utc');
     final key = o.accountKey();
@@ -100,6 +141,7 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           unit: b.oneOf('unit', {'kg', 'lb'}),
         );
       case 'account_cleared':
@@ -108,6 +150,7 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           wipeUnsent: b.boolean('wipe_unsent'),
         );
       case 'plans_snapshot':
@@ -138,6 +181,7 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           generatedAtUtc: b.dateTime('generated_at_utc'),
           plans: deepCopyJson(b.map['plans'])! as List<Object?>,
           today: b.has('today') ? b.copyOfObject('today') : null,
@@ -248,6 +292,7 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           localDate: localDate,
           asOfUtc: b.dateTime('as_of_utc'),
           readiness: b.has('readiness') ? b.copyOfObject('readiness') : null,
@@ -276,6 +321,7 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           event: WorkoutEventV2.fromJson(Map<String, Object?>.from(event)),
         );
       case 'session_state':
@@ -393,6 +439,7 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           sessionId: b.uuid('session_id'),
           owner: b.oneOf('owner', {'watch', 'phone'}),
           status: status,
@@ -456,6 +503,7 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           sessionId: b.uuid('session_id'),
           commandId: b.uuid('command_id'),
           command: command,
@@ -555,6 +603,7 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           workout: b.copyOfObject('workout'),
           lastSequence: b.integer('last_sequence'),
           healthkitWorkoutUuid: b.has('healthkit_workout_uuid')
@@ -568,6 +617,7 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           workoutId: b.uuid('workout_id'),
           healthkitWorkoutUuid: b.uuid('healthkit_workout_uuid'),
         );
@@ -615,11 +665,32 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           workoutId: b.uuid('workout_id'),
           startUtc: startText,
           endUtc: endText,
           heartRate: points,
           totalKcal: kcal,
+        );
+      case 'deleted_workouts':
+        final b = body({'generated_at_utc', 'workout_ids'});
+        final generated = b.dateTime('generated_at_utc');
+        final ids = <String>[];
+        for (final item in b.list('workout_ids', max: 100)) {
+          final o = StrictObject({'id': item}, required: {'id'});
+          final id = o.uuid('id');
+          if (ids.contains(id)) {
+            throw const WatchContractException('invalid_value');
+          }
+          ids.add(id);
+        }
+        return DeletedWorkouts(
+          messageId: id,
+          sentAtUtc: sent,
+          accountKey: key,
+          linkRevision: revision,
+          generatedAtUtc: generated,
+          workoutIds: ids,
         );
       case 'join':
         final b = body(const {}, {'session_id'});
@@ -627,6 +698,7 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           sessionId: b.has('session_id') ? b.uuid('session_id') : null,
         );
       default:
@@ -648,6 +720,7 @@ sealed class WatchMessage {
           messageId: id,
           sentAtUtc: sent,
           accountKey: key,
+          linkRevision: revision,
           ackedMessageId: b.uuid('acked_message_id'),
           result: result,
           reason: reason,
@@ -703,6 +776,7 @@ final class AccountBinding extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     required this.unit,
   });
 
@@ -720,6 +794,7 @@ final class AccountCleared extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     required this.wipeUnsent,
   });
 
@@ -737,6 +812,7 @@ final class PlansSnapshot extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     required this.generatedAtUtc,
     required this.plans,
     required this.recentExercises,
@@ -765,6 +841,7 @@ final class HealthSnapshot extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     required this.localDate,
     required this.asOfUtc,
     this.readiness,
@@ -819,6 +896,7 @@ final class WorkoutEventMessage extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     required this.event,
   });
 
@@ -836,6 +914,7 @@ final class SessionState extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     required this.sessionId,
     required this.owner,
     required this.status,
@@ -911,6 +990,7 @@ final class SessionCommand extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     required this.sessionId,
     required this.commandId,
     required this.command,
@@ -947,6 +1027,7 @@ final class CompletedWorkout extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     required this.workout,
     required this.lastSequence,
     this.healthkitWorkoutUuid,
@@ -984,6 +1065,7 @@ final class Ack extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     required this.ackedMessageId,
     required this.result,
     this.reason,
@@ -1011,6 +1093,7 @@ final class WorkoutLink extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     required this.workoutId,
     required this.healthkitWorkoutUuid,
   });
@@ -1037,6 +1120,7 @@ final class JoinMessage extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     this.sessionId,
   });
 
@@ -1068,6 +1152,7 @@ final class WorkoutHealth extends WatchMessage {
     required super.messageId,
     required super.sentAtUtc,
     required super.accountKey,
+    super.linkRevision,
     required this.workoutId,
     required this.startUtc,
     required this.endUtc,
@@ -1093,5 +1178,32 @@ final class WorkoutHealth extends WatchMessage {
       for (final p in heartRate) {'at_utc': p.atUtc, 'bpm': p.bpm},
     ],
     'total_kcal': ?totalKcal,
+  };
+}
+
+/// Watch-origin workouts the phone deleted recently (context, latest wins), so
+/// a watch can drop what it still keeps of them, such as a Wear OS route.
+final class DeletedWorkouts extends WatchMessage {
+  const DeletedWorkouts({
+    required super.messageId,
+    required super.sentAtUtc,
+    required super.accountKey,
+    super.linkRevision,
+    required this.generatedAtUtc,
+    required this.workoutIds,
+  });
+
+  final String generatedAtUtc;
+
+  /// Unique, newest deletion first, at most 100.
+  final List<String> workoutIds;
+
+  @override
+  String get type => 'deleted_workouts';
+
+  @override
+  Map<String, Object?> get bodyJson => {
+    'generated_at_utc': generatedAtUtc,
+    'workout_ids': List<String>.of(workoutIds),
   };
 }

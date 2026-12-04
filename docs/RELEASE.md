@@ -1038,3 +1038,18 @@ Source work in PR #158; no deployment, release or physical-device evidence. Matc
 | Nearby-only native channel including disconnect/reroute, bidirectional transfer/receipts/deletion, upgrade recovery and consent-gated Health Connect route attachment/readback | blocked/deferred; no production transfer |
 
 CI evidence is recorded in the PR; source changes and tests are not device proof. No agent merge or deployment.
+
+## Watch build level and route cleanup (device checks, none run)
+
+Source only; no deployment or device evidence. No database migration and no Supabase job are needed. Ship the phone, Apple Watch and Wear OS builds from the same commit: an older watch build rejects the new `deleted_workouts` context entry and the new `link_revision` field on every message until it updates, which is the case the new "update needed" notice exists to explain.
+
+| Check | Evidence |
+|---|---|
+| Matched builds: no "update needed" on the phone Today card, the Account & sync watch row, or either watch's Home and sync screen | not run |
+| Old (pre-level) watch build with new phone: the old watch rejects every new message (one-time break); the phone shows "Update BeyondRep on your watch" only after the old watch sends a workout, otherwise "Waiting for the watch"; after updating the watch everything clears | not run |
+| New watch with an older phone build: watch Home shows "Update BeyondRep on your phone/iPhone", the sync screen explains it | not run |
+| Wear OS: record an outdoor walk, let it sync, delete it on the phone; the watch's activity history no longer lists it and its route is gone | not run |
+| Wear OS: an unsent watch activity deleted on the phone is not lost before its summary reaches the phone | not run |
+| Wear OS: sign out on the phone, sign in as a different account; the first account's routes of activities the phone already received are gone from the watch, while a route whose activity has not synced yet stays. Signing back in as the same account (no other account in between) keeps them | not run |
+| Wear OS: a long outdoor recording with an existing route archive keeps logging points without stutter (capacity check no longer counts per point) | not run |
+| iPhone: a route that arrives in the background without its summary is dropped after 7 days and offered again by the watch when the summary is there | not run |

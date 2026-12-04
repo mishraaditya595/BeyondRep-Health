@@ -8,6 +8,7 @@ import BeyondRepWatchCore
 struct SyncView: View {
     let line: SyncLine
     var waiting = WaitingWorkouts(waiting: 0, waitingOtherAccount: 0)
+    var update: UpdateNotice?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -24,6 +25,10 @@ struct SyncView: View {
             }
             ForEach(waiting.lines, id: \.self) { text in
                 heading(text, color: Palette.caution)
+            }
+            if let update {
+                heading(update.title, color: Palette.caution)
+                detail(update.detail)
             }
             Spacer(minLength: 0)
         }
@@ -62,6 +67,10 @@ struct SyncView: View {
 
 #Preview("Sync, workout waiting") {
     SyncView(line: .phoneAway("10:43"), waiting: WaitingWorkouts(waiting: 1, waitingOtherAccount: 0))
+}
+
+#Preview("Sync, update needed") {
+    SyncView(line: .synced("10:43"), update: .updatePhone)
 }
 
 #Preview("Sync, not set up") {

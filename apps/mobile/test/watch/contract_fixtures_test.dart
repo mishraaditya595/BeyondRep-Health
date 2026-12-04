@@ -278,5 +278,85 @@ void main() {
         }
       }
     });
+
+    group('link revision', () {
+      Map<String, Object?> fixture(String name) => _read(
+        File('../../contracts/watch_link/v1/fixtures/valid/$name.json'),
+      );
+
+      test('the contract file and the Dart constant agree', () {
+        final file = jsonDecode(
+          File('../../contracts/watch_link/v1/link_revision.json')
+              .readAsStringSync(),
+        ) as Map<String, Object?>;
+        expect(watchLinkRevision, file['current']);
+      });
+
+      test('new messages carry the current revision', () {
+        const message = JoinMessage(
+          messageId: '77777777-3333-4333-8333-000000000021',
+          sentAtUtc: '2026-10-23T11:00:00Z',
+          accountKey: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+        );
+        expect(message.linkRevision, watchLinkRevision);
+        expect(message.toJson()['link_revision'], watchLinkRevision);
+      });
+
+      test('a message without the field decodes as a legacy build', () {
+        final legacy = WatchMessage.fromJson(fixture('account_binding'));
+        expect(legacy.linkRevision, isNull);
+        expect(legacy.toJson().containsKey('link_revision'), isFalse);
+        final current = WatchMessage.fromJson(
+          fixture('account_binding_link_revision'),
+        );
+        expect(current.linkRevision, 2);
+      });
+
+      test('the peer revision is read before strict decoding', () {
+        expect(watchLinkRevisionOf(jsonEncode(fixture('account_binding'))), 1);
+        expect(
+          watchLinkRevisionOf(
+            jsonEncode(fixture('account_binding_link_revision')),
+          ),
+          2,
+        );
+        final newer = fixture('account_binding_link_revision')
+          ..['link_revision'] = 3
+          ..['future_field'] = true;
+        expect(watchLinkRevisionOf(jsonEncode(newer)), 3);
+        expect(watchLinkRevisionOf('not json'), isNull);
+        expect(watchLinkRevisionOf('[1]'), isNull);
+        expect(watchLinkRevisionOf('{"schema_version": 1}'), isNull);
+        final bad = fixture('account_binding_link_revision');
+        expect(
+          watchLinkRevisionOf(jsonEncode({...bad, 'link_revision': '2'})),
+          isNull,
+        );
+        expect(
+          watchLinkRevisionOf(jsonEncode({...bad, 'link_revision': 0})),
+          isNull,
+        );
+        expect(
+          watchLinkRevisionOf(jsonEncode({...bad, 'link_revision': 1.5})),
+          isNull,
+        );
+        // A whole number written as 2.0 counts, as in Swift and Kotlin.
+        expect(
+          watchLinkRevisionOf(jsonEncode({...bad, 'link_revision': 2.0})),
+          2,
+        );
+      });
+
+      test('deleted_workouts decodes its ids', () {
+        final message = WatchMessage.fromJson(
+          fixture('deleted_workouts'),
+        ) as DeletedWorkouts;
+        expect(message.workoutIds, [
+          'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        ]);
+        expect(message.generatedAtUtc, '2026-10-23T11:00:00Z');
+      });
+    });
   });
 }

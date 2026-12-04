@@ -2,7 +2,10 @@ package `in`.beyondrep.wear.core.link
 
 import `in`.beyondrep.wear.core.FixtureLoader
 import `in`.beyondrep.wear.core.TestMessages
+import `in`.beyondrep.wear.core.activity.ActivityKind
+import `in`.beyondrep.wear.core.activity.RoutePoint
 import `in`.beyondrep.wear.core.contracts.HeartRatePoint
+import `in`.beyondrep.wear.core.contracts.LINK_REVISION
 import `in`.beyondrep.wear.core.contracts.WatchMessage
 import `in`.beyondrep.wear.core.contracts.WatchMessageBody
 import `in`.beyondrep.wear.core.store.AckEffect
@@ -64,6 +67,71 @@ class PhoneInboxTest {
         assertNull(journal.plans(m.keyA))
         assertNull(journal.health(m.keyA, "2026-10-23"))
         assertEquals(m.keyB, journal.binding()?.accountKey)
+    }
+
+    private fun deleted(key: String, vararg ids: String) = WatchMessage(
+        m.id(), m.t0, key, WatchMessageBody.DeletedWorkouts(m.t0, ids.toList()))
+
+    /** A finished, phone-acknowledged outdoor run with one route point. */
+    private fun deliveredRun(key: String): String {
+        val id = m.id()
+        val row = journal.startActivity(id, ActivityKind.RUN, false, 1_000, 0)
+        assertTrue(journal.appendActivityRoutePoint(id, key, RoutePoint(1, 2, 10, 50), 2_000, 2_000))
+        journal.updateActivity(row, row.session.finish(3_000))
+        journal.applyAck(journal.pendingCompleted(key, 10).single().messageId, "stored")
+        return id
+    }
+
+    @Test
+    fun deletedWorkoutsFromThePhoneRemoveTheWatchCopies() {
+        receive(m.binding(m.keyA))
+        val id = deliveredRun(m.keyA)
+        // Another account's list is ignored, and no ack is sent for the list.
+        val other = deleted(m.keyB, id)
+        assertTrue(receive(m.binding(m.keyA), other).none { it.messageId == other.messageId })
+        assertNotNull(journal.activityById(m.keyA, id))
+        val mine = deleted(m.keyA, id)
+        assertTrue(receive(m.binding(m.keyA), mine).none { it.messageId == mine.messageId })
+        assertNull(journal.activityById(m.keyA, id))
+        assertTrue(journal.completedActivityRoute(m.keyA, id).isEmpty())
+    }
+
+    @Test
+    fun anotherAccountBindingDropsLeftoverRoutes() {
+        receive(m.binding(m.keyA))
+        val id = deliveredRun(m.keyA)
+        receive(m.cleared(m.keyA, at = "2026-10-23T02:00:00Z"))
+        receive(m.binding(m.keyB, at = "2026-10-23T03:00:00Z"))
+        receive(m.binding(m.keyA, at = "2026-10-23T04:00:00Z"))
+        assertNull(journal.activityById(m.keyA, id))
+        assertTrue(journal.completedActivityRoute(m.keyA, id).isEmpty())
+    }
+
+    @Test
+    fun theSameAccountSigningBackInKeepsItsRoutes() {
+        receive(m.binding(m.keyA))
+        val id = deliveredRun(m.keyA)
+        receive(m.cleared(m.keyA, at = "2026-10-23T02:00:00Z"))
+        receive(m.binding(m.keyA, at = "2026-10-23T03:00:00Z"))
+        assertEquals(1, journal.completedActivityRoute(m.keyA, id).size)
+    }
+
+    @Test
+    fun thePhoneBuildLevelIsReadFromEveryEntry() {
+        assertNull(inbox.phoneLinkRevision)
+        receive(m.binding(m.keyA))
+        assertEquals(LINK_REVISION, inbox.phoneLinkRevision)
+        // An older phone sends no level, which means 1.
+        val legacy = FixtureLoader.text("contracts/watch_link/v1/fixtures/valid/account_binding.json")
+        inbox.receiveContext(mapOf("account_binding" to legacy), now())
+        assertEquals(1, inbox.phoneLinkRevision)
+        // A newer phone's message this build cannot decode still tells its level.
+        val newer = m.binding(m.keyA).encode().replace("\"link_revision\":$LINK_REVISION", "\"link_revision\":9")
+            .replace("\"account_binding\"", "\"future_type\"")
+        inbox.receiveQueued(newer, now())
+        assertEquals(9, inbox.phoneLinkRevision)
+        inbox.receiveQueued("not json", now())
+        assertEquals(9, inbox.phoneLinkRevision)
     }
 
     @Test

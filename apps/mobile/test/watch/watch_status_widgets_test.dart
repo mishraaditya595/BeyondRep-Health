@@ -192,6 +192,40 @@ void main() {
     expect(find.text('Tap Install next to BeyondRep.'), findsOneWidget);
   });
 
+  iosWidgets('an older watch app asks to update the Apple Watch', (
+    tester,
+  ) async {
+    await _pump(tester, _state(const WatchUpdateRequired()), section: true);
+    expect(
+      find.textContaining(
+        'Update BeyondRep on your Apple Watch',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('is older than this iPhone', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Update needed on watch'), findsOneWidget);
+  });
+
+  androidWidgets('a newer watch app asks to update this phone', (tester) async {
+    await _pump(tester, _state(const PhoneUpdateRequired()), section: true);
+    expect(
+      find.textContaining('Update BeyondRep on this phone', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('newer than this phone', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Update needed on phone'), findsOneWidget);
+    await tester.tap(find.byType(InsightCard));
+    await tester.pumpAndSettle();
+    expect(find.text('Account page'), findsOneWidget);
+  });
+
   iosWidgets('stale shows banner with last time', (tester) async {
     await _pump(tester, _state(WatchStale(_tuesday)));
     expect(

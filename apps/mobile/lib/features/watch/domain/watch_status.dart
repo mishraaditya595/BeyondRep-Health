@@ -1,3 +1,5 @@
+import 'watch_message.dart' show watchLinkRevision;
+
 /// What iOS says about the paired Apple Watch. No watch is the same as an
 /// unsupported device (iPad, Android): nothing about it is shown.
 class WatchDeviceStatus {
@@ -82,6 +84,17 @@ final class WatchStale extends WatchStatus {
   int get hashCode => Object.hash(WatchStale, at);
 }
 
+/// The watch runs an older BeyondRep build than this phone: messages this
+/// phone sends may be rejected there until the watch app updates.
+final class WatchUpdateRequired extends WatchStatus {
+  const WatchUpdateRequired();
+}
+
+/// The watch runs a newer BeyondRep build than this phone: update the phone.
+final class PhoneUpdateRequired extends WatchStatus {
+  const PhoneUpdateRequired();
+}
+
 const watchStaleAfter = Duration(hours: 48);
 
 WatchStatus watchStatusOf({
@@ -90,11 +103,18 @@ WatchStatus watchStatusOf({
   required DateTime? lastConfirmedAt,
   required DateTime? unconfirmedSince,
   required DateTime now,
+  int? peerLinkRevision,
 }) {
   if (!signedIn || !device.supported || !device.paired) {
     return const WatchHidden();
   }
   if (!device.installed) return const WatchNotInstalled();
+  if (peerLinkRevision != null && peerLinkRevision < watchLinkRevision) {
+    return const WatchUpdateRequired();
+  }
+  if (peerLinkRevision != null && peerLinkRevision > watchLinkRevision) {
+    return const PhoneUpdateRequired();
+  }
   final confirmed = lastConfirmedAt;
   if (confirmed == null) return const WatchWaiting();
   // Stale is a send the watch has left unconfirmed for 48 hours: opening

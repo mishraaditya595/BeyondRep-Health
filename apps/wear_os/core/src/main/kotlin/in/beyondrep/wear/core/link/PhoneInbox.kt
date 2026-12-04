@@ -1,5 +1,6 @@
 package `in`.beyondrep.wear.core.link
 
+import `in`.beyondrep.wear.core.contracts.LINK_REVISION
 import `in`.beyondrep.wear.core.contracts.WatchMessage
 import `in`.beyondrep.wear.core.contracts.WatchMessageBody
 import `in`.beyondrep.wear.core.contracts.WatchTimestamp
@@ -22,6 +23,15 @@ class PhoneInbox(private val journal: WatchJournal) {
     var ignoredCount = 0
         private set
 
+    /**
+     * The phone app's `watch_link` build level from the newest entry that had one (1 for a phone
+     * build that sends none), or null before any. Compare with [LINK_REVISION] to tell which app
+     * needs updating; read even from entries this build cannot decode.
+     */
+    @Volatile
+    var phoneLinkRevision: Int? = null
+        private set
+
     /** One entry per applied `ack` for a completed workout, so the app can refresh. */
     val lastAckEffects: MutableList<AckEffect> = mutableListOf()
 
@@ -32,7 +42,7 @@ class PhoneInbox(private val journal: WatchJournal) {
      */
     fun receiveContext(latestByType: Map<String, String>, now: Instant): List<AckOutcome> {
         val outcomes = mutableListOf<AckOutcome>()
-        for (type in listOf("account_binding", "account_cleared", "plans_snapshot", "health_snapshot")) {
+        for (type in listOf("account_binding", "account_cleared", "plans_snapshot", "health_snapshot", "deleted_workouts")) {
             val text = latestByType[type] ?: continue
             val message = decode(text)
             if (message == null || message.type != type) {
@@ -54,10 +64,13 @@ class PhoneInbox(private val journal: WatchJournal) {
         return listOfNotNull(apply(message, now))
     }
 
-    private fun decode(text: String): WatchMessage? = try {
-        WatchMessage.decode(text)
-    } catch (_: Exception) {
-        null
+    private fun decode(text: String): WatchMessage? {
+        WatchMessage.linkRevisionOf(text)?.let { phoneLinkRevision = it }
+        return try {
+            WatchMessage.decode(text)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun apply(message: WatchMessage, now: Instant): AckOutcome? {
@@ -90,6 +103,8 @@ class PhoneInbox(private val journal: WatchJournal) {
                     }
                 }
                 journal.saveBinding(message)
+                // Routes an earlier account left here after signing out go once another account signs in.
+                journal.forgetOtherAccountRoutes(message.accountKey)
                 received()
                 return outcome("stored")
             }
@@ -128,6 +143,16 @@ class PhoneInbox(private val journal: WatchJournal) {
                 journal.saveHealth(message)
                 received()
                 return outcome("stored")
+            }
+            is WatchMessageBody.DeletedWorkouts -> {
+                // Latest wins and nothing waits for it, so it is never acked.
+                val bound = journal.binding() ?: return null
+                if (bound.accountKey != message.accountKey) {
+                    ignoredCount += 1
+                    return null
+                }
+                journal.applyDeletedWorkouts(bound.accountKey, body.workoutIds)
+                return null
             }
             is WatchMessageBody.Ack -> {
                 // An ack is never acked. It counts only for the account the workout (or its heart rate series) was queued under.

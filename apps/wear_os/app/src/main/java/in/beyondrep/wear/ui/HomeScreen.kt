@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import `in`.beyondrep.wear.core.glance.GlanceState
@@ -50,6 +52,15 @@ fun HomeScreen(ui: WatchUi.Ready, onOpen: (String) -> Unit, onTrain: () -> Unit)
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item { SyncStatusLine(ui.sync) { onOpen(Routes.SYNC) } }
+        ui.update?.let { notice ->
+            item {
+                BrText(
+                    notice.title, color = Palette.caution, size = 12, weight = FontWeight.SemiBold,
+                    align = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(0.85f).clickable(role = Role.Button, onClickLabel = "Open sync details") { onOpen(Routes.SYNC) },
+                )
+            }
+        }
         glance.readiness?.let { line ->
             item { ReadinessHero(line.score, line.band, line.headline, glance.readinessReason) { onOpen(Routes.READINESS) } }
         }

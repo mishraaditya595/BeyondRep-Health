@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +13,7 @@ import '../../health/application/health_overview.dart';
 import '../../progress/workout_history_state.dart';
 import '../../programs/application/program_providers.dart';
 import '../../train/train_library_state.dart';
+import '../../workouts/data/activity_route_store.dart';
 import '../data/watch_link.dart';
 import '../data/watch_status_store.dart';
 import '../data/watch_wipe_queue.dart';
@@ -129,6 +131,10 @@ class WatchSyncController {
   WatchDeviceStatus _device = WatchDeviceStatus.unsupported;
   DateTime? _confirmedAt;
   DateTime? _unconfirmedSince;
+
+  /// The watch build's `link_revision` from its latest message; null until
+  /// one arrives. Kept across account changes: it describes the watch.
+  int? _peerLinkRevision;
   String? _sentSummary;
 
   /// What the next [_publish] sets the dismissed flag to. The flag itself
@@ -174,6 +180,7 @@ class WatchSyncController {
               lastConfirmedAt: _confirmedAt,
               unconfirmedSince: _unconfirmedSince,
               now: _clock(),
+              peerLinkRevision: _peerLinkRevision,
             ),
             device: _device,
             sentSummary: _sentSummary,
@@ -188,6 +195,13 @@ class WatchSyncController {
   void _onMessage(String json) {
     final user = _auth?.userId;
     if (user == null) return;
+    // Read before strict decoding: a newer watch's message may not decode
+    // here, but it still says which build sent it.
+    final revision = watchLinkRevisionOf(json);
+    if (revision != null && revision != _peerLinkRevision) {
+      _peerLinkRevision = revision;
+      _publish();
+    }
     final WatchMessage message;
     try {
       message = WatchMessage.fromJson(jsonDecode(json) as Map<String, Object?>);
@@ -356,6 +370,21 @@ class WatchSyncController {
         localNow: _ref.read(localNowProvider),
         messageId: _ids.newId(),
       );
+      final stampUtc = DateTime.fromMillisecondsSinceEpoch(
+        nowUtc.millisecondsSinceEpoch,
+        isUtc: true,
+      ).toIso8601String();
+      // Only Wear OS keeps copies the phone must clean up; the Apple Watch
+      // ignores the list, so it does not take its plans budget.
+      final deleted = defaultTargetPlatform != TargetPlatform.android
+          ? null
+          : DeletedWorkouts(
+              messageId: _ids.newId(),
+              sentAtUtc: stampUtc,
+              accountKey: key,
+              generatedAtUtc: stampUtc,
+              workoutIds: _deletedWatchActivities(nowUtc),
+            );
       // The plans get what is left of the one-context budget.
       final plans = library == null
           ? null
@@ -370,9 +399,10 @@ class WatchSyncController {
               maxBytes:
                   watchSnapshotMaxBytes -
                   _contextBytes(binding) -
+                  (deleted == null ? 0 : _contextBytes(deleted)) -
                   (health == null ? 0 : _contextBytes(health)),
             );
-      final messages = <WatchMessage>[binding, ?plans, ?health];
+      final messages = <WatchMessage>[binding, ?plans, ?health, ?deleted];
       final signature = jsonEncode({
         for (final m in messages) m.type: _content(m),
       });
@@ -430,6 +460,22 @@ class WatchSyncController {
   }
 
   /// Bytes the message takes in the context: its key and its JSON string.
+  /// Watch activities this account deleted in the last 30 days, so a Wear OS
+  /// watch drops the copies it keeps. Unreadable storage sends none.
+  List<String> _deletedWatchActivities(DateTime nowUtc) {
+    try {
+      return _ref
+          .read(activityRouteStoreProvider)
+          .deletedWatchActivityIds(
+            sinceMs: nowUtc
+                .subtract(const Duration(days: 30))
+                .millisecondsSinceEpoch,
+          );
+    } catch (_) {
+      return const [];
+    }
+  }
+
   int _contextBytes(WatchMessage m) =>
       utf8.encode(m.type).length + utf8.encode(jsonEncode(m.toJson())).length;
 
@@ -438,7 +484,7 @@ class WatchSyncController {
     final json = Map<String, Object?>.of(m.toJson())
       ..remove('message_id')
       ..remove('sent_at_utc');
-    if (m is PlansSnapshot) {
+    if (m is PlansSnapshot || m is DeletedWorkouts) {
       json['body'] = Map<String, Object?>.of(m.bodyJson)
         ..remove('generated_at_utc');
     }

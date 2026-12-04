@@ -556,8 +556,9 @@ void main() {
     const id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
     const transfer = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     const grant = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
-    const start = 1790000000000;
-    const end = start + 60000;
+    // An hour before the harness clock: well inside the 7-day wait.
+    final start = DateTime(2026, 11, 24, 7).millisecondsSinceEpoch;
+    final end = start + 60000;
     final packet = ActivityRoutePacket.encode([
       Int32List.fromList([100, -100, 0, 50, 200, -200, 10, 50]),
     ]);
@@ -688,6 +689,103 @@ void main() {
     }
   });
 
+  testWidgets('a staged route waits at most 7 days for its summary', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final directory = Directory.systemTemp.createTempSync('route-expiry');
+    final store = Store(getObjectBoxModel(), directory: directory.path);
+    final routes = ObjectBoxActivityRouteStore(store);
+    const transfer = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const grant = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    final packet = ActivityRoutePacket.encode([
+      Int32List.fromList([100, -100, 0, 50, 200, -200, 10, 50]),
+    ]);
+    RouteWire staged(String id, int endMs) => RouteWire.parse(
+      jsonEncode({
+        'v': 1,
+        'type': 'file',
+        'account_key': watchAccountKey(accountA),
+        'epoch': grant,
+        'transfer_id': transfer,
+        'workout_id': id,
+        'origin': 'beyondrep_watch',
+        'kind': 'run',
+        'start_ms': endMs - 60000,
+        'end_ms': endMs,
+        'sha256': ActivityRoutePacket.digest(packet),
+        'size': packet.length,
+      }),
+    );
+    final clock = DateTime(2026, 11, 24, 8).millisecondsSinceEpoch;
+    const day = 86400000;
+    for (final (endMs, expired) in [
+      (clock - 6 * day, false),
+      (clock - 8 * day, true),
+    ]) {
+      final wire = staged('dddddddd-dddd-4ddd-8ddd-dddddddddddd', endMs);
+      const channel = MethodChannel('beyondrep/watch_routes');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var inbox = true;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        switch (call.method) {
+          case 'transferPreference':
+          case 'configure':
+          case 'stop':
+          case 'beginCleanup':
+          case 'finishCleanup':
+          case 'backgroundRevoke':
+            return true;
+          case 'receiptIds':
+          case 'backgroundAckIds':
+            return <String>[];
+          case 'pendingCleanup':
+          case 'backgroundCharging':
+            return false;
+          case 'backgroundConfigure':
+            return grant;
+          case 'backgroundInbox':
+            return inbox ? <String>[transfer] : <String>[];
+          case 'backgroundRead':
+            return {'metadata': wire.encode(), 'packet': packet};
+          case 'backgroundFinish':
+            inbox = false;
+            return true;
+        }
+        return null;
+      });
+      final container = _Harness(
+        tester,
+        store: store,
+        extraOverrides: [activityRouteStoreProvider.overrideWithValue(routes)],
+      );
+      container.link.deviceOverride = const WatchDeviceStatus(
+        supported: true,
+        paired: true,
+        installed: true,
+        reachable: false,
+      );
+      await container.start();
+      final controller = container.container.read(watchRouteSyncProvider)!;
+      try {
+        await _elapse(tester, const Duration(seconds: 1));
+        expect(
+          inbox,
+          !expired,
+          reason: 'ended ${(clock - endMs) ~/ day} days ago',
+        );
+      } finally {
+        controller.dispose();
+        container.container.dispose();
+        messenger.setMockMethodCallHandler(channel, null);
+      }
+    }
+    debugDefaultTargetPlatformOverride = null;
+    store.close();
+    directory.deleteSync(recursive: true);
+  });
+
   testWidgets('signed in sends binding, plans and health in one context', (
     tester,
   ) async {
@@ -702,6 +800,7 @@ void main() {
       'account_binding',
       'plans_snapshot',
       'health_snapshot',
+      'deleted_workouts',
     });
     for (final json in ctx.values) {
       final m = WatchMessage.fromJson(jsonDecode(json) as Map<String, Object?>);
@@ -711,6 +810,66 @@ void main() {
       h.link.bodyOf(h.link.contexts.single, 'plans_snapshot')['plans'],
       hasLength(1),
     );
+  });
+
+  testWidgets('an Apple Watch gets no deleted_workouts list', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final h = _Harness(tester);
+      await h.start();
+      await _elapse(tester, const Duration(seconds: 3));
+      final ctx = h.link.contexts.single.payload! as Map<String, String>;
+      expect(ctx.containsKey('deleted_workouts'), isFalse);
+      expect(ctx.containsKey('account_binding'), isTrue);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('the context lists watch activities deleted in 30 days', (
+    tester,
+  ) async {
+    final directory = Directory.systemTemp.createTempSync('deleted-ctx-test');
+    final store = Store(getObjectBoxModel(), directory: directory.path);
+    addTearDown(() {
+      store.close();
+      directory.deleteSync(recursive: true);
+    });
+    final now = DateTime(2026, 11, 24, 8).millisecondsSinceEpoch;
+    const recent = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
+    const old = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
+    for (final (id, deletedAt) in [
+      (recent, now - const Duration(days: 1).inMilliseconds),
+      (old, now - const Duration(days: 31).inMilliseconds),
+    ]) {
+      store.box<WorkoutSessionEntity>().put(
+        WorkoutSessionEntity(
+          uuid: id,
+          name: 'Synthetic run',
+          status: 'completed',
+          origin: 'beyondrep_watch',
+          startedAtMs: deletedAt - 60000,
+          completedAtMs: deletedAt - 1000,
+          deletedAtMs: deletedAt,
+          originalOffsetMinutes: 0,
+          updatedAtMs: deletedAt,
+          activityKind: 'run',
+          activityIndoor: false,
+        ),
+      );
+    }
+    final h = _Harness(
+      tester,
+      extraOverrides: [
+        activityRouteStoreProvider.overrideWithValue(
+          ObjectBoxActivityRouteStore(store),
+        ),
+      ],
+    );
+    await h.start();
+    await _elapse(tester, const Duration(seconds: 3));
+    final body = h.link.bodyOf(h.link.contexts.single, 'deleted_workouts');
+    expect(body['workout_ids'], [recent]);
   });
 
   testWidgets('identical rebuild does not resend', (tester) async {
@@ -961,6 +1120,7 @@ void main() {
       'account_binding',
       'plans_snapshot',
       'health_snapshot',
+      'deleted_workouts',
     });
     final total = ctx.entries.fold<int>(
       0,
@@ -1044,6 +1204,42 @@ void main() {
       expect(h.container.read(watchStatusProvider), WatchSynced(confirmedNow));
       final store = await WatchStatusStore.open();
       expect(store.confirmedAt(watchAccountKey(accountA)), confirmedNow);
+    });
+
+    testWidgets('the watch build level drives the update status', (
+      tester,
+    ) async {
+      final h = _Harness(tester);
+      await h.start();
+      await _elapse(tester, const Duration(seconds: 3));
+      String withRevision(Object? revision) {
+        final json = jsonDecode(
+          _ack(_idOf(h.link.contexts.last, 'health_snapshot')),
+        ) as Map<String, Object?>;
+        if (revision == null) {
+          json.remove('link_revision');
+        } else {
+          json['link_revision'] = revision;
+        }
+        return jsonEncode(json);
+      }
+
+      // A build from before the field: the watch needs an update.
+      h.link.incoming.add(withRevision(null));
+      await _elapse(tester, const Duration(milliseconds: 10));
+      expect(h.container.read(watchStatusProvider), isA<WatchUpdateRequired>());
+      // A newer watch: even an unreadable message tells its level.
+      final newer = jsonDecode(
+        withRevision(watchLinkRevision + 1),
+      ) as Map<String, Object?>;
+      newer['future_field'] = true;
+      h.link.incoming.add(jsonEncode(newer));
+      await _elapse(tester, const Duration(milliseconds: 10));
+      expect(h.container.read(watchStatusProvider), isA<PhoneUpdateRequired>());
+      // The watch updated to this level: back to the normal status.
+      h.link.incoming.add(withRevision(watchLinkRevision));
+      await _elapse(tester, const Duration(milliseconds: 10));
+      expect(h.container.read(watchStatusProvider), isA<WatchSynced>());
     });
 
     testWidgets('a duplicate ack for plans counts as confirmed', (

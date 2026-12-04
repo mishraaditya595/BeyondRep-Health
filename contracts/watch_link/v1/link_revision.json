@@ -1,0 +1,4 @@
+{
+  "description": "The watch_link feature level every phone and watch build sends as link_revision. Raise it whenever a message gains a field, type or value an older build would reject. Absent on the wire means 1.",
+  "current": 2
+}

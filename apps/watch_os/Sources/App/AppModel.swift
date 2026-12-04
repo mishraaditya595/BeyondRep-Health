@@ -14,6 +14,8 @@ import BeyondRepWatchCore
 final class AppModel: ObservableObject {
     @Published private(set) var glance: GlanceState = .notPaired
     @Published private(set) var syncLine: SyncLine = .notPaired
+    /// The iPhone or this watch runs an older app, so not everything syncs.
+    @Published private(set) var updateNotice: UpdateNotice?
     @Published private(set) var isPhoneReachable = false
     /// The running (or just finished) workout. The controller is not
     /// observable, so every action bumps `revision` to redraw the screens.
@@ -295,6 +297,7 @@ final class AppModel: ObservableObject {
         }
         details = next
         if let next = try? WaitingWorkouts.make(journal: journal) { waiting = next }
+        updateNotice = UpdateNotice.of(phoneRevision: inbox?.phoneLinkRevision)
         revision += 1
         if let line = try? SyncLine.make(
             journal: journal, isPhoneReachable: isPhoneReachable, now: now, timeZone: .current,

@@ -87,6 +87,20 @@ final class ContractFixtureTests: XCTestCase {
         }
     }
 
+    func testDeletedWorkoutsAndTheBuildLevelDecode() throws {
+        let deleted = try WatchMessage(
+            json: FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/deleted_workouts.json"))
+        guard case .deletedWorkouts(_, let ids) = deleted.body else { return XCTFail("not deleted_workouts") }
+        XCTAssertEqual(ids.count, 2)
+        XCTAssertEqual(deleted.linkRevision, 2)
+        let legacy = try FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/account_binding.json")
+        XCTAssertNil(try WatchMessage(json: legacy).linkRevision)
+        XCTAssertEqual(WatchMessage.peekLinkRevision( legacy), 1)
+        XCTAssertNil(WatchMessage.peekLinkRevision( Data("not json".utf8)))
+        XCTAssertEqual(WatchMessage(messageId: TestMessages.id(), sentAtUtc: TestMessages.t0, accountKey: TestMessages.keyA,
+            body: .accountBinding(unit: "kg")).linkRevision, WatchMessage.linkRevision)
+    }
+
     func testWorkoutHealthDecodesAndKeepsItsBody() throws {
         let data = try FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/workout_health.json")
         let message = try WatchMessage(json: data)

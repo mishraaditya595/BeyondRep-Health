@@ -16,11 +16,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import `in`.beyondrep.wear.core.glance.SyncLine
+import `in`.beyondrep.wear.core.glance.UpdateNotice
 import `in`.beyondrep.wear.core.glance.WaitingWorkouts
 
 /** What "synced" means on the watch: the time it last stored data from the phone, nothing more. */
 @Composable
-fun SyncScreen(line: SyncLine, waiting: WaitingWorkouts) {
+fun SyncScreen(line: SyncLine, waiting: WaitingWorkouts, update: UpdateNotice? = null) {
     ScalingLazyColumn(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -41,6 +42,10 @@ fun SyncScreen(line: SyncLine, waiting: WaitingWorkouts) {
             }
         }
         for (text in waiting.lines) item { Heading(text, Palette.caution) }
+        update?.let { notice ->
+            item { Heading(notice.title, Palette.caution) }
+            item { Detail(notice.detail) }
+        }
     }
 }
 

@@ -17,6 +17,12 @@
     "schema_version": {
       "const": 1
     },
+    "link_revision": {
+      "description": "Feature level of the sender's build (see link_revision.json). Absent means 1.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
     "message_id": {
       "type": "string",
       "format": "uuid"
@@ -34,7 +40,8 @@
         "ack",
         "workout_link",
         "join",
-        "workout_health"
+        "workout_health",
+        "deleted_workouts"
       ]
     },
     "sent_at_utc": {
@@ -274,6 +281,25 @@
         "properties": {
           "body": {
             "$ref": "#/$defs/body_workout_health"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "deleted_workouts"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/body_deleted_workouts"
           }
         }
       }
@@ -1789,6 +1815,29 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 10000
+        }
+      }
+    },
+    "body_deleted_workouts": {
+      "type": "object",
+      "required": [
+        "generated_at_utc",
+        "workout_ids"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "generated_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "workout_ids": {
+          "type": "array",
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
         }
       }
     }

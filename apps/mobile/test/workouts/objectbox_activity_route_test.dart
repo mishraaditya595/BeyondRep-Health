@@ -102,6 +102,101 @@ void main() {
     ]);
   });
 
+  test('deleted watch activities are listed newest deletion first', () {
+    final base = t0.millisecondsSinceEpoch;
+    WorkoutSessionEntity session(
+      String id, {
+      required String origin,
+      String? kind = 'run',
+      int? deletedAtMs,
+    }) => WorkoutSessionEntity(
+      uuid: id,
+      name: 'Synthetic',
+      status: 'completed',
+      origin: origin,
+      startedAtMs: base,
+      completedAtMs: base + 60000,
+      originalOffsetMinutes: 0,
+      updatedAtMs: base + 60000,
+      activityKind: kind,
+      activityIndoor: kind == null ? null : false,
+    )..deletedAtMs = deletedAtMs;
+    store.box<WorkoutSessionEntity>().putMany([
+      session(
+        '00000000-0000-4000-8000-000000000b01',
+        origin: 'beyondrep_watch',
+        deletedAtMs: base + 1000,
+      ),
+      session(
+        '00000000-0000-4000-8000-000000000b02',
+        origin: 'beyondrep_watch',
+        deletedAtMs: base + 3000,
+      ),
+      // Too old, phone origin or not deleted: left out. A tombstone without
+      // activity fields (b05) is listed: real deletes clear them.
+      session(
+        '00000000-0000-4000-8000-000000000b03',
+        origin: 'beyondrep_watch',
+        deletedAtMs: base - 1,
+      ),
+      session(
+        '00000000-0000-4000-8000-000000000b04',
+        origin: 'northstar_phone',
+        deletedAtMs: base + 2000,
+      ),
+      session(
+        '00000000-0000-4000-8000-000000000b05',
+        origin: 'beyondrep_watch',
+        kind: null,
+        deletedAtMs: base + 2000,
+      ),
+      session(
+        '00000000-0000-4000-8000-000000000b06',
+        origin: 'beyondrep_watch',
+      ),
+    ]);
+    expect(routes.deletedWatchActivityIds(sinceMs: base), [
+      '00000000-0000-4000-8000-000000000b02',
+      '00000000-0000-4000-8000-000000000b05',
+      '00000000-0000-4000-8000-000000000b01',
+    ]);
+    expect(routes.deletedWatchActivityIds(sinceMs: base, limit: 1), [
+      '00000000-0000-4000-8000-000000000b02',
+    ]);
+  });
+
+  test('a watch activity deleted through the outbox is listed', () {
+    // The real delete clears the activity fields, so the list must not
+    // depend on them.
+    const id = '00000000-0000-4000-8000-000000000c01';
+    final base = t0.millisecondsSinceEpoch;
+    store.box<WorkoutSessionEntity>().put(
+      WorkoutSessionEntity(
+        uuid: id,
+        name: 'Synthetic watch run',
+        status: 'completed',
+        origin: 'beyondrep_watch',
+        startedAtMs: base,
+        completedAtMs: base + 60000,
+        originalOffsetMinutes: 0,
+        updatedAtMs: base + 60000,
+        activityKind: 'run',
+        activityIndoor: false,
+      ),
+    );
+    final revision = store
+        .box<WorkoutSessionEntity>()
+        .getAll()
+        .singleWhere((s) => s.uuid == id)
+        .revision;
+    outbox.deleteCompletedWorkout(
+      sessionUuid: id,
+      expectedLocalRevision: revision,
+      clock: () => DateTime.utc(2026, 10, 27),
+    );
+    expect(routes.deletedWatchActivityIds(sinceMs: base), [id]);
+  });
+
   test('shared route packet preserves segments and rejects corruption', () {
     final fixture = jsonDecode(
       File('../../contracts/activity_route/v1/fixtures/route_packet.json')

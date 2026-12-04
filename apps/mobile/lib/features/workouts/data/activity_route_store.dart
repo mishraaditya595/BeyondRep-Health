@@ -282,6 +282,31 @@ class ObjectBoxActivityRouteStore {
           return byTime != 0 ? byTime : a.uuid.compareTo(b.uuid);
         });
 
+  /// Watch-recorded workouts deleted at or after [sinceMs], newest deletion
+  /// first, so a watch can drop what it still keeps of them. A tombstone has
+  /// lost its activity fields, so strength workouts are listed too; a watch
+  /// only matches the activities it recorded.
+  List<String> deletedWatchActivityIds({
+    required int sinceMs,
+    int limit = 100,
+  }) {
+    final query =
+        _sessions
+            .query(
+              WorkoutSessionEntity_.deletedAtMs
+                  .greaterOrEqual(sinceMs)
+                  .and(WorkoutSessionEntity_.origin.equals('beyondrep_watch')),
+            )
+            .order(WorkoutSessionEntity_.deletedAtMs, flags: Order.descending)
+            .build()
+          ..limit = limit;
+    try {
+      return [for (final s in query.find()) s.uuid];
+    } finally {
+      query.close();
+    }
+  }
+
   static int _manifestAt(WorkoutSessionEntity s) =>
       s.deletedAtMs ?? s.completedAtMs ?? s.startedAtMs;
 

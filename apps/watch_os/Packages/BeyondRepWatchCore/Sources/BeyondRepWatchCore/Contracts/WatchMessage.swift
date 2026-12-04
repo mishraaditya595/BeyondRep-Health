@@ -43,20 +43,48 @@ public enum WatchMessageBody {
     /// Heart rate and calories of a finished Wear OS workout. The Apple Watch
     /// never sends it; it is decoded so the shared fixtures stay valid here.
     case workoutHealth(workoutId: String, raw: [String: Any])
+    /// Watch-recorded workouts the phone deleted recently, for Wear OS. The
+    /// Apple Watch keeps no copies the phone does not manage, so it only decodes it.
+    case deletedWorkouts(generatedAtUtc: String, workoutIds: [String])
 }
 
 /// One `watch_link/v1` message.
 public struct WatchMessage {
+    /// The `watch_link/v1` build level this app speaks. Bump it here, in Dart
+    /// and in Kotlin (with `contracts/watch_link/v1/link_revision.json`)
+    /// whenever a new message type or field is added.
+    public static let linkRevision = 2
+
     public var messageId: String
     public var sentAtUtc: String
     public var accountKey: String
     public var body: WatchMessageBody
+    /// The sender's build level; nil for a message from a build before the
+    /// field existed (level 1).
+    public var linkRevision: Int?
 
-    public init(messageId: String, sentAtUtc: String, accountKey: String, body: WatchMessageBody) {
+    public init(
+        messageId: String, sentAtUtc: String, accountKey: String, body: WatchMessageBody,
+        linkRevision: Int? = WatchMessage.linkRevision
+    ) {
         self.messageId = messageId
         self.sentAtUtc = sentAtUtc
         self.accountKey = accountKey
         self.body = body
+        self.linkRevision = linkRevision
+    }
+
+    /// The build level of a `watch_link/v1` envelope without checking the
+    /// rest: 1 when the field is absent, nil when `data` is not a v1 envelope
+    /// or the field is not a whole number from 1 to 1000. Read before decoding,
+    /// so a message this build cannot decode still tells whose app is older.
+    public static func peekLinkRevision(_ data: Data) -> Int? {
+        guard let o = try? StrictObject.parse(data),
+            let version = o["schema_version"] as? NSNumber, !StrictObject.isBool(version),
+            version.doubleValue == 1, o["message_id"] is String, o["type"] is String
+        else { return nil }
+        guard let raw = o["link_revision"] else { return 1 }
+        return try? StrictObject(["r": raw], required: ["r"]).int("r", min: 1, max: 1000)
     }
 
     public var type: String {
@@ -73,19 +101,21 @@ public struct WatchMessage {
         case .workoutLink: return "workout_link"
         case .join: return "join"
         case .workoutHealth: return "workout_health"
+        case .deletedWorkouts: return "deleted_workouts"
         }
     }
 
     private static let types: Set<String> = [
         "account_binding", "account_cleared", "plans_snapshot", "health_snapshot",
         "workout_event", "session_state", "session_command", "completed_workout", "ack",
-        "workout_link", "join", "workout_health",
+        "workout_link", "join", "workout_health", "deleted_workouts",
     ]
 
     public init(json data: Data) throws {
         let o = try StrictObject(
             StrictObject.parse(data),
-            required: ["schema_version", "message_id", "type", "sent_at_utc", "account_key", "body"])
+            required: ["schema_version", "message_id", "type", "sent_at_utc", "account_key", "body"],
+            optional: ["link_revision"])
         guard let version = o.dict["schema_version"] as? NSNumber, !StrictObject.isBool(version) else {
             throw ContractError("invalid_value")
         }
@@ -93,6 +123,7 @@ public struct WatchMessage {
         guard let type = o.dict["type"] as? String, Self.types.contains(type) else {
             throw ContractError("unknown_type")
         }
+        linkRevision = try o.optionalInt("link_revision", min: 1, max: 1000)
         messageId = try o.uuid("message_id")
         sentAtUtc = try o.dateTime("sent_at_utc")
         accountKey = try o.accountKey()
@@ -350,6 +381,16 @@ public struct WatchMessage {
         case "join":
             let b = try body([], ["session_id"])
             self.body = .join(sessionId: try b.has("session_id") ? b.uuid("session_id") : nil)
+        case "deleted_workouts":
+            let b = try body(["generated_at_utc", "workout_ids"])
+            let generatedAt = try b.dateTime("generated_at_utc")
+            var ids: [String] = []
+            for item in try b.array("workout_ids", max: 100) {
+                ids.append(try StrictObject(["id": item], required: ["id"]).uuid("id"))
+            }
+            // Unique ids; JSON Schema `uniqueItems` compares exact strings.
+            if Set(ids).count != ids.count { throw ContractError("invalid_value") }
+            self.body = .deletedWorkouts(generatedAtUtc: generatedAt, workoutIds: ids)
         case "workout_health":
             let b = try body(["workout_id", "start_utc", "end_utc", "heart_rate"], ["total_kcal"])
             let workoutId = try b.uuid("workout_id")
@@ -429,6 +470,8 @@ public struct WatchMessage {
         case .workoutLink(let workoutId, let hkUuid):
             return ["workout_id": workoutId, "healthkit_workout_uuid": hkUuid]
         case .join(let sessionId): return sessionId.map { ["session_id": $0] } ?? [:]
+        case .deletedWorkouts(let generatedAt, let ids):
+            return ["generated_at_utc": generatedAt, "workout_ids": ids]
         case .ack(let id, let result, let reason):
             var out: [String: Any] = ["acked_message_id": id, "result": result]
             if let reason { out["reason"] = reason }
@@ -437,9 +480,11 @@ public struct WatchMessage {
     }
 
     public func jsonData() throws -> Data {
-        try StrictObject.data([
+        var out: [String: Any] = [
             "schema_version": 1, "message_id": messageId, "type": type,
             "sent_at_utc": sentAtUtc, "account_key": accountKey, "body": bodyObject,
-        ])
+        ]
+        if let linkRevision { out["link_revision"] = linkRevision }
+        return try StrictObject.data(out)
     }
 }
