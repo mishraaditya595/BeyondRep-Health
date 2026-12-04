@@ -165,6 +165,38 @@ class WidgetPlatformConfigTest(unittest.TestCase):
             self.assertNotIn('+ " "', src, path.name)
             self.assertNotIn('" · "', src, path.name)
 
+    def test_metric_widget_is_configurable_through_its_setup_activity(self):
+        res = APP / "android/app/src/main/res/xml/widget_metric.xml"
+        provider = ET.parse(res).getroot()
+        self.assertEqual(
+            provider.get(ANDROID_NS + "configure"),
+            "in.beyondrep.app.widgets.MetricConfigActivity",
+        )
+        self.assertEqual(
+            provider.get(ANDROID_NS + "widgetFeatures"),
+            "reconfigurable|configuration_optional",
+        )
+        for other in (APP / "android/app/src/main/res/xml").glob("widget_*.xml"):
+            if other.name != "widget_metric.xml":
+                self.assertIsNone(
+                    ET.parse(other).getroot().get(ANDROID_NS + "configure"), other.name
+                )
+        tree = ET.parse(APP / "android/app/src/main/AndroidManifest.xml")
+        act = next(
+            a
+            for a in tree.iter("activity")
+            if a.get(ANDROID_NS + "name") == ".widgets.MetricConfigActivity"
+        )
+        self.assertEqual(act.get(ANDROID_NS + "exported"), "true")
+        self.assertEqual(act.get(ANDROID_NS + "excludeFromRecents"), "true")
+        self.assertEqual(act.get(ANDROID_NS + "taskAffinity"), "")
+        actions = {
+            e.get(ANDROID_NS + "name")
+            for f in act.findall("intent-filter")
+            for e in f.findall("action")
+        }
+        self.assertEqual(actions, {"android.appwidget.action.APPWIDGET_CONFIGURE"})
+
     def test_expiry_worker_is_unique_and_replaces(self):
         src = (
             APP / "android/app/src/main/kotlin/in/beyondrep/app/widgets/ExpiryWorker.kt"

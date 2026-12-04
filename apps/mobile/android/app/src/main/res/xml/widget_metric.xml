@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Metric widget (#83 PR 2). No polling: the app refreshes widgets after each snapshot. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="in.beyondrep.app.widgets.MetricConfigActivity"
     android:description="@string/widget_metric_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="110dp"
@@ -13,4 +14,5 @@
     android:previewLayout="@layout/widget_preview_metric"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:widgetCategory="home_screen" />

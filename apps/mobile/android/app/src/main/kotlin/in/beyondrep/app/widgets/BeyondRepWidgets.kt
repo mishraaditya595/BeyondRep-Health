@@ -23,8 +23,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.unit.DpSize
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -156,12 +154,8 @@ class MetricWidget : BeyondRepWidget(setOf(SMALL)) {
 
     @Composable
     override fun Layout(inputs: ContentInputs, ui: WidgetUi) {
-        val metric = Metric.fromKey(currentState(METRIC_KEY))
+        val metric = Metric.fromKey(currentState(MetricStore.KEY))
         MetricLayout(WidgetContent.metric(inputs, metric), ui)
-    }
-
-    companion object {
-        val METRIC_KEY: Preferences.Key<String> = stringPreferencesKey("metric")
     }
 }
 

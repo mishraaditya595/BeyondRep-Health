@@ -15,4 +15,11 @@
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
+    <!-- Metric widget setup screen: app surface and ink colours (widget_colors.xml). -->
+    <style name="MetricConfigTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/widget_surface</item>
+        <item name="android:statusBarColor">@color/widget_surface</item>
+        <item name="android:navigationBarColor">@color/widget_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 </resources>

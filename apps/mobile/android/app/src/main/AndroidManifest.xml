@@ -236,6 +236,18 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_metric" />
         </receiver>
+        <!-- Metric widget setup screen (#83 PR 2): launched by the launcher, own task. -->
+        <activity
+            android:name=".widgets.MetricConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden"
+            android:theme="@style/MetricConfigTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
