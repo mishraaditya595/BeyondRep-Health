@@ -9,10 +9,10 @@ The snapshot is a derived, on-device copy. It is never synced, never backed up a
 - `schema_version` is 1. Any other version is rejected, never read as v1.
 - Unknown keys are rejected at every level.
 - A missing value is an absent key, never `0` and never `null`.
-- Times are UTC ISO-8601 with exactly three fractional digits and `Z`. Local dates are `YYYY-MM-DD`. Text fields have code-point caps.
+- Times are UTC ISO-8601 with exactly three fractional digits and `Z`. Local dates are `YYYY-MM-DD`. Text length caps count Unicode code points, not UTF-16 units or bytes (Dart must count runes).
 - `account_key` is the 64-hex HMAC of the user id that the watch link also uses. Natives compare it with the stored binding only and never show it.
 - The week starts on Sunday, as in the app.
-- The serialized snapshot (compact UTF-8 JSON) is at most 8192 bytes. The builder trims `recovery` and `muscle_groups` first.
+- The serialized snapshot (compact UTF-8 JSON) is at most 8192 bytes. This is a defensive guard: the schema's own caps keep valid data well under it. The builder still trims `recovery` and `muscle_groups` first.
 - `expires_at_utc` is the next local midnight in UTC. After it, natives show only the day-independent parts (next workout, and the week while it has not rolled over: after `week_start_local_date` + 7 days the week is shown as missing) and every health value as missing.
 - `health` is present only while health is connected and readable. Absent means "not connected". `health.stale: true` marks stale energy or readiness. Health values are hidden when the device is locked (iOS: `.privacySensitive()`; Android: not shown on the lock screen).
 
@@ -27,7 +27,7 @@ JSON Schema cannot express these; the Python test (`cross_field_errors`) and the
 
 ## Invalid fixtures
 
-Each file in `fixtures/invalid/` breaks exactly one rule.
+Each file in `fixtures/invalid/` breaks one rule, except `over_byte_cap`, which also breaks a title length cap because valid data cannot reach the byte cap. The test pins each fixture to the schema keyword and path (or cross-field message) listed here.
 
 | Fixture | Rule broken | Checked by |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Each file in `fixtures/invalid/` breaks exactly one rule.
 | `null_value` | a value is absent, never `null` | schema |
 | `over_byte_cap` | serialized size at most 8192 bytes (also breaks the title cap) | schema and cross-field |
 
-Valid fixtures: `full` (energy score form), `energy_learning` (learning form), `watch_session` (watch-led active session), `no_program` (no `next_workout`, no `week.target`), `training_only` (no `health`).
+Valid fixtures: `full` (energy score form), `energy_learning` (learning form), `watch_session` (watch-led active session), `no_program` (no `next_workout`, no `week.target`), `training_only` (no `health`), `variants` (`lb`, 12-hour clock, stale health, paused phone session, partial sleep, heart and activity objects).
 
 ## Keys
 

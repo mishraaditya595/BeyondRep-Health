@@ -20,6 +20,25 @@ ROOT = Path(__file__).resolve().parents[1]
 WIDGET = ROOT / "contracts" / "widget_snapshot" / "v1"
 MAX_BYTES = 8192
 
+# Invalid fixture stem -> (jsonschema keyword, error path) it must produce.
+SCHEMA_RULES = {
+    "schema_version_2": ("const", "schema_version"),
+    "unknown_top_key": ("additionalProperties", ""),
+    "unknown_health_key": ("additionalProperties", "health"),
+    "energy_score_101": ("oneOf", "health/energy"),
+    "steps_negative": ("minimum", "health/activity/steps"),
+    "recovery_nine_groups": ("maxItems", "training/recovery"),
+    "day_counts_six": ("minItems", "training/week/day_counts"),
+    "health_without_connection": ("required", "health"),
+    "account_key_short": ("pattern", "account_key"),
+    "null_value": ("type", "training/week/volume"),
+    "over_byte_cap": ("maxLength", "training/latest_workout/title"),
+}
+CROSS_RULES = {
+    "expires_before_generated": "expires_at_utc not after generated_at_utc",
+    "over_byte_cap": "over byte cap",
+}
+
 
 def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
@@ -81,7 +100,14 @@ class WidgetSnapshotContractTest(unittest.TestCase):
         fixtures = sorted((WIDGET / "fixtures/valid").glob("*.json"))
         self.assertEqual(
             {p.stem for p in fixtures},
-            {"full", "training_only", "no_program", "watch_session", "energy_learning"},
+            {
+                "full",
+                "training_only",
+                "no_program",
+                "watch_session",
+                "energy_learning",
+                "variants",
+            },
         )
         for path in fixtures:
             with self.subTest(file=path.name):
@@ -101,6 +127,17 @@ class WidgetSnapshotContractTest(unittest.TestCase):
         self.assertNotIn("next_workout", fx("no_program")["training"])
         self.assertNotIn("target", fx("no_program")["training"]["week"])
         self.assertNotIn("health", fx("training_only"))
+        variants = fx("variants")
+        self.assertEqual(variants["units"]["load"], "lb")
+        self.assertFalse(variants["locale_hints"]["uses_24h"])
+        self.assertTrue(variants["health"]["stale"])
+        session = variants["training"]["active_session"]
+        self.assertEqual((session["source"], session["paused"]), ("phone", True))
+        for key in ("sleep", "heart", "activity"):
+            self.assertTrue(variants["health"][key])
+        self.assertNotIn("score", variants["health"]["sleep"])
+        self.assertNotIn("hrv_ms", variants["health"]["heart"])
+        self.assertNotIn("active_kcal", variants["health"]["activity"])
 
     def test_invalid_fixtures_fail(self):
         fixtures = sorted((WIDGET / "fixtures/invalid").glob("*.json"))
@@ -115,15 +152,21 @@ class WidgetSnapshotContractTest(unittest.TestCase):
                 )
                 self.assertIn(path.stem, readme, "README must name the rule it breaks")
 
-    def test_cross_field_fixtures_fail_for_their_reason(self):
-        def fx(name):
-            return load(WIDGET / "fixtures/invalid" / f"{name}.json")
-
-        self.assertIn(
-            "expires_at_utc not after generated_at_utc",
-            cross_field_errors(fx("expires_before_generated")),
-        )
-        self.assertIn("over byte cap", cross_field_errors(fx("over_byte_cap")))
+    def test_invalid_fixtures_fail_for_their_rule(self):
+        stems = {p.stem for p in (WIDGET / "fixtures/invalid").glob("*.json")}
+        self.assertEqual(stems, set(SCHEMA_RULES) | set(CROSS_RULES))
+        for stem, (keyword, path) in SCHEMA_RULES.items():
+            with self.subTest(file=stem):
+                snapshot = load(WIDGET / "fixtures/invalid" / f"{stem}.json")
+                found = [
+                    (e.validator, "/".join(str(x) for x in e.path))
+                    for e in self.schema_errors(snapshot)
+                ]
+                self.assertIn((keyword, path), found)
+        for stem, message in CROSS_RULES.items():
+            with self.subTest(file=stem):
+                snapshot = load(WIDGET / "fixtures/invalid" / f"{stem}.json")
+                self.assertIn(message, cross_field_errors(snapshot))
 
     def test_cross_field_rules(self):
         base = load(WIDGET / "fixtures/valid/full.json")
@@ -149,7 +192,7 @@ class WidgetSnapshotContractTest(unittest.TestCase):
                 if key is not None and path.parent.name == "valid":
                     self.assertRegex(key, r"^(.)\1{63}$")
 
-    def test_no_zero_placeholders(self):
+    def test_no_null_values(self):
         for path in sorted((WIDGET / "fixtures/valid").glob("*.json")):
             with self.subTest(file=path.name):
                 for node in walk(load(path)):
