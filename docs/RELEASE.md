@@ -1089,3 +1089,37 @@ Implemented in source; no deployment and no device evidence. No `supabase-databa
 | Time zone change (rollover may be hours off until the app next publishes) | not run |
 | Small layouts at 2x2 on a real launcher | not run |
 | Force-stop, battery optimisation and OEM task killers, then wait past midnight (expiry relies on WorkManager; after a force-stop, values can stay until the app next opens) | not run |
+
+## iPhone and iPad widgets (#83 PR 3)
+
+Implemented in source; no deployment and no device evidence. No `supabase-database` job is needed (no migration). The Swift package `BeyondRepWidgetCore` (`apps/mobile/ios/Packages/`), the WidgetKit extension `BeyondRepWidgets` (iOS 17+, bundle id `in.beyondrep.app.widgets`, embedded into `Runner.xcodeproj` by `tool/embed_widget_target.rb`) and the App Group snapshot bridge (`group.in.beyondrep.app`) are covered by the GitHub Actions workflow `watchos_smoke.yml` on macOS: at commit f78013290776948b1179120f1700e1e986adbc69 the core package tests pass in the `watch` job and the unsigned app build with the embedded extension passes in `ios-with-watch` (macOS CI). The signed archive and the TestFlight upload were not run. All device checks below are not run.
+
+Apple setup the owner does (after the code is done, before the next TestFlight build from main):
+
+1. In Certificates, Identifiers & Profiles:
+   - Create the App Group `group.in.beyondrep.app`.
+   - Enable App Groups on the App ID `in.beyondrep.app` and tick that group.
+   - Create the App ID `in.beyondrep.app.widgets` with App Groups enabled and the same group ticked.
+2. Regenerate the App Store profile `beyondrep_app_store`, since the App ID changed, and create a new App Store profile `beyondrep_widgets_app_store` for `in.beyondrep.app.widgets` with the "Apple Distribution" certificate.
+3. Upload both profiles to Codemagic.
+4. Add `beyondrep_widgets_app_store` to the TestFlight workflow's `provisioning_profiles` in `codemagic.yaml`. The exact diff is left in the PR description, because the repository rules need owner approval for signing references.
+
+**Until steps 1 to 4 are done, a TestFlight build from main fails at code signing of the archive** (Runner's profile lacks the App Group entitlement and the extension has no profile), not at export. Merging is safe, but the next TestFlight build depends on this setup.
+
+| Check | Evidence |
+|---|---|
+| Add, resize and remove each widget on iPhone and iPad | not run |
+| Lock Screen accessories locked and unlocked (health values hidden while locked) | not run |
+| StandBy (health values hidden while locked) | not run |
+| Light, dark and tinted (accented) rendering | not run |
+| Largest text size | not run |
+| VoiceOver | not run |
+| Midnight expiry with the app closed | not run |
+| Sunday week rollover with the app closed | not run |
+| Every tap destination, cold start and with the app already running | not run |
+| Metric widget: Edit Widget, change and cancel | not run |
+| Sign-out and account switch: widgets show nothing from the previous account | not run |
+| After a restart, before first unlock (the snapshot file is protected until first unlock) | not run |
+| After a restart, widgets recover after the first unlock without opening the app | not run |
+| Time zone change (the Sunday rollover may be hours off until the app next publishes) | not run |
+| Signed archive and TestFlight upload (also needs the Apple setup first) | not run |

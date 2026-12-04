@@ -28,6 +28,22 @@ Codemagic's manual Start new build can select a workflow even without an automat
 
 `supabase-database` and `supabase-functions` live in the same root YAML. Both are manually started on `main` with build inputs (`preview` or `deploy`, exact project-ref and full reviewed HEAD SHA confirmation for writes and, for Functions, explicitly entered space-separated names). Function selection is empty by default; `delete-account` is never preselected. Both reuse `scripts/codemagic_supabase.sh` and the `ns_supabase_deploy` group, configured for only one project per Codemagic app. Production must use separately isolated credentials, not import staging and production secrets together. All credentials remain in encrypted Codemagic settings, not Git. See [complete setup, procedures, failure and rollback guidance](SUPABASE_CODEMAGIC_DEPLOY.md).
 
+## Prerequisite: widget extension signing (before the next TestFlight build from main)
+
+The iOS app now embeds the widget extension `in.beyondrep.app.widgets` (issue #83 PR 3). `mobile-ios-testflight` has no profile for it yet.
+
+Apple setup the owner does:
+
+1. In Certificates, Identifiers & Profiles:
+   - Create the App Group `group.in.beyondrep.app`.
+   - Enable App Groups on the App ID `in.beyondrep.app` and tick that group.
+   - Create the App ID `in.beyondrep.app.widgets` with App Groups enabled and the same group ticked.
+2. Regenerate the App Store profile `beyondrep_app_store`, since the App ID changed, and create a new App Store profile `beyondrep_widgets_app_store` for `in.beyondrep.app.widgets` with the "Apple Distribution" certificate.
+3. Upload both profiles to Codemagic.
+4. Add `beyondrep_widgets_app_store` to the TestFlight workflow's `provisioning_profiles` in `codemagic.yaml`. The exact diff is left in the PR description, because the repository rules need owner approval for signing references.
+
+**Until steps 1 to 4 are done, a TestFlight build from main fails at code signing of the archive** (Runner's profile lacks the App Group entitlement and the extension has no profile), not at export. Merging is safe, but the next TestFlight build depends on this setup.
+
 ## Setup sequence
 
 1. Connect `mishraaditya595/northstar-health` to Codemagic and select **YAML configuration**. Once this PR is merged, scan its `codemagic.yaml` on the desired branch.

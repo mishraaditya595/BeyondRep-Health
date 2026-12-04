@@ -68,7 +68,11 @@ class WatchEmbeddingTest(unittest.TestCase):
         tracked = subprocess.run(
             ["git", "ls-files", "apps/mobile/ios"], cwd=ROOT, capture_output=True, text=True, check=True
         ).stdout.splitlines()
-        swift = {Path(p).name for p in tracked if p.endswith(".swift")}
+        # Widget extension Swift (PR 3, #83) is phone code, not watch code.
+        widget_dirs = ("apps/mobile/ios/BeyondRepWidgets/", "apps/mobile/ios/Packages/BeyondRepWidgetCore/")
+        swift = {
+            Path(p).name for p in tracked if p.endswith(".swift") and not p.startswith(widget_dirs)
+        }
         self.assertEqual(swift - ALLOWED_IOS_SWIFT, set(), "watch Swift must stay in apps/watch_os")
 
     def test_no_signing_material_in_the_project(self):

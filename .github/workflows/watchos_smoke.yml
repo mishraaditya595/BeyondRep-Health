@@ -2,7 +2,7 @@ name: WatchOS standalone build proof (manual)
 
 # Runs on every PR so the `watch` check can be required in branch rules.
 # The macOS job is skipped (which counts as passing) only when path detection
-# succeeded and found no change under apps/watch_os/, contracts/ or this workflow. A manual
+# succeeded and found no change under apps/watch_os/, apps/mobile/ios/Packages/, contracts/ or this workflow. A manual
 # run, or failed detection, runs the full build (fail closed).
 on:
   workflow_dispatch:
@@ -34,6 +34,7 @@ jobs:
           filters: |
             watch:
               - "apps/watch_os/**"
+              - "apps/mobile/ios/Packages/**"
               - "contracts/**"
               - ".github/workflows/watchos_smoke.yml"
             ios:
@@ -54,6 +55,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test BeyondRepWatchCore package
         run: swift test --package-path apps/watch_os/Packages/BeyondRepWatchCore
+      - name: Test BeyondRepWidgetCore package
+        run: swift test --package-path apps/mobile/ios/Packages/BeyondRepWidgetCore
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate watchOS proof project
@@ -67,7 +70,8 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build
 
-  # The iPhone Runner with the Apple Watch app embedded (ADR-0004, ADR-0012).
+  # The iPhone Runner with the Apple Watch app (ADR-0004, ADR-0012) and the widget
+  # extension (#83) embedded.
   # Unsigned simulator build: it proves the target links, compiles and is copied
   # into Runner.app/Watch. It does not prove signing or a TestFlight upload.
   ios-with-watch:
@@ -128,6 +132,35 @@ jobs:
           print({k: watch.get(k) for k in expect})
           if bad:
               sys.exit(f"watch Info.plist differs (actual, expected): {bad}")
+          PY
+      - name: Assert the widget extension is embedded
+        working-directory: apps/mobile
+        run: |
+          app=build/ios/iphonesimulator/Runner.app
+          appex="$app/PlugIns/BeyondRepWidgets.appex"
+          test -d "$appex"
+          ls "$app/PlugIns"
+          python3 - "$app/Info.plist" "$appex/Info.plist" <<'PY'
+          import plistlib, sys
+          phone = plistlib.load(open(sys.argv[1], "rb"))
+          ext = plistlib.load(open(sys.argv[2], "rb"))
+          point = ext.get("NSExtension", {}).get("NSExtensionPointIdentifier")
+          actual = {
+              "CFBundleIdentifier": ext.get("CFBundleIdentifier"),
+              "NSExtensionPointIdentifier": point,
+              "CFBundleShortVersionString": ext.get("CFBundleShortVersionString"),
+              "CFBundleVersion": ext.get("CFBundleVersion"),
+          }
+          expect = {
+              "CFBundleIdentifier": "in.beyondrep.app.widgets",
+              "NSExtensionPointIdentifier": "com.apple.widgetkit-extension",
+              "CFBundleShortVersionString": phone["CFBundleShortVersionString"],
+              "CFBundleVersion": phone["CFBundleVersion"],
+          }
+          print(actual)
+          bad = {k: (actual[k], v) for k, v in expect.items() if actual[k] != v}
+          if bad:
+              sys.exit(f"widget extension Info.plist differs (actual, expected): {bad}")
           PY
       - name: Build the iPhone device app (unsigned release)
         # Same Xcode archive path as the Codemagic TestFlight job, minus signing.

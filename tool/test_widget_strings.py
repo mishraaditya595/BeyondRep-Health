@@ -1,4 +1,5 @@
-"""Guards Android home screen widget wording and provider resources (#83 PR 2).
+"""Guards Android home screen widget wording and provider resources (#83 PR 2),
+and that the iOS WidgetStrings.swift table carries the same English (#83 PR 3).
 
 Matches the app's wording guards: no "plan"/"planned", no "readiness", no
 weekday-program wording and no "Rest day" in any user-visible widget string.
@@ -12,6 +13,18 @@ ROOT = Path(__file__).resolve().parents[1]
 ANDROID = ROOT / "apps" / "mobile" / "android" / "app" / "src" / "main"
 RES = ANDROID / "res"
 WIDGETS = ANDROID / "kotlin" / "in" / "beyondrep" / "app" / "widgets"
+SWIFT_CORE = (
+    ROOT / "apps" / "mobile" / "ios" / "Packages" / "BeyondRepWidgetCore" / "Sources" / "BeyondRepWidgetCore"
+)
+# TextRes entries that exist only on iOS (Lock Screen inline family), with their English.
+SWIFT_ONLY = {
+    "INLINE_ENERGY": "Energy %1$s · %2$s",
+    "INLINE_SLEPT": "Slept %1$s",
+    "INLINE_STEPS": "%1$s steps",
+    "INLINE_RESTING": "Resting %1$s bpm",
+    "INLINE_HRV": "HRV %1$s ms",
+}
+SWIFT_ACCESSORY_KINDS = ("train", "steps", "restingHR", "hrv")
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 KINDS = (
@@ -72,6 +85,27 @@ def text_res_english():
     )
 
 
+def snake(camel):
+    """connectHealth -> CONNECT_HEALTH."""
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", camel).upper()
+
+
+def swift_text_res_cases():
+    src = (SWIFT_CORE / "TextRes.swift").read_text()
+    body = src[src.index("enum TextRes") :]
+    return [snake(n) for n in re.findall(r"^\s*case (\w+)\s*$", body, re.MULTILINE)]
+
+
+def swift_english():
+    """UPPER_SNAKE name -> English from the `case .name: return "..."` lines of WidgetStrings.swift."""
+    src = (SWIFT_CORE / "WidgetStrings.swift").read_text()
+    body = src[src.index("static func template") :]
+    return {
+        snake(name): english
+        for name, english in re.findall(r'^\s*case \.(\w+): return "([^"]*)"\s*$', body, re.MULTILINE)
+    }
+
+
 class WidgetStringsTest(unittest.TestCase):
     def test_widget_strings_avoid_forbidden_wording(self):
         strings = widget_strings()
@@ -129,6 +163,51 @@ class WidgetStringsTest(unittest.TestCase):
             self.assertEqual(
                 root.get(ANDROID_NS + "previewLayout"), f"@layout/widget_preview_{kind}"
             )
+
+
+class SwiftWidgetStringsTest(unittest.TestCase):
+    def test_every_swift_text_res_case_has_one_english_entry(self):
+        cases = swift_text_res_cases()
+        self.assertEqual(len(cases), len(set(cases)))
+        english = swift_english()
+        self.assertEqual(sorted(cases), sorted(english))
+
+    def test_swift_text_res_is_android_plus_the_listed_swift_only_cases(self):
+        self.assertEqual(
+            set(swift_text_res_cases()), set(text_res_english()) | set(SWIFT_ONLY)
+        )
+
+    def test_swift_english_equals_android_english(self):
+        strings = widget_strings()
+        english = swift_english()
+        for name, text in text_res_english().items():
+            self.assertEqual(english[name], text, name)
+            self.assertEqual(english[name], strings["widget_" + name.lower()], name)
+        for name, text in SWIFT_ONLY.items():
+            self.assertEqual(english[name], text, name)
+
+    def test_swift_strings_avoid_forbidden_wording(self):
+        english = swift_english()
+        self.assertGreaterEqual(len(english), 44)
+        for name, value in english.items():
+            for pattern in FORBIDDEN:
+                self.assertIsNone(
+                    pattern.search(value), f"{name}: {value!r} matches {pattern.pattern}"
+                )
+
+    def test_swift_metric_and_kind_lists_match_android(self):
+        src = (SWIFT_CORE / "ContentTypes.swift").read_text()
+        metric = src[src.index("enum Metric") :]
+        metric = metric[: metric.index("\n}")]
+        self.assertEqual(re.findall(r'case \w+ = "(\w+)"', metric), list(METRIC_KEYS))
+        kinds = src[src.index("enum WidgetKind") :]
+        kinds = kinds[: kinds.index("\n}")]
+        lines = [l for l in kinds.splitlines()[1:] if not l.strip().startswith("//")]
+        cases = re.findall(r"[a-z][A-Za-z]*", " ".join(l.replace("case ", "") for l in lines))
+        def camel(key):
+            head, *rest = key.split("_")
+            return head + "".join(p.title() for p in rest)
+        self.assertEqual(cases, [camel(k) for k in KINDS] + list(SWIFT_ACCESSORY_KINDS))
 
 
 if __name__ == "__main__":
