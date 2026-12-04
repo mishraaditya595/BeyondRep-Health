@@ -55,6 +55,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Home screen widget taps (#83): beyondrep://open/... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="beyondrep" android:host="open"/>
+            </intent-filter>
         </activity>
         <!-- Health Connect permission rationale (Android 13 and lower): opens
              the privacy policy (#52). -->

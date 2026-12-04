@@ -1,0 +1,117 @@
+package `in`.beyondrep.app
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+
+/**
+ * Home screen widget bridge (`beyondrep/widgets`, ADR-0024).
+ *
+ * `publish` writes the snapshot JSON string to `noBackupFilesDir/widgets/snapshot.json`, through a
+ * temp file in the same directory and a rename, off the main thread; `clear` deletes both. No
+ * method returns file content, and nothing is logged. `takeLaunchLink` returns and forgets the
+ * `beyondrep://open/...` link that started the activity; later links are pushed to Dart as `link`.
+ * The link goes to Dart as the raw string received, because Dart's allowlist matches raw text.
+ */
+class WidgetBridge(
+    context: Context,
+    messenger: BinaryMessenger,
+) : MethodChannel.MethodCallHandler {
+
+    private companion object {
+        const val CHANNEL = "beyondrep/widgets"
+        const val SCHEME = "beyondrep"
+        const val HOST = "open"
+    }
+
+    private val context = context.applicationContext
+    private val channel = MethodChannel(messenger, CHANNEL)
+    private val main = Handler(Looper.getMainLooper())
+    private val io: ExecutorService = Executors.newSingleThreadExecutor()
+    private var launchLink: String? = null
+
+    fun register() = channel.setMethodCallHandler(this)
+
+    fun dispose() {
+        channel.setMethodCallHandler(null)
+        io.shutdown()
+    }
+
+    /** Remembers the link of the intent that started the activity. */
+    fun offerLaunch(intent: Intent?) {
+        launchLink = linkOf(intent)
+    }
+
+    /** Forwards the link of an intent delivered to the running activity. */
+    fun offerRunning(intent: Intent?) {
+        val link = linkOf(intent) ?: return
+        channel.invokeMethod("link", link)
+    }
+
+    private fun linkOf(intent: Intent?): String? {
+        if (intent?.action != Intent.ACTION_VIEW) return null
+        val raw = intent.dataString ?: return null
+        val uri = Uri.parse(raw)
+        return if (uri.scheme == SCHEME && uri.host == HOST) raw else null
+    }
+
+    private val directory: File get() = File(context.noBackupFilesDir, "widgets")
+
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "publish" -> {
+                val json = call.arguments as? String
+                if (json == null) {
+                    result.error("failed", null, null)
+                    return
+                }
+                runOffMain(result) {
+                    val dir = directory
+                    dir.mkdirs()
+                    val temp = File(dir, "snapshot.json.tmp")
+                    temp.writeText(json, Charsets.UTF_8)
+                    if (!temp.renameTo(File(dir, "snapshot.json"))) {
+                        temp.delete()
+                        throw java.io.IOException()
+                    }
+                }
+            }
+            "clear" -> runOffMain(result) {
+                val dir = directory
+                File(dir, "snapshot.json.tmp").delete()
+                File(dir, "snapshot.json").delete()
+            }
+            "takeLaunchLink" -> {
+                val link = launchLink
+                launchLink = null
+                result.success(link)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    /** Runs [work] on the background thread; replies success or a code-only error on the main thread. */
+    private fun runOffMain(result: MethodChannel.Result, work: () -> Unit) {
+        try {
+            io.execute {
+                val ok = try {
+                    work()
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+                main.post { if (ok) result.success(null) else result.error("failed", null, null) }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            result.error("failed", null, null)
+        }
+    }
+}

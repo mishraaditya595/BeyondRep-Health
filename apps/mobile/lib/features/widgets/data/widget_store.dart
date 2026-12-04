@@ -1,0 +1,71 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The platform side of home screen widgets (ADR-0024): the snapshot file and
+/// the links a widget tap opens the app with.
+abstract interface class WidgetStore {
+  /// Writes the snapshot JSON. A no-op once the platform said notImplemented.
+  Future<void> publish(String json);
+
+  Future<void> clear();
+
+  /// The link that opened the app, once.
+  Future<String?> takeLaunchLink();
+
+  /// Links delivered while the app runs, as the raw string received.
+  Stream<String> get links;
+}
+
+class MethodChannelWidgetStore implements WidgetStore {
+  MethodChannelWidgetStore() {
+    _channel.setMethodCallHandler((call) async {
+      final arg = call.arguments;
+      if (call.method == 'link' && arg is String) _links.add(arg);
+      return null;
+    });
+  }
+
+  static final MethodChannelWidgetStore shared = MethodChannelWidgetStore();
+
+  static const _channel = MethodChannel('beyondrep/widgets');
+  final _links = StreamController<String>.broadcast();
+  bool _unsupported = false;
+
+  @override
+  Stream<String> get links => _links.stream;
+
+  @override
+  Future<void> publish(String json) => _send('publish', json);
+
+  @override
+  Future<void> clear() => _send('clear', null);
+
+  Future<void> _send(String method, String? argument) async {
+    if (_unsupported) return;
+    try {
+      await _channel.invokeMethod<void>(method, argument);
+    } on MissingPluginException {
+      _unsupported = true;
+    } catch (error) {
+      // Never log values; the type only.
+      debugPrint('widget store $method failed: ${error.runtimeType}');
+    }
+  }
+
+  @override
+  Future<String?> takeLaunchLink() async {
+    try {
+      return await _channel.invokeMethod<String>('takeLaunchLink');
+    } catch (error) {
+      debugPrint('widget store takeLaunchLink failed: ${error.runtimeType}');
+      return null;
+    }
+  }
+}
+
+final widgetStoreProvider = Provider<WidgetStore>(
+  (ref) => MethodChannelWidgetStore.shared,
+);
