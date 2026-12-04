@@ -7,6 +7,21 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "apps" / "mobile"
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+WIDGET_RECEIVERS = {
+    "Today": "today",
+    "NextWorkout": "next_workout",
+    "Energy": "energy",
+    "Weekly": "weekly",
+    "Recovery": "recovery",
+    "Sleep": "sleep",
+    "HealthOverview": "health_overview",
+    "Volume": "volume",
+    "Streak": "streak",
+    "Activity": "activity",
+    "Heart": "heart",
+    "Body": "body",
+    "Metric": "metric",
+}
 
 
 class WidgetPlatformConfigTest(unittest.TestCase):
@@ -86,6 +101,45 @@ class WidgetPlatformConfigTest(unittest.TestCase):
         self.assertIn("offerLaunch(intent)", src[start:end])
         create = src[src.index("override fun onCreate") : start]
         self.assertNotIn("offerLaunch", create)
+
+    def test_manifest_declares_the_13_widget_receivers(self):
+        tree = ET.parse(APP / "android/app/src/main/AndroidManifest.xml")
+        receivers = {
+            r.get(ANDROID_NS + "name"): r for r in tree.iter("receiver")
+        }
+        names = {f".widgets.{k}WidgetReceiver": v for k, v in WIDGET_RECEIVERS.items()}
+        self.assertEqual(
+            {n for n in receivers if n.startswith(".widgets.")}, set(names)
+        )
+        for name, kind in names.items():
+            r = receivers[name]
+            self.assertEqual(r.get(ANDROID_NS + "exported"), "true", name)
+            self.assertEqual(
+                r.get(ANDROID_NS + "label"), f"@string/widget_{kind}_label", name
+            )
+            filters = r.findall("intent-filter")
+            actions = {
+                a.get(ANDROID_NS + "name") for f in filters for a in f.findall("action")
+            }
+            cats = {
+                c.get(ANDROID_NS + "name") for f in filters for c in f.findall("category")
+            }
+            self.assertEqual(actions, {"android.appwidget.action.APPWIDGET_UPDATE"})
+            self.assertNotIn("android.intent.category.BROWSABLE", cats)
+            meta = {
+                m.get(ANDROID_NS + "name"): m.get(ANDROID_NS + "resource")
+                for m in r.findall("meta-data")
+            }
+            self.assertEqual(
+                meta, {"android.appwidget.provider": f"@xml/widget_{kind}"}, name
+            )
+        src = (
+            APP
+            / "android/app/src/main/kotlin/in/beyondrep/app/widgets/BeyondRepWidgets.kt"
+        ).read_text()
+        for k in WIDGET_RECEIVERS:
+            self.assertIn(f"class {k}WidgetReceiver : GlanceAppWidgetReceiver()", src)
+            self.assertIn(f"class {k}Widget : BeyondRepWidget(", src)
 
 
 if __name__ == "__main__":

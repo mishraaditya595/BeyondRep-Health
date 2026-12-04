@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widget text (#83 PR 2). Wording guard: tool/test_widget_strings.py. -->
+<resources>
+    <!-- Widget content, one per TextRes entry in widgets/WidgetContent.kt. -->
+    <string name="widget_connect_health">Connect health in BeyondRep</string>
+    <string name="widget_open_to_set_up">Open BeyondRep to set up</string>
+    <string name="widget_open_to_update">Open BeyondRep to update</string>
+    <string name="widget_estimated_recovery">Estimated recovery</string>
+    <string name="widget_resume">Resume</string>
+    <string name="widget_week_of_target">%1$s of %2$s this week</string>
+    <string name="widget_week_done">%1$s this week</string>
+    <string name="widget_days_to_learn">%1$s days to learn</string>
+    <string name="widget_day_to_learn">1 day to learn</string>
+    <string name="widget_load_percent">Load %1$s</string>
+    <string name="widget_as_of">As of %1$s</string>
+    <string name="widget_recovered">Recovered</string>
+    <string name="widget_not_available">Not available</string>
+    <string name="widget_value">%1$s</string>
+    <string name="widget_band_good">Good</string>
+    <string name="widget_band_fair">Fair</string>
+    <string name="widget_band_low">Low</string>
+    <string name="widget_label_energy">Energy</string>
+    <string name="widget_label_sleep">Sleep</string>
+    <string name="widget_label_steps">Steps</string>
+    <string name="widget_label_active_kcal">Active kcal</string>
+    <string name="widget_label_resting_hr">Resting HR</string>
+    <string name="widget_label_hrv">HRV</string>
+    <string name="widget_label_weight">Weight</string>
+    <string name="widget_label_volume">Volume</string>
+    <string name="widget_label_streak">Weeks in a row</string>
+    <string name="widget_label_workouts_week">Workouts this week</string>
+    <string name="widget_label_training_time">Training time</string>
+    <string name="widget_label_weekly">Weekly training</string>
+    <string name="widget_label_recovery">Muscle recovery</string>
+    <string name="widget_label_next_workout">Next workout</string>
+    <string name="widget_label_deep">Deep</string>
+    <string name="widget_label_rem">REM</string>
+    <string name="widget_label_core">Core</string>
+    <string name="widget_label_sleep_score">Sleep score</string>
+    <string name="widget_position_of">%1$s of %2$s</string>
+    <string name="widget_exercises_sets">%1$s exercises, %2$s sets</string>
+    <string name="widget_choose_program">Choose a program in BeyondRep</string>
+    <string name="widget_no_recovery">No muscle groups yet</string>
+
+    <!-- Widget picker: name, description and preview sample. -->
+    <string name="widget_today_label">Today</string>
+    <string name="widget_today_description">Your next workout, energy, sleep and week</string>
+    <string name="widget_preview_today" translatable="false">Upper A</string>
+    <string name="widget_next_workout_label">Next workout</string>
+    <string name="widget_next_workout_description">The next workout in your program, or the one in progress</string>
+    <string name="widget_preview_next_workout" translatable="false">Upper A</string>
+    <string name="widget_energy_label">Energy</string>
+    <string name="widget_energy_description">Your energy score and band</string>
+    <string name="widget_preview_energy" translatable="false">72</string>
+    <string name="widget_weekly_label">Weekly training</string>
+    <string name="widget_weekly_description">Workouts this week, day by day, and training time</string>
+    <string name="widget_preview_weekly" translatable="false">3 of 4 this week</string>
+    <string name="widget_recovery_label">Muscle recovery</string>
+    <string name="widget_recovery_description">Estimated muscle recovery from recent training</string>
+    <string name="widget_preview_recovery" translatable="false">Chest</string>
+    <string name="widget_sleep_label">Sleep</string>
+    <string name="widget_sleep_description">Time asleep and sleep score</string>
+    <string name="widget_preview_sleep" translatable="false">7h 15m</string>
+    <string name="widget_health_overview_label">Health overview</string>
+    <string name="widget_health_overview_description">Energy, sleep, heart, activity and weight together</string>
+    <string name="widget_preview_health_overview" translatable="false">72</string>
+    <string name="widget_volume_label">Training volume</string>
+    <string name="widget_volume_description">Training volume this week</string>
+    <string name="widget_preview_volume" translatable="false">8,400 kg</string>
+    <string name="widget_streak_label">Training streak</string>
+    <string name="widget_streak_description">Weeks in a row with training</string>
+    <string name="widget_preview_streak" translatable="false">3</string>
+    <string name="widget_activity_label">Activity</string>
+    <string name="widget_activity_description">Steps and active kcal today</string>
+    <string name="widget_preview_activity" translatable="false">6,400</string>
+    <string name="widget_heart_label">Heart</string>
+    <string name="widget_heart_description">Resting heart rate and HRV</string>
+    <string name="widget_preview_heart" translatable="false">54</string>
+    <string name="widget_body_label">Body weight</string>
+    <string name="widget_body_description">Your latest body weight</string>
+    <string name="widget_preview_body" translatable="false">78.4 kg</string>
+    <string name="widget_metric_label">Metric</string>
+    <string name="widget_metric_description">One number of your choice</string>
+    <string name="widget_preview_metric" translatable="false">72</string>
+
+    <!-- Metric widget choices (widgets/WidgetContent.kt Metric keys). -->
+    <string name="widget_metric_energy">Energy</string>
+    <string name="widget_metric_sleep">Sleep</string>
+    <string name="widget_metric_steps">Steps</string>
+    <string name="widget_metric_active_kcal">Active kcal</string>
+    <string name="widget_metric_resting_hr">Resting heart rate</string>
+    <string name="widget_metric_hrv">HRV</string>
+    <string name="widget_metric_weight">Body weight</string>
+    <string name="widget_metric_volume">Training volume this week</string>
+    <string name="widget_metric_streak">Weeks in a row</string>
+    <string name="widget_metric_workouts_week">Workouts this week</string>
+</resources>

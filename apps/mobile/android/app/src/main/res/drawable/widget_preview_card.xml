@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget card for picker previews: the static previewImage on launchers before
+     API 31 and the background of the preview layouts. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/widget_surface" />
+    <corners android:radius="22dp" />
+    <size android:width="110dp" android:height="110dp" />
+</shape>

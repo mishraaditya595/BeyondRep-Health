@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widget colours, light (Performance V2 tokens, docs/DESIGN_SYSTEM.md).
+     Glance draws from widgets/ui/Theme.kt; these serve the picker previews. -->
+<resources>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_ink">#172B22</color>
+    <color name="widget_ink_secondary">#586E62</color>
+    <color name="widget_training">#3D7A12</color>
+    <color name="widget_energy">#0A7A58</color>
+    <color name="widget_sleep">#6650AB</color>
+    <color name="widget_heart">#C0282D</color>
+    <color name="widget_activity">#A84E00</color>
+    <color name="widget_body">#A8327A</color>
+</resources>
