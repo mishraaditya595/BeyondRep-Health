@@ -31,7 +31,8 @@ class MetricConfigActivity : Activity() {
         // Exported: only accept an id that belongs to one of our Metric widgets.
         val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID ||
-            provider?.className != MetricWidgetReceiver::class.java.name ||
+            provider == null ||
+            provider.className != MetricWidgetReceiver::class.java.name ||
             provider.packageName != packageName
         ) {
             finish()
