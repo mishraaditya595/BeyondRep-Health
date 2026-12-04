@@ -95,8 +95,8 @@ final class ContractFixtureTests: XCTestCase {
         XCTAssertEqual(deleted.linkRevision, 2)
         let legacy = try FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/account_binding.json")
         XCTAssertNil(try WatchMessage(json: legacy).linkRevision)
-        XCTAssertEqual(WatchMessage.linkRevision(of: legacy), 1)
-        XCTAssertNil(WatchMessage.linkRevision(of: Data("not json".utf8)))
+        XCTAssertEqual(WatchMessage.peekLinkRevision( legacy), 1)
+        XCTAssertNil(WatchMessage.peekLinkRevision( Data("not json".utf8)))
         XCTAssertEqual(WatchMessage(messageId: TestMessages.id(), sentAtUtc: TestMessages.t0, accountKey: TestMessages.keyA,
             body: .accountBinding(unit: "kg")).linkRevision, WatchMessage.linkRevision)
     }

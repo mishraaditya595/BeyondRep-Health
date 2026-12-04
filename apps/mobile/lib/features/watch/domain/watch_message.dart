@@ -30,8 +30,9 @@ int? watchLinkRevisionOf(String json) {
   }
   if (!decoded.containsKey('link_revision')) return 1;
   final v = decoded['link_revision'];
-  if (v is! int || v < 1 || v > 1000) return null;
-  return v;
+  // Like the strict decoder, 2.0 is a whole number.
+  if (v is! num || v != v.roundToDouble() || v < 1 || v > 1000) return null;
+  return v.toInt();
 }
 
 const _types = {

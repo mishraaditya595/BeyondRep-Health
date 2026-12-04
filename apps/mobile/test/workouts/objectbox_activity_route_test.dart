@@ -132,7 +132,8 @@ void main() {
         origin: 'beyondrep_watch',
         deletedAtMs: base + 3000,
       ),
-      // Too old, phone origin, a strength workout or not deleted: left out.
+      // Too old, phone origin or not deleted: left out. A tombstone without
+      // activity fields (b05) is listed: real deletes clear them.
       session(
         '00000000-0000-4000-8000-000000000b03',
         origin: 'beyondrep_watch',
@@ -156,11 +157,44 @@ void main() {
     ]);
     expect(routes.deletedWatchActivityIds(sinceMs: base), [
       '00000000-0000-4000-8000-000000000b02',
+      '00000000-0000-4000-8000-000000000b05',
       '00000000-0000-4000-8000-000000000b01',
     ]);
     expect(routes.deletedWatchActivityIds(sinceMs: base, limit: 1), [
       '00000000-0000-4000-8000-000000000b02',
     ]);
+  });
+
+  test('a watch activity deleted through the outbox is listed', () {
+    // The real delete clears the activity fields, so the list must not
+    // depend on them.
+    const id = '00000000-0000-4000-8000-000000000c01';
+    final base = t0.millisecondsSinceEpoch;
+    store.box<WorkoutSessionEntity>().put(
+      WorkoutSessionEntity(
+        uuid: id,
+        name: 'Synthetic watch run',
+        status: 'completed',
+        origin: 'beyondrep_watch',
+        startedAtMs: base,
+        completedAtMs: base + 60000,
+        originalOffsetMinutes: 0,
+        updatedAtMs: base + 60000,
+        activityKind: 'run',
+        activityIndoor: false,
+      ),
+    );
+    final revision = store
+        .box<WorkoutSessionEntity>()
+        .getAll()
+        .singleWhere((s) => s.uuid == id)
+        .revision;
+    outbox.deleteCompletedWorkout(
+      sessionUuid: id,
+      expectedLocalRevision: revision,
+      clock: () => DateTime.utc(2026, 10, 27),
+    );
+    expect(routes.deletedWatchActivityIds(sinceMs: base), [id]);
   });
 
   test('shared route packet preserves segments and rejects corruption', () {

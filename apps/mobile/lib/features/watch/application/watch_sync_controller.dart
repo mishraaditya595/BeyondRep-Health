@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -373,13 +374,17 @@ class WatchSyncController {
         nowUtc.millisecondsSinceEpoch,
         isUtc: true,
       ).toIso8601String();
-      final deleted = DeletedWorkouts(
-        messageId: _ids.newId(),
-        sentAtUtc: stampUtc,
-        accountKey: key,
-        generatedAtUtc: stampUtc,
-        workoutIds: _deletedWatchActivities(nowUtc),
-      );
+      // Only Wear OS keeps copies the phone must clean up; the Apple Watch
+      // ignores the list, so it does not take its plans budget.
+      final deleted = defaultTargetPlatform != TargetPlatform.android
+          ? null
+          : DeletedWorkouts(
+              messageId: _ids.newId(),
+              sentAtUtc: stampUtc,
+              accountKey: key,
+              generatedAtUtc: stampUtc,
+              workoutIds: _deletedWatchActivities(nowUtc),
+            );
       // The plans get what is left of the one-context budget.
       final plans = library == null
           ? null
@@ -394,10 +399,10 @@ class WatchSyncController {
               maxBytes:
                   watchSnapshotMaxBytes -
                   _contextBytes(binding) -
-                  _contextBytes(deleted) -
+                  (deleted == null ? 0 : _contextBytes(deleted)) -
                   (health == null ? 0 : _contextBytes(health)),
             );
-      final messages = <WatchMessage>[binding, ?plans, ?health, deleted];
+      final messages = <WatchMessage>[binding, ?plans, ?health, ?deleted];
       final signature = jsonEncode({
         for (final m in messages) m.type: _content(m),
       });

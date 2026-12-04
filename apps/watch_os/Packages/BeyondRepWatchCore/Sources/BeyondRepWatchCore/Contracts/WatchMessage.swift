@@ -78,7 +78,7 @@ public struct WatchMessage {
     /// rest: 1 when the field is absent, nil when `data` is not a v1 envelope
     /// or the field is not a whole number from 1 to 1000. Read before decoding,
     /// so a message this build cannot decode still tells whose app is older.
-    public static func linkRevision(of data: Data) -> Int? {
+    public static func peekLinkRevision(_ data: Data) -> Int? {
         guard let o = try? StrictObject.parse(data),
             let version = o["schema_version"] as? NSNumber, !StrictObject.isBool(version),
             version.doubleValue == 1, o["message_id"] is String, o["type"] is String

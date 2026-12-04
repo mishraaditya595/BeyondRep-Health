@@ -336,6 +336,15 @@ void main() {
           watchLinkRevisionOf(jsonEncode({...bad, 'link_revision': 0})),
           isNull,
         );
+        expect(
+          watchLinkRevisionOf(jsonEncode({...bad, 'link_revision': 1.5})),
+          isNull,
+        );
+        // A whole number written as 2.0 counts, as in Swift and Kotlin.
+        expect(
+          watchLinkRevisionOf(jsonEncode({...bad, 'link_revision': 2.0})),
+          2,
+        );
       });
 
       test('deleted_workouts decodes its ids', () {

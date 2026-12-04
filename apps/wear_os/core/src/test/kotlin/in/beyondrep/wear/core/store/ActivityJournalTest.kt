@@ -163,10 +163,59 @@ class ActivityJournalTest {
                 journal.forgetOtherAccountRoutes(TestMessages.keyB)
                 journal.saveBinding(TestMessages.binding())
                 assertNull(journal.activityById(a, delivered))
-                assertTrue(journal.completedActivityRoute(a, waiting).isEmpty())
-                // The unsent summary is never dropped.
+                // The unsent summary and its route (the only copy) stay with their account.
                 assertNotNull(journal.activityById(a, waiting))
+                assertEquals(1, journal.completedActivityRoute(a, waiting).size)
                 assertEquals(1, journal.pendingCompleted(a, 10).size)
+            }
+        } finally { dir.toFile().deleteRecursively() }
+    }
+
+    @Test
+    fun aRunStillRecordingKeepsItsRouteWhenAnotherAccountBinds() {
+        val dir = Files.createTempDirectory("activity-purge-active")
+        try {
+            JdbcSqlDatabase(dir.resolve("watch.sqlite")).use { db ->
+                val journal = WatchJournal(db)
+                val a = TestMessages.keyA
+                journal.saveBinding(TestMessages.binding())
+                val id = TestMessages.id()
+                journal.startActivity(id, ActivityKind.RUN, false, 1_000, 0)
+                assertTrue(journal.appendActivityRoutePoint(id, a, RoutePoint(1, 2, 10, 50), 2_000, 2_000))
+                journal.clearAccount(a, wipeUnsent = false)
+                journal.saveBinding(TestMessages.binding(TestMessages.keyB))
+                journal.forgetOtherAccountRoutes(TestMessages.keyB)
+                journal.saveBinding(TestMessages.binding())
+                val row = assertNotNull(journal.activeActivity(a))
+                journal.updateActivity(row, row.session.finish(3_000))
+                assertEquals(1, journal.completedActivityRoute(a, id).size)
+            }
+        } finally { dir.toFile().deleteRecursively() }
+    }
+
+    @Test
+    fun discardingARunResetsTheCapacityCount() {
+        val dir = Files.createTempDirectory("activity-capacity-discard")
+        try {
+            JdbcSqlDatabase(dir.resolve("watch.sqlite")).use { real ->
+                var counts = 0
+                val db = object : SqlDatabase by real {
+                    override fun query(sql: String, args: List<SqlValue>): List<List<SqlValue>> {
+                        if (sql == "SELECT COUNT(*) FROM activity_route_points") counts += 1
+                        return real.query(sql, args)
+                    }
+                }
+                val journal = WatchJournal(db)
+                val key = TestMessages.keyA
+                journal.saveBinding(TestMessages.binding())
+                val id = TestMessages.id()
+                val row = journal.startActivity(id, ActivityKind.RUN, false, 1_000, 0)
+                assertTrue(journal.appendActivityRoutePoint(id, key, RoutePoint(1, 1, 10, 50), 2_000, 2_000))
+                journal.updateActivity(row, row.session.discard(3_000))
+                val next = TestMessages.id()
+                journal.startActivity(next, ActivityKind.RUN, false, 10_000, 0)
+                assertTrue(journal.appendActivityRoutePoint(next, key, RoutePoint(1, 1, 10, 50), 11_000, 11_000))
+                assertEquals(2, counts)
             }
         } finally { dir.toFile().deleteRecursively() }
     }

@@ -53,7 +53,7 @@ public final class PhoneInbox {
 
     private func decode(_ value: Any?) -> WatchMessage? {
         guard let text = value as? String else { return nil }
-        if let revision = WatchMessage.linkRevision(of: Data(text.utf8)) { phoneLinkRevision = revision }
+        if let revision = WatchMessage.peekLinkRevision( Data(text.utf8)) { phoneLinkRevision = revision }
         return try? WatchMessage(json: Data(text.utf8))
     }
 

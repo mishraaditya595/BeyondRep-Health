@@ -516,6 +516,7 @@ class WatchJournal(
             db.execute("DELETE FROM applied_commands WHERE session_id IN (SELECT id FROM activities WHERE account_key=? AND (phase='DISCARDED' OR delivery IN ('delivered','rejected') OR ?=1))", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
             // Summary ACK is not a route ACK. Without route transfer, keep the only copy quarantined on sign-out.
             db.execute("DELETE FROM activity_route_points WHERE account_key = ? AND ?=1", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
+            routePointTotal = null
             db.execute("DELETE FROM activity_route_breaks WHERE activity_id IN (SELECT id FROM activities WHERE account_key = ? AND ?=1)", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
             db.execute("DELETE FROM activities WHERE account_key = ? AND (phase = 'DISCARDED' OR delivery IN ('delivered','rejected')) AND NOT EXISTS (SELECT 1 FROM activity_route_points WHERE activity_id=activities.id)", listOf(text(key)))
             if (!wipeUnsent) return@transaction
@@ -672,6 +673,7 @@ class WatchJournal(
         }
         if (next.phase == ActivityPhase.DISCARDED) {
             db.execute("DELETE FROM activity_route_points WHERE activity_id=? AND account_key=?", listOf(text(row.id), text(row.accountKey)))
+            routePointTotal = null
         }
         if (next.phase == ActivityPhase.DISCARDED || next.phase == ActivityPhase.COMPLETED) {
             db.execute("DELETE FROM activity_route_breaks WHERE activity_id=?", listOf(text(row.id)))
@@ -759,17 +761,20 @@ class WatchJournal(
 
     /**
      * Another account signed in on the phone: drop the routes earlier accounts left on this watch
-     * after signing out, with their summary rows the phone already received. Unsent summaries stay.
+     * after signing out, with their summary rows the phone already received. A route whose summary
+     * has not reached the phone yet, or whose activity is still running, stays with its account:
+     * on Wear it is the only copy.
      */
     fun forgetOtherAccountRoutes(key: String) {
-        routePointTotal = null
         db.transaction {
-            db.execute("DELETE FROM activity_route_points WHERE account_key != ?", listOf(text(key)))
-            db.execute("DELETE FROM activity_route_breaks WHERE activity_id NOT IN (SELECT id FROM activities WHERE account_key = ?)", listOf(text(key)))
-            val done = "account_key != ? AND (phase = 'DISCARDED' OR delivery IN ('delivered','rejected'))"
+            val done = "account_key != ? AND (phase = 'DISCARDED' OR (phase = 'COMPLETED' AND delivery IN ('delivered','rejected')))"
+            db.execute("DELETE FROM activity_route_points WHERE account_key != ? AND activity_id NOT IN " +
+                "(SELECT id FROM activities WHERE account_key != ? AND NOT ($done))", listOf(text(key), text(key), text(key)))
+            db.execute("DELETE FROM activity_route_breaks WHERE activity_id IN (SELECT id FROM activities WHERE $done)", listOf(text(key)))
             db.execute("DELETE FROM applied_commands WHERE session_id IN (SELECT id FROM activities WHERE $done)", listOf(text(key)))
             db.execute("DELETE FROM activities WHERE $done", listOf(text(key)))
         }
+        routePointTotal = null
     }
 
     /** Explicit user deletion frees local route capacity without changing the workout summary. */
@@ -777,6 +782,7 @@ class WatchJournal(
         if (binding()?.accountKey != key || activityById(key, id)?.session?.phase != ActivityPhase.COMPLETED) return@transaction false
         routePointTotal = null
         db.execute("DELETE FROM activity_route_points WHERE account_key=? AND activity_id=?", listOf(text(key), text(id)))
+        routePointTotal = null
         true
     }
 

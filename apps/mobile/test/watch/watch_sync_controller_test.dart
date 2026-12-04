@@ -812,6 +812,20 @@ void main() {
     );
   });
 
+  testWidgets('an Apple Watch gets no deleted_workouts list', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final h = _Harness(tester);
+      await h.start();
+      await _elapse(tester, const Duration(seconds: 3));
+      final ctx = h.link.contexts.single.payload! as Map<String, String>;
+      expect(ctx.containsKey('deleted_workouts'), isFalse);
+      expect(ctx.containsKey('account_binding'), isTrue);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('the context lists watch activities deleted in 30 days', (
     tester,
   ) async {

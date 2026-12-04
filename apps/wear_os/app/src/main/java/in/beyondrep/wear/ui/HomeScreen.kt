@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -56,7 +57,7 @@ fun HomeScreen(ui: WatchUi.Ready, onOpen: (String) -> Unit, onTrain: () -> Unit)
                 BrText(
                     notice.title, color = Palette.caution, size = 12, weight = FontWeight.SemiBold,
                     align = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(0.85f).clickable { onOpen(Routes.SYNC) },
+                    modifier = Modifier.fillMaxWidth(0.85f).clickable(role = Role.Button, onClickLabel = "Open sync details") { onOpen(Routes.SYNC) },
                 )
             }
         }
