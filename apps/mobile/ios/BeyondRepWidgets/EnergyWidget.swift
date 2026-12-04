@@ -60,9 +60,11 @@ struct EnergyBlock: View {
     }
 }
 
-/// Lock Screen circular: a 0-100 gauge with the score; "—" without a score.
+/// Lock Screen circular: a 0-100 gauge with the score; "—" without a score, and while values are
+/// redacted (the arc itself would show the score).
 struct EnergyGauge: View {
     let content: Content<EnergyBody>
+    @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
         switch content {
@@ -70,7 +72,7 @@ struct EnergyGauge: View {
             NoSnapshotView()
         case let .ready(energy, _, link):
             WidgetChrome(link: link, label: WidgetUI.describe(energy.contentDescription), background: .clear) {
-                if let score = Int(energy.score) {
+                if !redaction.contains(.privacy), let score = Int(energy.score) {
                     Gauge(value: Double(score), in: 0...100) {
                         Text(WidgetUI.text(WidgetText(res: .labelEnergy)))
                     } currentValueLabel: {

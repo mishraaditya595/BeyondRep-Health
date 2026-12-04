@@ -71,12 +71,14 @@ struct SleepSummary: View {
     }
 }
 
-/// Deep, REM and core, each a bar against the longest stage and its duration.
+/// Deep, REM and core, each a bar against the longest stage and its duration. While values are
+/// redacted the bars show only their track: their lengths would reveal the stage proportions.
 struct SleepStages: View {
     let sleep: SleepBody
+    @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
-        let longest = sleep.bars.compactMap { $0.minutes }.max() ?? 0
+        let longest = redaction.contains(.privacy) ? 0 : (sleep.bars.compactMap { $0.minutes }.max() ?? 0)
         VStack(alignment: .leading, spacing: 6) {
             ForEach(sleep.bars.indices, id: \.self) { index in
                 let bar = sleep.bars[index]

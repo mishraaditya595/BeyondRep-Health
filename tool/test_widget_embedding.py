@@ -99,11 +99,19 @@ class WidgetEmbeddingTest(unittest.TestCase):
             self.assertIn('MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";', config)
             self.assertIn('CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";', config)
             self.assertIn("SDKROOT = iphoneos;", config)
+            # The display name comes from BeyondRepWidgets/Info.plist only.
+            self.assertNotIn("INFOPLIST_KEY_CFBundleDisplayName", config)
             self.assertIn("Widgets.xcconfig", self.pbx)
 
     def test_runner_stays_on_ios_15(self):
-        self.assertEqual(self.pbx.count("IPHONEOS_DEPLOYMENT_TARGET = 17.0;"), 3)
-        self.assertEqual(self.pbx.count("IPHONEOS_DEPLOYMENT_TARGET = 15.0;"), 3)
+        runner = [c for c in configs(self.pbx) if "PRODUCT_BUNDLE_IDENTIFIER = in.beyondrep.app;" in c]
+        self.assertEqual(len(runner), 3)
+        for config in runner:
+            self.assertNotIn("IPHONEOS_DEPLOYMENT_TARGET = 17.0;", config)
+        project = [c for c in configs(self.pbx) if "PRODUCT_BUNDLE_IDENTIFIER" not in c and "SDKROOT = iphoneos;" in c]
+        self.assertTrue(project)
+        for config in project:
+            self.assertIn("IPHONEOS_DEPLOYMENT_TARGET = 15.0;", config)
 
     def test_widgets_xcconfig_includes_only_flutter_generated_settings(self):
         text = (IOS / "Flutter" / "Widgets.xcconfig").read_text(encoding="utf-8")
@@ -214,6 +222,23 @@ class WidgetEmbeddingTest(unittest.TestCase):
             {p.name for p in EXT.glob("*Widget.swift")}, set(HEALTH_VIEWS) | set(TRAINING_VIEWS),
             "classify every widget view as health or training",
         )
+
+    def test_redaction_also_hides_health_colours_and_shapes(self):
+        # Redaction replaces text but keeps colour and shapes: the amber Low band tag, the energy
+        # gauge arc and the sleep stage bar lengths must read redactionReasons and go neutral.
+        def view(name, struct):
+            text = (EXT / name).read_text(encoding="utf-8")
+            return text.split(f"struct {struct}: View", 1)[1].split("\nstruct ", 1)[0]
+
+        tag = view("Components.swift", "TagText")
+        self.assertIn("@Environment(\\.redactionReasons)", tag)
+        self.assertIn("sensitive && redaction.contains(.privacy) ? WidgetColors.inkSecondary", tag)
+        gauge = view("EnergyWidget.swift", "EnergyGauge")
+        self.assertIn("@Environment(\\.redactionReasons)", gauge)
+        self.assertIn("if !redaction.contains(.privacy), let score", gauge)
+        stages = view("SleepWidget.swift", "SleepStages")
+        self.assertIn("@Environment(\\.redactionReasons)", stages)
+        self.assertIn("redaction.contains(.privacy) ? 0", stages)
 
     def test_views_use_container_background_and_tap_links(self):
         components = (EXT / "Components.swift").read_text(encoding="utf-8")

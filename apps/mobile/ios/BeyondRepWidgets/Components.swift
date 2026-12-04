@@ -224,11 +224,13 @@ struct SecondaryLine: View {
     }
 }
 
-/// Coloured tag word, e.g. the energy band (amber for Low).
+/// Coloured tag word, e.g. the energy band (amber for Low). A sensitive tag turns neutral while
+/// values are redacted: redaction keeps the colour, and amber alone would reveal the Low band.
 struct TagText: View {
     let text: String
     let colour: MetricColour
     let sensitive: Bool
+    @Environment(\.redactionReasons) private var redaction
 
     init(_ text: String, colour: MetricColour, sensitive: Bool) {
         self.text = text
@@ -239,7 +241,9 @@ struct TagText: View {
     var body: some View {
         Text(text)
             .font(WidgetFonts.tag)
-            .foregroundStyle(WidgetColors.of(colour))
+            .foregroundStyle(
+                sensitive && redaction.contains(.privacy) ? WidgetColors.inkSecondary : WidgetColors.of(colour)
+            )
             .lineLimit(1)
             .privacySensitive(sensitive)
     }

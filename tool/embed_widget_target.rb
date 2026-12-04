@@ -62,6 +62,8 @@ if widgets.nil?
 end
 
 widgets.build_configurations.each do |config|
+  # CFBundleDisplayName comes from BeyondRepWidgets/Info.plist.
+  config.build_settings.delete("INFOPLIST_KEY_CFBundleDisplayName")
   config.build_settings.merge!(
     "PRODUCT_BUNDLE_IDENTIFIER" => BUNDLE_ID,
     "PRODUCT_NAME" => "$(TARGET_NAME)",
@@ -75,7 +77,6 @@ widgets.build_configurations.each do |config|
     # The plist holds NSExtension and the version keys; Xcode generates the rest.
     "INFOPLIST_FILE" => "BeyondRepWidgets/Info.plist",
     "GENERATE_INFOPLIST_FILE" => "YES",
-    "INFOPLIST_KEY_CFBundleDisplayName" => "BeyondRep",
     "MARKETING_VERSION" => "$(FLUTTER_BUILD_NAME)",
     "CURRENT_PROJECT_VERSION" => "$(FLUTTER_BUILD_NUMBER)",
     "LD_RUNPATH_SEARCH_PATHS" => "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks",
