@@ -354,11 +354,11 @@ object WidgetContent {
 
     private fun restingStat(c: Ctx) =
         c.healthStat(TextRes.LABEL_RESTING_HR, MetricColour.HEART) { Format.count(it.heart?.restingBpm, c.locale) }
-            .copy(unit = t(TextRes.UNIT_BPM))
+            .withUnit(t(TextRes.UNIT_BPM))
 
     private fun hrvStat(c: Ctx) =
         c.healthStat(TextRes.LABEL_HRV, MetricColour.HEART) { Format.count(it.heart?.hrvMs, c.locale) }
-            .copy(unit = t(TextRes.UNIT_MS))
+            .withUnit(t(TextRes.UNIT_MS))
 
     private fun weightStat(c: Ctx): Stat {
         val stat = c.healthStat(TextRes.LABEL_WEIGHT, MetricColour.BODY) {
@@ -383,6 +383,13 @@ object WidgetContent {
     }
 
     private fun statsBody(stats: List<Stat>) = StatsBody(stats, stats.flatMap { it.contentDescription })
+
+    /** Sets the unit and speaks it after the value ("54", "bpm"). */
+    private fun Stat.withUnit(unit: Text): Stat {
+        val at = contentDescription.indexOf(value(value))
+        val spoken = if (at < 0) contentDescription else contentDescription.toMutableList().apply { add(at + 1, unit) }
+        return copy(unit = unit, contentDescription = spoken)
+    }
 
     private fun percent(f: Float) = "${(f * 100).toInt()}%"
 
@@ -449,7 +456,7 @@ object WidgetContent {
                     val tag = if (energy.band == Band.LOW) MetricColour.AMBER else MetricColour.ENERGY
                     EnergyBody(
                         Format.count(energy.score, locale), energy.band, word, MetricColour.ENERGY, tag,
-                        asOf, null, staleNote(true), stale, null,
+                        asOf, null, if (stale) t(TextRes.AS_OF, asOf) else null, stale, null,
                         listOf(label, value(Format.count(energy.score, locale)), word, t(TextRes.AS_OF, asOf)),
                     )
                 }

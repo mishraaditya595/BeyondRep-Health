@@ -292,7 +292,7 @@ class WidgetContentTest {
         assertTrue(d.contains(Text(TextRes.RECOVERED)))
     }
 
-    private val staleAsOf = Text(TextRes.AS_OF, listOf("10:30"))
+    private val staleAsOf = Text(TextRes.AS_OF, listOf("06:45"))
 
     @Test
     fun metricEnergyStaleShowsAsOf() {
@@ -323,5 +323,7 @@ class WidgetContentTest {
         assertEquals(Text(TextRes.UNIT_BPM), stats[0].unit)
         assertEquals(Text(TextRes.UNIT_MS), stats[1].unit)
         assertNull(ready(WidgetContent.activity(inputs(full))).body.stats[0].unit)
+        assertTrue(stats[0].contentDescription.contains(Text(TextRes.UNIT_BPM)))
+        assertTrue(stats[1].contentDescription.contains(Text(TextRes.UNIT_MS)))
     }
 }

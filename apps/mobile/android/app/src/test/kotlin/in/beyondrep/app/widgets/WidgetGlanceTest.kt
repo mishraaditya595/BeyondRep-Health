@@ -73,7 +73,7 @@ class WidgetGlanceTest {
         val stale = full.copy(health = full.health!!.copy(stale = true))
         setAppWidgetSize(WidgetSizes.MEDIUM)
         provideComposable { TodayLayout(WidgetContent.today(inputs(stale)), ui) }
-        onNode(hasTextEqualTo("AS_OF[10:30]")).assertExists()
+        onNode(hasTextEqualTo("AS_OF[06:45]")).assertExists()
     }
 
     @Test
