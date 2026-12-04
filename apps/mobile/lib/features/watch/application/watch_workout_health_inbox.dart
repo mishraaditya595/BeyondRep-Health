@@ -143,6 +143,7 @@ class WatchWorkoutHealthInbox {
         end: stored.completedAt!,
         offsetMinutes: stored.offsetMinutes,
         version: stored.version * 1000 + (attempt > 999 ? 999 : attempt),
+        activity: stored.activity,
         totalKcal: message.totalKcal,
         heartRate: [
           for (final p in message.heartRate)

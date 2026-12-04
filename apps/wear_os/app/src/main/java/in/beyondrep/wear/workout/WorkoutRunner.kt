@@ -2,6 +2,9 @@ package `in`.beyondrep.wear.workout
 
 import `in`.beyondrep.wear.app.WatchGraph
 import `in`.beyondrep.wear.core.contracts.SetValues
+import `in`.beyondrep.wear.core.contracts.WatchMessage
+import `in`.beyondrep.wear.core.contracts.WatchMessageBody
+import `in`.beyondrep.wear.core.link.CommandOutcome
 import `in`.beyondrep.wear.core.contracts.WatchTimestamp
 import `in`.beyondrep.wear.core.session.HeartRateTracker
 import `in`.beyondrep.wear.core.session.OrphanSessionPolicy
@@ -77,6 +80,7 @@ class WorkoutRunner(
 
     /** False from "heart rate unavailable" until the next sample, so a later calories update cannot bring back a stale value. */
     private var hrLive = true
+    private var terminalState: WatchMessage? = null
     private val makeId: () -> String = { UUID.randomUUID().toString().lowercase() }
 
     private val running: RunnerState.Running? get() = _state.value as? RunnerState.Running
@@ -135,12 +139,14 @@ class WorkoutRunner(
         withContext(graph.dispatcher) {
             if (running != null) return@withContext
             val binding = graph.journal.binding() ?: return@withContext
+            if (graph.journal.activeActivity(binding.accountKey) != null || graph.journal.follower() != null) return@withContext
             if (sensorCall(ExerciseOwner.NONE) { sensors.owner() } == ExerciseOwner.OTHER_APP) {
                 _state.value = RunnerState.Blocked(OTHER_APP_MESSAGE)
                 return@withContext
             }
             val controller = WorkoutController.start(
                 template, graph.journal, binding.accountKey, binding.unit, deviceId, clock, timeZone(), makeId)
+            terminalState = null
             _state.value = RunnerState.Running(controller, null, null, hrAvailable = false, unit = binding.unit)
             // The service first: it must be in the foreground before the sensors start.
             safe(Unit) { service.startForeground() }
@@ -211,19 +217,20 @@ class WorkoutRunner(
         graph.outbox.flush()
     }
 
-    private suspend fun finishLocked() {
+    private suspend fun finishLocked(alreadyMarked: Boolean = false) {
         withContext(graph.dispatcher) {
             val current = running ?: return@withContext
             val controller = current.controller
-            if (!controller.canSave) return@withContext
+            if (!alreadyMarked && !controller.canSave) return@withContext
             try {
-                controller.markCompleted()
+                if (!alreadyMarked) controller.markCompleted()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 return@withContext
             }
             val endedAt = clock()
+            terminalState = safe(null as WatchMessage?) { controller.sessionState(makeId(), endedAt.toString()) }
             sensorCall(Unit) { sensors.end() }
             readingsJob?.cancel()
             // A failed queue is retried by restore(): the finished session is in the journal.
@@ -260,6 +267,7 @@ class WorkoutRunner(
             val current = running ?: return@withContext
             try {
                 current.controller.discard()
+                terminalState = safe(null as WatchMessage?) { current.controller.sessionState(makeId(), clock().toString()) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -268,6 +276,44 @@ class WorkoutRunner(
             wrapUp()
         }
     }
+
+    suspend fun liveSnapshot(): WatchMessage? = lock.withLock {
+        withContext(graph.dispatcher) {
+            val key = graph.journal.binding()?.accountKey ?: return@withContext null
+            val controller = running?.controller
+            if (controller != null && controller.accountKey == key) {
+                return@withContext safe(null as WatchMessage?) { controller.sessionState(makeId(), clock().toString()) }
+            }
+            terminalState?.takeIf { it.accountKey == key &&
+                (WatchTimestamp.milliseconds(it.sentAtUtc) ?: 0) >= clock().toEpochMilli() - 120_000 }
+        }
+    }
+
+    suspend fun remote(message: WatchMessage): Boolean = lock.withLock {
+        withContext(graph.dispatcher) {
+            val body = message.body as? WatchMessageBody.SessionCommandBody ?: return@withContext false
+            val controller = running?.controller ?: return@withContext false
+            if (message.accountKey != controller.accountKey || graph.journal.binding()?.accountKey != controller.accountKey ||
+                body.command.sessionId != controller.sessionId) return@withContext false
+            val outcome = safe(CommandOutcome.Ignored as CommandOutcome) { controller.apply(message) }
+            when (outcome) {
+                CommandOutcome.NeedsFinish -> finishLocked(alreadyMarked = true)
+                CommandOutcome.Applied -> {
+                    when (body.command.command) {
+                        "pause" -> sensorCall(Unit) { sensors.pause() }
+                        "resume" -> sensorCall(Unit) { sensors.resume() }
+                        "discard" -> {
+                            terminalState = safe(null as WatchMessage?) { controller.sessionState(makeId(), clock().toString()) }
+                            wrapUp()
+                        }
+                    }
+                    didAct(controller)
+                }
+                else -> Unit
+            }
+            outcome != CommandOutcome.Ignored
+        }
+    }.also { if (it) graph.outbox.flush() }
 
     private suspend fun wrapUp() {
         readingsJob?.cancel()
@@ -289,6 +335,7 @@ class WorkoutRunner(
             if (bound == current.controller.accountKey) return@withContext
             // The wipe may already have removed the session rows: ending the sensors is what matters.
             safe(Unit) { current.controller.discard() }
+            terminalState = null
             wrapUp()
         }
     }
@@ -305,6 +352,7 @@ class WorkoutRunner(
             withContext(graph.dispatcher) {
                 val journal = graph.journal
                 val binding = journal.binding()
+                if (binding != null && journal.activeActivity(binding.accountKey) != null) return@withContext
                 abandonUnownedSessions(binding?.accountKey)
                 var restored: WorkoutController? = null
                 if (binding != null && running == null) {

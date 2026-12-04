@@ -44,6 +44,7 @@ String _state({
   String? endReason,
   String owner = 'watch',
   Map<String, Object?>? activity,
+  int? revision,
 }) {
   final json = jsonDecode(
     File('../../contracts/watch_link/v1/fixtures/valid/session_state.json')
@@ -58,6 +59,7 @@ String _state({
   body['session_id'] = session;
   body['owner'] = owner;
   body['status'] = status;
+  if (revision != null) body['last_sequence'] = revision;
   body['started_at_utc'] = _t0.toIso8601String();
   if (status == 'ended') {
     body.remove('rest_deadline_utc');
@@ -187,6 +189,32 @@ void main() {
     await h.start();
     h.link.receive(_state(owner: 'phone'));
     expect(h.state.workout, isNull);
+    h.dispose();
+  });
+
+  testWidgets('higher activity revision survives a clock rollback', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    await h.start();
+    const activity = <String, Object?>{'kind': 'run', 'indoor': false};
+    h.link.receive(
+      _state(at: const Duration(seconds: 20), revision: 5, activity: activity),
+    );
+    h.link.receive(
+      _state(at: const Duration(seconds: 10), revision: 6, activity: activity),
+    );
+    expect(h.state.workout?.lastSequence, 6);
+    h.link.receive(
+      _state(
+        at: const Duration(seconds: 5),
+        revision: 6,
+        activity: activity,
+        status: 'ended',
+      ),
+    );
+    expect(h.state.workout, isNull);
+    expect(h.state.ended?.completed, isTrue);
     h.dispose();
   });
 

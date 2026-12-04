@@ -8,7 +8,11 @@ import `in`.beyondrep.wear.link.DataItems
 import `in`.beyondrep.wear.link.DataLayerLink
 import `in`.beyondrep.wear.link.OutboxFlusher
 import `in`.beyondrep.wear.link.WearDataItems
+import `in`.beyondrep.wear.link.WearLiveLink
 import `in`.beyondrep.wear.store.AndroidSqlDatabase
+import `in`.beyondrep.wear.workout.ActivityRunner
+import `in`.beyondrep.wear.exercise.HealthServicesSensors
+import `in`.beyondrep.wear.exercise.WorkoutServiceControl
 import `in`.beyondrep.wear.workout.RunnerFactory
 import `in`.beyondrep.wear.workout.WorkoutRunner
 import kotlinx.coroutines.CancellationException
@@ -74,6 +78,19 @@ class WatchGraph(
 
     /** The workout on the watch: journal, Health Services session, foreground service. */
     val runner: WorkoutRunner by lazy { RunnerFactory.create(this, appContext) }
+
+    val activityRunner: ActivityRunner by lazy {
+        ActivityRunner(this, HealthServicesSensors(appContext), WorkoutServiceControl(appContext))
+    }
+
+    val live: WearLiveLink by lazy { WearLiveLink(this, appContext) }
+
+    suspend fun restoreRecording() {
+        live.start()
+        activityRunner.restore()
+        if (!activityRunner.isRecording) runner.restore()
+        else outbox.flush()
+    }
 
     companion object {
         @Volatile

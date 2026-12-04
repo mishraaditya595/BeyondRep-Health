@@ -69,3 +69,7 @@ Implemented in source; not device-verified.
 ## Wear OS companion
 
 The Wear OS app follows [ADR-0015](adr/0015-wear-os-companion.md): native Kotlin/Compose, the phone's app ID and signing key, the Wear Data Layer as transport, and the same ownership and backup rules as the Apple Watch. Stage 1 (the JVM watch core in `apps/wear_os/core`) and stage 2 (the Data Layer link with the Android phone, the Home and Train glance and the Play job that drafts both bundles) are implemented in source and not device-verified; the Health Services recording described above remains unimplemented.
+
+### Wear OS live workouts and activities (PR #158)
+
+Source implementation adds native standalone walk/run/cycle/hike, a durable owner checkpoint, transient MessageClient strength/activity follower in both directions, and local outdoor GPS route history when location is authorized. The activity heartbeat is 15 s active, 30 s paused; strength remains 30 s. No phone measurement is merged. The existing Android Health Connect workout writer receives the activity type and distance. Wear route transfer and Health Connect route attachment/readback remain deferred: Google Data Layer does not guarantee a Bluetooth-only ChannelClient path. No raw route, hash or manifest is sent; local routes are not in backups or exports. Summary ACK is not a route ACK. Physical checks and release remain pending (see RELEASE.md).

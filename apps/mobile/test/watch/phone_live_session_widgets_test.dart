@@ -132,7 +132,7 @@ void main() {
     expect(_Counting.builds, 1);
   });
 
-  group('Open on Apple Watch', () {
+  group('Follow on watch', () {
     late Directory directory;
     late Store store;
     late FakeWatchLiveLink link;
@@ -191,8 +191,8 @@ void main() {
         await show(tester, installed: true);
         await tester.tap(find.byKey(const Key('logger-more')));
         await tester.pumpAndSettle();
-        expect(find.text('Open on Apple Watch'), findsOneWidget);
-        await tester.tap(find.text('Open on Apple Watch'));
+        expect(find.text('Follow on watch'), findsOneWidget);
+        await tester.tap(find.text('Follow on watch'));
         await tester.pumpAndSettle();
         expect(link.watchAppStarts, 1);
         // The controller's 30 s timer must be gone before the test ends.
@@ -208,7 +208,7 @@ void main() {
       await tester.tap(find.byKey(const Key('logger-more')));
       await tester.pumpAndSettle();
       expect(find.text('Pause'), findsOneWidget);
-      expect(find.text('Open on Apple Watch'), findsNothing);
+      expect(find.text('Follow on watch'), findsNothing);
       expect(link.watchAppStarts, 0);
     });
   });

@@ -212,7 +212,7 @@ void main() {
     await h.pump();
     await h.receive(_state());
     expect(find.text('Synthetic push day'), findsOneWidget);
-    expect(find.text('Apple Watch'), findsWidgets);
+    expect(find.text('Watch'), findsWidgets);
     expect(find.text('Synthetic press'), findsOneWidget);
     expect(find.byKey(const ValueKey('live-current-set')), findsOneWidget);
     expect(find.byKey(const ValueKey('live-set-$_set2')), findsOneWidget);
@@ -260,7 +260,7 @@ void main() {
     await h.receive(_state());
     h.link.disconnect();
     await tester.pump();
-    expect(find.text('Apple Watch out of reach'), findsOneWidget);
+    expect(find.text('Watch out of reach'), findsOneWidget);
     final finish = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Finish'),
     );
@@ -303,7 +303,7 @@ void main() {
     await h.receive(_state(at: 3, status: 'ended'));
     await tester.pumpAndSettle();
     expect(find.text('Train home'), findsOneWidget);
-    expect(find.text('Saved on your Apple Watch'), findsOneWidget);
+    expect(find.text('Saved on your watch'), findsOneWidget);
     await h.close();
   });
 
@@ -332,12 +332,12 @@ void main() {
     await tester.tap(find.text('Open watch workout'));
     await tester.pumpAndSettle();
     await h.receive(_state());
-    expect(find.text('Apple Watch workout'), findsOneWidget);
+    expect(find.text('Watch workout'), findsOneWidget);
     await h.receive(_state(at: 3, status: 'ended'));
     await tester.pumpAndSettle();
     expect(find.text('Today home'), findsOneWidget);
     expect(find.text('Train home'), findsNothing);
-    expect(find.text('Saved on your Apple Watch'), findsOneWidget);
+    expect(find.text('Saved on your watch'), findsOneWidget);
     await h.close();
   });
 
@@ -349,18 +349,18 @@ void main() {
     expect(find.text('Train home'), findsOneWidget);
     await h.receive(_state());
     await tester.pumpAndSettle();
-    expect(find.text('Apple Watch workout'), findsOneWidget);
+    expect(find.text('Watch workout'), findsOneWidget);
     h.router.pop();
     await tester.pumpAndSettle();
     expect(find.text('Train home'), findsOneWidget);
     await h.receive(_state(at: 4));
     await tester.pumpAndSettle();
-    expect(find.text('Apple Watch workout'), findsNothing);
+    expect(find.text('Watch workout'), findsNothing);
     // The Train card still offers it.
-    expect(find.text('Workout on your Apple Watch'), findsOneWidget);
+    expect(find.text('Workout on your watch'), findsOneWidget);
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    expect(find.text('Apple Watch workout'), findsOneWidget);
+    expect(find.text('Watch workout'), findsOneWidget);
     await h.close();
   });
 
@@ -371,13 +371,13 @@ void main() {
       await h.pump(initial: '/train');
       await h.receive(_state());
       await tester.pumpAndSettle();
-      expect(find.text('Apple Watch workout'), findsOneWidget);
+      expect(find.text('Watch workout'), findsOneWidget);
       h.router.pop();
       await tester.pumpAndSettle();
       const other = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
       await h.receive(_state(at: 5, session: other));
       await tester.pumpAndSettle();
-      expect(find.text('Apple Watch workout'), findsNothing);
+      expect(find.text('Watch workout'), findsNothing);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -385,7 +385,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(find.text('Apple Watch workout'), findsOneWidget);
+      expect(find.text('Watch workout'), findsOneWidget);
       await h.close();
     },
   );
@@ -408,7 +408,7 @@ void main() {
     await tester.pumpAndSettle();
     await h.receive(_state());
     await tester.pumpAndSettle();
-    expect(find.text('Apple Watch workout'), findsOneWidget);
+    expect(find.text('Watch workout'), findsOneWidget);
     await h.close();
   });
 
@@ -436,12 +436,12 @@ void main() {
     await h.receive(_state());
     await tester.pumpAndSettle();
     expect(find.text('Test dialog'), findsOneWidget);
-    expect(find.text('Apple Watch workout'), findsNothing);
+    expect(find.text('Watch workout'), findsNothing);
     await tester.tap(find.text('No'));
     await tester.pumpAndSettle();
     await h.receive(_state(at: 3));
     await tester.pumpAndSettle();
-    expect(find.text('Apple Watch workout'), findsOneWidget);
+    expect(find.text('Watch workout'), findsOneWidget);
     await h.close();
   });
 
@@ -488,7 +488,7 @@ void main() {
     await tester.tap(find.text('Start test'));
     await tester.pumpAndSettle();
     expect(started, isFalse);
-    expect(find.text('Apple Watch workout'), findsOneWidget);
+    expect(find.text('Watch workout'), findsOneWidget);
     await h.close();
   });
 
@@ -591,7 +591,7 @@ void main() {
     );
     expect(borders, findsNothing);
     expect(
-      find.bySemanticsLabel(RegExp('Current set on your Apple Watch')),
+      find.bySemanticsLabel(RegExp('Current set on your watch')),
       findsOneWidget,
     );
     await h.close();
@@ -607,7 +607,7 @@ void main() {
     expect(find.text('On your watch'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('On your watch')), findsNothing);
     expect(
-      find.bySemanticsLabel(RegExp('Current set on your Apple Watch')),
+      find.bySemanticsLabel(RegExp('Current set on your watch')),
       findsOneWidget,
     );
     await h.close();

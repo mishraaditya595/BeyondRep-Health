@@ -55,10 +55,11 @@ class WearMainActivity : ComponentActivity() {
         setContent { RootScreen(viewModel) }
         // Idempotent: the runner follows account changes once per process, not once per activity.
         graph.runner.observe()
+        graph.activityRunner.observe()
         lifecycleScope.launch {
             // The phone coming within reach: put what is waiting for it.
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                graph.phoneReachable.collect { if (it) graph.outbox.flush() }
+                graph.phoneReachable.collect { if (it) { graph.outbox.flush(); graph.live.join(); graph.live.publish(true) } }
             }
         }
         lifecycleScope.launch {
@@ -66,7 +67,7 @@ class WearMainActivity : ComponentActivity() {
             graph.pruneStale()
             // A workout the system interrupted comes back from the journal.
             try {
-                graph.runner.restore()
+                graph.restoreRecording()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -89,6 +90,7 @@ class WearMainActivity : ComponentActivity() {
             }
             reachability.refresh()
             graph.outbox.flush()
+            graph.live.join()
         }
     }
 

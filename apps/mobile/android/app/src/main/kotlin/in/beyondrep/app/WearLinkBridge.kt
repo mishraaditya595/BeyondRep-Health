@@ -10,6 +10,8 @@ import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.PutDataMapRequest
+import com.google.android.gms.wearable.MessageClient
+import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
@@ -46,10 +48,11 @@ class WearLinkBridge(
     messenger: BinaryMessenger,
 ) : MethodChannel.MethodCallHandler,
     DataClient.OnDataChangedListener,
-    CapabilityClient.OnCapabilityChangedListener {
+    CapabilityClient.OnCapabilityChangedListener, MessageClient.OnMessageReceivedListener {
 
     private companion object {
         const val CHANNEL = "beyondrep/watch_link"
+        const val LIVE_PATH = "/beyondrep/live/v1"
         const val WATCH_CAPABILITY = "beyondrep_watch_app"
         const val CONTEXT_PREFIX = "/beyondrep/context/"
         const val PHONE_QUEUE_PREFIX = "/beyondrep/queue/phone/"
@@ -61,6 +64,9 @@ class WearLinkBridge(
     }
 
     private val channel = MethodChannel(messenger, CHANNEL)
+    private val liveChannel = MethodChannel(messenger, "beyondrep/watch_live")
+    private val messageClient get() = Wearable.getMessageClient(context)
+    private var liveReady = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val dataClient: DataClient get() = Wearable.getDataClient(context)
     private val nodeClient get() = Wearable.getNodeClient(context)
@@ -79,9 +85,23 @@ class WearLinkBridge(
         if (registered) return
         registered = true
         channel.setMethodCallHandler(this)
+        liveChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "ready" -> { liveReady = true; result.success(null) }
+                "sendCommand", "sendState" -> {
+                    val json = (call.arguments as? Map<*, *>)?.get(JSON_KEY) as? String
+                    scope.launch { result.success(json != null && sendLive(json)) }
+                }
+                // Android cannot reliably start a paired watch activity from a background app.
+                // The watch joins when opened; the controller continues to broadcast its state.
+                "startWatchApp" -> result.success(false)
+                else -> result.notImplemented()
+            }
+        }
         scope.launch {
             try {
                 dataClient.addListener(this@WearLinkBridge).await()
+                messageClient.addListener(this@WearLinkBridge).await()
                 capabilityClient.addListener(this@WearLinkBridge, WATCH_CAPABILITY).await()
             } catch (e: CancellationException) {
                 throw e
@@ -95,8 +115,11 @@ class WearLinkBridge(
         if (!registered) return
         registered = false
         channel.setMethodCallHandler(null)
+        liveChannel.setMethodCallHandler(null)
+        liveReady = false
         try {
             dataClient.removeListener(this)
+            messageClient.removeListener(this)
             capabilityClient.removeListener(this)
         } catch (_: Exception) {
             // Wearable API unavailable; there was no listener to remove.
@@ -190,6 +213,30 @@ class WearLinkBridge(
         }
     }
 
+    private suspend fun livePeer(): String? = try {
+        capabilityClient.getCapability(WATCH_CAPABILITY, CapabilityClient.FILTER_REACHABLE)
+            .await().nodes.filter { it.isNearby }.singleOrNull()?.id
+    } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+
+    private suspend fun sendLive(json: String): Boolean {
+        val bytes = json.toByteArray(Charsets.UTF_8)
+        if (bytes.size !in 1..MAX_JSON_BYTES) return false
+        return try {
+            val peer = livePeer() ?: return false
+            messageClient.sendMessage(peer, LIVE_PATH, bytes).await()
+            true
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+    }
+
+    override fun onMessageReceived(event: MessageEvent) {
+        if (event.path != LIVE_PATH || event.data.size !in 1..MAX_JSON_BYTES) return
+        val source = event.sourceNodeId
+        val text = event.data.toString(Charsets.UTF_8)
+        scope.launch {
+            if (liveReady && livePeer() == source) liveChannel.invokeMethod("liveMessage", text)
+        }
+    }
+
     // --- Status -------------------------------------------------------------
 
     private suspend fun watchStatus(): Map<String, Boolean> {
@@ -228,6 +275,7 @@ class WearLinkBridge(
         scope.launch {
             channel.invokeMethod("watchStateChanged", null)
             channel.invokeMethod("watchReachabilityChanged", null)
+            if (info.nodes.none { it.isNearby } && liveReady) liveChannel.invokeMethod("liveDisconnected", null)
         }
     }
 

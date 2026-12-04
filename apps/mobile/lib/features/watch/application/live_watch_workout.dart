@@ -200,15 +200,24 @@ class LiveWatchWorkoutController extends Notifier<LiveWatchState> {
     if (key == null || message.accountKey != key) return;
     final sentAt = DateTime.parse(message.sentAtUtc).toUtc();
     final current = state.workout;
-    if (current != null &&
-        (sentAt.isBefore(current.sentAt) ||
-            message.messageId.toLowerCase() ==
-                current.messageId.toLowerCase() ||
-            (message.activity != null &&
-                message.sessionId.toLowerCase() ==
-                    current.sessionId.toLowerCase() &&
-                message.lastSequence < current.lastSequence))) {
-      return;
+    if (current != null) {
+      if (message.messageId.toLowerCase() == current.messageId.toLowerCase()) {
+        return;
+      }
+      final sameSession =
+          message.sessionId.toLowerCase() == current.sessionId.toLowerCase();
+      if (sameSession && message.activity != null) {
+        // The revision survives a restart; owner wall time only orders
+        // equal-revision metric snapshots. A valid terminal state wins.
+        if (message.lastSequence < current.lastSequence ||
+            (message.lastSequence == current.lastSequence &&
+                message.status != 'ended' &&
+                !sentAt.isAfter(current.sentAt))) {
+          return;
+        }
+      } else if (sentAt.isBefore(current.sentAt)) {
+        return;
+      }
     }
     final sessionId = message.sessionId.toLowerCase();
     if (_ended.contains(sessionId)) return;

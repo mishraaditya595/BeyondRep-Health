@@ -1,5 +1,12 @@
 package `in`.beyondrep.wear.core.store
 
+import `in`.beyondrep.wear.core.link.PhoneStateOrder
+import `in`.beyondrep.wear.core.activity.ActivityRoutePacket
+import `in`.beyondrep.wear.core.activity.RoutePoint
+import `in`.beyondrep.wear.core.activity.ActivityKind
+import `in`.beyondrep.wear.core.activity.ActivityMessages
+import `in`.beyondrep.wear.core.activity.ActivityPhase
+import `in`.beyondrep.wear.core.activity.ActivitySession
 import `in`.beyondrep.wear.core.contracts.ContractException
 import `in`.beyondrep.wear.core.contracts.WatchMessage
 import `in`.beyondrep.wear.core.contracts.WatchMessageBody
@@ -39,6 +46,13 @@ data class ActiveSession(
     val commandIds: Set<String>,
 )
 
+data class ActivityRow(
+    val id: String, val accountKey: String, val offsetMinutes: Int,
+    val sequence: Int, val session: ActivitySession,
+) {
+    val name: String get() = (if (session.indoor) "Indoor " else "Outdoor ") + session.kind.wireValue
+}
+
 class JournalException(message: String) : Exception(message)
 
 /**
@@ -47,7 +61,7 @@ class JournalException(message: String) : Exception(message)
  * action writes state and the outbound message together, so after a crash both exist or neither
  * does. The schema is Swift's journal version 8 without the `links` table (Wear sends no
  * `workout_link`), plus `session_health` (stage 3b: the heart rate and calories of a finished
- * workout, kept only until the phone's ack or 7 days); `user_version` 2. Every table is created
+ * workout, kept only until the phone's ack or 7 days); `user_version` 4 includes activity checkpoints, live follower snapshots and local route points. Every table is created
  * with IF NOT EXISTS, so a stage 3a database (`user_version` 1) gains the new table and keeps its rows.
  */
 class WatchJournal(
@@ -68,7 +82,12 @@ class WatchJournal(
             db.execute("CREATE TABLE IF NOT EXISTS link_state(slot INTEGER PRIMARY KEY CHECK(slot = 1), last_received_ms INTEGER NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS follower(slot INTEGER PRIMARY KEY CHECK(slot = 1), session_id TEXT NOT NULL, account_key TEXT NOT NULL, joined_at_ms INTEGER NOT NULL, phase TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS session_health(session_id TEXT PRIMARY KEY, account_key TEXT NOT NULL, message_id TEXT NOT NULL, message_json TEXT NOT NULL, ended_at_ms INTEGER NOT NULL)")
-            db.execute("PRAGMA user_version = 2")
+            db.execute("CREATE TABLE IF NOT EXISTS activities(id TEXT PRIMARY KEY, account_key TEXT NOT NULL, offset_minutes INTEGER NOT NULL, sequence INTEGER NOT NULL, kind TEXT NOT NULL, indoor INTEGER NOT NULL, started_ms INTEGER NOT NULL, phase TEXT NOT NULL, updated_ms INTEGER NOT NULL, paused_ms INTEGER NOT NULL, paused_at_ms INTEGER, ended_ms INTEGER, distance_m INTEGER, moving_s INTEGER, delivery TEXT)")
+            db.execute("CREATE INDEX IF NOT EXISTS activities_account_phase ON activities(account_key, phase)")
+            db.execute("CREATE TABLE IF NOT EXISTS phone_live(slot INTEGER PRIMARY KEY CHECK(slot=1), account_key TEXT NOT NULL, json TEXT NOT NULL, received_ms INTEGER NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS activity_route_points(account_key TEXT NOT NULL, activity_id TEXT NOT NULL, ordinal INTEGER NOT NULL, segment INTEGER NOT NULL, lat INTEGER NOT NULL, lon INTEGER NOT NULL, elapsed INTEGER NOT NULL, accuracy INTEGER NOT NULL, PRIMARY KEY(activity_id, ordinal))")
+            db.execute("CREATE TABLE IF NOT EXISTS activity_route_breaks(activity_id TEXT PRIMARY KEY, min_ms INTEGER NOT NULL)")
+            db.execute("PRAGMA user_version = 4")
         }
     }
 
@@ -161,7 +180,7 @@ class WatchJournal(
             // A discarded session leaves nothing to resend against; a completed one keeps its rows
             // until the phone's ack, so a resent `finish` stays a duplicate.
             if (sessionState.status == "abandoned") {
-                db.execute("DELETE FROM applied_commands WHERE session_id = ?", listOf(text(sessionId)))
+                db.execute("DELETE FROM applied_commands WHERE session_id = ? AND NOT EXISTS (SELECT 1 FROM activities WHERE id=?)", listOf(text(sessionId), text(sessionId)))
             }
         }
     }
@@ -249,6 +268,27 @@ class WatchJournal(
         return FollowerRow(textAt(row, 0) ?: return null, textAt(row, 1) ?: return null, intAt(row, 2) ?: return null, textAt(row, 3) ?: return null)
     }
 
+    fun phoneState(key: String): WatchMessage? =
+        db.query("SELECT json FROM phone_live WHERE slot=1 AND account_key=?", listOf(text(key)))
+            .firstOrNull()?.let { textAt(it, 0) }?.let(WatchMessage::decode)
+
+    fun phoneStateReceivedAt(key: String): Long? =
+        db.query("SELECT received_ms FROM phone_live WHERE slot=1 AND account_key=?", listOf(text(key)))
+            .firstOrNull()?.let { intAt(it, 0) }
+
+    /** Never creates a second recording owner. The terminal snapshot stays as a replay tombstone. */
+    fun savePhoneState(message: WatchMessage, receivedAtMs: Long): Boolean = db.transaction {
+        val state = message.body as? WatchMessageBody.SessionState ?: return@transaction false
+        val key = binding()?.accountKey ?: return@transaction false
+        if (message.accountKey != key || activeActivity(key) != null || activeSession(key) != null) return@transaction false
+        if (!PhoneStateOrder.accepts(phoneState(key), message)) return@transaction false
+        db.execute("INSERT OR REPLACE INTO phone_live(slot,account_key,json,received_ms) VALUES(1,?,?,?)",
+            listOf(text(key), text(message.encode()), int(receivedAtMs)))
+        if (PhoneStateOrder.value(state, "status") == "ended") clearFollower()
+        else saveFollower(state.sessionId, key, receivedAtMs, "following")
+        true
+    }
+
     fun clearFollower() {
         db.execute("DELETE FROM follower")
     }
@@ -283,6 +323,7 @@ class WatchJournal(
             db.execute(
                 "UPDATE sessions SET delivery = ? WHERE session_id = ?",
                 listOf(text(if (rejected) "rejected" else "delivered"), text(sessionId)))
+            db.execute("UPDATE activities SET delivery = ? WHERE id = ?", listOf(text(if (rejected) "rejected" else "delivered"), text(sessionId)))
             if (rejected) AckEffect.Rejected(sessionId) else AckEffect.Delivered(sessionId)
         }
 
@@ -302,8 +343,9 @@ class WatchJournal(
     fun pendingWorkoutHealth(accountKey: String, limit: Int): List<WatchMessage> =
         decodeAll(
             db.query(
-                "SELECT h.message_json FROM session_health h JOIN sessions s ON s.session_id = h.session_id " +
-                    "WHERE h.account_key = ? AND s.delivery = 'delivered' ORDER BY h.rowid LIMIT ?",
+                "SELECT h.message_json FROM session_health h " +
+                    "WHERE h.account_key = ? AND (EXISTS (SELECT 1 FROM sessions s WHERE s.session_id = h.session_id AND s.account_key = h.account_key AND s.delivery = 'delivered') " +
+                    "OR EXISTS (SELECT 1 FROM activities a WHERE a.id = h.session_id AND a.account_key = h.account_key AND a.delivery = 'delivered')) ORDER BY h.rowid LIMIT ?",
                 listOf(text(accountKey), int(limit))))
 
     /** The account a stored series belongs to, null when no series has that message id. */
@@ -313,7 +355,7 @@ class WatchJournal(
 
     /** `queued`, `delivered` or `rejected`; null before the workout is queued. */
     fun delivery(sessionId: String): String? =
-        db.query("SELECT delivery FROM sessions WHERE session_id = ?", listOf(text(sessionId))).firstOrNull()?.let { textAt(it, 0) }
+        db.query("SELECT delivery FROM sessions WHERE session_id = ? UNION ALL SELECT delivery FROM activities WHERE id = ?", listOf(text(sessionId), text(sessionId))).firstOrNull()?.let { textAt(it, 0) }
 
     /** Every stored event of a session in sequence order, whatever its status. */
     fun events(sessionId: String): List<WorkoutEventV2> =
@@ -462,13 +504,21 @@ class WatchJournal(
      */
     fun clearAccount(key: String, wipeUnsent: Boolean) {
         db.transaction {
+            db.execute("DELETE FROM follower WHERE account_key = ? AND EXISTS (SELECT 1 FROM phone_live WHERE account_key = ?)", listOf(text(key), text(key)))
+            db.execute("DELETE FROM phone_live WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM plans WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM health WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM session_health WHERE account_key = ?", listOf(text(key)))
             // The received time belongs to the bound account, so it goes with it.
             db.execute("DELETE FROM link_state WHERE EXISTS (SELECT 1 FROM binding WHERE account_key = ?)", listOf(text(key)))
             db.execute("DELETE FROM binding WHERE account_key = ?", listOf(text(key)))
+            db.execute("DELETE FROM applied_commands WHERE session_id IN (SELECT id FROM activities WHERE account_key=? AND (phase='DISCARDED' OR delivery IN ('delivered','rejected') OR ?=1))", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
+            // Summary ACK is not a route ACK. Without route transfer, keep the only copy quarantined on sign-out.
+            db.execute("DELETE FROM activity_route_points WHERE account_key = ? AND ?=1", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
+            db.execute("DELETE FROM activity_route_breaks WHERE activity_id IN (SELECT id FROM activities WHERE account_key = ? AND ?=1)", listOf(text(key), int(if (wipeUnsent) 1 else 0)))
+            db.execute("DELETE FROM activities WHERE account_key = ? AND (phase = 'DISCARDED' OR delivery IN ('delivered','rejected')) AND NOT EXISTS (SELECT 1 FROM activity_route_points WHERE activity_id=activities.id)", listOf(text(key)))
             if (!wipeUnsent) return@transaction
+            db.execute("DELETE FROM activities WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM events WHERE session_id IN (SELECT session_id FROM sessions WHERE account_key = ?)", listOf(text(key)))
             db.execute("DELETE FROM applied_commands WHERE session_id IN (SELECT session_id FROM sessions WHERE account_key = ?)", listOf(text(key)))
             db.execute("DELETE FROM sessions WHERE account_key = ?", listOf(text(key)))
@@ -498,8 +548,9 @@ class WatchJournal(
             if (binding != null && received != null && received < nowMs - maxSilenceDays.toLong() * 86_400_000L) {
                 val busy = db.query(
                     "SELECT 1 FROM sessions WHERE account_key = ? AND status IN ('active','paused') " +
-                        "UNION SELECT 1 FROM follower WHERE account_key = ? LIMIT 1",
-                    listOf(text(binding.accountKey), text(binding.accountKey)))
+                        "UNION SELECT 1 FROM follower WHERE account_key = ? " +
+                        "UNION SELECT 1 FROM activities WHERE account_key = ? AND phase IN ('ACTIVE','PAUSED') LIMIT 1",
+                    listOf(text(binding.accountKey), text(binding.accountKey), text(binding.accountKey)))
                 if (busy.isEmpty()) {
                     recordCleared(binding.accountKey, binding.sentAtMs)
                     clearAccount(binding.accountKey, wipeUnsent = false)
@@ -520,6 +571,172 @@ class WatchJournal(
      * `accountKey`'s newest active or paused session with its events, replayed state and the phone
      * command ids already applied. Another account's session is never returned.
      */
+
+    private val activityColumns = "id,account_key,offset_minutes,sequence,kind,indoor,started_ms,phase,updated_ms,paused_ms,paused_at_ms,ended_ms,distance_m,moving_s"
+
+    private fun activityRow(row: List<SqlValue>): ActivityRow = ActivityRow(
+        checkNotNull(textAt(row, 0)), checkNotNull(textAt(row, 1)),
+        checkNotNull(intAt(row, 2)).toInt(), checkNotNull(intAt(row, 3)).toInt(),
+        ActivitySession.restore(
+            ActivityKind.valueOf(checkNotNull(textAt(row, 4))), intAt(row, 5) == 1L,
+            checkNotNull(intAt(row, 6)), ActivityPhase.valueOf(checkNotNull(textAt(row, 7))),
+            checkNotNull(intAt(row, 8)), checkNotNull(intAt(row, 9)), intAt(row, 10), intAt(row, 11),
+            intAt(row, 12)?.toInt(), intAt(row, 13)?.toInt(),
+        ),
+    )
+
+    fun activeActivity(accountKey: String): ActivityRow? =
+        db.query("SELECT $activityColumns FROM activities WHERE account_key = ? AND phase IN ('ACTIVE','PAUSED') LIMIT 1",
+            listOf(text(accountKey))).firstOrNull()?.let(::activityRow)
+
+    fun activityById(accountKey: String, id: String): ActivityRow? =
+        db.query("SELECT $activityColumns FROM activities WHERE account_key=? AND id=?", listOf(text(accountKey), text(id)))
+            .firstOrNull()?.let(::activityRow)
+
+    /** Remote command and lifecycle change share one transaction. Repeated commands keep the original result. */
+    fun applyActivityCommand(message: WatchMessage, atMillis: Long): ActivityRow? = db.transaction {
+        val command = (message.body as? WatchMessageBody.SessionCommandBody)?.command ?: return@transaction null
+        val key = binding()?.accountKey ?: return@transaction null
+        if (key != message.accountKey) return@transaction null
+        val row = activityById(key, command.sessionId) ?: return@transaction null
+        val id = command.commandId.lowercase()
+        if (commandResult(row.id, id) != null) return@transaction row
+        val now = maxOf(atMillis, row.session.lastUpdatedAtMillis)
+        val next = try {
+            when (command.command) {
+                "pause" -> row.session.pause(now)
+                "resume" -> row.session.resume(now)
+                "finish" -> row.session.finish(now)
+                "discard" -> row.session.discard(now)
+                else -> null
+            }
+        } catch (_: IllegalArgumentException) { null }
+        if (next == null || command.set != null || command.exerciseId != null || command.restSeconds != null) {
+            recordCommand(row.id, id, "rejected", "not_allowed")
+            return@transaction row
+        }
+        val saved = updateActivity(row, next)
+        recordCommand(row.id, id, "applied", null)
+        saved
+    }
+
+    fun completedActivities(accountKey: String): List<ActivityRow> =
+        db.query("SELECT $activityColumns FROM activities WHERE account_key = ? AND phase = 'COMPLETED' ORDER BY ended_ms DESC",
+            listOf(text(accountKey))).map(::activityRow)
+
+    fun startActivity(id: String, kind: ActivityKind, indoor: Boolean, atMillis: Long, offsetMinutes: Int): ActivityRow =
+        db.transaction {
+            val key = binding()?.accountKey ?: throw JournalException("no binding")
+            require(offsetMinutes in -840..840)
+            require(activeActivity(key) == null && activeSession(key) == null && follower() == null)
+            val row = ActivityRow(id, key, offsetMinutes, 1, ActivitySession.start(kind, indoor, atMillis))
+            // Validate identifiers and all other contract fields before committing a new session.
+            ActivityMessages.live(row.session, id, row.name, key, makeId(), atMillis, row.sequence)
+            db.execute("INSERT INTO activities($activityColumns) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", activityValues(row))
+            row
+        }
+
+    private fun nullableInt(value: Long?): SqlValue = value?.let(::int) ?: SqlValue.Null
+
+    private fun activityValues(row: ActivityRow): List<SqlValue> {
+        val a = row.session
+        return listOf(text(row.id), text(row.accountKey), int(row.offsetMinutes), int(row.sequence),
+            text(a.kind.name), int(if (a.indoor) 1 else 0), int(a.startedAtMillis), text(a.phase.name),
+            int(a.lastUpdatedAtMillis), int(a.pausedMillis), nullableInt(a.pausedAtMillis),
+            nullableInt(a.endedAtMillis), nullableInt(a.distanceMeters?.toLong()), nullableInt(a.movingSeconds?.toLong()))
+    }
+
+    /** Checkpoint and completed outbox are committed in the same transaction; stale callers cannot overwrite. */
+    fun updateActivity(previous: ActivityRow, next: ActivitySession): ActivityRow = db.transaction {
+        require(binding()?.accountKey == previous.accountKey)
+        require(activeActivity(previous.accountKey) == previous)
+        val old = previous.session
+        require(next.kind == old.kind && next.indoor == old.indoor && next.startedAtMillis == old.startedAtMillis)
+        require(next.lastUpdatedAtMillis >= old.lastUpdatedAtMillis)
+        val expected = when (next.phase) {
+            ActivityPhase.ACTIVE -> if (old.phase == ActivityPhase.PAUSED) old.resume(next.lastUpdatedAtMillis)
+                else old.measure(next.distanceMeters, next.movingSeconds, next.lastUpdatedAtMillis)
+            ActivityPhase.PAUSED -> old.pause(next.lastUpdatedAtMillis)
+            ActivityPhase.COMPLETED -> old.finish(next.lastUpdatedAtMillis)
+            ActivityPhase.DISCARDED -> old.discard(next.lastUpdatedAtMillis)
+        }
+        require(next == expected)
+        if (next == old) return@transaction previous
+        val row = previous.copy(sequence = previous.sequence + 1, session = next)
+        val values = activityValues(row)
+        db.execute("UPDATE activities SET account_key=?,offset_minutes=?,sequence=?,kind=?,indoor=?,started_ms=?,phase=?,updated_ms=?,paused_ms=?,paused_at_ms=?,ended_ms=?,distance_m=?,moving_s=? WHERE id=?",
+            values.drop(1) + values.first())
+        if (old.phase == ActivityPhase.PAUSED && next.phase == ActivityPhase.ACTIVE) {
+            breakActivityRoute(row.id, row.accountKey, next.lastUpdatedAtMillis)
+        }
+        if (next.phase == ActivityPhase.DISCARDED) {
+            db.execute("DELETE FROM activity_route_points WHERE activity_id=? AND account_key=?", listOf(text(row.id), text(row.accountKey)))
+        }
+        if (next.phase == ActivityPhase.DISCARDED || next.phase == ActivityPhase.COMPLETED) {
+            db.execute("DELETE FROM activity_route_breaks WHERE activity_id=?", listOf(text(row.id)))
+        }
+        if (next.phase == ActivityPhase.COMPLETED) {
+            val message = ActivityMessages.completed(next, row.id, row.name, row.accountKey, makeId(),
+                next.lastUpdatedAtMillis, row.sequence, row.offsetMinutes)
+            enqueue(message, row.id)
+            db.execute("UPDATE activities SET delivery='queued' WHERE id=?", listOf(text(row.id)))
+            // The existing Android health inbox owns the one platform workout write.
+            if (next.lastUpdatedAtMillis > next.startedAtMillis) {
+                val health = WatchMessage(makeId(), Instant.ofEpochMilli(next.lastUpdatedAtMillis).toString(), row.accountKey,
+                    WatchMessageBody.WorkoutHealth(row.id, Instant.ofEpochMilli(next.startedAtMillis).toString(),
+                        Instant.ofEpochMilli(next.lastUpdatedAtMillis).toString(), emptyList(), null))
+                saveWorkoutHealth(row.id, row.accountKey, WatchMessage.decode(health.encode()), next.lastUpdatedAtMillis)
+            }
+        }
+        row
+    }
+
+    /** A route is local only; neither the summary outbox nor live state contains points or hashes. */
+    fun breakActivityRoute(id: String, key: String, atMillis: Long) {
+        if (binding()?.accountKey != key || activeActivity(key)?.id != id) return
+        db.execute("INSERT OR REPLACE INTO activity_route_breaks(activity_id,min_ms) VALUES(?,?)", listOf(text(id), int(atMillis)))
+    }
+
+    /** Returns false on invalid samples; capacity throws so the UI can report incomplete capture. */
+    fun appendActivityRoutePoint(id: String, key: String, point: RoutePoint, sampleMillis: Long, nowMillis: Long): Boolean = db.transaction {
+        val row = activeActivity(key) ?: return@transaction false
+        if (binding()?.accountKey != key || row.id != id || row.session.indoor || row.session.phase != ActivityPhase.ACTIVE) return@transaction false
+        val elapsed = sampleMillis - row.session.startedAtMillis
+        if (elapsed < 0 || sampleMillis > nowMillis || elapsed / 100 != point.elapsedDeciseconds.toLong() ||
+            point.elapsedDeciseconds !in 0..ActivityRoutePacket.MAX_ELAPSED ||
+            point.latitudeE7 !in -900_000_000..900_000_000 || point.longitudeE7 !in -1_800_000_000..1_800_000_000 ||
+            point.accuracyDecimetres !in 0..250) return@transaction false
+        val boundary = db.query("SELECT min_ms FROM activity_route_breaks WHERE activity_id=?", listOf(text(id))).firstOrNull()?.let { intAt(it, 0) }
+        if (boundary != null && sampleMillis < boundary) return@transaction false
+        val last = db.query("SELECT ordinal,segment,elapsed FROM activity_route_points WHERE activity_id=? AND account_key=? ORDER BY ordinal DESC LIMIT 1", listOf(text(id), text(key))).firstOrNull()
+        val lastElapsed = last?.let { intAt(it, 2) }
+        if (lastElapsed != null && point.elapsedDeciseconds.toLong() <= lastElapsed) return@transaction false
+        val ordinal = (last?.let { intAt(it, 0) } ?: -1) + 1
+        val segment = if (last == null) 0L else checkNotNull(intAt(last, 1)) +
+            if (boundary != null || point.elapsedDeciseconds.toLong() - checkNotNull(lastElapsed) > 300) 1L else 0L
+        val total = checkNotNull(intAt(db.query("SELECT COUNT(*) FROM activity_route_points").single(), 0))
+        if (ordinal >= ActivityRoutePacket.MAX_POINTS || segment >= ActivityRoutePacket.MAX_SEGMENTS || total >= 1_000_000) throw JournalException("route_capacity")
+        db.execute("INSERT INTO activity_route_points(account_key,activity_id,ordinal,segment,lat,lon,elapsed,accuracy) VALUES(?,?,?,?,?,?,?,?)",
+            listOf(text(key), text(id), int(ordinal), int(segment), int(point.latitudeE7), int(point.longitudeE7), int(point.elapsedDeciseconds), int(point.accuracyDecimetres)))
+        db.execute("DELETE FROM activity_route_breaks WHERE activity_id=?", listOf(text(id)))
+        true
+    }
+
+    /** Explicit user deletion frees local route capacity without changing the workout summary. */
+    fun deleteLocalActivityRoute(key: String, id: String): Boolean = db.transaction {
+        if (binding()?.accountKey != key || activityById(key, id)?.session?.phase != ActivityPhase.COMPLETED) return@transaction false
+        db.execute("DELETE FROM activity_route_points WHERE account_key=? AND activity_id=?", listOf(text(key), text(id)))
+        true
+    }
+
+    fun completedActivityRoute(key: String, id: String): List<List<RoutePoint>> {
+        if (binding()?.accountKey != key || activityById(key, id)?.session?.phase != ActivityPhase.COMPLETED) return emptyList()
+        return db.query("SELECT segment,lat,lon,elapsed,accuracy FROM activity_route_points WHERE account_key=? AND activity_id=? ORDER BY ordinal", listOf(text(key), text(id)))
+            .groupBy { intAt(it, 0) }.values.map { segment ->
+                segment.map { RoutePoint(checkNotNull(intAt(it, 1)).toInt(), checkNotNull(intAt(it, 2)).toInt(), checkNotNull(intAt(it, 3)).toInt(), checkNotNull(intAt(it, 4)).toInt()) }
+            }
+    }
+
     fun activeSession(accountKey: String): ActiveSession? {
         val rows = db.query(
             "SELECT session_id FROM sessions WHERE account_key = ? AND status IN ('active','paused') ORDER BY rowid DESC LIMIT 1",

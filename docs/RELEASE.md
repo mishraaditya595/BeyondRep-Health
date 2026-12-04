@@ -1017,3 +1017,24 @@ HealthKit workout-route consent/read/share/attachment is explicitly deferred per
 | Existing phone route map and Watch outline/history; measured archive capacity and battery; recovery from surviving same-account copy after pairing change (not guaranteed on erase or unpair) | not run |
 
 Physical checks deferred to PR 4, before release. No native device or hosted deployment claimed.
+
+
+### Unified activity — Wear OS parity (issue #154, P6–P7)
+
+Source work in PR #158; no deployment, release or physical-device evidence. Matched phone/watch builds required. Owner must apply the existing PR 2 forward migration through the manual supabase-database workflow before any watch-origin activity upload; no new migration is needed here.
+
+- P6: native Health Services indoor/outdoor walk/run/cycle and outdoor hike, platform-measured distance when available, durable activity checkpoint and atomic summary/outbox, permission fallback and restore, local bounded route archive, route outline/history and explicit local route deletion, existing Android workout_health inbox exports the activity type/distance. Missing metrics are not invented.
+- P7: transient MessageClient live link with a unique nearby app peer and bound account, both strength and activity directions, lifecycle commands, durable command/revision checks, active activity 15-second and strength/paused 30-second send cadence. No live raw route or vitals. Swimming remains phone-only.
+- **Fail closed:** Nearby-only Wear route delivery cannot be established from the native contract: [Data Layer overview](https://developer.android.com/training/wearables/data/overview) explicitly allows all clients to use Google cloud paths; [ChannelClient](https://developers.google.com/android/reference/com/google/android/gms/wearable/ChannelClient) does not expose a Bluetooth-only route selector. A nearby-node observation is not an atomic routing guarantee. No route transport or route staging enabled, no assets workaround, no route hash/index in cloud, no new Health Connect route consent. The approved plan permits this deferral. Route replication, independent receipt/deletion propagation, re-pair recovery and Health Connect attachment/readback remain outstanding and cannot be claimed. Watch-local route deletion is explicit; sign-out quarantines the sole route copy irrespective of summary ACK; account wipe removes it.
+- Provisional limits: 200,000 points/4,096 segments per activity, 1,000,000 points across local archives, accuracy up to 25 m, breaks on pause/resume, restore and >30 s gap. Capture stops accepting points on capacity; show incomplete warning; no silent eviction. Measured storage and battery remain unverified.
+
+| PR 4 physical acceptance (matched builds) | Evidence |
+|---|---|
+| Strength live in both directions; supported phone activities and sports; swim exclusion; pause/resume/finish/discard, reconnect, duplicate commands and simultaneous starts | not run |
+| Standalone activities offline, permission grant/deny/revoke, unavailable sensors, foreground service, process death, summary ACK/import/export and correct Health Connect type/distance | not run |
+| 15 s activity / 30 s paused and strength cadence, local clock, stale ordering, terminal behavior, battery and small round screen | not run |
+| Outdoor loop, tunnel, stationary jitter, route segments, preview/history, capacity warning, sign-out/rebind, account wipe and explicit local deletion | not run |
+| Raw route not present in backup/export/live/logs, protected device storage, Android Play location/foreground-service declarations | not run |
+| Nearby-only native channel including disconnect/reroute, bidirectional transfer/receipts/deletion, upgrade recovery and consent-gated Health Connect route attachment/readback | blocked/deferred; no production transfer |
+
+CI evidence is recorded in the PR; source changes and tests are not device proof. No agent merge or deployment.

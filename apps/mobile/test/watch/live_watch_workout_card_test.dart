@@ -2,6 +2,7 @@ import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/watch/application/live_watch_workout.dart';
 import 'package:beyondrep/features/watch/domain/live_watch_workout.dart';
 import 'package:beyondrep/features/watch/widgets/live_watch_workout_card.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,6 +49,17 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.text('Open'), findsOneWidget);
+    expect(find.text('Workout on your watch'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [liveWatchWorkoutProvider.overrideWith(_Fixed.new)],
+        child: const MaterialApp(home: Scaffold(body: LiveWatchWorkoutCard())),
+      ),
+    );
+    debugDefaultTargetPlatformOverride = null;
     expect(find.text('Workout on your Apple Watch'), findsOneWidget);
   });
 }

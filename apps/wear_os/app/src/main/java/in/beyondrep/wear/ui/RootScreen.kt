@@ -1,5 +1,11 @@
 package `in`.beyondrep.wear.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +62,71 @@ fun RootScreen(viewModel: WatchViewModel) {
             override fun start(target: StartTarget) = gate.afterPrompt { viewModel.start(target) }
         }
     }
-    RootContent(ui, 0, WorkoutUi(runner, now, revision, ambient, status), actions)
+    val activity by viewModel.activity.collectAsState()
+    val activityError by viewModel.activityError.collectAsState()
+    val routeIncomplete by viewModel.routeIncomplete.collectAsState()
+    val context = LocalContext.current
+    var pendingLocation by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        val start = pendingLocation
+        pendingLocation = null
+        start?.invoke()
+    }
+    val phoneFollower by viewModel.phoneFollower.collectAsState()
+    var picker by remember { mutableStateOf(false) }
+    var history by remember { mutableStateOf(false) }
+    var selectedRoute by remember { mutableStateOf<`in`.beyondrep.wear.core.store.ActivityRow?>(null) }
+    var activityNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(activity?.id, phoneFollower != null, ambient) {
+        while (activity != null || phoneFollower != null) {
+            activityNow = System.currentTimeMillis()
+            kotlinx.coroutines.delay(if (ambient) 60_000L else 1_000L)
+        }
+    }
+    when {
+        activityError != null -> MaterialTheme {
+            BlockedScreen(activityError ?: "Activity unavailable", viewModel::dismissActivity)
+        }
+        activity != null -> MaterialTheme {
+            val row = checkNotNull(activity)
+            var route by remember(row.id) { mutableStateOf(emptyList<List<`in`.beyondrep.wear.core.activity.RoutePoint>>()) }
+            LaunchedEffect(row.id, row.session.phase) {
+                if (row.session.phase == `in`.beyondrep.wear.core.activity.ActivityPhase.COMPLETED) route = viewModel.completedRoute(row)
+            }
+            ActivityRecordingScreen(row, activityNow, viewModel::activityCommand, viewModel::dismissActivity, route, routeIncomplete)
+        }
+        phoneFollower != null && runner !is RunnerState.Running -> MaterialTheme {
+            PhoneFollowerScreen(checkNotNull(phoneFollower), activityNow, viewModel::phoneCommand)
+        }
+        history && ui is WatchUi.Ready && runner is RunnerState.Idle -> MaterialTheme {
+            var rows by remember { mutableStateOf(emptyList<`in`.beyondrep.wear.core.store.ActivityRow>()) }
+            var route by remember(selectedRoute?.id) { mutableStateOf(emptyList<List<`in`.beyondrep.wear.core.activity.RoutePoint>>()) }
+            LaunchedEffect(revision, selectedRoute?.id) {
+                rows = viewModel.activityHistory()
+                selectedRoute?.let { row ->
+                    if (rows.none { it.id == row.id && it.accountKey == row.accountKey }) selectedRoute = null
+                    else route = viewModel.completedRoute(row)
+                }
+            }
+            ActivityHistoryScreen(rows, selectedRoute, route, { selectedRoute = it }, {
+                selectedRoute?.let(viewModel::deleteActivityRoute)
+                selectedRoute = null
+            }, { if (selectedRoute != null) selectedRoute = null else history = false })
+        }
+        picker && ui is WatchUi.Ready && runner is RunnerState.Idle -> MaterialTheme {
+            ActivityPicker({ kind, indoor ->
+                picker = false
+                gate.afterPrompt {
+                    if (!indoor && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                        pendingLocation = { viewModel.startActivity(kind, indoor) }
+                        locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    } else viewModel.startActivity(kind, indoor)
+                }
+            }, { picker = false })
+        }
+        else -> RootContent(ui, 0, WorkoutUi(runner, now, revision, ambient, status), actions,
+            onActivity = { picker = true }, onActivityHistory = { history = true })
+    }
 }
 
 @Composable
@@ -62,6 +135,8 @@ fun RootContent(
     initialPage: Int = 0,
     workout: WorkoutUi = WorkoutUi.IDLE,
     actions: WorkoutActions = WorkoutActions.None,
+    onActivity: (() -> Unit)? = null,
+    onActivityHistory: (() -> Unit)? = null,
 ) {
     MaterialTheme {
         Box(Modifier.fillMaxSize().background(Palette.canvas)) {
@@ -75,7 +150,7 @@ fun RootContent(
                 runner is RunnerState.Blocked -> BlockedScreen(runner.reason, actions::dismiss)
                 ui == WatchUi.Loading -> Unit
                 ui == WatchUi.Unbound -> UnboundScreen()
-                ui is WatchUi.Ready -> Browser(ui, initialPage, actions)
+                ui is WatchUi.Ready -> Browser(ui, initialPage, actions, onActivity, onActivityHistory)
             }
         }
     }
@@ -94,11 +169,11 @@ private fun BlockedScreen(reason: String, onOk: () -> Unit) {
 }
 
 @Composable
-private fun Browser(ui: WatchUi.Ready, initialPage: Int, actions: WorkoutActions) {
+private fun Browser(ui: WatchUi.Ready, initialPage: Int, actions: WorkoutActions, onActivity: (() -> Unit)?, onActivityHistory: (() -> Unit)?) {
     val nav = rememberSwipeDismissableNavController()
     SwipeDismissableNavHost(navController = nav, startDestination = Routes.PAGES) {
         composable(Routes.PAGES) {
-            Pages(ui, initialPage, onOpen = { nav.navigate(it) }, onStart = actions::start)
+            Pages(ui, initialPage, onOpen = { nav.navigate(it) }, onStart = actions::start, onActivity = onActivity, onActivityHistory = onActivityHistory)
         }
         composable(Routes.READINESS) { ReadinessDetailScreen(ui.glance) }
         composable(
@@ -129,7 +204,7 @@ private fun Browser(ui: WatchUi.Ready, initialPage: Int, actions: WorkoutActions
 }
 
 @Composable
-private fun Pages(ui: WatchUi.Ready, initialPage: Int, onOpen: (String) -> Unit, onStart: (StartTarget) -> Unit) {
+private fun Pages(ui: WatchUi.Ready, initialPage: Int, onOpen: (String) -> Unit, onStart: (StartTarget) -> Unit, onActivity: (() -> Unit)?, onActivityHistory: (() -> Unit)?) {
     val pager = rememberPagerState(initialPage = initialPage, pageCount = { 2 })
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
@@ -139,7 +214,7 @@ private fun Pages(ui: WatchUi.Ready, initialPage: Int, onOpen: (String) -> Unit,
             } else {
                 TrainScreen(
                     ui, onOpenToday = { onOpen(Routes.TODAY) }, onOpenPlan = { onOpen(Routes.plan(it)) },
-                    onStart = onStart,
+                    onStart = onStart, onActivity = onActivity, onActivityHistory = onActivityHistory,
                 )
             }
         }

@@ -208,3 +208,7 @@ For a workout the phone owns, the phone sends `session_state` with `owner: phone
 Watch off-phone for 90 minutes; reconnect and replay; both devices process-killed; timeout before/after phone commit; duplicate event and reordered correction; conflicting phone/watch set edit; stale local revision; day change/timezone drift; low storage and battery; watch re-pair/reset; platform workout saved but receipt lost; account switch; multi-phone restore, permission revocation and consent off. Confirm actual memory/battery/foreground-service behavior on watchOS and Wear OS hardware.
 
 Transport candidates: native WatchConnectivity and Google Wearable Data Layer; any Flutter wrapper remains a **transport only**, never an end-to-end sync guarantee.
+
+### Wear OS live activity (PR #158)
+
+Android uses transient MessageClient on the live path, with account and unique nearby app-peer checks. Session state is latest-wins (activity 15 s active, 30 s paused; strength 30 s), separate from durable completed_workout and workout_health acknowledgements. The recording owner remains authoritative. Wear GPS routes are local only; no DataItem/Asset/ChannelClient route transmission, receipt or route-based re-pair recovery is enabled until the nearby-only transport guarantee is established (ADR-0023).

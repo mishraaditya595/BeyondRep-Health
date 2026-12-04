@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../objectbox.g.dart';
 import '../../workouts/data/workout_entities.dart';
+import '../../workouts/data/activity_entity_mapper.dart';
 import '../domain/workout_health_export.dart';
 
 /// The stored workout with this UUID as the export planner sees it, or null
@@ -32,6 +33,7 @@ ExportCandidate? watchWorkoutCandidate(Store store, String uuid) {
       deleted: s.deletedAtMs != null,
       version: s.updatedAtMs,
       offsetMinutes: s.originalOffsetMinutes,
+      activity: s.deletedAtMs == null ? activitySummaryOf(s) : null,
     );
   } finally {
     query.close();

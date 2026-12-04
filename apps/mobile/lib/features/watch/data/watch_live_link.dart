@@ -146,7 +146,9 @@ class NoopWatchLiveLink implements WatchLiveLink {
 }
 
 final watchLiveLinkProvider = Provider<WatchLiveLink>(
-  (ref) => defaultTargetPlatform == TargetPlatform.iOS
+  (ref) =>
+      defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android
       ? MethodChannelWatchLiveLink.shared
       : const NoopWatchLiveLink(),
 );

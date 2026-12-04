@@ -22,6 +22,8 @@ fun TrainScreen(
     onOpenToday: () -> Unit,
     onOpenPlan: (String) -> Unit,
     onStart: (StartTarget) -> Unit = {},
+    onActivity: (() -> Unit)? = null,
+    onActivityHistory: (() -> Unit)? = null,
 ) {
     ScalingLazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -29,6 +31,8 @@ fun TrainScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { BrTitle("Train") }
+        onActivity?.let { start -> item { BrButton("Start activity", start, Modifier.fillMaxWidth(0.9f)) } }
+        onActivityHistory?.let { open -> item { BrButton("Activity history", open, Modifier.fillMaxWidth(0.9f)) } }
         ui.today?.let { today ->
             item {
                 val description = "Next, ${today.name}" + (today.subtitle?.let { ", $it" } ?: "")

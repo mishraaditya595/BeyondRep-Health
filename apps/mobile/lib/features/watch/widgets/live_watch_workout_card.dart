@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/page_header.dart';
 import '../application/live_watch_workout.dart';
+import '../domain/watch_platform.dart';
 
 /// The route of the live mirror page.
 const liveWatchWorkoutRoute = '/train/watch-workout';
@@ -23,9 +25,9 @@ class LiveWatchWorkoutCard extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: NsListCard(
         icon: Icons.watch_outlined,
-        title: 'Workout on your Apple Watch',
+        title: 'Workout on your ${watchNameInSentence(defaultTargetPlatform)}',
         subtitle: state.stale
-            ? '${workout.name} · Apple Watch out of reach'
+            ? '${workout.name} · ${watchName(defaultTargetPlatform)} out of reach'
             : workout.name,
         trailing: TextButton(
           onPressed: () => context.push(liveWatchWorkoutRoute),

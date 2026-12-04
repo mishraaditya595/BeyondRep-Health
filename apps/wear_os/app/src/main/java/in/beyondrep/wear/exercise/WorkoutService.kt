@@ -74,7 +74,7 @@ internal object WorkoutServiceState {
  */
 class WorkoutServiceControl(private val context: Context) : ServiceControl {
     override fun startForeground() {
-        if (!mayRunHealthService(context)) return
+        if (!mayRunHealthService(context) && !mayRunLocationService(context)) return
         WorkoutServiceState.starting()
         ContextCompat.startForegroundService(context, Intent(context, WorkoutService::class.java))
     }
@@ -89,6 +89,10 @@ class WorkoutServiceControl(private val context: Context) : ServiceControl {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
                 granted(context, Manifest.permission.BODY_SENSORS) ||
                 granted(context, Manifest.permission.ACTIVITY_RECOGNITION)
+
+        fun mayRunLocationService(context: Context): Boolean =
+            WatchGraph.get(context.applicationContext).activityRunner.state.value?.session?.let { !it.indoor && it.heartbeatMillis != null } == true &&
+                granted(context, Manifest.permission.ACCESS_FINE_LOCATION)
 
         private fun granted(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -109,7 +113,7 @@ class WorkoutService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!WorkoutServiceControl.mayRunHealthService(this)) {
+        if (!WorkoutServiceControl.mayRunHealthService(this) && !WorkoutServiceControl.mayRunLocationService(this)) {
             // A permission was revoked since Start: record without the service.
             WorkoutServiceState.ended()
             stopSelf()
@@ -139,11 +143,8 @@ class WorkoutService : Service() {
             .setStatus(status(text))
             .build()
             .also { it.apply(applicationContext) }
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
-        } else {
-            0
-        }
+        val type = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && WorkoutServiceControl.mayRunHealthService(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0) or
+            (if (WorkoutServiceControl.mayRunLocationService(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification.build(), type)
         } catch (_: Exception) {
@@ -159,18 +160,18 @@ class WorkoutService : Service() {
         job?.cancel()
         val graph = WatchGraph.get(applicationContext)
         job = scope.launch { graph.revision.collect { refresh(manager) } }
-        if (graph.runner.state.value !is RunnerState.Running) {
+        if (graph.runner.state.value !is RunnerState.Running && !graph.activityRunner.isRecording) {
             // The system restarted the service after the process died: bring the workout back from the journal.
             restoreJob?.cancel()
             restoreJob = scope.launch {
                 try {
-                    graph.runner.restore()
+                    graph.restoreRecording()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
                     // Not user actionable; the activity tries again on launch.
                 }
-                if (graph.runner.state.value !is RunnerState.Running) stopSelf()
+                if (graph.runner.state.value !is RunnerState.Running && !graph.activityRunner.isRecording) stopSelf()
             }
         }
         return START_STICKY
@@ -180,7 +181,9 @@ class WorkoutService : Service() {
         Status.Builder().addTemplate("#text#").addPart("text", Status.TextPart(text)).build()
 
     private fun statusText(): String {
-        val running = WatchGraph.get(applicationContext).runner.state.value as? RunnerState.Running
+        val graph = WatchGraph.get(applicationContext)
+        if (graph.activityRunner.isRecording) return "Activity in progress"
+        val running = graph.runner.state.value as? RunnerState.Running
             ?: return "Workout in progress"
         val sets = running.controller.state.completedSets
         return "${running.controller.template.name} · $sets ${if (sets == 1) "set" else "sets"}"

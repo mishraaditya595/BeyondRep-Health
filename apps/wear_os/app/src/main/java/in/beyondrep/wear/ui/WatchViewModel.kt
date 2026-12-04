@@ -89,6 +89,37 @@ class WatchViewModel(
 
     /** The running workout, its summary or the "another app" message. */
     val workout: StateFlow<RunnerState> = runner.state
+    val activity = graph.activityRunner.state
+    val activityError = graph.activityRunner.error
+    val routeIncomplete = graph.activityRunner.routeIncomplete
+    suspend fun activityHistory() = withContext(graph.dispatcher) {
+        graph.journal.binding()?.accountKey?.let(graph.journal::completedActivities).orEmpty()
+    }
+    fun deleteActivityRoute(row: `in`.beyondrep.wear.core.store.ActivityRow) {
+        viewModelScope.launch {
+            withContext(graph.dispatcher) {
+                if (graph.journal.deleteLocalActivityRoute(row.accountKey, row.id)) graph.bump()
+            }
+        }
+    }
+    suspend fun completedRoute(row: `in`.beyondrep.wear.core.store.ActivityRow) = withContext(graph.dispatcher) {
+        graph.journal.completedActivityRoute(row.accountKey, row.id)
+    }
+    val phoneFollower = graph.live.follower
+
+    fun phoneCommand(name: String, set: SetValues?, exerciseId: String?, restSeconds: Int?) {
+        viewModelScope.launch { graph.live.command(name, set, exerciseId, restSeconds) }
+    }
+
+    fun startActivity(kind: `in`.beyondrep.wear.core.activity.ActivityKind, indoor: Boolean) {
+        viewModelScope.launch { graph.activityRunner.start(kind, indoor) }
+    }
+
+    fun activityCommand(command: String) {
+        viewModelScope.launch { graph.activityRunner.command(command) }
+    }
+
+    fun dismissActivity() = graph.activityRunner.dismiss()
 
     /** The journal revision: the controller is mutable, so workout screens recompute on it. */
     val revision: StateFlow<Long> = graph.revision
