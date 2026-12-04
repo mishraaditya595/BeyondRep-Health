@@ -15,6 +15,7 @@ import 'package:beyondrep/features/watch/application/live_watch_workout.dart';
 import 'package:beyondrep/features/watch/domain/watch_account_key.dart';
 import 'package:beyondrep/features/widgets/application/widget_publisher.dart';
 import 'package:beyondrep/features/widgets/data/widget_store.dart';
+import 'package:beyondrep/features/widgets/domain/widget_snapshot.dart';
 import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
@@ -92,7 +93,9 @@ class _Harness {
         accountAuthControllerProvider.overrideWithValue(auth),
         widgetStoreProvider.overrideWithValue(store),
         wallClockProvider.overrideWithValue(
-          clockThrows ? () => throw const FormatException('x') : () => _now,
+          clockThrows
+              ? () => throw const FormatException('x')
+              : () => clockNow ?? _now,
         ),
         localNowProvider.overrideWithValue(_now),
         trainLibraryProvider.overrideWith((ref) async => _lib),
@@ -120,6 +123,9 @@ class _Harness {
   }
 
   final _FakeStore store;
+
+  /// When set, the wall clock reads this; assign it to move time forward.
+  DateTime? clockNow;
   final bool historyLoading;
   int historyReads = 0;
   late final FakeAuthApi api;
@@ -190,6 +196,43 @@ void main() {
     await _elapse(tester, const Duration(seconds: 3));
     // The snapshot did not change, so nothing more is written.
     expect(h.store.published, hasLength(1));
+  });
+
+  testWidgets('a clock that only moved is not published again', (tester) async {
+    final h = _Harness(tester);
+    await h.start();
+    await _elapse(tester, const Duration(seconds: 3));
+    expect(h.store.published, hasLength(1));
+    h.clockNow = _now.add(const Duration(minutes: 5));
+    h.container.invalidate(completedWorkoutHistoryProvider);
+    await _elapse(tester, const Duration(seconds: 3));
+    expect(h.store.published, hasLength(1));
+  });
+
+  testWidgets('both times come from one clock reading across midnight', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    // The cached local time says yesterday; the clock is already past midnight.
+    h.clockNow = DateTime(2026, 11, 25, 0, 5);
+    await h.start();
+    await _elapse(tester, const Duration(seconds: 3));
+    final json = _decode(h.store.published.single);
+    expect(json['local_date'], '2026-11-25');
+    WidgetSnapshot.fromJson(json);
+  });
+
+  testWidgets('a failed native write is retried on the next trigger', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    h.store.failPublishes = 1;
+    await h.start();
+    await _elapse(tester, const Duration(seconds: 3));
+    expect(h.store.published, hasLength(1));
+    h.container.invalidate(completedWorkoutHistoryProvider);
+    await _elapse(tester, const Duration(seconds: 3));
+    expect(h.store.published, hasLength(2));
   });
 
   testWidgets('a changed snapshot after the burst is published once', (

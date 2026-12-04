@@ -628,13 +628,15 @@ class WidgetSnapshot {
     'health': health?.toJson(),
   });
 
-  /// Compact JSON. Throws [StateError] above [widgetSnapshotMaxBytes]; the
-  /// builder trims first.
+  /// Compact JSON. Throws [StateError] above [widgetSnapshotMaxBytes] (the
+  /// builder trims first) and [FormatException] when the snapshot breaks a
+  /// schema or cross-field rule, so an invalid snapshot is never written.
   String encode() {
     final s = jsonEncode(toJson());
     if (utf8.encode(s).length > widgetSnapshotMaxBytes) {
       throw StateError('widget snapshot over $widgetSnapshotMaxBytes bytes');
     }
+    fromJson(jsonDecode(s) as Map<String, Object?>);
     return s;
   }
 

@@ -80,6 +80,20 @@ void main() {
     expect(big.encode, throwsStateError);
   });
 
+  test('encode of an expiry not after generation throws', () {
+    final s = WidgetSnapshot.fromJson(_full());
+    final bad = WidgetSnapshot(
+      accountKey: s.accountKey,
+      generatedAtUtc: s.expiresAtUtc,
+      localDate: s.localDate,
+      expiresAtUtc: s.generatedAtUtc.subtract(const Duration(hours: 1)),
+      loadUnit: s.loadUnit,
+      uses24h: s.uses24h,
+      training: s.training,
+    );
+    expect(bad.encode, throwsFormatException);
+  });
+
   test('toJson omits absent values', () {
     expect(const WidgetHeart(restingBpm: 52).toJson(), {'resting_bpm': 52});
     final s = WidgetSnapshot.fromJson(

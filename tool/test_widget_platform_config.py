@@ -28,7 +28,7 @@ class WidgetPlatformConfigTest(unittest.TestCase):
             if (
                 "android.intent.action.VIEW" in actions
                 and "android.intent.category.DEFAULT" in cats
-                and "android.intent.category.BROWSABLE" in cats
+                and "android.intent.category.BROWSABLE" not in cats
                 and data == [("beyondrep", "open")]
             ):
                 found = True

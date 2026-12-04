@@ -162,7 +162,8 @@ Mapping (exact): scheme `beyondrep`, host `open`, path segments as in the spec t
 
 **Files:**
 - Create: `apps/mobile/lib/features/widgets/data/widget_store.dart`, test `apps/mobile/test/widgets/widget_store_test.dart`
-- Create: `apps/mobile/android/app/src/main/kotlin/in/beyondrep/app/WidgetBridge.kt`; Modify: `MainActivity.kt` (create the bridge in `configureFlutterEngine` like `WeightWriter`; forward the launch intent and `onNewIntent`), `android/app/src/main/AndroidManifest.xml` (intent filter on `MainActivity`: `VIEW`, `DEFAULT`, `BROWSABLE`, `<data android:scheme="beyondrep" android:host="open"/>`)
+- Create: `apps/mobile/android/app/src/main/kotlin/in/beyondrep/app/WidgetBridge.kt`; Modify: `MainActivity.kt` (create the bridge in `configureFlutterEngine` like `WeightWriter`; forward the launch intent and `onNewIntent`), `android/app/src/main/AndroidManifest.xml` (intent filter on `MainActivity`: `VIEW`, `DEFAULT` (no `BROWSABLE`), `<data android:scheme="beyondrep" android:host="open"/>`)
+- Note: as built, the iOS bridge lives in `SceneDelegate.swift` itself; there is no `WidgetLinkBridge.swift`.
 - Create: `apps/mobile/ios/Runner/WidgetLinkBridge.swift` (add to `Runner.xcodeproj` build phase); Modify: `SceneDelegate.swift` (`scene(_:willConnectTo:options:)` `urlContexts` and `scene(_:openURLContexts:)`), `AppDelegate.swift` (register the channel where the other channels are registered), `Info.plist` (`CFBundleURLTypes` with scheme `beyondrep`, name `in.beyondrep.app.open`)
 - Create: `tool/test_widget_platform_config.py`
 

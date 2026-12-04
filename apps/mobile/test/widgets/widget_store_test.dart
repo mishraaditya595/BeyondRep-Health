@@ -36,12 +36,27 @@ void main() {
     expect(calls, hasLength(1));
   });
 
-  test('clear after notImplemented is a no-op and does not throw', () async {
-    mock((_) async => throw MissingPluginException());
+  test(
+    'clear still tries after publish was unsupported and never throws',
+    () async {
+      mock((_) async => throw MissingPluginException());
+      final store = MethodChannelWidgetStore.forTesting();
+      await store.publish('{}');
+      await store.clear();
+      await store.clear();
+      expect(calls.map((c) => c.method), ['publish', 'clear', 'clear']);
+    },
+  );
+
+  test('a missing plugin on clear does not stop publish', () async {
+    mock((call) async {
+      if (call.method == 'clear') throw MissingPluginException();
+      return null;
+    });
     final store = MethodChannelWidgetStore.forTesting();
-    await store.publish('{}');
     await store.clear();
-    expect(calls, hasLength(1));
+    await store.publish('{}');
+    expect(calls.map((c) => c.method), ['clear', 'publish']);
   });
 
   test('clear sends clear', () async {
@@ -50,10 +65,10 @@ void main() {
     expect(calls.single.method, 'clear');
   });
 
-  test('PlatformException is swallowed', () async {
+  test('a failed native publish is reported, a failed clear is not', () async {
     mock((_) async => throw PlatformException(code: 'x'));
     final store = MethodChannelWidgetStore.forTesting();
-    await store.publish('{}');
+    await expectLater(store.publish('{}'), throwsA(isA<PlatformException>()));
     await store.clear();
     expect(calls, hasLength(2));
   });

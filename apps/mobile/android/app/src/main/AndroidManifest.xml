@@ -60,11 +60,11 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Home screen widget taps (#83): beyondrep://open/... -->
+            <!-- Home screen widget taps (#83): beyondrep://open/... Widgets use
+             PendingIntents, so no BROWSABLE: a web page cannot reach it. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="beyondrep" android:host="open"/>
             </intent-filter>
         </activity>

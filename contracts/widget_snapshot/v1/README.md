@@ -10,7 +10,7 @@ The snapshot is a derived, on-device copy. It is never synced, never backed up a
 - Unknown keys are rejected at every level.
 - A missing value is an absent key, never `0` and never `null`.
 - Times are UTC ISO-8601 with exactly three fractional digits and `Z`. Local dates are `YYYY-MM-DD`. Text length caps count Unicode code points, not UTF-16 units or bytes (Dart must count runes).
-- `account_key` is the 64-hex HMAC of the user id that the watch link also uses. Natives compare it with the stored binding only and never show it.
+- `account_key` is the 64-hex HMAC of the user id that the watch link also uses. Phone and tablet widgets have no binding: their isolation comes from the app clearing the snapshot before another account publishes. Natives compare `account_key` only where a binding exists (the watches, PR 4) and never show it.
 - The week starts on Sunday, as in the app.
 - The serialized snapshot (compact UTF-8 JSON) is at most 8192 bytes. This is a defensive guard: the schema's own caps keep valid data well under it. The builder still trims `recovery` and `muscle_groups` first.
 - `expires_at_utc` is the next local midnight in UTC. After it, natives show only the day-independent parts (next workout, and the week while it has not rolled over: after `week_start_local_date` + 7 days the week is shown as missing) and every health value as missing.
@@ -68,7 +68,7 @@ URI form `beyondrep://open/<destination>[?id=<uuid>]`, used by both platforms (i
 | `recovery` | `/progress` scrolled to the muscle map (or the page top) |
 | `health`, `health/energy`, `health/sleep`, `health/heart`, `health/activity`, `health/body` | `/health`, `/health/readiness`, `/health/sleep`, `/health/heart`, `/health/activity`, `/health/body` |
 
-Anything else, any extra query key or a malformed uuid opens `/today`. Signed out, every destination opens sign-in and then `/today`. A tap never starts a session. Health destinations without health access open `/health`.
+Anything else, any extra query key or a malformed uuid opens `/today`. Signed out, every destination opens sign-in and then `/today`. A tap never starts a session. Health destinations without health access open their detail page, whose scaffold shows the connect message and goes back to `/health`.
 
 ## Storage
 

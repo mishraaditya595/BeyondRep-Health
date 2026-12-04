@@ -67,7 +67,7 @@ Top level:
 | Key | Meaning |
 | --- | --- |
 | `schema_version` | 1 |
-| `account_key` | 64-hex HMAC of the user id, the same key the watch link uses. Native code compares it with the stored binding only; it is never shown. |
+| `account_key` | 64-hex HMAC of the user id, the same key the watch link uses. Phone and tablet widgets have no binding: isolation comes from the app clearing the snapshot before another account publishes. Native code compares it with a stored binding only where one exists (watches, PR 4); it is never shown. |
 | `generated_at_utc` | When the phone built it. |
 | `local_date` | The phone's local day the snapshot describes. |
 | `expires_at_utc` | The next local midnight in UTC. After it, natives show the day-independent parts only (next workout, week if the week has not rolled over) and every health and energy value as missing. |
@@ -147,7 +147,7 @@ Allowed destinations and their go_router target:
 | `recovery` | `/progress` scrolled to the muscle map (existing anchor, or the page top if none) |
 | `health`, `health/energy`, `health/sleep`, `health/heart`, `health/activity`, `health/body` | `/health`, `/health/readiness`, `/health/sleep`, `/health/heart`, `/health/activity`, `/health/body` |
 
-Rules: anything else, any extra query key, or a malformed uuid opens `/today`. Signed out, every destination opens sign-in and then `/today` (the deep link is not replayed into another account). A tap never starts a session; "Start" on a widget opens the preview where the person presses Start. Health destinations without health access open `/health`, which shows Connect.
+Rules: anything else, any extra query key, or a malformed uuid opens `/today`. Signed out, every destination opens sign-in and then `/today` (the deep link is not replayed into another account). A tap never starts a session; "Start" on a widget opens the preview where the person presses Start. Health destinations without health access open their detail page, whose scaffold shows the connect message and goes back to `/health`.
 
 ## Watch data (specified here, built in PR 4)
 

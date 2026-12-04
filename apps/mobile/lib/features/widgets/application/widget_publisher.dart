@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -72,8 +73,8 @@ class WidgetPublisher {
   bool _busy = false;
   bool _again = false;
 
-  /// The JSON the store last accepted.
-  String? _lastJson;
+  /// The content the store last accepted, without the generation time.
+  String? _lastContent;
 
   void _onAuthChanged() {
     // The signed-in scope is about to end; nothing is built for a user the
@@ -103,10 +104,10 @@ class WidgetPublisher {
     }
     _busy = true;
     try {
-      final json = _build();
-      if (json == null || json == _lastJson) return;
-      await _store.publish(json);
-      if (!_disposed) _lastJson = json;
+      final built = _build();
+      if (built == null || built.content == _lastContent) return;
+      await _store.publish(built.json);
+      if (!_disposed) _lastContent = built.content;
     } catch (error) {
       // Never log values; the type only.
       debugPrint('widget publish failed: ${error.runtimeType}');
@@ -119,9 +120,10 @@ class WidgetPublisher {
     }
   }
 
-  /// The encoded snapshot, or null while an input is loading or failed (the
-  /// earlier file stays).
-  String? _build() {
+  /// The encoded snapshot and its content without the generation time (the
+  /// part that decides whether anything changed), or null while an input is
+  /// loading or failed (the earlier file stays).
+  ({String json, String content})? _build() {
     final user = _auth?.userId;
     if (user == null || user != _user) return null;
     final history = _ref.read(completedWorkoutHistoryProvider);
@@ -131,14 +133,17 @@ class WidgetPublisher {
     final health = _ref.read(healthOverviewProvider);
     if (health.isLoading) return null;
 
-    final localNow = _ref.read(localNowProvider);
+    // One clock reading feeds both times, so the expiry is always after the
+    // generation time. localNowProvider is only a trigger.
+    final now = _clock();
+    final localNow = now.toLocal();
     // Another account's overview is never published.
     final loaded = health.value;
     final overview = loaded?.ownerId == user ? loaded : null;
     final snapshot = buildWidgetSnapshot(
       accountKey: watchAccountKey(user),
       localNow: localNow,
-      nowUtc: _clock().toUtc(),
+      nowUtc: now.toUtc(),
       uses24h: PlatformDispatcher.instance.alwaysUse24HourFormat,
       history: history.requireValue,
       routine: _ref.read(programRoutineProvider),
@@ -151,7 +156,10 @@ class WidgetPublisher {
           (hasStaleEnergy(overview, localNow) ||
               hasStaleReadiness(overview, localNow)),
     );
-    return snapshot.encode();
+    final json = snapshot.encode();
+    final content = Map<String, Object?>.of(snapshot.toJson())
+      ..remove('generated_at_utc');
+    return (json: json, content: jsonEncode(content));
   }
 
   WidgetActiveInput? _active() {

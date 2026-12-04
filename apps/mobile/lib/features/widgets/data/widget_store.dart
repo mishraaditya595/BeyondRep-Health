@@ -7,7 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// The platform side of home screen widgets (ADR-0024): the snapshot file and
 /// the links a widget tap opens the app with.
 abstract interface class WidgetStore {
-  /// Writes the snapshot JSON. A no-op once the platform said notImplemented.
+  /// Writes the snapshot JSON. A no-op once the platform said notImplemented;
+  /// throws when the native write failed, so the caller can retry.
   Future<void> publish(String json);
 
   Future<void> clear();
@@ -46,20 +47,29 @@ class MethodChannelWidgetStore implements WidgetStore {
   Stream<String> get links => _links.stream;
 
   @override
-  Future<void> publish(String json) => _send('publish', json);
-
-  @override
-  Future<void> clear() => _send('clear', null);
-
-  Future<void> _send(String method, String? argument) async {
+  Future<void> publish(String json) async {
     if (_unsupported) return;
     try {
-      await _channel.invokeMethod<void>(method, argument);
+      await _channel.invokeMethod<void>('publish', json);
     } on MissingPluginException {
       _unsupported = true;
     } catch (error) {
       // Never log values; the type only.
-      debugPrint('widget store $method failed: ${error.runtimeType}');
+      debugPrint('widget store publish failed: ${error.runtimeType}');
+      rethrow;
+    }
+  }
+
+  /// Always tries: a clear must reach the platform even when publish is
+  /// unsupported. Never throws.
+  @override
+  Future<void> clear() async {
+    try {
+      await _channel.invokeMethod<void>('clear');
+    } on MissingPluginException {
+      // No platform side.
+    } catch (error) {
+      debugPrint('widget store clear failed: ${error.runtimeType}');
     }
   }
 

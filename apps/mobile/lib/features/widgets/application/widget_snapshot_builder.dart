@@ -255,6 +255,14 @@ WidgetLatestWorkout? _latest(WorkoutHistorySnapshot history) {
   );
 }
 
+/// The short words a widget shows beside the energy score: at most 24 code
+/// points, so nothing is cut.
+String widgetEnergyHeadline(ReadinessBand band) => switch (band) {
+  ReadinessBand.good => 'Good to train',
+  ReadinessBand.fair => 'Watch your effort',
+  ReadinessBand.low => 'Take it easier',
+};
+
 WidgetHealth? _health(
   String accountKey,
   HealthOverview? overview,
@@ -272,15 +280,15 @@ WidgetHealth? _health(
   WidgetEnergy? energy;
   final r = snap?.readiness;
   if (r != null) {
-    final headline = _title(r['headline']! as String, 24);
-    if (headline != null) {
-      energy = WidgetEnergy.score(
-        score: _clamp(r['score']! as int, 0, 100),
-        band: r['band']! as String,
-        headline: headline,
-        asOfUtc: DateTime.parse(snap!.asOfUtc),
-      );
-    }
+    final headline = widgetEnergyHeadline(
+      ReadinessBand.values.byName(r['band']! as String),
+    );
+    energy = WidgetEnergy.score(
+      score: _clamp(r['score']! as int, 0, 100),
+      band: r['band']! as String,
+      headline: headline,
+      asOfUtc: DateTime.parse(snap!.asOfUtc),
+    );
   } else if (currentEnergy(overview, localNow)?.start.result
       case ReadinessNotReady(:final daysUntilBaseline?)) {
     energy = WidgetEnergy.learning(
@@ -325,7 +333,7 @@ WidgetHealth? _health(
     final w = value.weight;
     if (w != null && w.value.isFinite && w.value >= 20 && w.value <= 400) {
       body = WidgetBody(
-        weightKg: w.value,
+        weightKg: (w.value * 10).roundToDouble() / 10,
         measuredLocalDate: _localDate(dayOf(w.day)),
       );
     }

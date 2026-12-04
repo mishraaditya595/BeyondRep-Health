@@ -1063,6 +1063,7 @@ Source only; no deployment or device evidence. No `supabase-database` job is nee
 | Android: `adb shell am start -a android.intent.action.VIEW -d beyondrep://open/health/sleep in.beyondrep.app` opens Sleep | not run |
 | Android cold start: kill the app, then `adb shell am start -a android.intent.action.VIEW -d beyondrep://open/progress in.beyondrep.app` opens Progress | not run |
 | iOS simulator: `xcrun simctl openurl booted beyondrep://open/train` opens Train | not run |
+| Android: a link sent while the app runs opens in the existing task (no second app instance in recents) | not run |
 | A crafted link `beyondrep://open/../x` opens Today | not run |
 | Signed in, a link opens its destination; signed out, a link opens sign-in then Today (the link is dropped and not replayed after sign-in or into another account) | not run |
 | Flutter's own deep linking stays off: no `beyondrep://` link ever shows go_router's error page | not run |

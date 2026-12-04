@@ -581,6 +581,43 @@ void main() {
       expect(stale.health!.stale, isTrue);
     });
 
+    test('every band has a short headline without plan wording', () {
+      final expected = {
+        50: 'Watch your effort',
+        20: 'Take it easier',
+        90: 'Good to train',
+      };
+      for (final e in expected.entries) {
+        final h = _valid(_build(overview: overview(readiness: _ready(e.key))))
+            .health!;
+        expect(h.energy!.headline, e.value);
+      }
+      for (final band in ReadinessBand.values) {
+        final text = widgetEnergyHeadline(band).toLowerCase();
+        expect(text.runes.length, lessThanOrEqualTo(24));
+        expect(text, isNot(contains('plan')));
+        expect(text, isNot(contains('readiness')));
+      }
+    });
+
+    test('weight is rounded to 0.1 kg', () {
+      final s = _valid(
+        _build(
+          overview: overview(
+            body: SectionData(
+              BodyOverview(
+                weight: (day: DateTime(2026, 11, 20), value: 81.234567),
+                weightDaily: const [],
+                bodyFat: null,
+                weightVsMonth: null,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(s.health!.body!.weightKg, 81.2);
+    });
+
     test('weight keeps its own date', () {
       final s = _valid(_build(overview: phoneOnly()));
       expect(s.health!.body!.weightKg, 81.0);
