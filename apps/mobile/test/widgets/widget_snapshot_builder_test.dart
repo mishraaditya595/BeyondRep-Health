@@ -463,7 +463,19 @@ void main() {
 
     test('overview read yesterday gives no values from today', () {
       final s = _valid(
-        _build(overview: overview(), localNow: DateTime(2026, 11, 25, 0, 5)),
+        _build(
+          overview: overview(
+            body: SectionData(
+              BodyOverview(
+                weight: (day: DateTime(2026, 11, 20), value: 81.0),
+                weightDaily: const [],
+                bodyFat: null,
+                weightVsMonth: null,
+              ),
+            ),
+          ),
+          localNow: DateTime(2026, 11, 25, 0, 5),
+        ),
       );
       // Nothing from today: no energy, sleep, heart, steps or kcal.
       final h = s.health!;
@@ -471,6 +483,8 @@ void main() {
       expect(h.sleep, isNull);
       expect(h.heart, isNull);
       expect(h.activity, isNull);
+      expect(h.body!.weightKg, 81.0);
+      expect(h.body!.measuredLocalDate, '2026-11-20');
     });
 
     test('today values are copied', () {
@@ -587,6 +601,9 @@ void main() {
       final local = DateTime(2026, 3, 8, 12);
       final s = _valid(_build(localNow: local, sessions: const []));
       expect(s.expiresAtUtc, DateTime(2026, 3, 9).toUtc());
+      expect(s.expiresAtUtc.isAfter(s.generatedAtUtc), isTrue);
+      final back = s.expiresAtUtc.toLocal();
+      expect([back.day, back.hour], [9, 0]);
       expect(s.localDate, '2026-03-08');
     });
 
@@ -631,6 +648,27 @@ void main() {
       expect(slightly.training.recovery!.first.loadMilli, 900);
       expect(slightly.training.nextWorkout!.muscleGroups, isNotNull);
       expect(slightly.training.latestWorkout, isNotNull);
+
+      // A budget that fits once recovery and muscle groups are gone still
+      // holds the latest workout: groups are dropped before it.
+      final withoutGroups = buildWidgetSnapshot(
+        accountKey: _key,
+        localNow: _localNow,
+        nowUtc: _nowUtc,
+        uses24h: true,
+        history: WorkoutHistorySnapshot(sessions: sessions()),
+        routine: _routine(plans, name: long),
+        exercises: const [],
+        active: null,
+        recovery: const MuscleRecovery({}),
+        overview: null,
+        healthStale: false,
+      );
+      expect(withoutGroups.training.latestWorkout, isNotNull);
+      final middle = at(size(withoutGroups));
+      expect(middle.training.recovery, isNull);
+      expect(middle.training.nextWorkout!.muscleGroups, isNull);
+      expect(middle.training.latestWorkout, isNotNull);
 
       // Then the muscle groups, then the latest workout.
       final noRecovery = at(size(at(0)) + 1);

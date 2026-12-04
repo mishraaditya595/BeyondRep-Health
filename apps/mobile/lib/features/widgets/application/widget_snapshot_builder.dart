@@ -13,10 +13,10 @@ import '../../workouts/domain/workout_library_models.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../domain/widget_snapshot.dart';
 
-/// Pure builder for the `widget_snapshot/v1` the phone hands to its home
-/// screen widgets. Reads no provider, store or platform; health values come
-/// from [buildHealthSnapshot] so the "today only" rules exist once. Every
-/// value is clamped to the contract bounds so the result always decodes.
+// Pure builder for the `widget_snapshot/v1` the phone hands to its home
+// screen widgets. Reads no provider, store or platform; health values come
+// from [buildHealthSnapshot] so the "today only" rules exist once. Every
+// value is clamped to the contract bounds so the result always decodes.
 
 /// What the publisher reads from the active workout providers.
 class WidgetActiveInput {
@@ -88,7 +88,7 @@ WidgetSnapshot buildWidgetSnapshot({
   final loaded =
       [
         for (final e in recovery.groups.entries)
-          if (e.value > 0 && _title(e.key, 24) != null) e,
+          if (e.value.isFinite && e.value > 0 && _title(e.key, 24) != null) e,
       ]..sort((a, b) {
         final byLoad = b.value.compareTo(a.value);
         return byLoad != 0 ? byLoad : a.key.compareTo(b.key);
