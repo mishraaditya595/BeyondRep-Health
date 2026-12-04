@@ -41,6 +41,8 @@
     <string name="widget_exercises_sets">%1$s exercises, %2$s sets</string>
     <string name="widget_choose_program">Choose a program in BeyondRep</string>
     <string name="widget_no_recovery">No muscle groups yet</string>
+    <string name="widget_labelled_value">%1$s %2$s</string>
+    <string name="widget_joined">%1$s · %2$s</string>
 
     <!-- Widget picker: name, description and preview sample. -->
     <string name="widget_today_label">Today</string>

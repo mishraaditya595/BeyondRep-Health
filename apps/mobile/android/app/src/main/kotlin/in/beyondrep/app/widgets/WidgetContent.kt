@@ -77,6 +77,8 @@ enum class TextRes {
     /** "%1$s exercises, %2$s sets" */ EXERCISES_SETS,
     /** "Choose a program in BeyondRep" */ CHOOSE_PROGRAM,
     /** "No muscle groups yet" */ NO_RECOVERY,
+    /** "%1$s %2$s" (a label then its value, e.g. "Sleep 7h 15m"; UI only) */ LABELLED_VALUE,
+    /** "%1$s · %2$s" (two details on one line; UI only) */ JOINED,
 }
 
 data class Text(val res: TextRes, val args: List<String> = emptyList())

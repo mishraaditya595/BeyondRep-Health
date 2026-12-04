@@ -45,7 +45,7 @@ private fun SleepSummary(s: SleepBody, ui: WidgetUi) {
         StateMessage(ui.text(message))
     } else {
         MetricValue(s.asleep, s.colour, 28.sp)
-        Secondary(ui.text(Phrase(TextRes.LABEL_SLEEP_SCORE)) + " " + s.score)
+        Secondary(ui.labelled(Phrase(TextRes.LABEL_SLEEP_SCORE), s.score))
         if (!ui.largeText) s.note?.let { Secondary(ui.text(it)) }
     }
 }

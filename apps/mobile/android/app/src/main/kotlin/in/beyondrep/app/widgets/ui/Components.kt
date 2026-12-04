@@ -30,12 +30,14 @@ import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
+import androidx.glance.semantics.testTag
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -86,12 +88,13 @@ fun <T> ContentCard(
         is Content.NoSnapshot -> NoSnapshotCard(ui)
         is Content.Ready -> {
             val footer = footerText(content.footer)
+            // Two direct children at most (body, footer): Glance keeps only the first 10 children
+            // of any container, silently.
             WidgetCard(content.link, ui.describe(describe(content.body) + listOfNotNull(footer)), ui) {
-                body(content.body)
-                if (footer != null) {
-                    Spacer(GlanceModifier.defaultWeight())
-                    Secondary(ui.text(footer), 11.sp)
+                Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+                    body(content.body)
                 }
+                if (footer != null) Secondary(ui.text(footer), 11.sp)
             }
         }
     }
@@ -224,18 +227,26 @@ fun PairedStats(body: StatsBody, ui: WidgetUi) {
     if (!ui.largeText) body.stats.firstNotNullOfOrNull { it.note }?.let { Secondary(ui.text(it), 11.sp) }
 }
 
-/** Seven Sunday-to-Saturday dots: filled in the training colour on days with a workout. */
+/** Test tag of each week dot. */
+const val WEEK_DOT_TAG = "week_dot"
+
+/**
+ * Seven Sunday-to-Saturday dots: filled in the training colour on days with a workout. Exactly
+ * seven Row children (the gap is padding inside each), since Glance drops children after the 10th.
+ */
 @Composable
 fun WeekDots(dots: List<Int>, colour: MetricColour) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         dots.forEachIndexed { index, count ->
-            if (index > 0) Spacer(GlanceModifier.width(6.dp))
-            Box(
-                modifier = GlanceModifier
-                    .size(12.dp)
-                    .cornerRadius(6.dp)
-                    .background(if (count > 0) WidgetColors.of(colour) else WidgetColors.track),
-            ) {}
+            Box(modifier = GlanceModifier.padding(end = if (index < dots.lastIndex) 6.dp else 0.dp)) {
+                Box(
+                    modifier = GlanceModifier
+                        .size(12.dp)
+                        .cornerRadius(6.dp)
+                        .background(if (count > 0) WidgetColors.of(colour) else WidgetColors.track)
+                        .semantics { testTag = WEEK_DOT_TAG },
+                ) {}
+            }
         }
     }
 }

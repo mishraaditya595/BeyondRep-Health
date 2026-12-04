@@ -51,6 +51,8 @@ fun TextRes.stringId(): Int = when (this) {
     TextRes.EXERCISES_SETS -> R.string.widget_exercises_sets
     TextRes.CHOOSE_PROGRAM -> R.string.widget_choose_program
     TextRes.NO_RECOVERY -> R.string.widget_no_recovery
+    TextRes.LABELLED_VALUE -> R.string.widget_labelled_value
+    TextRes.JOINED -> R.string.widget_joined
 }
 
 /**
@@ -64,6 +66,12 @@ class WidgetUi(
     val largeText: Boolean = false,
 ) {
     fun describe(parts: List<Phrase>): String = parts.joinToString(", ") { text(it) }
+
+    /** "Sleep 7h 15m": a label and its value, word order from strings.xml. */
+    fun labelled(label: Phrase, value: String): String = text(Phrase(TextRes.LABELLED_VALUE, listOf(text(label), value)))
+
+    /** Joins details on one line ("Sample Program · 2 of 4"); null when there are none. */
+    fun joined(parts: List<String>): String? = parts.reduceOrNull { a, b -> text(Phrase(TextRes.JOINED, listOf(a, b))) }
 
     companion object {
         private const val LARGE_FONT_SCALE = 1.3f

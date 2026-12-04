@@ -17,7 +17,7 @@ fun WeeklyLayout(content: Content<WeekBody>, ui: WidgetUi) {
     ContentCard(content, ui, { it.contentDescription }) { w ->
         Label(ui.text(Phrase(TextRes.LABEL_WEEKLY)))
         WeekBlock(w, ui)
-        Secondary(ui.text(Phrase(TextRes.LABEL_TRAINING_TIME)) + " " + w.trainingTime)
+        Secondary(ui.labelled(Phrase(TextRes.LABEL_TRAINING_TIME), w.trainingTime))
     }
 }
 

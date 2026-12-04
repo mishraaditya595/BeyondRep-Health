@@ -150,6 +150,21 @@ class WidgetPlatformConfigTest(unittest.TestCase):
         self.assertLess(run.index("work()"), run.index("WidgetRefresher.refresh(context)"))
         self.assertIn("if (ok)", run[: run.index("WidgetRefresher.refresh(context)")])
 
+    def test_widget_taps_open_main_activity_with_an_explicit_view_intent(self):
+        src = (
+            APP / "android/app/src/main/kotlin/in/beyondrep/app/widgets/ui/Strings.kt"
+        ).read_text()
+        self.assertIn("actionStartActivity(", src)
+        self.assertIn("Intent(Intent.ACTION_VIEW, Uri.parse(link))", src)
+        self.assertIn(".setClass(context, MainActivity::class.java)", src)
+
+    def test_widget_ui_never_concatenates_user_visible_text(self):
+        ui = APP / "android/app/src/main/kotlin/in/beyondrep/app/widgets/ui"
+        for path in sorted(ui.glob("*.kt")):
+            src = path.read_text()
+            self.assertNotIn('+ " "', src, path.name)
+            self.assertNotIn('" · "', src, path.name)
+
     def test_expiry_worker_is_unique_and_replaces(self):
         src = (
             APP / "android/app/src/main/kotlin/in/beyondrep/app/widgets/ExpiryWorker.kt"

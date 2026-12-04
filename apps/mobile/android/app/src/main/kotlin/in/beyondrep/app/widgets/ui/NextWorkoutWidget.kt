@@ -29,9 +29,9 @@ fun SessionBlock(s: NextWorkoutBody, ui: WidgetUi, wide: Boolean) {
     val position = s.position?.let(ui.text)
     val counts = s.counts?.let(ui.text)
     if (wide) {
-        listOfNotNull(s.program, position).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { Secondary(it) }
+        ui.joined(listOfNotNull(s.program, position))?.let { Secondary(it) }
         if (!ui.largeText) {
-            listOfNotNull(counts, s.muscles).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { Secondary(it) }
+            ui.joined(listOfNotNull(counts, s.muscles))?.let { Secondary(it) }
         }
     } else {
         position?.let { Secondary(it) }
