@@ -224,4 +224,71 @@ class WidgetContentTest {
         val banned = Regex("plan|readiness|rest day", RegexOption.IGNORE_CASE)
         assertTrue(TextRes.entries.none { banned.containsMatchIn(it.name) })
     }
+
+    @Test
+    fun activeSessionHidesNextWorkoutDetails() {
+        val active = full.training.activeSession!!.copy(title = "Run", kind = "activity", source = "watch")
+        val s = full.copy(training = full.training.copy(activeSession = active))
+        val b = ready(WidgetContent.nextWorkout(inputs(s))).body
+        assertEquals("Run", b.title)
+        assertEquals(Text(TextRes.RESUME), b.label)
+        assertNull(b.program)
+        assertNull(b.position)
+        assertNull(b.counts)
+        assertNull(b.muscles)
+        val t = ready(WidgetContent.today(inputs(s))).body.session
+        assertEquals("Run", t.title)
+        assertNull(t.position)
+    }
+
+    @Test
+    fun noSnapshotTextAndLink() {
+        assertEquals(Text(TextRes.OPEN_TO_SET_UP), WidgetContent.noSnapshotText)
+        assertEquals(Links.today(), WidgetContent.noSnapshotLink)
+    }
+
+    @Test
+    fun notConnectedBeatsExpired() {
+        val s = load("training_only")
+        assertEquals(HealthState.NOT_CONNECTED, WidgetContent.healthState(s, s.expiresAt.plusSeconds(5)))
+        val r = ready(WidgetContent.energy(inputs(s, s.expiresAt.plusSeconds(5))))
+        assertEquals(Text(TextRes.CONNECT_HEALTH), r.body.message)
+        assertNull(r.footer)
+    }
+
+    @Test
+    fun learningWhenExpiredShowsMissing() {
+        val s = load("energy_learning")
+        val r = ready(WidgetContent.energy(inputs(s, s.expiresAt)))
+        assertEquals("—", r.body.score)
+        assertNull(r.body.learning)
+        assertEquals(Footer.UPDATE, r.footer)
+    }
+
+    @Test
+    fun learningSingularDay() {
+        val s = withHealth { it.copy(energy = Energy.Learning(1)) }
+        assertEquals(Text(TextRes.DAY_TO_LEARN), ready(WidgetContent.energy(inputs(s))).body.learning)
+    }
+
+    @Test
+    fun staleWeightKeepsAsOfAndDate() {
+        val s = withHealth { it.copy(stale = true) }
+        val w = ready(WidgetContent.body(inputs(s))).body.stats[0]
+        assertEquals(Text(TextRes.AS_OF, listOf("10:30")), w.note)
+        assertEquals(Text(TextRes.VALUE, listOf("Dec 3")), w.detail)
+    }
+
+    @Test
+    fun recoveryDescriptionAlwaysEndsWithEstimate() {
+        val empty = full.copy(training = full.training.copy(recovery = emptyList()))
+        assertEquals(
+            Text(TextRes.ESTIMATED_RECOVERY),
+            ready(WidgetContent.recovery(inputs(empty))).body.contentDescription.last(),
+        )
+        val d = ready(WidgetContent.recovery(inputs(full))).body.contentDescription
+        assertEquals(Text(TextRes.ESTIMATED_RECOVERY), d.last())
+        assertTrue(d.contains(Text(TextRes.LOAD_PERCENT, listOf("64%"))))
+        assertTrue(d.contains(Text(TextRes.RECOVERED)))
+    }
 }

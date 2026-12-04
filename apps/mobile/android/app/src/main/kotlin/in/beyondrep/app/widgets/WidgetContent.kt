@@ -45,7 +45,9 @@ enum class TextRes {
     /** "Resume" */ RESUME,
     /** "%1$s of %2$s this week" */ WEEK_OF_TARGET,
     /** "%1$s this week" */ WEEK_DONE,
-    /** "%1$s days to learn" */ DAYS_TO_LEARN,
+    /** "%1$s days to learn" (2 or more) */ DAYS_TO_LEARN,
+    /** "1 day to learn" */ DAY_TO_LEARN,
+    /** "Load %1$s" (muscle group load, spoken for a not yet recovered row) */ LOAD_PERCENT,
     /** "As of %1$s" */ AS_OF,
     /** "Recovered" */ RECOVERED,
     /** "Not available" */ NOT_AVAILABLE,
@@ -103,6 +105,8 @@ data class Stat(
     val note: Text?,
     val message: Text?,
     val contentDescription: List<Text>,
+    /** Extra detail line, e.g. the weight's measured date; the stale "As of" stays in [note]. */
+    val detail: Text? = null,
 )
 
 data class StatsBody(val stats: List<Stat>, val contentDescription: List<Text>)
@@ -196,6 +200,9 @@ object WidgetContent {
     /** The no-snapshot message for every kind: "Open BeyondRep to set up", tap [Links.today]. */
     val noSnapshotText: Text = t(TextRes.OPEN_TO_SET_UP)
 
+    /** Tap target for [Content.NoSnapshot]: the app's sign-in gate takes over. */
+    val noSnapshotLink: String = Links.today()
+
     fun forKind(kind: WidgetKind, i: ContentInputs, metric: Metric = Metric.ENERGY): Content<*> = when (kind) {
         WidgetKind.TODAY -> today(i)
         WidgetKind.NEXT_WORKOUT -> nextWorkout(i)
@@ -244,11 +251,14 @@ object WidgetContent {
         val c = Ctx(i) ?: return Content.NoSnapshot
         val rows = c.s.training.recovery.sortedByDescending { it.loadMilli }.take(MAX_RECOVERY_ROWS)
             .map { RecoveryRow(it.group, it.loadMilli / 1000f, it.recovered) }
-        val desc = listOf(t(TextRes.LABEL_RECOVERY)) +
-            if (rows.isEmpty()) listOf(t(TextRes.NO_RECOVERY))
-            else rows.flatMap {
-                listOf(value(it.group), if (it.recovered) t(TextRes.RECOVERED) else value(percent(it.loadFraction)))
-            } + t(TextRes.ESTIMATED_RECOVERY)
+        val rowDesc = if (rows.isEmpty()) {
+            listOf(t(TextRes.NO_RECOVERY))
+        } else {
+            rows.flatMap {
+                listOf(value(it.group), if (it.recovered) t(TextRes.RECOVERED) else t(TextRes.LOAD_PERCENT, percent(it.loadFraction)))
+            }
+        }
+        val desc = listOf(t(TextRes.LABEL_RECOVERY)) + rowDesc + t(TextRes.ESTIMATED_RECOVERY)
         val body = RecoveryBody(rows, if (rows.isEmpty()) t(TextRes.NO_RECOVERY) else null, MetricColour.TRAINING, desc)
         return Content.Ready(body, Footer.ESTIMATE, Links.recovery())
     }
@@ -346,8 +356,8 @@ object WidgetContent {
         }
         val date = if (c.hasValues) c.s.health?.body?.measuredDate else null
         if (date == null || stat.value == Format.MISSING) return stat
-        val note = value(DateTimeFormatter.ofPattern("MMM d", c.locale).format(date))
-        return stat.copy(note = note, contentDescription = stat.contentDescription + note)
+        val detail = value(DateTimeFormatter.ofPattern("MMM d", c.locale).format(date))
+        return stat.copy(detail = detail, contentDescription = stat.contentDescription + detail)
     }
 
     private fun volumeStat(c: Ctx) = c.weekStat(TextRes.LABEL_VOLUME, MetricColour.TRAINING) {
@@ -431,7 +441,11 @@ object WidgetContent {
                     )
                 }
                 is Energy.Learning -> {
-                    val learning = t(TextRes.DAYS_TO_LEARN, energy.daysLeft.toString())
+                    val learning = if (energy.daysLeft == 1) {
+                        t(TextRes.DAY_TO_LEARN)
+                    } else {
+                        t(TextRes.DAYS_TO_LEARN, energy.daysLeft.toString())
+                    }
                     EnergyBody(
                         Format.MISSING, null, null, MetricColour.ENERGY, MetricColour.ENERGY,
                         null, learning, stale, null, listOf(label, learning),
@@ -476,14 +490,16 @@ object WidgetContent {
                 next != null -> Links.next(next.planUuid)
                 else -> Links.train()
             }
+            // While a session runs, show only it: never mix in another workout's details.
+            val shown = if (active == null) next else null
             val title = active?.title ?: next?.workoutTitle
-            val position = next?.let { t(TextRes.POSITION_OF, it.position.toString(), it.roundLength.toString()) }
-            val counts = next?.let { t(TextRes.EXERCISES_SETS, it.exerciseCount.toString(), it.setCount.toString()) }
+            val position = shown?.let { t(TextRes.POSITION_OF, it.position.toString(), it.roundLength.toString()) }
+            val counts = shown?.let { t(TextRes.EXERCISES_SETS, it.exerciseCount.toString(), it.setCount.toString()) }
             val message = if (title == null) t(TextRes.CHOOSE_PROGRAM) else null
             val desc = listOfNotNull(label, title?.let(::value), position, counts, message)
             return NextWorkoutBody(
-                active != null, label, title, next?.programTitle, position, counts,
-                next?.muscleGroups?.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                active != null, label, title, shown?.programTitle, position, counts,
+                shown?.muscleGroups?.takeIf { it.isNotEmpty() }?.joinToString(", "),
                 message, MetricColour.TRAINING, link, desc,
             )
         }
