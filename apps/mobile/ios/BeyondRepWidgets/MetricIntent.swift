@@ -62,7 +62,8 @@ struct MetricEntry: TimelineEntry {
     var inputs: ContentInputs { ContentInputs(snapshot: snapshot, now: date, zone: zone) }
 }
 
-/// Same refresh rule as `SnapshotProvider`: entries at the refresh times, policy `.never`.
+/// Same refresh rule as `SnapshotProvider`: entries at the refresh times, policy `.never` once a
+/// snapshot exists and `.after` 15 minutes when there is none.
 struct MetricProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> MetricEntry {
         MetricEntry(date: Date(), snapshot: nil, zone: .current, metric: .energy)
@@ -83,6 +84,9 @@ struct MetricProvider: AppIntentTimelineProvider {
         let zone = TimeZone.current
         let entries = RefreshTime.entryDates(snapshot: snapshot, now: Date(), zone: zone).map {
             MetricEntry(date: $0, snapshot: snapshot, zone: zone, metric: metric)
+        }
+        if snapshot == nil {
+            return Timeline(entries: entries, policy: .after(Date().addingTimeInterval(15 * 60)))
         }
         return Timeline(entries: entries, policy: .never)
     }

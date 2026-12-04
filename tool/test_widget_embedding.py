@@ -201,13 +201,15 @@ class WidgetEmbeddingTest(unittest.TestCase):
         metric = (EXT / "MetricWidget.swift").read_text(encoding="utf-8")
         self.assertIn("AppIntentConfiguration(", metric)
 
-    def test_timelines_never_poll(self):
+    def test_timelines_poll_only_while_there_is_no_snapshot(self):
         for name in ("SnapshotProvider.swift", "MetricIntent.swift"):
             text = (EXT / name).read_text(encoding="utf-8")
             self.assertIn("RefreshTime.entryDates(", text)
             self.assertIn("policy: .never", text)
             self.assertNotIn(".atEnd", text)
-            self.assertNotIn(".after(", text)
+            self.assertEqual(text.count(".after("), 1, name)
+            self.assertIn("snapshot == nil", text, name)
+            self.assertIn(".after(Date().addingTimeInterval(15 * 60))", text, name)
 
     def test_health_values_are_privacy_sensitive_and_training_values_are_not(self):
         components = (EXT / "Components.swift").read_text(encoding="utf-8")

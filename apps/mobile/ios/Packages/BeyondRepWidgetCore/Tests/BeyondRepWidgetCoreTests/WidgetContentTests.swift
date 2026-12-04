@@ -27,6 +27,7 @@ final class WidgetContentTests: XCTestCase {
     func testEnergyFresh() throws {
         let r = try ready(WidgetContent.energy(i(full)))
         XCTAssertEqual("72", r.body.score)
+        XCTAssertEqual(72, r.body.scoreValue)
         XCTAssertEqual(.good, r.body.band)
         XCTAssertEqual(.energy, r.body.colour)
         XCTAssertEqual("06:45", r.body.asOf)
@@ -47,6 +48,7 @@ final class WidgetContentTests: XCTestCase {
         let b = try ready(WidgetContent.energy(i(try T.load("energy_learning")))).body
         XCTAssertEqual(WidgetText(res: .daysToLearn, args: ["5"]), b.learning)
         XCTAssertEqual("—", b.score)
+        XCTAssertNil(b.scoreValue)
     }
 
     func testExpiredHealthShowsMissing() throws {

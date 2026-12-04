@@ -42,7 +42,7 @@ Apple setup the owner does:
 3. Upload both profiles to Codemagic.
 4. Add `beyondrep_widgets_app_store` to the TestFlight workflow's `provisioning_profiles` in `codemagic.yaml`. The exact diff is left in the PR description, because the repository rules need owner approval for signing references.
 
-**Until steps 1 to 4 are done, a TestFlight build from main fails at export**, because the extension has no profile. Merging is safe, but the next TestFlight build depends on this setup.
+**Until steps 1 to 4 are done, a TestFlight build from main fails at code signing of the archive** (Runner's profile lacks the App Group entitlement and the extension has no profile), not at export. Merging is safe, but the next TestFlight build depends on this setup.
 
 ## Setup sequence
 

@@ -98,6 +98,8 @@ public struct StatsBody: Equatable {
 
 public struct EnergyBody: Equatable {
     public let score: String
+    /// The score as a number for the gauge; nil when no score is shown.
+    public let scoreValue: Int?
     public let band: Band?
     public let bandText: WidgetText?
     public let colour: MetricColour

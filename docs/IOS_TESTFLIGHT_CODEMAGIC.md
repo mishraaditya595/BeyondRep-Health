@@ -9,7 +9,7 @@
 1. Checks that `SUPABASE_URL` is an `https://<ref>.supabase.co` URL and `SUPABASE_PUBLISHABLE_KEY` is a publishable key (`sb_publishable_…`). It never accepts a service-role or secret key.
 2. Resolves the version name and build number (see [Version name and build number](#version-name-and-build-number)).
 3. Runs `flutter pub get --enforce-lockfile`.
-4. Applies the uploaded App Store profiles for `in.beyondrep.app` and the embedded watch app `in.beyondrep.app.watchkitapp` (`xcode-project use-profiles`), then checks the watch app has one.
+4. Applies the uploaded App Store profiles for `in.beyondrep.app`, the embedded watch app `in.beyondrep.app.watchkitapp` and the widget extension `in.beyondrep.app.widgets` once its profile is added (`xcode-project use-profiles`), then checks the watch app has one.
 5. Builds a release IPA with `--build-name` and `--build-number` from step 2 and the two public Supabase values passed through a temporary `--dart-define-from-file` that is deleted after the build.
 6. Uploads the IPA to App Store Connect with `submit_to_testflight: false` and `submit_to_app_store: false`. The build is therefore only available to **internal** testers on your App Store Connect team. It is never sent to Beta App Review, external testers or App Store review.
 
@@ -30,8 +30,8 @@
 1. Add `mishraaditya595/northstar-health` as a Codemagic app using **codemagic.yaml** configuration.
 2. **Team settings → Integrations → Developer Portal → Manage keys:** add the API key with the exact name `Codemagic Signing`, which must match `integrations.app_store_connect` in the YAML.
 3. **Team settings → codemagic.yaml settings → Code signing identities:**
-   - **iOS certificates:** generate or upload an *Apple Distribution* certificate using the key above, with the reference name `Apple Distribution`. Both App Store profiles below must be made with this same certificate (in the Apple portal a profile holds one distribution certificate; Codemagic shows a green check on a profile whose certificate it holds).
-   - **iOS provisioning profiles:** two *App Store* profiles, both made with that certificate: `in.beyondrep.app` with the reference name `beyondrep_app_store`, and `in.beyondrep.app.watchkitapp` with the reference name `beyondrep_watch_app_store`. After enabling HealthKit on an App ID, regenerate its profile before the next run; a profile without the capability cannot sign the build.
+   - **iOS certificates:** generate or upload an *Apple Distribution* certificate using the key above, with the reference name `Apple Distribution`. All App Store profiles below must be made with this same certificate (in the Apple portal a profile holds one distribution certificate; Codemagic shows a green check on a profile whose certificate it holds).
+   - **iOS provisioning profiles:** three *App Store* profiles, all made with that certificate: `in.beyondrep.app` with the reference name `beyondrep_app_store` (regenerated with the App Group, see [Widget extension](#widget-extension-83)), `in.beyondrep.app.watchkitapp` with `beyondrep_watch_app_store`, and `in.beyondrep.app.widgets` with `beyondrep_widgets_app_store`. After enabling HealthKit on an App ID, regenerate its profile before the next run; a profile without the capability cannot sign the build.
 4. **App → Environment variables:** create the group `ns_mobile_supabase_public` with:
 
    | Variable | Value |
@@ -109,6 +109,27 @@ The watch target is added to `Runner.xcodeproj` by `tool/embed_watch_target.rb` 
 **Watch HealthKit capability (stage 4b): done.** The watch App ID has HealthKit enabled and the `beyondrep_watch_app_store` profile includes it, confirmed by the owner in the Apple Developer portal on 2026-11-27. There is no open owner action for it; if the profile is ever regenerated, keep HealthKit enabled before regenerating. The first signed build with the watch HealthKit entitlement has not been run, so whether it signs is unverified.
 
 The watch target has an App Icon asset catalog (`apps/watch_os/Sources/Resources/Assets.xcassets`, the iPhone 1024 px icon, opaque), so a missing-icon rejection is not expected; whether App Store Connect accepts it is unverified until the first upload.
+
+## Widget extension (#83)
+
+The iPhone and iPad widgets are the extension target `BeyondRepWidgets` (bundle id `in.beyondrep.app.widgets`, iOS 17+), added to `Runner.xcodeproj` by `tool/embed_widget_target.rb`. The app and the extension share the snapshot file through the App Group `group.in.beyondrep.app`. Implemented in source; never signed or installed on a device. HealthKit is not needed on the extension App ID.
+
+**Until the four steps below are done, a TestFlight build from main fails at code signing of the archive** (Runner's profile lacks the App Group entitlement and the extension has no profile), not at export. The Xcode signing error does not name this cause. Merging is safe, but the next TestFlight build depends on this setup.
+
+1. In Certificates, Identifiers & Profiles:
+   - Create the App Group `group.in.beyondrep.app`.
+   - Enable App Groups on the App ID `in.beyondrep.app` and tick that group.
+   - Create the App ID `in.beyondrep.app.widgets` with App Groups enabled and the same group ticked.
+2. Regenerate the App Store profile `beyondrep_app_store`, since the App ID changed, and create a new App Store profile `beyondrep_widgets_app_store` for `in.beyondrep.app.widgets` with the "Apple Distribution" certificate. `beyondrep_watch_app_store` stays as it is. The job then uses three profiles: `beyondrep_app_store`, `beyondrep_watch_app_store` and `beyondrep_widgets_app_store`.
+3. Upload both profiles to Codemagic code signing identities.
+4. Add `beyondrep_widgets_app_store` to the `mobile-ios-testflight` `provisioning_profiles` in `codemagic.yaml` (repository rules need owner approval for signing references, so this diff is not part of the code change):
+
+   ```yaml
+           provisioning_profiles:
+             - beyondrep_app_store
+             - beyondrep_watch_app_store
+             - beyondrep_widgets_app_store
+   ```
 
 ## Known limits
 

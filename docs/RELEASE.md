@@ -1092,7 +1092,7 @@ Implemented in source; no deployment and no device evidence. No `supabase-databa
 
 ## iPhone and iPad widgets (#83 PR 3)
 
-Implemented in source; no deployment and no device evidence. No `supabase-database` job is needed (no migration). The Swift package `BeyondRepWidgetCore` (`apps/mobile/ios/Packages/`), the WidgetKit extension `BeyondRepWidgets` (iOS 17+, bundle id `in.beyondrep.app.widgets`, embedded into `Runner.xcodeproj` by `tool/embed_widget_target.rb`) and the App Group snapshot bridge (`group.in.beyondrep.app`) compile and test in the GitHub Actions workflow `watchos_smoke.yml` on macOS; no hosted run is recorded here. The signed archive and the TestFlight upload were not run. All device checks below are not run.
+Implemented in source; no deployment and no device evidence. No `supabase-database` job is needed (no migration). The Swift package `BeyondRepWidgetCore` (`apps/mobile/ios/Packages/`), the WidgetKit extension `BeyondRepWidgets` (iOS 17+, bundle id `in.beyondrep.app.widgets`, embedded into `Runner.xcodeproj` by `tool/embed_widget_target.rb`) and the App Group snapshot bridge (`group.in.beyondrep.app`) are covered by the GitHub Actions workflow `watchos_smoke.yml` on macOS: the core package tests pass in the `watch` job (macOS CI); the extension build in `ios-with-watch` is pending at the time of writing. The signed archive and the TestFlight upload were not run. All device checks below are not run.
 
 Apple setup the owner does (after the code is done, before the next TestFlight build from main):
 
@@ -1104,7 +1104,7 @@ Apple setup the owner does (after the code is done, before the next TestFlight b
 3. Upload both profiles to Codemagic.
 4. Add `beyondrep_widgets_app_store` to the TestFlight workflow's `provisioning_profiles` in `codemagic.yaml`. The exact diff is left in the PR description, because the repository rules need owner approval for signing references.
 
-**Until steps 1 to 4 are done, a TestFlight build from main fails at export**, because the extension has no profile. Merging is safe, but the next TestFlight build depends on this setup.
+**Until steps 1 to 4 are done, a TestFlight build from main fails at code signing of the archive** (Runner's profile lacks the App Group entitlement and the extension has no profile), not at export. Merging is safe, but the next TestFlight build depends on this setup.
 
 | Check | Evidence |
 |---|---|
@@ -1120,4 +1120,6 @@ Apple setup the owner does (after the code is done, before the next TestFlight b
 | Metric widget: Edit Widget, change and cancel | not run |
 | Sign-out and account switch: widgets show nothing from the previous account | not run |
 | After a restart, before first unlock (the snapshot file is protected until first unlock) | not run |
+| After a restart, widgets recover after the first unlock without opening the app | not run |
+| Time zone change (the Sunday rollover may be hours off until the app next publishes) | not run |
 | Signed archive and TestFlight upload (also needs the Apple setup first) | not run |

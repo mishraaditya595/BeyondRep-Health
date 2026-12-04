@@ -2,7 +2,7 @@
 
 Issue: [#83](https://github.com/mishraaditya595/BeyondRep-Health/issues/83), PR 3 of 4 in the [four-PR plan](https://github.com/mishraaditya595/BeyondRep-Health/issues/83#issuecomment-7403333230). It builds on PR 1 ([#160](https://github.com/mishraaditya595/BeyondRep-Health/pull/160): the contract `contracts/widget_snapshot/v1` and [ADR-0024](../../adr/0024-widget-snapshot-on-device.md)) and mirrors PR 2 ([#161](https://github.com/mishraaditya595/BeyondRep-Health/pull/161), the [Android widgets design](2026-12-04-android-widgets-design.md)). The concept mockups are on branch `design/issue-83-widget-mockups`.
 
-Status: design, awaiting owner approval.
+Status: approved by Adi 2026-12-04; implemented in source (PR 3)
 
 ## Intent
 
@@ -155,7 +155,7 @@ The work runs off the main thread, and errors are code-only with nothing logged,
 3. Upload both profiles to Codemagic.
 4. Add `beyondrep_widgets_app_store` to the TestFlight workflow's `provisioning_profiles` in `codemagic.yaml`. I'll leave the exact diff in the PR description, because the repository rules need owner approval for signing references.
 
-**Until steps 1 to 4 are done, a TestFlight build from main fails at export**, because the extension has no profile. Merging is safe, but the next TestFlight build depends on this setup.
+**Until steps 1 to 4 are done, a TestFlight build from main fails at code signing of the archive** (Runner's profile lacks the App Group entitlement and the extension has no profile), not at export. Merging is safe, but the next TestFlight build depends on this setup.
 
 ## Non-goals
 

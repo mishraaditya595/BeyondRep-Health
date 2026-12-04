@@ -114,7 +114,7 @@ extension WidgetContent {
                 let asOf = Format.clock(asOfAt, zone: i.zone, uses24h: s.uses24h)
                 let shownScore = Format.count(score, locale: locale)
                 return EnergyBody(
-                    score: shownScore, band: band, bandText: word, colour: .energy,
+                    score: shownScore, scoreValue: score, band: band, bandText: word, colour: .energy,
                     tagColour: band == .low ? .amber : .energy, asOf: asOf, learning: nil,
                     staleNote: stale ? phrase(.asOf, asOf) : nil, stale: stale, message: nil,
                     contentDescription: [label, valueText(shownScore), word, phrase(.asOf, asOf)]
@@ -122,13 +122,13 @@ extension WidgetContent {
             case let .learning(daysLeft)?:
                 let learning = daysLeft == 1 ? phrase(.dayToLearn) : phrase(.daysToLearn, String(daysLeft))
                 return EnergyBody(
-                    score: Format.missing, band: nil, bandText: nil, colour: .energy, tagColour: .energy,
+                    score: Format.missing, scoreValue: nil, band: nil, bandText: nil, colour: .energy, tagColour: .energy,
                     asOf: nil, learning: learning, staleNote: nil, stale: stale, message: nil,
                     contentDescription: [label, learning]
                 )
             case nil:
                 return EnergyBody(
-                    score: Format.missing, band: nil, bandText: nil, colour: .energy, tagColour: .energy,
+                    score: Format.missing, scoreValue: nil, band: nil, bandText: nil, colour: .energy, tagColour: .energy,
                     asOf: nil, learning: nil, staleNote: nil, stale: stale, message: message,
                     contentDescription: WidgetContent.describe(label, Format.missing, nil, message)
                 )

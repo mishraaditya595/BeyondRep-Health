@@ -34,7 +34,9 @@ enum SnapshotStore {
 }
 
 /// Timeline for every fixed widget kind. The file is read once per timeline; the app reloads the
-/// timelines when it writes a new snapshot, so the policy is `.never` (no polling).
+/// timelines when it writes a new snapshot, so the policy is `.never` (no polling) once a snapshot
+/// exists. With no snapshot (also before first unlock) it asks again in 15 minutes, so widgets recover
+/// after a restart without opening the app.
 struct SnapshotProvider: TimelineProvider {
     func placeholder(in context: Context) -> SnapshotEntry {
         SnapshotEntry(date: Date(), snapshot: nil, zone: .current)
@@ -49,8 +51,13 @@ struct SnapshotProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
-        let entries = SnapshotStore.entries(snapshot: SnapshotStore.load())
-        completion(Timeline(entries: entries, policy: .never))
+        let snapshot = SnapshotStore.load()
+        let entries = SnapshotStore.entries(snapshot: snapshot)
+        if snapshot == nil {
+            completion(Timeline(entries: entries, policy: .after(Date().addingTimeInterval(15 * 60))))
+        } else {
+            completion(Timeline(entries: entries, policy: .never))
+        }
     }
 }
 

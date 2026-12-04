@@ -72,7 +72,7 @@ struct EnergyGauge: View {
             NoSnapshotView()
         case let .ready(energy, _, link):
             WidgetChrome(link: link, label: WidgetUI.describe(energy.contentDescription), background: .clear) {
-                if !redaction.contains(.privacy), let score = Int(energy.score) {
+                if !redaction.contains(.privacy), let score = energy.scoreValue {
                     Gauge(value: Double(score), in: 0...100) {
                         Text(WidgetUI.text(WidgetText(res: .labelEnergy)))
                     } currentValueLabel: {
