@@ -2,7 +2,7 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    // Compose compiler plugin for Glance widgets. Kotlin itself is AGP 9's built-in Kotlin.
+    // Compose compiler plugin for Glance widgets. Kotlin itself comes from the Flutter Gradle plugin (android.builtInKotlin=false).
     id("org.jetbrains.kotlin.plugin.compose")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")

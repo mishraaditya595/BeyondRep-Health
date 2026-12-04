@@ -86,6 +86,15 @@ class SnapshotReaderTest {
     }
 
     @Test
+    fun deeplyNestedPayloadIsNoSnapshot() {
+        // The 8192-byte cap is checked before parsing, so 8000 '[' (under the cap) is the deepest
+        // reachable nesting; it must give null, not a crash.
+        assertNull(SnapshotReader.parse("[".repeat(8000)))
+        assertNull(SnapshotReader.parse("{\"a\":".repeat(1600)))
+        assertNull(SnapshotReader.parse("[".repeat(9000)))
+    }
+
+    @Test
     fun readsFromFile() {
         val f = File.createTempFile("snapshot", ".json")
         try {

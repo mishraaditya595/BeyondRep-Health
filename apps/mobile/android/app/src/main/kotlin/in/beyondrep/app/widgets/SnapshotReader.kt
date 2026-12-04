@@ -33,6 +33,9 @@ object SnapshotReader {
             snapshot(root)
         } catch (_: Exception) {
             null
+        } catch (_: StackOverflowError) {
+            // Deeply nested input must be "no snapshot", never a crash.
+            null
         }
     }
 
@@ -40,6 +43,8 @@ object SnapshotReader {
         try {
             if (!file.isFile || file.length() > MAX_BYTES) null else parse(file.readText(Charsets.UTF_8))
         } catch (_: Exception) {
+            null
+        } catch (_: StackOverflowError) {
             null
         }
 
