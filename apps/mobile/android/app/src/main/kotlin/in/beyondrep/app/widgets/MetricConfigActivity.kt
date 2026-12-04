@@ -4,10 +4,12 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.util.TypedValue
 import android.widget.LinearLayout
 import android.widget.TextView
 import `in`.beyondrep.app.R
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,6 +18,7 @@ import kotlinx.coroutines.launch
 
 /** Setup screen of the Metric widget: pick one of the ten metrics. Plain views, no Flutter. */
 class MetricConfigActivity : Activity() {
+    private var saving = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,7 +28,12 @@ class MetricConfigActivity : Activity() {
         val appWidgetId = intent?.extras?.getInt(
             AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID,
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        // Exported: only accept an id that belongs to one of our Metric widgets.
+        val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID ||
+            provider?.className != MetricWidgetReceiver::class.java.name ||
+            provider.packageName != packageName
+        ) {
             finish()
             return
         }
@@ -52,12 +60,21 @@ class MetricConfigActivity : Activity() {
     }
 
     private fun choose(metric: Metric, appWidgetId: Int) {
+        if (saving) return
+        saving = true
         scope.launch {
-            MetricStore.save(applicationContext, appWidgetId, metric)
-            setResult(
-                RESULT_OK,
-                Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId),
-            )
+            try {
+                MetricStore.save(applicationContext, appWidgetId, metric)
+                setResult(
+                    RESULT_OK,
+                    Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Result stays CANCELED. Log the class only, never the message.
+                Log.w("MetricConfig", "save failed: ${e.javaClass.simpleName}")
+            }
             finish()
         }
     }

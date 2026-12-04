@@ -197,6 +197,22 @@ class WidgetPlatformConfigTest(unittest.TestCase):
         }
         self.assertEqual(actions, {"android.appwidget.action.APPWIDGET_CONFIGURE"})
 
+    def test_metric_config_activity_only_accepts_its_own_widgets(self):
+        src = (
+            APP
+            / "android/app/src/main/kotlin/in/beyondrep/app/widgets/MetricConfigActivity.kt"
+        ).read_text()
+        create = src[src.index("override fun onCreate") : src.index("private fun row")]
+        self.assertLess(create.index("setResult(RESULT_CANCELED)"), create.index("finish()"))
+        self.assertIn("getAppWidgetInfo(appWidgetId)", create)
+        self.assertIn("MetricWidgetReceiver::class.java.name", create)
+        self.assertIn("packageName", create)
+        choose = src[src.index("private fun choose") : src.index("override fun onDestroy")]
+        self.assertIn("try {", choose)
+        self.assertIn("catch (e: CancellationException)", choose)
+        self.assertIn("saving", choose)
+        self.assertLess(choose.index("MetricStore.save"), choose.index("RESULT_OK"))
+
     def test_expiry_worker_is_unique_and_replaces(self):
         src = (
             APP / "android/app/src/main/kotlin/in/beyondrep/app/widgets/ExpiryWorker.kt"
