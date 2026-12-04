@@ -1092,7 +1092,7 @@ Implemented in source; no deployment and no device evidence. No `supabase-databa
 
 ## iPhone and iPad widgets (#83 PR 3)
 
-Implemented in source; no deployment and no device evidence. No `supabase-database` job is needed (no migration). The Swift package `BeyondRepWidgetCore` (`apps/mobile/ios/Packages/`), the WidgetKit extension `BeyondRepWidgets` (iOS 17+, bundle id `in.beyondrep.app.widgets`, embedded into `Runner.xcodeproj` by `tool/embed_widget_target.rb`) and the App Group snapshot bridge (`group.in.beyondrep.app`) are covered by the GitHub Actions workflow `watchos_smoke.yml` on macOS: the core package tests pass in the `watch` job (macOS CI); the extension build in `ios-with-watch` is pending at the time of writing. The signed archive and the TestFlight upload were not run. All device checks below are not run.
+Implemented in source; no deployment and no device evidence. No `supabase-database` job is needed (no migration). The Swift package `BeyondRepWidgetCore` (`apps/mobile/ios/Packages/`), the WidgetKit extension `BeyondRepWidgets` (iOS 17+, bundle id `in.beyondrep.app.widgets`, embedded into `Runner.xcodeproj` by `tool/embed_widget_target.rb`) and the App Group snapshot bridge (`group.in.beyondrep.app`) are covered by the GitHub Actions workflow `watchos_smoke.yml` on macOS: at commit f78013290776948b1179120f1700e1e986adbc69 the core package tests pass in the `watch` job and the unsigned app build with the embedded extension passes in `ios-with-watch` (macOS CI). The signed archive and the TestFlight upload were not run. All device checks below are not run.
 
 Apple setup the owner does (after the code is done, before the next TestFlight build from main):
 
