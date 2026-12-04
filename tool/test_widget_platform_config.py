@@ -76,6 +76,36 @@ class WidgetPlatformConfigTest(unittest.TestCase):
         self.assertIn(".sync()", src)
         self.assertLess(src.index(".sync()"), src.index("renameTo"))
 
+    def test_runner_entitlements_declare_the_widget_app_group(self):
+        with (APP / "ios/Runner/Runner.entitlements").open("rb") as f:
+            ent = plistlib.load(f)
+        self.assertEqual(
+            ent.get("com.apple.security.application-groups"), ["group.in.beyondrep.app"]
+        )
+        self.assertTrue(ent.get("com.apple.developer.healthkit"))
+
+    def test_ios_widget_bridge_writes_the_snapshot_into_the_app_group(self):
+        src = (APP / "ios/Runner/SceneDelegate.swift").read_text()
+        self.assertEqual(src.count('"group.in.beyondrep.app"'), 1)
+        for needle in (
+            "containerURL(",
+            "forSecurityApplicationGroupIdentifier:",
+            ".atomic",
+            "completeFileProtectionUntilFirstUserAuthentication",
+            "isExcludedFromBackup",
+            "reloadAllTimelines",
+            "import WidgetKit",
+            "#available(iOS 14.0, *)",
+            '"publish"',
+            '"clear"',
+            'FlutterError(code: "failed", message: nil, details: nil)',
+        ):
+            self.assertIn(needle, src, needle)
+        self.assertNotIn("Android only", src)
+        self.assertNotIn("answer not implemented", src)
+        for banned in ("print(", "NSLog", "os_log", "Logger("):
+            self.assertNotIn(banned, src, banned)
+
     def test_flutter_deep_linking_is_off_so_links_reach_the_dart_allowlist(self):
         tree = ET.parse(APP / "android/app/src/main/AndroidManifest.xml")
         main = next(
