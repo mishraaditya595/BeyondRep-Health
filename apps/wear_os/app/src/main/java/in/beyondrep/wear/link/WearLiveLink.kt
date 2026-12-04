@@ -50,21 +50,39 @@ class WearLiveLink(private val graph: WatchGraph, private val context: Context) 
     // Pending command bookkeeping lives on the serial journal dispatcher.
     private var pending: Pending? = null
 
+    /** True while the last publish found a live or recently ended local session. */
+    @Volatile private var hadSnapshot = false
+
     @Synchronized
     fun start() {
+        if (observer?.isActive != true) {
+            // Event driven: a revision bump (start, pause, finish, phone state) restarts the heartbeat.
+            observer = scope.launch {
+                graph.revision.collect { refreshFollower(); publish(false); ensureHeartbeat() }
+            }
+        }
+        ensureHeartbeat()
+    }
+
+    /** Polls only while something is live: a local session, a followed phone session or an unconfirmed command. */
+    @Synchronized
+    private fun ensureHeartbeat() {
         if (heartbeat?.isActive == true) return
-        observer = scope.launch { graph.revision.collect { refreshFollower(); publish(false) } }
         heartbeat = scope.launch {
             while (true) {
                 refreshFollower()
                 publish(false)
                 retryCommand()
+                if (!busy()) break
                 val now = System.currentTimeMillis()
                 if (now - lastJoin >= 30_000) { lastJoin = now; join() }
                 delay(1000)
             }
         }
     }
+
+    private suspend fun busy(): Boolean =
+        hadSnapshot || withContext(graph.dispatcher) { pending != null || _follower.value != null }
 
     private suspend fun peer(): String? = try {
         Wearable.getCapabilityClient(context)
@@ -116,7 +134,9 @@ class WearLiveLink(private val graph: WatchGraph, private val context: Context) 
             active(activity) -> activity
             active(strength) -> strength
             else -> listOfNotNull(activity, strength).maxByOrNull { it.sentAtUtc }
-        } ?: return@withLock
+        }
+        hadSnapshot = message != null
+        if (message == null) return@withLock
         val body = message.body as WatchMessageBody.SessionState
         val status = PhoneStateOrder.value(body, "status")
         val isActivity = body.raw.containsKey("activity")
