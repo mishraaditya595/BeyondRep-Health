@@ -5,6 +5,7 @@
 | Path | Owner | What builds |
 | --- | --- | --- |
 | `apps/mobile/` | Flutter team/agents | Android/iOS app, adaptive phones/iPads/tablets |
+| `apps/mobile/ios/BeyondRepWidgets/`, `apps/mobile/ios/Packages/BeyondRepWidgetCore/` | Flutter/Swift agents | iPhone and iPad WidgetKit extension (iOS 17+) and its pure-Swift core package, embedded in Runner by `tool/embed_widget_target.rb` |
 | `apps/watch_os/` | Swift/watch team | SwiftUI sources + XcodeGen watch **proof target**; the same sources are embedded in Runner by `tool/embed_watch_target.rb` |
 | `apps/wear_os/` | Kotlin/watch team | Gradle/Compose watch app artifact |
 | `apps/website/` | Site/agents | Static Astro marketing and legal site for beyondrep.in (privacy, account deletion, terms, support); deployed by Cloudflare Pages |
@@ -20,7 +21,7 @@
 
 The bootstrap PR moved Flutter sources and configuration into `apps/mobile/` and committed native Android/iOS runners and `pubspec.lock`. Normal CI **must not regenerate project files**. If re-creating a platform runner is unavoidable, do so deliberately with a pinned Flutter SDK from `apps/mobile`, inspect the generated diff and preserve approved bundle identifiers/signing. Release builds still require native/device QA.
 
-Wear OS uses native Gradle/JDK 17 and a committed official Gradle Wrapper. watchOS uses XcodeGen for a **temporary watch-only proof target**, but it is not the companion package. The companion target `BeyondRepWatch` is added to Flutter Runner's `Runner.xcodeproj` by `tool/embed_watch_target.rb` (idempotent, committed output) and references `apps/watch_os` sources by path with no Swift duplication; signing and device pairing remain unverified. See [watchOS README](../apps/watch_os/README.md).
+Wear OS uses native Gradle/JDK 17 and a committed official Gradle Wrapper. watchOS uses XcodeGen for a **temporary watch-only proof target**, but it is not the companion package. The companion target `BeyondRepWatch` is added to Flutter Runner's `Runner.xcodeproj` by `tool/embed_watch_target.rb` (idempotent, committed output) and references `apps/watch_os` sources by path with no Swift duplication; signing and device pairing remain unverified. See [watchOS README](../apps/watch_os/README.md). Likewise the widget extension target `BeyondRepWidgets` is added to `Runner.xcodeproj` by `tool/embed_widget_target.rb` (idempotent, committed output); it references `apps/mobile/ios/BeyondRepWidgets/` sources and compiles the sources of the local package `apps/mobile/ios/Packages/BeyondRepWidgetCore` by reference (no SwiftPM dependency), and reads the snapshot from the App Group container. Its signing needs the Apple setup in [RELEASE.md](RELEASE.md).
 
 ## Constraints and release gates
 
