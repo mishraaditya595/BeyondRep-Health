@@ -8,7 +8,7 @@ Issue: [#83](https://github.com/mishraaditya595/BeyondRep-Health/issues/83), PR 
 
 It also uses the watch link `watch_link/v1`, [ADR-0012](../../adr/0012-apple-watch-companion.md) (Apple Watch) and [ADR-0015](../../adr/0015-wear-os-companion.md) (Wear OS).
 
-Status: design, awaiting owner approval.
+Status: approved by Adi 2026-12-05.
 
 ## Intent
 
@@ -207,7 +207,7 @@ Their inputs are the stored values plus the clock and time zone. Their outputs a
 3. Regenerate `beyondrep_watch_app_store`. Create `beyondrep_watch_widgets_app_store` ("Apple Distribution").
 4. Upload both to Codemagic with exactly those reference names.
 
-The `codemagic.yaml` line ships in this PR, as you approved for PR 3.
+The `codemagic.yaml` line (`beyondrep_watch_widgets_app_store` in `provisioning_profiles`) ships in this PR; Adi approved it on 2026-12-05.
 
 Until steps 1 to 4 are done, a TestFlight build from main fails at archive code signing.
 
