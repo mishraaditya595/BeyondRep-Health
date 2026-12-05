@@ -213,7 +213,7 @@ class WatchWidgetEmbeddingTest(unittest.TestCase):
         }
         self.assertEqual({key: [f.strip() for f in value.split(",")] for key, value in found.items()}, expected)
 
-    def test_provider_reads_the_group_file_and_never_polls(self):
+    def test_provider_reads_the_group_file_and_polls_only_without_a_file(self):
         provider = (WIDGETS / "ComplicationProvider.swift").read_text(encoding="utf-8")
         self.assertIn("guard let directory = ComplicationStore.groupDirectory()", provider)
         self.assertIn("ComplicationStore(directory: directory).read()", provider)
@@ -241,12 +241,31 @@ class WatchWidgetEmbeddingTest(unittest.TestCase):
         self.assertIn(".widgetLabel", views)
         self.assertIn(".containerBackground(for: .widget)", views)
         self.assertIn('"figure.strengthtraining.traditional"', views)
-        # Every view file that renders a health kind marks it privacy sensitive.
+        # The one view renders every kind: it is privacy sensitive exactly for the health kinds,
+        # and no other file declares a view that could skip that.
+        self.assertIn("private var health: Bool { WatchWidgetContent.isHealth(entry.kind) }", views)
+        self.assertIn("private var hideHealth: Bool { health && redaction.contains(.privacy) }", views)
+        self.assertIn(".privacySensitive(health)", views)
+        self.assertEqual(views.count(": View {"), 1)
         for path in WIDGETS.glob("*.swift"):
-            text = path.read_text(encoding="utf-8")
-            if "struct" in text and ": View" in text:
-                self.assertIn(".privacySensitive(", text, path.name)
-                self.assertIn("redactionReasons", text, path.name)
+            if path.name != "ComplicationViews.swift":
+                self.assertNotRegex(path.read_text(encoding="utf-8"), r":\s*View\b", path.name)
+
+    def test_voiceover_does_not_speak_hidden_health_values(self):
+        # privacySensitive() does not mask a custom accessibility label, and the description holds
+        # the value ("Resting 52 bpm"): while health is hidden the combined (redacted) children
+        # speak instead, as WidgetChrome.spoken does on the phone (PR 3).
+        views = (WIDGETS / "ComplicationViews.swift").read_text(encoding="utf-8")
+        self.assertEqual(views.count(".accessibilityLabel("), 1)
+        spoken = views.split("@ViewBuilder private func spoken", 1)[1].split("\n    }\n", 1)[0]
+        hidden, shown = spoken.split("} else {", 1)
+        self.assertIn("if hideHealth {", hidden)
+        self.assertIn(".accessibilityElement(children: .combine)", hidden)
+        self.assertNotIn("accessibilityLabel", hidden)
+        self.assertIn(".accessibilityLabel(content.description)", shown)
+        body = views.split("var body: some View {", 1)[1].split("\n    }\n", 1)[0]
+        self.assertIn("spoken(", body)
+        self.assertNotIn("accessibilityLabel", body)
 
     def test_extension_strings_avoid_forbidden_wording(self):
         for path in WIDGETS.glob("*.swift"):

@@ -86,23 +86,34 @@ struct ComplicationView: View {
     private var trainSymbolOnly: Bool { entry.kind == .train && content.link != .workout }
 
     var body: some View {
-        Group {
-            if content.state == .openApp {
-                openApp
-            } else {
-                switch family {
-                case .accessoryRectangular: rectangular
-                case .accessoryInline: Text(content.long)
-                case .accessoryCorner: corner
-                default: circular
+        spoken(
+            Group {
+                if content.state == .openApp {
+                    openApp
+                } else {
+                    switch family {
+                    case .accessoryRectangular: rectangular
+                    case .accessoryInline: Text(content.long)
+                    case .accessoryCorner: corner
+                    default: circular
+                    }
                 }
             }
-        }
-        .privacySensitive(health)
+            .privacySensitive(health)
+        )
         .widgetURL(content.link.url)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(content.description)
         .containerBackground(for: .widget) { Color.clear }
+    }
+
+    /// The description holds the value ("Resting 52 bpm") and `.privacySensitive()` does not mask
+    /// a custom label, so while health is hidden the combined, redacted children speak instead
+    /// (as `WidgetChrome.spoken` on the phone).
+    @ViewBuilder private func spoken<Inner: View>(_ inner: Inner) -> some View {
+        if hideHealth {
+            inner.accessibilityElement(children: .combine)
+        } else {
+            inner.accessibilityElement(children: .ignore).accessibilityLabel(content.description)
+        }
     }
 
     // MARK: - Open app (no file, not signed in)
