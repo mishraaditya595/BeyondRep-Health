@@ -7,11 +7,14 @@ import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/features/health/domain/sleep_nights.dart';
 import 'package:beyondrep/features/health/domain/sleep_score.dart';
 import 'package:beyondrep/features/health/widgets/readiness_card.dart';
+import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
+import 'package:beyondrep/features/progress/muscle_recovery.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
 import 'package:beyondrep/features/watch/application/watch_snapshots.dart';
 import 'package:beyondrep/features/watch/domain/watch_account_key.dart';
 import 'package:beyondrep/features/watch/domain/watch_message.dart';
+import 'package:beyondrep/features/widgets/application/widget_snapshot_builder.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -911,6 +914,132 @@ void main() {
         messageId: _id,
       );
       _roundTrip(m);
+    });
+  });
+
+  group('plans snapshot training', () {
+    final sessions = [
+      _session(
+        'done-1',
+        planUuid: 'plan-push',
+        completedAt: DateTime.utc(2026, 11, 22, 10),
+      ),
+      _session(
+        'done-2',
+        planUuid: 'plan-pull',
+        completedAt: DateTime.utc(2026, 11, 23, 10),
+      ),
+    ];
+    final routine = _routine([
+      _plan('plan-push', 'Push'),
+      _plan('plan-pull', 'Pull'),
+    ], next: 'plan-pull');
+    const loaded = MuscleRecovery(
+      <Muscle, double>{},
+      groups: {'Chest': 0.82, 'Back': 0.04},
+    );
+
+    Map<String, Object?> training({
+      ProgramRoutineView? withRoutine,
+      MuscleRecovery recovery = loaded,
+    }) {
+      final history = WorkoutHistorySnapshot(sessions: sessions);
+      final r = withRoutine ?? routine;
+      return buildWatchTraining(
+        week: buildWidgetWeek(history, r, _localNow, 'kg'),
+        recovery: buildWidgetRecovery(recovery),
+        next: buildWidgetNextWorkout(r, _library(const []).exercises),
+        localNow: _localNow,
+      );
+    }
+
+    PlansSnapshot plans(Map<String, Object?>? training) => buildPlansSnapshot(
+      accountKey: _key,
+      library: _library(const []),
+      routine: routine,
+      localNow: _localNow,
+      recentSessions: const [],
+      nowUtc: _now,
+      messageId: _id,
+      training: training,
+    );
+
+    test('training equals the widget snapshot training for the same state', () {
+      final history = WorkoutHistorySnapshot(sessions: sessions);
+      final exercises = _library(const []).exercises;
+      final widget = buildWidgetSnapshot(
+        accountKey: _key,
+        localNow: _localNow,
+        nowUtc: _now,
+        uses24h: true,
+        history: history,
+        routine: routine,
+        exercises: exercises,
+        active: null,
+        recovery: loaded,
+        overview: null,
+        healthStale: false,
+      );
+      final t = training();
+      expect(t['week'], widget.training.week.toJson());
+      expect(t['recovery'], [
+        for (final g in widget.training.recovery!) g.toJson(),
+      ]);
+      expect(t['next_position'], widget.training.nextWorkout!.position);
+      expect(t['round_length'], widget.training.nextWorkout!.roundLength);
+      expect(t['local_date'], '2026-11-24');
+      expect((t['week']! as Map)['workouts_done'], 2);
+    });
+
+    test('no recovery key without loaded groups', () {
+      final t = training(recovery: const MuscleRecovery(<Muscle, double>{}));
+      expect(t.containsKey('recovery'), isFalse);
+    });
+
+    test('no position without a Next workout', () {
+      final t = training(
+        withRoutine: _routine([_plan('p', 'Push')], hasNext: false),
+      );
+      expect(t.containsKey('next_position'), isFalse);
+      expect(t.containsKey('round_length'), isFalse);
+    });
+
+    test('round-trips through WatchMessage.fromJson', () {
+      final sent = training();
+      final decoded = _roundTrip(plans(sent)) as PlansSnapshot;
+      expect(decoded.training, sent);
+    });
+
+    test('plans without training stay as before', () {
+      final m = plans(null);
+      expect(m.toJson()['body'], isNot(contains('training')));
+      expect((_roundTrip(m) as PlansSnapshot).training, isNull);
+    });
+
+    test('the decoder rejects a malformed training object', () {
+      Map<String, Object?> json(void Function(Map<String, Object?>) edit) {
+        final j = jsonDecode(
+          jsonEncode(plans(training()).toJson()),
+        ) as Map<String, Object?>;
+        edit(
+          (j['body']! as Map<String, Object?>)['training']!
+              as Map<String, Object?>,
+        );
+        return j;
+      }
+
+      for (final edit in <void Function(Map<String, Object?>)>[
+        (t) => t.remove('round_length'),
+        (t) => t['next_position'] = 9,
+        (t) => (t['week']! as Map)['week_start_local_date'] = '2026-11-23',
+        (t) => t['local_date'] = '2026-11-29',
+        (t) => t['extra'] = 1,
+      ]) {
+        expect(
+          () => WatchMessage.fromJson(json(edit)),
+          throwsA(isA<WatchContractException>()),
+        );
+      }
     });
   });
 

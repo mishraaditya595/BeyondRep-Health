@@ -92,13 +92,22 @@ final class ContractFixtureTests: XCTestCase {
             json: FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/deleted_workouts.json"))
         guard case .deletedWorkouts(_, let ids) = deleted.body else { return XCTFail("not deleted_workouts") }
         XCTAssertEqual(ids.count, 2)
-        XCTAssertEqual(deleted.linkRevision, 2)
+        XCTAssertEqual(deleted.linkRevision, 3)
         let legacy = try FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/account_binding.json")
         XCTAssertNil(try WatchMessage(json: legacy).linkRevision)
         XCTAssertEqual(WatchMessage.peekLinkRevision( legacy), 1)
         XCTAssertNil(WatchMessage.peekLinkRevision( Data("not json".utf8)))
         XCTAssertEqual(WatchMessage(messageId: TestMessages.id(), sentAtUtc: TestMessages.t0, accountKey: TestMessages.keyA,
             body: .accountBinding(unit: "kg")).linkRevision, WatchMessage.linkRevision)
+    }
+
+    func testPlansSnapshotTrainingIsKeptInTheRawBody() throws {
+        let data = try FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/plans_snapshot_training.json")
+        let message = try WatchMessage(json: data)
+        guard case .plansSnapshot(let raw) = message.body else { return XCTFail("wrong body") }
+        let training = raw["training"] as? [String: Any]
+        XCTAssertEqual((training?["next_position"] as? NSNumber)?.intValue, 2)
+        XCTAssertEqual(training?["local_date"] as? String, "2026-12-08")
     }
 
     func testWorkoutHealthDecodesAndKeepsItsBody() throws {

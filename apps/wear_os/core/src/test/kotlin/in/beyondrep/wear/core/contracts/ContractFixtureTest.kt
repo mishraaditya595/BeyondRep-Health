@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -124,6 +125,16 @@ class ContractFixtureTest {
         val changed = JsonObject(message + ("body" to body)).toString()
         val error = assertFailsWith<ContractException> { WatchMessage.decode(changed) }
         assertEquals("unknown_key", error.code)
+    }
+
+    @Test
+    fun plansSnapshotTrainingIsKeptInTheRawBody() {
+        val message = WatchMessage.decode(
+            FixtureLoader.text("contracts/watch_link/v1/fixtures/valid/plans_snapshot_training.json"))
+        val body = assertIs<WatchMessageBody.PlansSnapshot>(message.body)
+        val training = body.raw.getValue("training").jsonObject
+        assertEquals("2", training.getValue("next_position").jsonPrimitive.content)
+        assertEquals("2026-12-08", training.getValue("local_date").jsonPrimitive.content)
     }
 
     @Test

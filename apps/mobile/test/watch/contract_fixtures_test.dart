@@ -309,7 +309,7 @@ void main() {
         final current = WatchMessage.fromJson(
           fixture('account_binding_link_revision'),
         );
-        expect(current.linkRevision, 2);
+        expect(current.linkRevision, 3);
       });
 
       test('the peer revision is read before strict decoding', () {
@@ -318,12 +318,12 @@ void main() {
           watchLinkRevisionOf(
             jsonEncode(fixture('account_binding_link_revision')),
           ),
-          2,
+          3,
         );
         final newer = fixture('account_binding_link_revision')
-          ..['link_revision'] = 3
+          ..['link_revision'] = 4
           ..['future_field'] = true;
-        expect(watchLinkRevisionOf(jsonEncode(newer)), 3);
+        expect(watchLinkRevisionOf(jsonEncode(newer)), 4);
         expect(watchLinkRevisionOf('not json'), isNull);
         expect(watchLinkRevisionOf('[1]'), isNull);
         expect(watchLinkRevisionOf('{"schema_version": 1}'), isNull);

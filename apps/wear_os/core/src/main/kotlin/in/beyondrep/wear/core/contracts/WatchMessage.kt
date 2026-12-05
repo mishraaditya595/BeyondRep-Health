@@ -67,7 +67,7 @@ sealed interface WatchMessageBody {
  * The `watch_link/v1` build level this app speaks. Bump it (here, in Dart and in Swift, with
  * `contracts/watch_link/v1/link_revision.json`) whenever a new message type or field is added.
  */
-const val LINK_REVISION = 2
+const val LINK_REVISION = 3
 
 /** One `watch_link/v1` message (port of WatchMessage.swift). */
 data class WatchMessage(
@@ -217,7 +217,7 @@ data class WatchMessage(
                 "account_cleared" ->
                     WatchMessageBody.AccountCleared(body(setOf("wipe_unsent")).bool("wipe_unsent"))
                 "plans_snapshot" -> {
-                    val b = body(setOf("generated_at_utc", "plans", "recent_exercises"), setOf("today"))
+                    val b = body(setOf("generated_at_utc", "plans", "recent_exercises"), setOf("today", "training"))
                     b.dateTime("generated_at_utc")
                     for (plan in b.array("plans", max = 100)) checkPlan(plan)
                     for (item in b.array("recent_exercises", max = 30)) {
@@ -233,6 +233,7 @@ data class WatchMessage(
                         t.localDate("local_date")
                         t.string("label", max = 120)
                     }
+                    if (b.has("training")) checkTraining(b)
                     WatchMessageBody.PlansSnapshot(b.dict)
                 }
                 "health_snapshot" -> {
@@ -521,6 +522,67 @@ data class WatchMessage(
                 }
             }
             return WatchMessageBody.SessionState(sessionId, b.dict)
+        }
+
+        /**
+         * `plans_snapshot.training` (level 3): the widget week and recovery bounds, the Next workout's
+         * position, and the rules JSON Schema cannot say (paired position keys, a Sunday week start,
+         * `local_date` inside the week).
+         */
+        private fun checkTraining(body: StrictObject) {
+            val t = body.obj(
+                "training", setOf("local_date", "week"), setOf("recovery", "next_position", "round_length"))
+            val today = civilDay(t.localDate("local_date"))
+            val week = t.obj(
+                "week",
+                setOf("week_start_local_date", "workouts_done", "day_counts", "training_minutes", "streak_weeks"),
+                setOf("target", "volume"))
+            val start = civilDay(week.localDate("week_start_local_date"))
+            week.int("workouts_done", max = 99)
+            week.optionalInt("target", min = 1, max = 30)
+            val counts = week.array("day_counts", max = 7)
+            if (counts.size != 7) throw ContractException("invalid_value")
+            for (item in counts) {
+                StrictObject(JsonObject(mapOf("n" to item)), setOf("n")).int("n", max = 20)
+            }
+            week.int("training_minutes", max = 10080)
+            week.optionalInt("volume", min = 1)
+            week.int("streak_weeks", max = 520)
+            if (t.has("recovery")) {
+                val groups = t.array("recovery", max = 8)
+                if (groups.isEmpty()) throw ContractException("invalid_value")
+                for (item in groups) {
+                    val r = StrictObject(item, setOf("group", "load_milli", "recovered"))
+                    r.string("group", max = 24)
+                    r.int("load_milli", max = 1000)
+                    r.bool("recovered")
+                }
+            }
+            val position = t.optionalInt("next_position", min = 1, max = 30)
+            val length = t.optionalInt("round_length", min = 1, max = 30)
+            if ((position == null) != (length == null)) throw ContractException("invalid_value")
+            if (position != null && length != null && position > length) throw ContractException("invalid_value")
+            // The week starts on a Sunday (day 0, 1970-01-01, was a Thursday) and local_date lies inside it.
+            if (Math.floorMod(start + 4, 7) != 0 || today < start || today > start + 6) {
+                throw ContractException("invalid_value")
+            }
+        }
+
+        /** Days since 1970-01-01 of a `yyyy-mm-dd` date; a date that does not exist is `invalid_value`. */
+        private fun civilDay(text: String): Int {
+            val year = text.substring(0, 4).toInt()
+            val month = text.substring(5, 7).toInt()
+            val day = text.substring(8, 10).toInt()
+            val leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+            val lengths = intArrayOf(31, if (leap) 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+            if (month !in 1..12 || day < 1 || day > lengths[month - 1]) throw ContractException("invalid_value")
+            // Days from civil (proleptic Gregorian), counted from 1970-01-01.
+            val y = if (month <= 2) year - 1 else year
+            val era = y / 400
+            val yoe = y - era * 400
+            val doy = (153 * (month + (if (month > 2) -3 else 9)) + 2) / 5 + day - 1
+            val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+            return era * 146097 + doe - 719468
         }
 
         private fun checkPlan(raw: JsonElement) {

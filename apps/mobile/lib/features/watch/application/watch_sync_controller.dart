@@ -10,9 +10,11 @@ import '../../../core/ids/uuid_factory.dart';
 import '../../account/account_auth_controller.dart';
 import '../../account/account_auth_provider.dart';
 import '../../health/application/health_overview.dart';
+import '../../progress/muscle_recovery.dart';
 import '../../progress/workout_history_state.dart';
 import '../../programs/application/program_providers.dart';
 import '../../train/train_library_state.dart';
+import '../../widgets/application/widget_snapshot_builder.dart';
 import '../../workouts/data/activity_route_store.dart';
 import '../data/watch_link.dart';
 import '../data/watch_status_store.dart';
@@ -94,6 +96,7 @@ class WatchSyncController {
     _ref.listen(trainLibraryProvider, (_, _) => _schedule());
     _ref.listen(programRoutineProvider, (_, _) => _schedule());
     _ref.listen(completedWorkoutHistoryProvider, (_, _) => _schedule());
+    _ref.listen(muscleRecoveryProvider, (_, _) => _schedule());
     _ref.listen(localNowProvider, (_, _) => _schedule());
     _stateChanges = _link.watchStateChanges.listen((_) {
       // The watch may be new or may only now be reachable: send everything.
@@ -385,17 +388,35 @@ class WatchSyncController {
               generatedAtUtc: stampUtc,
               workoutIds: _deletedWatchActivities(nowUtc),
             );
+      final localNow = _ref.read(localNowProvider);
+      final routine = _ref.read(programRoutineProvider);
+      // Week, recovery and the Next workout for complications; the same
+      // helpers as the phone widgets. Without a history there is none.
+      final training = history == null || library == null
+          ? null
+          : buildWatchTraining(
+              week: buildWidgetWeek(
+                history,
+                routine,
+                localNow,
+                watchLoadUnit(sessions),
+              ),
+              recovery: buildWidgetRecovery(_ref.read(muscleRecoveryProvider)),
+              next: buildWidgetNextWorkout(routine, library.exercises),
+              localNow: localNow,
+            );
       // The plans get what is left of the one-context budget.
       final plans = library == null
           ? null
           : buildPlansSnapshot(
               accountKey: key,
               library: library,
-              routine: _ref.read(programRoutineProvider),
-              localNow: _ref.read(localNowProvider),
+              routine: routine,
+              localNow: localNow,
               recentSessions: sessions,
               nowUtc: nowUtc,
               messageId: _ids.newId(),
+              training: training,
               maxBytes:
                   watchSnapshotMaxBytes -
                   _contextBytes(binding) -

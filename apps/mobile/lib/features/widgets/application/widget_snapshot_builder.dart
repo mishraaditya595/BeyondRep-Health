@@ -68,7 +68,6 @@ WidgetSnapshot buildWidgetSnapshot({
   required bool healthStale,
   int maxBytes = widgetSnapshotMaxBytes,
 }) {
-  final today = DateTime.utc(localNow.year, localNow.month, localNow.day);
   final unit = watchLoadUnit(history.sessions);
 
   final activeTitle = active == null ? null : _title(active.title, 60);
@@ -82,27 +81,11 @@ WidgetSnapshot buildWidgetSnapshot({
           paused: active.paused,
         );
 
-  final week = _week(history, routine, today, unit);
+  final week = buildWidgetWeek(history, routine, localNow, unit);
 
-  // Largest load first; ties by name so the output is deterministic.
-  final loaded =
-      [
-        for (final e in recovery.groups.entries)
-          if (e.value.isFinite && e.value > 0 && _title(e.key, 24) != null) e,
-      ]..sort((a, b) {
-        final byLoad = b.value.compareTo(a.value);
-        return byLoad != 0 ? byLoad : a.key.compareTo(b.key);
-      });
-  final recoveryGroups = [
-    for (final e in loaded.take(8))
-      WidgetRecoveryGroup(
-        group: _title(e.key, 24)!,
-        loadMilli: _clamp((e.value * 1000).round(), 0, 1000),
-        recovered: e.value < recoveredBelow,
-      ),
-  ];
+  final recoveryGroups = buildWidgetRecovery(recovery);
 
-  var next = _nextWorkout(routine, exercises);
+  var next = buildWidgetNextWorkout(routine, exercises);
   var latest = _latest(history);
 
   WidgetSnapshot make(
@@ -161,12 +144,36 @@ WidgetSnapshot buildWidgetSnapshot({
   return snapshot;
 }
 
-WidgetWeek _week(
+/// Recovery groups with a load, largest first, at most 8; the same rule for
+/// the phone widgets and the watches.
+List<WidgetRecoveryGroup> buildWidgetRecovery(MuscleRecovery recovery) {
+  // Largest load first; ties by name so the output is deterministic.
+  final loaded =
+      [
+        for (final e in recovery.groups.entries)
+          if (e.value.isFinite && e.value > 0 && _title(e.key, 24) != null) e,
+      ]..sort((a, b) {
+        final byLoad = b.value.compareTo(a.value);
+        return byLoad != 0 ? byLoad : a.key.compareTo(b.key);
+      });
+  return [
+    for (final e in loaded.take(8))
+      WidgetRecoveryGroup(
+        group: _title(e.key, 24)!,
+        loadMilli: _clamp((e.value * 1000).round(), 0, 1000),
+        recovered: e.value < recoveredBelow,
+      ),
+  ];
+}
+
+/// The week of [localNow] (Sunday first) for the widgets and the watches.
+WidgetWeek buildWidgetWeek(
   WorkoutHistorySnapshot history,
   ProgramRoutineView? routine,
-  DateTime today,
+  DateTime localNow,
   String unit,
 ) {
+  final today = DateTime.utc(localNow.year, localNow.month, localNow.day);
   final overview = weekOverview(history, today, outside: const []);
   final grams = overview.volumeGramReps;
   final volume = grams == null
@@ -190,7 +197,7 @@ WidgetWeek _week(
   );
 }
 
-WidgetNextWorkout? _nextWorkout(
+WidgetNextWorkout? buildWidgetNextWorkout(
   ProgramRoutineView? routine,
   List<ExerciseRecord> exercises,
 ) {

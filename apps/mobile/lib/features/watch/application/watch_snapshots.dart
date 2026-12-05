@@ -8,6 +8,7 @@ import '../../health/domain/readiness.dart';
 import '../../health/widgets/energy_text.dart';
 import '../../health/widgets/readiness_card.dart';
 import '../../programs/application/program_providers.dart';
+import '../../widgets/domain/widget_snapshot.dart';
 import '../../workouts/domain/workout_library_models.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../domain/watch_message.dart';
@@ -36,6 +37,23 @@ String _localDate(DateTime t) =>
     '${t.year.toString().padLeft(4, '0')}-'
     '${t.month.toString().padLeft(2, '0')}-'
     '${t.day.toString().padLeft(2, '0')}';
+
+/// The `plans_snapshot.training` object: the widget snapshot's week and
+/// recovery with the Next workout's place in its round, so the watch
+/// complications and the phone widgets agree. `recovery` is left out without
+/// loaded groups, and both position keys without a Next workout.
+Map<String, Object?> buildWatchTraining({
+  required WidgetWeek week,
+  required List<WidgetRecoveryGroup> recovery,
+  required WidgetNextWorkout? next,
+  required DateTime localNow,
+}) => {
+  'local_date': _localDate(localNow),
+  'week': week.toJson(),
+  if (recovery.isNotEmpty) 'recovery': [for (final g in recovery) g.toJson()],
+  if (next != null) 'next_position': next.position,
+  if (next != null) 'round_length': next.roundLength,
+};
 
 AccountBinding buildAccountBinding({
   required String accountKey,
@@ -103,6 +121,7 @@ PlansSnapshot buildPlansSnapshot({
   required List<WorkoutSessionRecord> recentSessions,
   required DateTime nowUtc,
   required String messageId,
+  Map<String, Object?>? training,
   int maxBytes = watchSnapshotMaxBytes,
 }) {
   final exercises = {for (final e in library.exercises) e.uuid: e};
@@ -143,6 +162,7 @@ PlansSnapshot buildPlansSnapshot({
                 'label': _cap(todayPlan.name, 120),
               }
             : null,
+        training: training,
       );
 
   int size(PlansSnapshot m) => utf8.encode(jsonEncode(m.toJson())).length;
