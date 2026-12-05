@@ -45,7 +45,9 @@ class WatchProfileCheckTest(unittest.TestCase):
     def test_fails_without_a_phone_profile(self):
         result = run(without("in.beyondrep.app"))
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("in.beyondrep.app", result.stderr)
+        self.assertIn("No signing profile for in.beyondrep.app.", result.stderr)
+        self.assertNotIn("watchkitapp", result.stderr)
+        self.assertNotIn("widgets", result.stderr)
 
     def test_fails_without_a_watch_widget_profile_and_names_it(self):
         result = run(without("in.beyondrep.app.watchkitapp.widgets"))

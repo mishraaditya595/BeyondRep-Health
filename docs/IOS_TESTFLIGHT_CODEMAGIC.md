@@ -9,7 +9,7 @@
 1. Checks that `SUPABASE_URL` is an `https://<ref>.supabase.co` URL and `SUPABASE_PUBLISHABLE_KEY` is a publishable key (`sb_publishable_…`). It never accepts a service-role or secret key.
 2. Resolves the version name and build number (see [Version name and build number](#version-name-and-build-number)).
 3. Runs `flutter pub get --enforce-lockfile`.
-4. Applies the uploaded App Store profiles for `in.beyondrep.app`, the embedded watch app `in.beyondrep.app.watchkitapp` and the widget extension `in.beyondrep.app.widgets` once its profile is added (`xcode-project use-profiles`), then checks that each of the four bundle IDs (the app, the watch app and both widget extensions) has one.
+4. Applies the uploaded App Store profiles for `in.beyondrep.app`, the embedded watch app `in.beyondrep.app.watchkitapp` the widget extension `in.beyondrep.app.widgets` and the watch widget extension `in.beyondrep.app.watchkitapp.widgets` once their profiles are added (`xcode-project use-profiles`), then checks that each of the four bundle IDs (the app, the watch app and both widget extensions) has one.
 5. Builds a release IPA with `--build-name` and `--build-number` from step 2 and the two public Supabase values passed through a temporary `--dart-define-from-file` that is deleted after the build.
 6. Uploads the IPA to App Store Connect with `submit_to_testflight: false` and `submit_to_app_store: false`. The build is therefore only available to **internal** testers on your App Store Connect team. It is never sent to Beta App Review, external testers or App Store review.
 
@@ -122,13 +122,14 @@ The iPhone and iPad widgets are the extension target `BeyondRepWidgets` (bundle 
    - Create the App ID `in.beyondrep.app.widgets` with App Groups enabled and the same group ticked.
 2. Regenerate the App Store profile `beyondrep_app_store`, since the App ID changed, and create a new App Store profile `beyondrep_widgets_app_store` for `in.beyondrep.app.widgets` with the "Apple Distribution" certificate. `beyondrep_watch_app_store` stays as it is. The job then uses three profiles: `beyondrep_app_store`, `beyondrep_watch_app_store` and `beyondrep_widgets_app_store`.
 3. Upload both profiles to Codemagic code signing identities.
-4. `codemagic.yaml` already lists `beyondrep_widgets_app_store` in the `mobile-ios-testflight` `provisioning_profiles` (added in PR 3 with owner approval, 2026-12-05):
+4. `codemagic.yaml` already lists `beyondrep_widgets_app_store` in the `mobile-ios-testflight` `provisioning_profiles` (added in PR 3 with owner approval, 2026-12-05); PR 4 adds `beyondrep_watch_widgets_app_store` for the watch widget extension (see "Watch widget extension" below):
 
    ```yaml
            provisioning_profiles:
              - beyondrep_app_store
              - beyondrep_watch_app_store
              - beyondrep_widgets_app_store
+             - beyondrep_watch_widgets_app_store
    ```
 
 ## Watch widget extension (#83 PR 4)
