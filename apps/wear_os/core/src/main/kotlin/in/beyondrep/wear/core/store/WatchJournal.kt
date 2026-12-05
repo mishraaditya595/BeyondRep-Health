@@ -550,15 +550,17 @@ class WatchJournal(
 
     /**
      * The session the Resume complication shows for [accountKey]: this watch's active or paused
-     * workout (`workout_started` name and time), else the phone workout this watch follows (its
-     * `session_state` name and start), else an active or paused activity, else null.
+     * workout (`workout_started` name and time), else the phone workout this watch follows (a
+     * follower row for the same account and session; its `session_state` name and start), else an
+     * active or paused activity, else null.
      */
     fun complicationSession(accountKey: String): SessionLine? {
         activeSession(accountKey)?.events?.firstNotNullOfOrNull { it as? WorkoutEventV2.WorkoutStarted }?.let { started ->
             WatchTimestamp.instant(started.header.occurredAtUtc)?.let { return SessionLine(started.payload.name, it) }
         }
         val phone = phoneState(accountKey)?.body as? WatchMessageBody.SessionState
-        if (phone != null && PhoneStateOrder.value(phone, "status") in setOf("active", "paused")) {
+        val follows = follower()?.let { it.accountKey == accountKey && it.sessionId == phone?.sessionId?.lowercase() } == true
+        if (phone != null && follows && PhoneStateOrder.value(phone, "status") in setOf("active", "paused")) {
             val name = (phone.raw["name"] as? JsonPrimitive)?.content
             val started = (phone.raw["started_at_utc"] as? JsonPrimitive)?.content?.let(WatchTimestamp::instant)
             if (name != null && started != null) return SessionLine(name, started)

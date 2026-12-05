@@ -1119,6 +1119,8 @@ class WatchJournalTest {
         val journal = open()
         journal.saveBinding(TestMessages.binding())
         assertTrue(journal.savePhoneState(fixture("session_state_phone"), 1_000))
+        // Receiving the phone's workout makes this watch follow it.
+        assertEquals("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", journal.follower()?.sessionId)
         assertEquals(
             SessionLine("Synthetic push day", Instant.parse("2026-10-23T11:00:00Z")),
             journal.complicationSession(key),
@@ -1128,6 +1130,24 @@ class WatchJournalTest {
         assertNull(journal.complicationSession(key))
         journal.startActivity("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ActivityKind.RUN, false, 5_000, 0)
         assertEquals(SessionLine("Outdoor run", Instant.ofEpochMilli(5_000)), journal.complicationSession(key))
+    }
+
+    @Test
+    fun aPhoneWorkoutThisWatchDoesNotFollowHasNoComplicationLine() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        assertTrue(journal.savePhoneState(fixture("session_state_phone"), 1_000))
+        // The watch stopped following (no follower row): the phone's workout is not resumed here.
+        journal.clearFollower()
+        assertNotNull(journal.phoneState(key))
+        assertNull(journal.complicationSession(key))
+        // A follower row for another session or another account does not count either.
+        journal.saveFollower("cccccccc-cccc-4ccc-8ccc-cccccccccccc", key, 1_000, "following")
+        assertNull(journal.complicationSession(key))
+        journal.saveFollower("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", TestMessages.keyB, 1_000, "following")
+        assertNull(journal.complicationSession(key))
+        journal.saveFollower("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", key, 1_000, "following")
+        assertEquals("Synthetic push day", journal.complicationSession(key)?.title)
     }
 
     @Test
