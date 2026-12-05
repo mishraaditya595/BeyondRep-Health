@@ -23,6 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Complication content to Wear `ComplicationData`, with the full_day values of the golden cases. */
 @RunWith(RobolectricTestRunner::class)
@@ -66,9 +67,65 @@ class ComplicationDataMapperTest {
     fun rangedValueIsAbsentForAMissingValue() {
         val data = assertIs<NoDataComplicationData>(
             map(WatchWidgetKind.ENERGY, content(WatchWidgetKind.ENERGY, withHealth = false), ComplicationType.RANGED_VALUE))
-        val placeholder = assertIs<ShortTextComplicationData>(data.placeholder)
+        // The placeholder has the requested type, else the data source service throws and the process ends.
+        val placeholder = assertIs<RangedValueComplicationData>(data.placeholder)
+        assertEquals(RangedValueComplicationData.PLACEHOLDER, placeholder.value)
         assertEquals("—", text(placeholder.text))
         assertEquals("Energy not available", text(placeholder.contentDescription))
+        assertNotNull(placeholder.tapAction)
+        assertNotNull(data.tapAction)
+    }
+
+    @Test
+    fun openAppRangedValueIsAPlaceholderOfTheRequestedType() {
+        val open = WatchWidgetContent.content(WatchWidgetKind.RECOVERY, null, now, zone)
+        val data = assertIs<NoDataComplicationData>(map(WatchWidgetKind.RECOVERY, open, ComplicationType.RANGED_VALUE))
+        val placeholder = assertIs<RangedValueComplicationData>(data.placeholder)
+        assertEquals(RangedValueComplicationData.PLACEHOLDER, placeholder.value)
+        assertNotNull(placeholder.monochromaticImage)
+        assertEquals("Open BeyondRep", text(placeholder.contentDescription))
+        assertNotNull(placeholder.tapAction)
+    }
+
+    /** The manifest's SUPPORTED_TYPES per kind (pinned by tool/test_wear_complications_config.py). */
+    private val declared = mapOf(
+        WatchWidgetKind.ENERGY to listOf(ComplicationType.SHORT_TEXT, ComplicationType.LONG_TEXT, ComplicationType.RANGED_VALUE),
+        WatchWidgetKind.NEXT_WORKOUT to listOf(ComplicationType.SHORT_TEXT, ComplicationType.LONG_TEXT),
+        WatchWidgetKind.TRAIN to listOf(ComplicationType.SHORT_TEXT, ComplicationType.MONOCHROMATIC_IMAGE),
+        WatchWidgetKind.WEEKLY to listOf(ComplicationType.SHORT_TEXT, ComplicationType.LONG_TEXT, ComplicationType.RANGED_VALUE),
+        WatchWidgetKind.SLEEP to listOf(ComplicationType.SHORT_TEXT, ComplicationType.LONG_TEXT),
+        WatchWidgetKind.RESTING_HR to listOf(ComplicationType.SHORT_TEXT),
+        WatchWidgetKind.HRV to listOf(ComplicationType.SHORT_TEXT),
+        WatchWidgetKind.STEPS to listOf(ComplicationType.SHORT_TEXT),
+        WatchWidgetKind.ACTIVE_KCAL to listOf(ComplicationType.SHORT_TEXT),
+        WatchWidgetKind.RECOVERY to listOf(ComplicationType.SHORT_TEXT, ComplicationType.LONG_TEXT, ComplicationType.RANGED_VALUE),
+    )
+
+    /**
+     * Every kind, declared type and state (value, missing, open app) gives data the data source
+     * service accepts: the requested type or NO_DATA, a NO_DATA placeholder of the requested type,
+     * and a ranged value within its range or the reserved placeholder value. Mirrors the checks in
+     * ComplicationDataSourceService and RangedValueComplicationData.validate.
+     */
+    @Test
+    fun everyKindTypeAndStateMatchesTheRequestedType() {
+        val empty = fullDay.copy(health = null, today = null, training = null)
+        val states = mapOf("value" to fullDay, "missing" to empty, "open app" to null)
+        assertEquals(WatchWidgetKind.entries.toSet(), declared.keys)
+        for ((kind, types) in declared) for (type in types) for ((state, snapshot) in states) {
+            val where = "$kind $type $state"
+            val content = WatchWidgetContent.content(kind, snapshot, now, zone)
+            val data = assertNotNull(map(kind, content, type), where)
+            assertTrue(data.type == type || data.type == ComplicationType.NO_DATA, "$where gave ${data.type}")
+            val shown = if (data is NoDataComplicationData) data.placeholder else data
+            if (shown != null) assertEquals(type, shown.type, "$where placeholder")
+            assertNotNull(data.tapAction, "$where tap")
+            if (shown is RangedValueComplicationData) {
+                assertTrue(shown.min <= shown.max, where)
+                assertTrue(shown.value == RangedValueComplicationData.PLACEHOLDER || shown.value in shown.min..shown.max, where)
+                assertTrue(shown.text != null || shown.monochromaticImage != null || shown.title != null, where)
+            }
+        }
     }
 
     @Test

@@ -32,8 +32,11 @@ class ComplicationIcons(val logo: Icon, val train: Icon) {
 
 /**
  * Core [ComplicationContent] to the Wear complication type a face asked for. Missing is "—",
- * never 0: a `RANGED_VALUE` without a gauge is [NoDataComplicationData] with a "—" placeholder,
- * never an empty range. Health values are not redacted on Wear (owner decision 2026-12-05).
+ * never 0: a `RANGED_VALUE` without a gauge is [NoDataComplicationData] whose placeholder is a
+ * `RANGED_VALUE` with the library's reserved [RangedValueComplicationData.PLACEHOLDER] value and
+ * "—" text. A placeholder is always of the requested type: the data source service rejects any
+ * other with an exception that ends the process. Health values are not redacted on Wear (owner
+ * decision 2026-12-05).
  */
 object ComplicationDataMapper {
     /** The gauge colour of a kind: energy mint, training lime (Performance V2 dark). */
@@ -57,7 +60,10 @@ object ComplicationDataMapper {
                     .setMonochromaticImage(logo).setTapAction(tap).build()
                 ComplicationType.MONOCHROMATIC_IMAGE -> MonochromaticImageComplicationData.Builder(logo, description)
                     .setTapAction(tap).build()
-                ComplicationType.RANGED_VALUE -> noData(description)
+                ComplicationType.RANGED_VALUE -> NoDataComplicationData(
+                    RangedValueComplicationData.Builder(RangedValueComplicationData.PLACEHOLDER, 0f, 100f, description)
+                        .setMonochromaticImage(logo).setTapAction(tap).build(),
+                )
                 else -> null
             }
         }
@@ -69,7 +75,10 @@ object ComplicationDataMapper {
             ComplicationType.RANGED_VALUE -> {
                 val gauge = content.gauge
                 if (gauge == null || gauge.max <= 0) {
-                    noData(description)
+                    NoDataComplicationData(
+                        RangedValueComplicationData.Builder(RangedValueComplicationData.PLACEHOLDER, 0f, 100f, description)
+                            .setText(plain(WatchWidgetContent.MISSING)).setTapAction(tap).build(),
+                    )
                 } else {
                     RangedValueComplicationData.Builder(
                         gauge.value.coerceIn(0, gauge.max).toFloat(), 0f, gauge.max.toFloat(), description,
@@ -88,8 +97,4 @@ object ComplicationDataMapper {
     }
 
     private fun plain(text: String): ComplicationText = PlainComplicationText.Builder(text).build()
-
-    private fun noData(description: ComplicationText) = NoDataComplicationData(
-        ShortTextComplicationData.Builder(plain(WatchWidgetContent.MISSING), description).build(),
-    )
 }

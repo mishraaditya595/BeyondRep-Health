@@ -63,7 +63,8 @@ class WatchGraph(
 
     /**
      * Complications and Tiles read the journal again 2 s after the last write (writes come in
-     * bursts). When the binding is gone (sign-out, account cleared), passive data stops.
+     * bursts). When a binding appears, passive data is registered; when it is gone (sign-out,
+     * account cleared), passive data stops.
      */
     private fun scheduleComplicationUpdate() {
         synchronized(this) {
@@ -79,7 +80,10 @@ class WatchGraph(
                     return@launch
                 }
                 val wasBound = synchronized(this@WatchGraph) { lastBound.also { lastBound = bound } }
+                // A binding that appears (sign-in, or the first one this process sees) registers
+                // the granted passive types; one that goes stops them.
                 if (wasBound == true && !bound) PassiveRegistration.unregister(appContext)
+                if (wasBound != true && bound) PassiveRegistration.register(appContext)
             }
         }
     }

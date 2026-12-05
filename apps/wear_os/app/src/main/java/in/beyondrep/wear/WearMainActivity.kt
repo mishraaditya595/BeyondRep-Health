@@ -60,7 +60,8 @@ class WearMainActivity : ComponentActivity() {
         // A complication or Tile tap names the screen; a recreated activity already showed it.
         if (savedInstanceState == null) openRoute(intent)
         setContent { RootScreen(viewModel) }
-        // Health values expire at local midnight; zone changes are caught by rescheduling here.
+        // Health values expire at local midnight. Boot and zone or clock changes reschedule through
+        // BootReceiver and TimeChangeReceiver; this covers a fresh install and a cleared schedule.
         ComplicationUpdates.scheduleMidnight(this)
         // Idempotent: the runner follows account changes once per process, not once per activity.
         graph.runner.observe()

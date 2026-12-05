@@ -1,8 +1,8 @@
 """Wear OS complications, Tiles and passive data (#83 PR 4): the app manifest declares exactly the
-allowed permissions, the 10 complication data sources with their types, the 4 Tiles, the passive
-listener and the boot receiver; labels avoid the forbidden wording; passive registration names
-only steps and heart rate; the complication and passive code never logs. Run from the repository
-root.
+allowed permissions, the 10 complication data sources with their types, the 4 Tiles with distinct
+previews, the passive listener, the boot receiver and the time change receiver; labels avoid the
+forbidden wording; passive registration names only steps and heart rate; the complication, Tile and
+passive code never logs. Run from the repository root.
 """
 
 import re
@@ -120,6 +120,20 @@ class WearComplicationsConfigTest(unittest.TestCase):
                 self.assertEqual(service.get(ANDROID + "exported"), "true")
                 self.assertTrue(meta(service)[TILE_PREVIEW].get(ANDROID + "resource").startswith("@drawable/"))
 
+    def test_tile_previews_differ(self):
+        services = components("service")
+        previews = [meta(services[name])[TILE_PREVIEW].get(ANDROID + "resource") for name in sorted(TILES)]
+        self.assertEqual(len(set(previews)), len(TILES))
+        bodies = {(APP / "res" / "drawable" / f"{p.split('/', 1)[1]}.xml").read_bytes() for p in previews}
+        self.assertEqual(len(bodies), len(TILES), "two Tile previews have the same drawable content")
+
+    def test_time_change_receiver_refreshes_at_a_zone_or_clock_change(self):
+        receiver = components("receiver")["TimeChangeReceiver"]
+        self.assertEqual(receiver.get(ANDROID + "exported"), "true")
+        self.assertEqual(
+            actions(receiver), {"android.intent.action.TIMEZONE_CHANGED", "android.intent.action.TIME_SET"}
+        )
+
     def test_passive_service_and_boot_receiver(self):
         passive = components("service")["PassiveDataService"]
         self.assertEqual(passive.get(ANDROID + "permission"), PASSIVE_PERMISSION)
@@ -145,8 +159,8 @@ class WearComplicationsConfigTest(unittest.TestCase):
         self.assertIn("HEART_RATE_BPM", source)
         self.assertNotIn("CALORIES_DAILY", source)
 
-    def test_no_log_calls_in_passive_and_complication_code(self):
-        for folder in ("passive", "complication"):
+    def test_no_log_calls_in_passive_complication_and_tile_code(self):
+        for folder in ("passive", "complication", "tiles"):
             files = sorted((SOURCES / folder).glob("*.kt"))
             self.assertTrue(files, folder)
             for path in files:
