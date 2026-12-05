@@ -131,6 +131,14 @@ dependencies {
     // Ambient mode for the workout screens.
     implementation("androidx.wear:wear:1.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.10.2")
+    // Watch face complications and Tiles (#83 PR 4). Latest stable releases that build with
+    // compileSdk 35 (versions and sources in the commit body).
+    implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.3.0")
+    implementation("androidx.wear.tiles:tiles:1.6.2")
+    implementation("androidx.wear.protolayout:protolayout:1.4.2")
+    implementation("androidx.wear.protolayout:protolayout-expression:1.4.2")
+    // Midnight refresh and passive re-registration after a reboot.
+    implementation("androidx.work:work-runtime-ktx:2.10.5")
 
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
