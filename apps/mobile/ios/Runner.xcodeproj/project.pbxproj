@@ -103,6 +103,7 @@
 		CA1C7ED2FF584C990D8A4B4D /* LocalDateMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8A2FAB0F45722F5E9A40DC7 /* LocalDateMath.swift */; };
 		CCA0CEA91EA3E0AA67AB34D6 /* EnergyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6698B9323377E97DCAAFC66 /* EnergyWidget.swift */; };
 		D51BC7665F0B19F4DDAAE568 /* ContentTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100AFD9290ABCB55807FD845 /* ContentTypes.swift */; };
+		D70221154E5D5097C8620545 /* RecoveryDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72F6805E60F6292B501DBF79 /* RecoveryDetailView.swift */; };
 		D8B2006BA5159B0315E70DB1 /* WatchWidgetStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AFC281B64F5959DA8E7AF41 /* WatchWidgetStrings.swift */; };
 		E0E4EC1228AFAC45BADBBBAE /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3FABE7D6CAA871E01C2872 /* WatchLink.swift */; };
 		E46CAEA98318EE4CF30536D8 /* TrainHintView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8922D0083E9A278F8A0F90F /* TrainHintView.swift */; };
@@ -229,6 +230,7 @@
 		68108386CDA618E114B8EDD0 /* MetricIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MetricIntent.swift; path = BeyondRepWidgets/MetricIntent.swift; sourceTree = "<group>"; };
 		6BFAADA95BC7AE28A2083BD3 /* Widgets.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = Widgets.xcconfig; path = Flutter/Widgets.xcconfig; sourceTree = "<group>"; };
 		711130B0406401E13B88A88E /* BeyondRepWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BeyondRepWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		72F6805E60F6292B501DBF79 /* RecoveryDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RecoveryDetailView.swift; path = Sources/Features/Detail/RecoveryDetailView.swift; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		77A0E08A8BE709F8B8E981A7 /* AppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppModel.swift; path = Sources/App/AppModel.swift; sourceTree = "<group>"; };
@@ -511,6 +513,7 @@
 				AE3FABE7D6CAA871E01C2872 /* WatchLink.swift */,
 				36FCE35085D795B72794D78F /* WatchWidgetContent.swift */,
 				3AFC281B64F5959DA8E7AF41 /* WatchWidgetStrings.swift */,
+				72F6805E60F6292B501DBF79 /* RecoveryDetailView.swift */,
 			);
 			name = BeyondRepWatch;
 			path = ../../watch_os;
@@ -779,6 +782,7 @@
 				E0E4EC1228AFAC45BADBBBAE /* WatchLink.swift in Sources */,
 				3B464501AAFA80B75FA70328 /* WatchWidgetContent.swift in Sources */,
 				D8B2006BA5159B0315E70DB1 /* WatchWidgetStrings.swift in Sources */,
+				D70221154E5D5097C8620545 /* RecoveryDetailView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

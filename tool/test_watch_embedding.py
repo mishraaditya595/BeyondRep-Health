@@ -135,10 +135,15 @@ class WatchEmbeddingTest(unittest.TestCase):
     def test_watch_has_healthkit_entitlement_and_workout_background_mode(self):
         entitlements = WATCH / "BeyondRepWatch.entitlements"
         info = WATCH / "Sources" / "Resources" / "Info.plist"
-        # Same two HealthKit keys as the phone's Runner.entitlements, nothing else.
+        # The two HealthKit keys of the phone's Runner.entitlements plus the App
+        # Group the complications' snapshot file lives in, nothing else.
         self.assertEqual(
             plistlib.loads(entitlements.read_bytes()),
-            {"com.apple.developer.healthkit": True, "com.apple.developer.healthkit.access": []},
+            {
+                "com.apple.developer.healthkit": True,
+                "com.apple.developer.healthkit.access": [],
+                "com.apple.security.application-groups": ["group.in.beyondrep.app"],
+            },
         )
         self.assertEqual(plistlib.loads(info.read_bytes()), {
             "WKBackgroundModes": ["workout-processing"],

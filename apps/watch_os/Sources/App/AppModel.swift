@@ -3,6 +3,7 @@ import HealthKit
 import CoreLocation
 import SwiftUI
 import WatchKit
+import WidgetKit
 #if canImport(BeyondRepWatchCore)
 import BeyondRepWatchCore
 #endif
@@ -42,9 +43,10 @@ final class AppModel: ObservableObject {
     private var details: [Metric: DetailModel] = [:]
 
     /// What the watch read itself (sleep, steps, HRV, resting heart rate).
-    /// Memory only: never written to the journal, `UserDefaults` or a file,
-    /// never sent to the phone, never logged. Dropped when the account
-    /// changes and at midnight.
+    /// Held in memory; the only on-disk copy is the protected complication
+    /// file (`publishComplications`). Never written to the journal or
+    /// `UserDefaults`, never sent to the phone, never logged. Dropped when
+    /// the account changes and at midnight.
     private var held: HeldWatchHealth?
     private let healthReader = HealthGlanceReader()
     /// Only the newest read may store its result.
@@ -305,7 +307,78 @@ final class AppModel: ObservableObject {
         {
             syncLine = line
         }
+        publishComplications()
     }
+
+    // MARK: Complications
+
+    /// The file the complications read (`ComplicationStore`): deleted when
+    /// no account is bound, rewritten only when its content changed, and
+    /// then the timelines reload. Errors are ignored and nothing is logged:
+    /// the file holds health values.
+    private func publishComplications() {
+        guard journal != nil, let directory = ComplicationStore.groupDirectory() else { return }
+        let store = ComplicationStore(directory: directory)
+        guard let account = boundAccount else {
+            if (try? store.update(nil)) == true { WidgetCenter.shared.reloadAllTimelines() }
+            return
+        }
+        let now = Date()
+        let snapshot = ComplicationSnapshot.make(
+            accountKey: account.accountKey, healthBody: healthBody(accountKey: account.accountKey, now: now),
+            plansBody: plansBody(), watch: held?.ifCurrent(boundKey: account.accountKey),
+            session: complicationSession(), now: now, timeZone: .current, uses24h: Self.uses24HourClock)
+        if (try? store.update(snapshot)) == true { WidgetCenter.shared.reloadAllTimelines() }
+    }
+
+    /// Today's muscle groups from the phone's training summary; nil when
+    /// the phone has not sent today's.
+    var recoveryGroups: [ComplicationSnapshot.Group]? {
+        guard let account = boundAccount else { return nil }
+        let snapshot = ComplicationSnapshot.make(
+            accountKey: account.accountKey, healthBody: nil, plansBody: plansBody(), watch: nil, session: nil,
+            now: Date(), timeZone: .current, uses24h: false)
+        guard let training = snapshot.training, training.localDate == snapshot.localDate, !training.recovery.isEmpty
+        else { return nil }
+        return training.recovery
+    }
+
+    private static var uses24HourClock: Bool {
+        !(DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? "").contains("a")
+    }
+
+    private func healthBody(accountKey: String, now: Date) -> [String: Any]? {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        guard let message = try? journal?.health(accountKey: accountKey, forLocalDate: formatter.string(from: now)),
+            case .healthSnapshot(_, let raw) = message.body
+        else { return nil }
+        return raw
+    }
+
+    /// The session the Resume complication shows: this watch's running
+    /// workout or activity, else the one the phone owns and this watch follows.
+    private func complicationSession() -> ComplicationSnapshot.Session? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        if let workout, isRecording(workout.status) {
+            return .init(title: workout.name, startedAtUtc: formatter.string(from: workout.startedAt))
+        }
+        if let state = follower?.state, isRecording(state.status) {
+            return .init(title: state.name, startedAtUtc: formatter.string(from: state.startedAt))
+        }
+        if let activity, activity.phase == .active || activity.phase == .paused {
+            return .init(
+                title: activity.name,
+                startedAtUtc: formatter.string(from: Date(timeIntervalSince1970: Double(activity.startedAtMs) / 1000)))
+        }
+        return nil
+    }
+
+    private func isRecording(_ status: String) -> Bool { status == "active" || status == "paused" }
 
     // MARK: Health read by the watch
 
@@ -1374,6 +1447,7 @@ final class AppModel: ObservableObject {
 
     private func didAct() {
         revision += 1
+        publishComplications()
         broadcastLiveState()
         updateLiveHeartbeat()
         let deadline = workout?.restDeadline
