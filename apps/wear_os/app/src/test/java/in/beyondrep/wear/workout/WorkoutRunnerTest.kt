@@ -19,6 +19,7 @@ import `in`.beyondrep.wear.testing.OTHER_TEST_KEY
 import `in`.beyondrep.wear.testing.TEST_KEY
 import `in`.beyondrep.wear.testing.bindForTest
 import `in`.beyondrep.wear.testing.syntheticTemplate
+import `in`.beyondrep.wear.testing.NoPassiveControl
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,9 +55,14 @@ class WorkoutRunnerTest {
     @Before
     fun setUp() {
         items = RecordingItems()
-        graph = WatchGraph(context, dbName, items)
+        graph = WatchGraph(context, dbName, items, NoPassiveControl)
         graph.journal.bindForTest()
         template = syntheticTemplate()
+    }
+
+    @After
+    fun tearDown() {
+        graph.close()
     }
 
     private fun runner(sensors: FakeSensors, service: FakeServiceControl, haptics: RestHaptics? = null) = WorkoutRunner(

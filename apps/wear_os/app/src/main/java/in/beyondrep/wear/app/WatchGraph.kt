@@ -16,6 +16,7 @@ import `in`.beyondrep.wear.exercise.WorkoutServiceControl
 import `in`.beyondrep.wear.workout.RunnerFactory
 import `in`.beyondrep.wear.workout.WorkoutRunner
 import `in`.beyondrep.wear.complication.ComplicationUpdates
+import `in`.beyondrep.wear.passive.PassiveControl
 import `in`.beyondrep.wear.passive.PassiveRegistration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -24,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,9 +43,10 @@ class WatchGraph(
     private val appContext: Context,
     databaseName: String = "beyondrep_watch.db",
     items: DataItems = WearDataItems(appContext.applicationContext),
+    private val passive: PassiveControl = PassiveRegistration,
 ) {
-    val dispatcher: CoroutineDispatcher =
-        Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "beyondrep-journal") }.asCoroutineDispatcher()
+    private val executor = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "beyondrep-journal") }
+    val dispatcher: CoroutineDispatcher = executor.asCoroutineDispatcher()
 
     val journal = WatchJournal(AndroidSqlDatabase(appContext, databaseName))
     val inbox = PhoneInbox(journal)
@@ -79,13 +82,21 @@ class WatchGraph(
                 } catch (_: Exception) {
                     return@launch
                 }
-                val wasBound = synchronized(this@WatchGraph) { lastBound.also { lastBound = bound } }
+                val wasBound = synchronized(this@WatchGraph) { lastBound }
                 // A binding that appears (sign-in, or the first one this process sees) registers
-                // the granted passive types; one that goes stops them.
-                if (wasBound == true && !bound) PassiveRegistration.unregister(appContext)
-                if (wasBound != true && bound) PassiveRegistration.register(appContext)
+                // the granted passive types through this graph; one that goes stops them. The
+                // binding is remembered only once that finished, so a cancelled run tries again.
+                if (wasBound == true && !bound) passive.unregister(appContext)
+                if (wasBound != true && bound) passive.register(appContext, this@WatchGraph)
+                synchronized(this@WatchGraph) { lastBound = bound }
             }
         }
+    }
+
+    /** Stops the pending complication update and the journal thread (tests; the app's graph lives as long as the process). */
+    fun close() {
+        updateScope.cancel()
+        executor.shutdown()
     }
 
     private val _phoneReachable = MutableStateFlow(false)

@@ -44,6 +44,7 @@ import `in`.beyondrep.wear.workout.FakeSensors
 import `in`.beyondrep.wear.workout.FakeServiceControl
 import `in`.beyondrep.wear.workout.RunnerState
 import `in`.beyondrep.wear.workout.WorkoutRunner
+import `in`.beyondrep.wear.testing.NoPassiveControl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -53,6 +54,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -87,9 +89,14 @@ class WorkoutScreensTest {
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        graph = WatchGraph(context, "workout-ui-${UUID.randomUUID()}.db", RecordingItems())
+        graph = WatchGraph(context, "workout-ui-${UUID.randomUUID()}.db", RecordingItems(), NoPassiveControl)
         graph.journal.bindForTest()
         newRunner(FakeSensors())
+    }
+
+    @After
+    fun tearDown() {
+        graph.close()
     }
 
     private fun newRunner(fake: FakeSensors) {

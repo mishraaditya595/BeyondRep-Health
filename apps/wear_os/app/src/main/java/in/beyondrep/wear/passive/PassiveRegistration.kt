@@ -29,7 +29,15 @@ import kotlinx.coroutines.withContext
  * plus active), so the Active kcal complication uses the phone's value only.
  * Registrations do not survive a reboot, so [BootReceiver] registers again.
  */
-object PassiveRegistration {
+interface PassiveControl {
+    /** Registers the granted passive types while [graph]'s journal has a binding, or clears them. */
+    suspend fun register(context: Context, graph: WatchGraph)
+
+    /** Stops passive data. */
+    suspend fun unregister(context: Context)
+}
+
+object PassiveRegistration : PassiveControl {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private fun granted(context: Context, permission: String) =
@@ -50,10 +58,24 @@ object PassiveRegistration {
         if (granted(context, Manifest.permission.BODY_SENSORS) && background) add(DataType.HEART_RATE_BPM)
     }
 
+    /** [register] through the process's graph (activity, boot worker, permission results). */
     suspend fun register(context: Context) {
+        val graph = try {
+            WatchGraph.get(context.applicationContext)
+        } catch (_: Exception) {
+            return // The journal did not open: the next app start or boot tries again.
+        }
+        register(context, graph)
+    }
+
+    // Health Services calls never run on the main thread.
+    override suspend fun register(context: Context, graph: WatchGraph) {
         val app = context.applicationContext
+        withContext(Dispatchers.Default) { registerOffMain(app, graph) }
+    }
+
+    private suspend fun registerOffMain(app: Context, graph: WatchGraph) {
         try {
-            val graph = WatchGraph.get(app)
             val bound = withContext(graph.dispatcher) { graph.journal.binding() != null }
             val types = if (bound) grantedTypes(app) else emptySet()
             val client = HealthServices.getClient(app).passiveMonitoringClient
@@ -79,9 +101,12 @@ object PassiveRegistration {
     }
 
     /** Stops passive data (sign-out or binding loss). */
-    suspend fun unregister(context: Context) {
+    override suspend fun unregister(context: Context) {
         try {
-            HealthServices.getClient(context.applicationContext).passiveMonitoringClient.clearPassiveListenerServiceAsync().await()
+            val app = context.applicationContext
+            withContext(Dispatchers.Default) {
+                HealthServices.getClient(app).passiveMonitoringClient.clearPassiveListenerServiceAsync().await()
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

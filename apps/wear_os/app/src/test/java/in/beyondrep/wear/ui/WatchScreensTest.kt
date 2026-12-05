@@ -22,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import `in`.beyondrep.wear.app.WatchGraph
 import `in`.beyondrep.wear.core.contracts.WatchMessage
 import `in`.beyondrep.wear.core.contracts.WatchMessageBody
+import `in`.beyondrep.wear.testing.NoPassiveControl
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -29,6 +30,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -64,8 +66,13 @@ class WatchScreensTest {
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        graph = WatchGraph(context, "screens-${UUID.randomUUID()}.db")
+        graph = WatchGraph(context, "screens-${UUID.randomUUID()}.db", passive = NoPassiveControl)
         viewModel = WatchViewModel(graph, { now }, { kolkata }, { Locale.US })
+    }
+
+    @After
+    fun tearDown() {
+        graph.close()
     }
 
     // --- Journal helpers (the journal has one owner thread) -----------------------------------
