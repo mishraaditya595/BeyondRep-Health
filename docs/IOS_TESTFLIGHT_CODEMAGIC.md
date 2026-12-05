@@ -9,7 +9,7 @@
 1. Checks that `SUPABASE_URL` is an `https://<ref>.supabase.co` URL and `SUPABASE_PUBLISHABLE_KEY` is a publishable key (`sb_publishable_…`). It never accepts a service-role or secret key.
 2. Resolves the version name and build number (see [Version name and build number](#version-name-and-build-number)).
 3. Runs `flutter pub get --enforce-lockfile`.
-4. Applies the uploaded App Store profiles for `in.beyondrep.app`, the embedded watch app `in.beyondrep.app.watchkitapp` the widget extension `in.beyondrep.app.widgets` and the watch widget extension `in.beyondrep.app.watchkitapp.widgets` once their profiles are added (`xcode-project use-profiles`), then checks that each of the four bundle IDs (the app, the watch app and both widget extensions) has one.
+4. Applies the uploaded App Store profiles for `in.beyondrep.app`, the embedded watch app `in.beyondrep.app.watchkitapp`, the widget extension `in.beyondrep.app.widgets` and the watch widget extension `in.beyondrep.app.watchkitapp.widgets` once their profiles are added (`xcode-project use-profiles`), then checks that each of the four bundle IDs (the app, the watch app and both widget extensions) has one.
 5. Builds a release IPA with `--build-name` and `--build-number` from step 2 and the two public Supabase values passed through a temporary `--dart-define-from-file` that is deleted after the build.
 6. Uploads the IPA to App Store Connect with `submit_to_testflight: false` and `submit_to_app_store: false`. The build is therefore only available to **internal** testers on your App Store Connect team. It is never sent to Beta App Review, external testers or App Store review.
 
