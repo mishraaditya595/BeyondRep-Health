@@ -1012,6 +1012,15 @@ class WatchJournalTest {
     }
 
     @Test
+    fun passiveLateBatchForYesterdayKeepsToday() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        assertTrue(journal.savePassive(TestMessages.keyA, today, 6400, 72, 1_000))
+        assertFalse(journal.savePassive(TestMessages.keyA, "2026-12-07", 9800, 60, 500))
+        assertEquals(PassiveToday(TestMessages.keyA, today, 6400, 72, 1_000), journal.passiveToday(TestMessages.keyA, today))
+    }
+
+    @Test
     fun passiveIsIgnoredWithoutBindingOrForAnotherAccount() {
         val journal = open()
         assertFalse(journal.savePassive(TestMessages.keyA, today, 6400, 72, 1_000))
@@ -1092,6 +1101,12 @@ class WatchJournalTest {
         val journal = open()
         journal.saveBinding(TestMessages.binding())
         assertNull(journal.complicationSession(key))
+        // A followed phone workout and an activity exist too; the watch's own workout still wins.
+        assertTrue(journal.savePhoneState(fixture("session_state_phone"), 1_000))
+        journal.clearFollower()
+        journal.startActivity("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ActivityKind.RUN, false, 5_000, 0)
+        assertNotNull(journal.phoneState(key))
+        assertNotNull(journal.activeActivity(key))
         recordSession(journal, 1)
         val line = assertNotNull(journal.complicationSession(key))
         assertEquals("Synthetic push day", line.title)

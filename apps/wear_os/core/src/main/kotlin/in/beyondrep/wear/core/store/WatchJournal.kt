@@ -518,10 +518,14 @@ class WatchJournal(
     /**
      * Stores today's passive values for the bound account: given values replace the stored ones, a
      * null keeps the other stored value for the same account and date, and another account or
-     * date starts a fresh row. Returns false, storing nothing, when [accountKey] is not bound.
+     * date starts a fresh row. Returns false, storing nothing, when [accountKey] is not bound or the
+     * stored row is for a later local date (a late batch for an earlier day).
      */
     fun savePassive(accountKey: String, localDate: String, steps: Int?, bpm: Int?, bpmAtMs: Long?): Boolean = db.transaction {
         if (binding()?.accountKey != accountKey) return@transaction false
+        // A late batch for an earlier day never replaces a later day's row.
+        val stored = db.query("SELECT local_date FROM passive_today WHERE slot = 1").firstOrNull()?.let { textAt(it, 0) }
+        if (stored != null && stored > localDate) return@transaction false
         val old = db.query(
             "SELECT steps, bpm, bpm_at_ms FROM passive_today WHERE slot = 1 AND account_key = ? AND local_date = ?",
             listOf(text(accountKey), text(localDate)),

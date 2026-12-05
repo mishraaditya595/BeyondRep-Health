@@ -51,10 +51,10 @@ data class ConsistencyTile(
 object TileContent {
     private const val MISSING = GlanceState.MISSING
 
-    private fun today(now: Instant, zone: ZoneId) = LocalDay.string(LocalDay.date(now, zone))
+    private fun localToday(now: Instant, zone: ZoneId) = LocalDay.string(LocalDay.date(now, zone))
 
     fun today(s: ComplicationSnapshot?, passive: PassiveToday?, now: Instant, zone: ZoneId): TodayTile {
-        val heart = passive?.takeIf { s != null && it.accountKey == s.accountKey && it.localDate == today(now, zone) }
+        val heart = passive?.takeIf { s != null && it.accountKey == s.accountKey && it.localDate == localToday(now, zone) }
         val bpm = heart?.bpm
         val at = heart?.bpmAtMs
         val heartNow = if (s != null && bpm != null && at != null) {
@@ -75,7 +75,7 @@ object TileContent {
 
     /** [unit] is the binding's load unit (`kg` or `lb`), the unit the phone sent `volume` in. */
     fun training(s: ComplicationSnapshot?, unit: String, now: Instant, zone: ZoneId): TrainingTile {
-        val week = WatchWidgetContent.currentWeek(s, today(now, zone))
+        val week = WatchWidgetContent.currentWeek(s, localToday(now, zone))
             ?: return TrainingTile(null, MISSING, MISSING, MISSING, MISSING)
         val done = week.workoutsDone.toString()
         val target = week.target
@@ -93,12 +93,12 @@ object TileContent {
     }
 
     fun recovery(s: ComplicationSnapshot?, now: Instant, zone: ZoneId): RecoveryTile {
-        val training = s?.training?.takeIf { it.localDate == today(now, zone) }
+        val training = s?.training?.takeIf { it.localDate == localToday(now, zone) }
         return RecoveryTile(training?.recovery?.take(6) ?: emptyList())
     }
 
     fun consistency(s: ComplicationSnapshot?, now: Instant, zone: ZoneId): ConsistencyTile {
-        val today = today(now, zone)
+        val today = localToday(now, zone)
         val week = WatchWidgetContent.currentWeek(s, today)
         val steps = s?.takeIf { it.localDate == today }?.health?.steps
         return ConsistencyTile(
