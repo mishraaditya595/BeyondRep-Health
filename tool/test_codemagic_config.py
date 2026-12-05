@@ -146,6 +146,7 @@ class CodemagicTemplateTest(unittest.TestCase):
                 "provisioning_profiles": [
                     "beyondrep_app_store",
                     "beyondrep_watch_app_store",
+                    "beyondrep_widgets_app_store",
                 ],
                 "certificates": ["Apple Distribution"],
             },

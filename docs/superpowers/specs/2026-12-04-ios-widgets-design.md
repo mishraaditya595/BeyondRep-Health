@@ -153,7 +153,7 @@ The work runs off the main thread, and errors are code-only with nothing logged,
    - Create the App ID `in.beyondrep.app.widgets` with App Groups enabled and the same group ticked.
 2. Regenerate the App Store profile `beyondrep_app_store`, since the App ID changed, and create a new App Store profile `beyondrep_widgets_app_store` for `in.beyondrep.app.widgets` with the "Apple Distribution" certificate.
 3. Upload both profiles to Codemagic.
-4. Add `beyondrep_widgets_app_store` to the TestFlight workflow's `provisioning_profiles` in `codemagic.yaml`. I'll leave the exact diff in the PR description, because the repository rules need owner approval for signing references.
+4. Add `beyondrep_widgets_app_store` to the TestFlight workflow's `provisioning_profiles` in `codemagic.yaml`. (Adi approved adding this line in PR 3 on 2026-12-05.)
 
 **Until steps 1 to 4 are done, a TestFlight build from main fails at code signing of the archive** (Runner's profile lacks the App Group entitlement and the extension has no profile), not at export. Merging is safe, but the next TestFlight build depends on this setup.
 

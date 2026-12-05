@@ -122,7 +122,7 @@ The iPhone and iPad widgets are the extension target `BeyondRepWidgets` (bundle 
    - Create the App ID `in.beyondrep.app.widgets` with App Groups enabled and the same group ticked.
 2. Regenerate the App Store profile `beyondrep_app_store`, since the App ID changed, and create a new App Store profile `beyondrep_widgets_app_store` for `in.beyondrep.app.widgets` with the "Apple Distribution" certificate. `beyondrep_watch_app_store` stays as it is. The job then uses three profiles: `beyondrep_app_store`, `beyondrep_watch_app_store` and `beyondrep_widgets_app_store`.
 3. Upload both profiles to Codemagic code signing identities.
-4. Add `beyondrep_widgets_app_store` to the `mobile-ios-testflight` `provisioning_profiles` in `codemagic.yaml` (repository rules need owner approval for signing references, so this diff is not part of the code change):
+4. `codemagic.yaml` already lists `beyondrep_widgets_app_store` in the `mobile-ios-testflight` `provisioning_profiles` (added in PR 3 with owner approval, 2026-12-05):
 
    ```yaml
            provisioning_profiles:
