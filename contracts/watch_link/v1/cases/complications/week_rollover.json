@@ -1,0 +1,315 @@
+{
+  "description": "Local today is after week start plus six days: weekly is missing.",
+  "now": "2026-12-13T15:00:00Z",
+  "zone": "America/New_York",
+  "uses_24h": false,
+  "input": {
+    "binding": {
+      "account_key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "unit": "kg"
+    },
+    "health": {
+      "local_date": "2026-12-12",
+      "as_of_utc": "2026-12-08T13:42:00Z",
+      "readiness": {
+        "score": 72,
+        "band": "good",
+        "headline": "Ready to train",
+        "reason": "Synthetic reason text."
+      },
+      "sleep": {
+        "score": 82,
+        "asleep_minutes": 435,
+        "deep_minutes": 80,
+        "rem_minutes": 95
+      },
+      "resting_hr_bpm": 54,
+      "hrv_ms": 62,
+      "hrv_kind": "rmssd",
+      "steps": 6400,
+      "active_energy_kcal": 320
+    },
+    "plans": {
+      "generated_at_utc": "2026-12-08T13:00:00Z",
+      "plans": [
+        {
+          "plan_id": "plan-synthetic-1",
+          "name": "Synthetic upper day",
+          "exercises": [
+            {
+              "exercise_id": "builtin.v1.synthetic-move-1",
+              "name": "Synthetic move 1",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-2",
+              "name": "Synthetic move 2",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-3",
+              "name": "Synthetic move 3",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-4",
+              "name": "Synthetic move 4",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-5",
+              "name": "Synthetic move 5",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-6",
+              "name": "Synthetic move 6",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "today": {
+        "plan_id": "plan-synthetic-1",
+        "program_id": "program-synthetic-1",
+        "local_date": "2026-12-12",
+        "label": "Upper A"
+      },
+      "recent_exercises": [
+        {
+          "exercise_id": "builtin.v1.synthetic-move-1",
+          "name": "Synthetic move 1",
+          "kind": "reps"
+        }
+      ],
+      "training": {
+        "local_date": "2026-12-12",
+        "week": {
+          "week_start_local_date": "2026-12-06",
+          "workouts_done": 3,
+          "target": 4,
+          "day_counts": [
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "training_minutes": 150,
+          "volume": 18500,
+          "streak_weeks": 5
+        },
+        "recovery": [
+          {
+            "group": "Chest",
+            "load_milli": 820,
+            "recovered": false
+          },
+          {
+            "group": "Back",
+            "load_milli": 40,
+            "recovered": true
+          },
+          {
+            "group": "Legs",
+            "load_milli": 600,
+            "recovered": false
+          },
+          {
+            "group": "Shoulders",
+            "load_milli": 30,
+            "recovered": true
+          },
+          {
+            "group": "Arms",
+            "load_milli": 20,
+            "recovered": true
+          },
+          {
+            "group": "Core",
+            "load_milli": 10,
+            "recovered": true
+          }
+        ],
+        "next_position": 2,
+        "round_length": 4
+      }
+    }
+  },
+  "expected": {
+    "energy": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Energy not available",
+      "link": "energy"
+    },
+    "next_workout": {
+      "state": "ready",
+      "short": "—",
+      "long": "Open BeyondRep to update",
+      "description": "Next workout not available",
+      "link": "home"
+    },
+    "train": {
+      "state": "ready",
+      "short": "Train",
+      "long": "Train",
+      "description": "Train",
+      "link": "train"
+    },
+    "weekly": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Weekly training not available",
+      "link": "train"
+    },
+    "sleep": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Sleep not available",
+      "link": "sleep"
+    },
+    "resting_hr": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Resting HR not available",
+      "link": "heart"
+    },
+    "hrv": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "HRV not available",
+      "link": "hrv"
+    },
+    "steps": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Steps not available",
+      "link": "steps"
+    },
+    "active_kcal": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Active kcal not available",
+      "link": "home"
+    },
+    "recovery": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Muscle recovery not available",
+      "link": "recovery"
+    }
+  }
+}
