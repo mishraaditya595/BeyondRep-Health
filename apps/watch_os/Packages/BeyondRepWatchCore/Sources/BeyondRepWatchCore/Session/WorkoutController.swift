@@ -92,6 +92,13 @@ public final class WorkoutController {
     /// enforces: warm-ups alone cannot be saved.
     public var canSave: Bool { machine.state.completedSets >= 1 }
     public var restDeadline: Date? { RestClock.deadline(events: machine.events) }
+    /// The `workout_started` name (the Resume complication's title).
+    public var name: String {
+        for case .workoutStarted(_, let payload) in machine.events {
+            return payload.name
+        }
+        return template.name
+    }
     public var startedAt: Date {
         for case .workoutStarted(let header, _) in machine.events {
             return WatchTimestamp.date(header.occurredAtUtc) ?? clock()

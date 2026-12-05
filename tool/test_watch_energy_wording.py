@@ -10,7 +10,7 @@ DIRS = [
     ROOT / "apps/watch_os/Packages/BeyondRepWatchCore/Sources",
 ]
 # Wire keys of the unchanged watch_link contract: exactly the bare literal.
-WIRE_KEY_FILES = {"WatchMessage.swift", "GlanceState.swift"}
+WIRE_KEY_FILES = {"WatchMessage.swift", "GlanceState.swift", "ComplicationSnapshot.swift"}
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
 

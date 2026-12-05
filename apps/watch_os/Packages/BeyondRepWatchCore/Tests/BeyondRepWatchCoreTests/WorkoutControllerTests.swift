@@ -53,6 +53,12 @@ final class WorkoutControllerTests: XCTestCase {
         XCTAssertEqual(controller.startedAt, base)
     }
 
+    func testNameIsTheStartedWorkoutName() throws {
+        let template = try TemplateFixtures.template()
+        XCTAssertEqual(try start(template).name, template.name)
+        XCTAssertEqual(try restore()?.name, template.name)
+    }
+
     func testLogStartsRestWithPlanSeconds() throws {
         var template = try TemplateFixtures.template()
         let controller = try start(try TemplateFixtures.template())
