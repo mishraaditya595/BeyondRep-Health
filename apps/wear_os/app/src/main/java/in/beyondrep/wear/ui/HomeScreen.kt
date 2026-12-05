@@ -1,5 +1,10 @@
 package `in`.beyondrep.wear.ui
 
+import android.Manifest
+import android.content.Context
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -22,7 +33,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import `in`.beyondrep.wear.R
 import `in`.beyondrep.wear.core.glance.GlanceState
+import `in`.beyondrep.wear.passive.PassiveRegistration
 import `in`.beyondrep.wear.core.glance.GlanceTile
 import `in`.beyondrep.wear.core.glance.Metric
 import `in`.beyondrep.wear.core.glance.SyncLine
@@ -36,6 +49,7 @@ object Routes {
     const val TODAY = "today"
     const val METRIC = "metric"
     const val PLAN = "plan"
+    const val RECOVERY = "recovery"
 
     fun metric(metric: Metric) = "$METRIC/${metric.name}"
 
@@ -46,6 +60,7 @@ object Routes {
 @Composable
 fun HomeScreen(ui: WatchUi.Ready, onOpen: (String) -> Unit, onTrain: () -> Unit) {
     val glance = ui.glance
+    val passive = rememberPassivePermissionPrompt()
     ScalingLazyColumn(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -75,6 +90,9 @@ fun HomeScreen(ui: WatchUi.Ready, onOpen: (String) -> Unit, onTrain: () -> Unit)
                     }
                 }
             }
+        }
+        if (passive.visible) {
+            item { PassivePermissionCard(passive) }
         }
         item {
             Surface(
@@ -164,3 +182,66 @@ internal fun spokenStatus(status: String): String {
     return status
 }
 
+
+/**
+ * The one-time card that asks for today's steps and heart rate on the watch face. Shown while not
+ * every passive permission is granted and the card was never answered. Allow asks for activity
+ * recognition and body sensors, then background body sensors in a second request when body sensors
+ * was granted; a denial drops only that value.
+ */
+class PassivePermissionPrompt(
+    initiallyVisible: Boolean,
+    private val markAsked: () -> Unit,
+    private val request: () -> Unit,
+) {
+    var visible by mutableStateOf(initiallyVisible)
+        private set
+
+    fun allow() {
+        markAsked()
+        visible = false
+        request()
+    }
+
+    fun dismiss() {
+        markAsked()
+        visible = false
+    }
+}
+
+private const val PREFS = "beyondrep_watch"
+private const val PASSIVE_ASKED_KEY = "passivePermissionsAsked"
+
+@Composable
+fun rememberPassivePermissionPrompt(): PassivePermissionPrompt {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    val background = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        PassiveRegistration.registerAsync(context)
+    }
+    val foreground = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result[Manifest.permission.BODY_SENSORS] == true && Build.VERSION.SDK_INT >= 33) {
+            background.launch(Manifest.permission.BODY_SENSORS_BACKGROUND)
+        } else {
+            PassiveRegistration.registerAsync(context)
+        }
+    }
+    return remember(context) {
+        PassivePermissionPrompt(
+            initiallyVisible = !prefs.getBoolean(PASSIVE_ASKED_KEY, false) && !PassiveRegistration.allGranted(context),
+            markAsked = { prefs.edit().putBoolean(PASSIVE_ASKED_KEY, true).apply() },
+            request = { foreground.launch(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION, Manifest.permission.BODY_SENSORS)) },
+        )
+    }
+}
+
+@Composable
+private fun PassivePermissionCard(prompt: PassivePermissionPrompt) {
+    Surface(Modifier.fillMaxWidth(0.9f)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BrText(stringResource(R.string.passive_card_text), size = 12, align = TextAlign.Center)
+            BrButton(stringResource(R.string.passive_card_allow), prompt::allow, Modifier.fillMaxWidth(), prominent = true)
+            BrButton(stringResource(R.string.passive_card_not_now), prompt::dismiss, Modifier.fillMaxWidth())
+        }
+    }
+}

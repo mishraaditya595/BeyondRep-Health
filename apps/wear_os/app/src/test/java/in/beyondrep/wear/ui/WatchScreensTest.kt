@@ -102,7 +102,7 @@ class WatchScreensTest {
     private fun exercise(n: Int): JsonElement = Json.parseToJsonElement(
         """{"exercise_id":"ex-$n","name":"Move $n","kind":"reps","sets":[{"position":0,"kind":"working","target_reps":8}]}""")
 
-    private fun savePlans(names: List<String>, today: String?) = onJournal {
+    private fun savePlans(names: List<String>, today: String?, training: JsonObject? = null) = onJournal {
         val plans = names.mapIndexed { i, name ->
             JsonObject(
                 mapOf(
@@ -115,6 +115,7 @@ class WatchScreensTest {
             "plans" to JsonArray(plans),
             "recent_exercises" to JsonArray(emptyList()),
         )
+        if (training != null) raw["training"] = training
         if (today != null) {
             raw["today"] = JsonObject(
                 mapOf(
@@ -129,11 +130,20 @@ class WatchScreensTest {
     private fun showRoot(initialPage: Int = 0, fontScale: Float = 1f) {
         compose.setContent {
             val ui by viewModel.ui.collectAsState()
+            val link by viewModel.pendingLink.collectAsState()
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                RootContent(ui, initialPage)
+                RootContent(ui, initialPage, link = link, onLinkConsumed = viewModel::consumeLink)
             }
         }
     }
+
+    /** `plans_snapshot.training` for 2026-10-23 (a Friday; the week starts Sunday 2026-10-18). */
+    private fun training(): JsonObject = Json.parseToJsonElement(
+        """{"local_date":"2026-10-23","week":{"week_start_local_date":"2026-10-18","workouts_done":2,"target":4,""" +
+            """"day_counts":[0,1,0,0,1,0,0],"training_minutes":95,"volume":12000,"streak_weeks":3},""" +
+            """"recovery":[{"group":"Chest","load_milli":820,"recovered":false},""" +
+            """{"group":"Upper_back","load_milli":40,"recovered":true}],"next_position":2,"round_length":4}""",
+    ) as JsonObject
 
     private fun waitForText(text: String) =
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
@@ -318,6 +328,63 @@ class WatchScreensTest {
         bind(); saveFullHealth()
         showRoot(initialPage = 1)
         waitForText("No workouts yet. Add a program in BeyondRep on your phone.")
+    }
+
+    // --- Recovery and links from complications and Tiles ---------------------------------------
+
+    @Test
+    fun recoveryScreenListsGroupsWithEstimatedRecovery() {
+        compose.setContent {
+            RecoveryDetailScreen(
+                listOf(
+                    `in`.beyondrep.wear.core.complication.ComplicationSnapshot.Group("Chest", 820, false),
+                    `in`.beyondrep.wear.core.complication.ComplicationSnapshot.Group("Upper_back", 40, true),
+                ),
+            )
+        }
+        waitForText("Muscle recovery")
+        compose.onNodeWithContentDescription("Chest, 82 percent load").assertExists()
+        compose.onNodeWithContentDescription("Upper Back, recovered").assertExists()
+        compose.onAllNodes(hasScrollToNodeAction()).onLast()
+            .performScrollToNode(hasText("Estimated recovery"))
+        compose.onNodeWithText("Estimated recovery").assertExists()
+    }
+
+    @Test
+    fun recoveryScreenWithoutGroupsShowsTheRefreshNote() {
+        compose.setContent { RecoveryDetailScreen(null) }
+        waitForText(`in`.beyondrep.wear.core.glance.GlanceState.REFRESH_CAPTION)
+    }
+
+    @Test
+    fun linkOpensTheRecoveryScreen() {
+        bind(); saveFullHealth()
+        savePlans(listOf("Synthetic push day"), today = "Week 1 day 1", training = training())
+        viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.RECOVERY)
+        showRoot()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithContentDescription("Chest, 82 percent load").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Upper Back, recovered").assertExists()
+        compose.waitUntil(5_000) { viewModel.pendingLink.value == null }
+    }
+
+    @Test
+    fun trainLinkShowsTheTrainPage() {
+        bind(); saveFullHealth()
+        savePlans(listOf("Synthetic push day", "Synthetic pull day"), today = "Week 1 day 1")
+        viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.TRAIN)
+        showRoot()
+        waitForText("Week 1 day 1")
+        compose.onNodeWithText("Week 1 day 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun energyLinkOpensTheEnergyDetail() {
+        bind(); saveFullHealth()
+        viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.ENERGY)
+        showRoot()
+        waitForText("Slept 7h 30m")
     }
 
     // --- Layout on small and large round screens ------------------------------------------

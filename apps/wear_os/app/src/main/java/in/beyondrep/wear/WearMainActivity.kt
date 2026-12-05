@@ -1,5 +1,6 @@
 package `in`.beyondrep.wear
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +12,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.ambient.AmbientLifecycleObserver
 import `in`.beyondrep.wear.app.WatchGraph
+import `in`.beyondrep.wear.complication.ComplicationUpdates
+import `in`.beyondrep.wear.core.complication.ROUTE_EXTRA
+import `in`.beyondrep.wear.core.complication.WatchLink
+import `in`.beyondrep.wear.passive.PassiveRegistration
 import `in`.beyondrep.wear.link.PhoneReachability
 import `in`.beyondrep.wear.ui.RootScreen
 import `in`.beyondrep.wear.ui.WatchViewModel
@@ -52,7 +57,11 @@ class WearMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(ambientObserver)
+        // A complication or Tile tap names the screen; a recreated activity already showed it.
+        if (savedInstanceState == null) openRoute(intent)
         setContent { RootScreen(viewModel) }
+        // Health values expire at local midnight; zone changes are caught by rescheduling here.
+        ComplicationUpdates.scheduleMidnight(this)
         // Idempotent: the runner follows account changes once per process, not once per activity.
         graph.runner.observe()
         graph.activityRunner.observe()
@@ -65,6 +74,8 @@ class WearMainActivity : ComponentActivity() {
         lifecycleScope.launch {
             // Old heart rate series and a silent binding go before anything else is read.
             graph.pruneStale()
+            // Passive steps and heart rate for the watch face, with the permissions granted now.
+            PassiveRegistration.register(this@WearMainActivity)
             // A workout the system interrupted comes back from the journal.
             try {
                 graph.restoreRecording()
@@ -74,6 +85,16 @@ class WearMainActivity : ComponentActivity() {
                 // Not user actionable; the next launch tries again.
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openRoute(intent)
+    }
+
+    private fun openRoute(intent: Intent?) {
+        WatchLink.fromRoute(intent?.getStringExtra(ROUTE_EXTRA))?.let(viewModel::open)
     }
 
     override fun onResume() {

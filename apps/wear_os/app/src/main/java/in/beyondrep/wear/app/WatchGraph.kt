@@ -15,9 +15,17 @@ import `in`.beyondrep.wear.exercise.HealthServicesSensors
 import `in`.beyondrep.wear.exercise.WorkoutServiceControl
 import `in`.beyondrep.wear.workout.RunnerFactory
 import `in`.beyondrep.wear.workout.WorkoutRunner
+import `in`.beyondrep.wear.complication.ComplicationUpdates
+import `in`.beyondrep.wear.passive.PassiveRegistration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -46,6 +54,34 @@ class WatchGraph(
 
     fun bump() {
         _revision.value += 1
+        scheduleComplicationUpdate()
+    }
+
+    private val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var pendingUpdate: Job? = null
+    private var lastBound: Boolean? = null
+
+    /**
+     * Complications and Tiles read the journal again 2 s after the last write (writes come in
+     * bursts). When the binding is gone (sign-out, account cleared), passive data stops.
+     */
+    private fun scheduleComplicationUpdate() {
+        synchronized(this) {
+            pendingUpdate?.cancel()
+            pendingUpdate = updateScope.launch {
+                delay(2_000)
+                ComplicationUpdates.requestAll(appContext)
+                val bound = try {
+                    withContext(dispatcher) { journal.binding() != null }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    return@launch
+                }
+                val wasBound = synchronized(this@WatchGraph) { lastBound.also { lastBound = bound } }
+                if (wasBound == true && !bound) PassiveRegistration.unregister(appContext)
+            }
+        }
     }
 
     private val _phoneReachable = MutableStateFlow(false)

@@ -3,6 +3,8 @@ package `in`.beyondrep.wear.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import `in`.beyondrep.wear.app.WatchGraph
+import `in`.beyondrep.wear.core.complication.ComplicationSnapshot
+import `in`.beyondrep.wear.core.complication.WatchLink
 import `in`.beyondrep.wear.core.contracts.WatchMessageBody
 import `in`.beyondrep.wear.core.glance.DetailModel
 import `in`.beyondrep.wear.core.glance.Glance
@@ -68,6 +70,8 @@ sealed interface WatchUi {
         val recent: List<RecentExercise> = emptyList(),
         /** The phone or this watch runs an older app, so not everything syncs. */
         val update: UpdateNotice? = null,
+        /** Today's muscle groups from the phone's training summary; null when it has not sent today's. */
+        val recovery: List<ComplicationSnapshot.Group>? = null,
     ) : WatchUi
 }
 
@@ -84,6 +88,19 @@ class WatchViewModel(
     private val runner: WorkoutRunner = graph.runner,
 ) : ViewModel(), WorkoutActions {
     private val midnight = MutableStateFlow(0L)
+
+    private val _pendingLink = MutableStateFlow<WatchLink?>(null)
+
+    /** The screen a complication or Tile tap asked for, until the screens have opened it. */
+    val pendingLink: StateFlow<WatchLink?> = _pendingLink
+
+    fun open(link: WatchLink) {
+        _pendingLink.value = link
+    }
+
+    fun consumeLink() {
+        _pendingLink.value = null
+    }
 
     val ui: StateFlow<WatchUi> = combine(graph.revision, midnight, graph.phoneReachable) { _, _, reachable -> reachable }
         .map { reachable -> compute(reachable) }
@@ -279,7 +296,13 @@ class WatchViewModel(
             previews = previews,
             recent = recent(raw),
             update = UpdateNotice.of(graph.inbox.phoneLinkRevision),
+            recovery = recovery(key, raw, now, z),
         )
+    }
+
+    private fun recovery(key: String, raw: JsonObject?, now: Instant, z: ZoneId): List<ComplicationSnapshot.Group>? {
+        val snapshot = ComplicationSnapshot.make(key, null, raw, null, null, now, z, false)
+        return snapshot.training?.takeIf { it.localDate == snapshot.localDate }?.recovery?.takeIf { it.isNotEmpty() }
     }
 
     private fun recent(raw: JsonObject?): List<RecentExercise> =

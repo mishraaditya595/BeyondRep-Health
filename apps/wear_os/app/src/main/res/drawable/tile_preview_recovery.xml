@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tile picker preview: a round tile with the BeyondRep training accent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="192dp"
+    android:height="192dp"
+    android:viewportWidth="192"
+    android:viewportHeight="192">
+    <path android:fillColor="#FF0B0F13" android:pathData="M96,0A96,96 0,1 1,96 192A96,96 0,1 1,96 0Z" />
+    <path android:fillColor="#FFD6FF60" android:pathData="M56,70H136V82H56Z" />
+    <path android:fillColor="#FFF5F7F6" android:pathData="M48,94H144V104H48Z" />
+    <path android:fillColor="#FFA5B0B8" android:pathData="M60,116H132V124H60Z" />
+</vector>
