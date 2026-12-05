@@ -44,7 +44,23 @@ class WatchComplicationWriterTest(unittest.TestCase):
     def test_signed_out_deletes_the_file(self):
         publish = body_of(APP_MODEL, "private func publishComplications()")
         self.assertIn("update(nil)", publish)
-        self.assertRegex(publish, r"guard let account = boundAccount else")
+        self.assertRegex(publish, r"guard journal != nil, let account = boundAccount else")
+
+    def test_journal_that_failed_to_open_deletes_the_file(self):
+        # An earlier run's health values never stay on the face when the journal cannot open.
+        refresh = body_of(APP_MODEL, "func refresh()")
+        self.assertIn("guard let journal else {\n            publishComplications()\n            return\n        }", refresh)
+        publish = body_of(APP_MODEL, "private func publishComplications()")
+        self.assertNotIn("guard journal != nil, let directory", publish)
+
+    def test_time_zone_change_reloads_timelines(self):
+        # Timeline entries are built in the zone of the time they were made.
+        self.assertIn(".NSSystemTimeZoneDidChange", APP_MODEL)
+        changed = body_of(APP_MODEL, "private func timeZoneDidChange()")
+        self.assertIn("scheduleMidnightRefresh()", changed)
+        self.assertIn("refresh()", changed)
+        self.assertIn("WidgetCenter.shared.reloadAllTimelines()", changed)
+        self.assertIn("observeTimeZone()", body_of(APP_MODEL, "init(journalURL: URL? = nil)"))
 
     def test_held_comment_names_the_complication_file(self):
         held = APP_MODEL.split("private var held: HeldWatchHealth?")[0].rsplit("\n\n", 1)[1]

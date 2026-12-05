@@ -94,6 +94,7 @@ final class AppModel: ObservableObject {
     private var routePeerSentAtMs: Int64 = -1
     private let inbox: PhoneInbox?
     private var midnightTask: Task<Void, Never>?
+    private var timeZoneObserver: NSObjectProtocol?
 
     private var restHapticTask: Task<Void, Never>?
     private var hapticDeadline: Date?
@@ -116,6 +117,7 @@ final class AppModel: ObservableObject {
         pruneStale()
         refresh()
         scheduleMidnightRefresh()
+        observeTimeZone()
         recorder.onRemoteMessage = { [weak self] data in self?.receive(liveMessage: data) }
         recorder.onRouteLocations = { [weak self] locations in self?.recordRouteLocations(locations) }
     }
@@ -124,6 +126,7 @@ final class AppModel: ObservableObject {
         liveHeartbeat?.cancel()
         activityHeartbeat?.cancel()
         midnightTask?.cancel()
+        if let timeZoneObserver { NotificationCenter.default.removeObserver(timeZoneObserver) }
         followerTicker?.cancel()
         restHapticTask?.cancel()
         periodicHealthTask?.cancel()
@@ -261,7 +264,10 @@ final class AppModel: ObservableObject {
     /// Recomputes the glance, the detail screens and the sync line; also
     /// called when the app becomes active.
     func refresh() {
-        guard let journal else { return }
+        guard let journal else {
+            publishComplications()
+            return
+        }
         if let activity, activity.accountKey != boundAccount?.accountKey {
             stopLocalRoute()
             self.activity = nil
@@ -313,13 +319,14 @@ final class AppModel: ObservableObject {
     // MARK: Complications
 
     /// The file the complications read (`ComplicationStore`): deleted when
-    /// no account is bound, rewritten only when its content changed, and
-    /// then the timelines reload. Errors are ignored and nothing is logged:
-    /// the file holds health values.
+    /// no account is bound or the journal did not open (so an earlier run's
+    /// values never stay on the face), rewritten only when its content
+    /// changed, and then the timelines reload. Errors are ignored and
+    /// nothing is logged: the file holds health values.
     private func publishComplications() {
-        guard journal != nil, let directory = ComplicationStore.groupDirectory() else { return }
+        guard let directory = ComplicationStore.groupDirectory() else { return }
         let store = ComplicationStore(directory: directory)
-        guard let account = boundAccount else {
+        guard journal != nil, let account = boundAccount else {
             if (try? store.update(nil)) == true { WidgetCenter.shared.reloadAllTimelines() }
             return
         }
@@ -1486,6 +1493,23 @@ final class AppModel: ObservableObject {
         revision += 1
     }
     #endif
+
+    /// Complication timeline entries are built in the zone of the time they
+    /// were made, so a new zone (a flight) rebuilds them and the midnight
+    /// refresh moves to the new local midnight.
+    private func observeTimeZone() {
+        timeZoneObserver = NotificationCenter.default.addObserver(
+            forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.timeZoneDidChange() }
+        }
+    }
+
+    private func timeZoneDidChange() {
+        scheduleMidnightRefresh()
+        refresh()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
 
     /// Health values are for one local date, so the glance is recomputed when
     /// the date changes even if the app stays open.

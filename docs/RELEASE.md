@@ -1147,6 +1147,7 @@ Play Console: before a Wear OS release, complete the background body sensors dec
 | Each Wear OS Tile (Today, Training, Recovery, Consistency) | not run |
 | Taps open the right screen, cold start and with the app running, on both watches | not run |
 | Midnight expiry with the app closed, on both watches | not run |
+| Time zone change (a flight): health values expire at the new local midnight, on both watches | not run |
 | Sign-out and account switch: nothing from the previous account on either watch | not run |
 | Locked watch: Apple Watch hides health values; Wear OS shows nothing before first unlock | not run |
 | Ambient and always-on mode | not run |
