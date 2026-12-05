@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""Fails the iOS build early when signing has no profile for the watch app.
+"""Fails the iOS build early when signing has no profile for a bundle ID.
 
 `xcode-project use-profiles` writes the export options plist with one
-provisioning profile per signed bundle ID. If the watch App ID is missing,
-the archive would fail late and unclearly, so check it right after.
+provisioning profile per signed bundle ID. If the watch app or one of the two
+widget extensions is missing, the archive would fail late and unclearly, so
+check all four bundle IDs right after.
 """
 import plistlib
 import sys
 
-REQUIRED = ("in.beyondrep.app", "in.beyondrep.app.watchkitapp")
+REQUIRED = (
+    "in.beyondrep.app",
+    "in.beyondrep.app.watchkitapp",
+    "in.beyondrep.app.widgets",
+    "in.beyondrep.app.watchkitapp.widgets",
+)
 FALLBACK = (
-    "Upload an App Store profile for each bundle ID to Codemagic and list both "
-    "profiles in the job; see the 'Apple Watch app' fallback in "
+    "Upload an App Store profile for each bundle ID to Codemagic and list every "
+    "profile in the job; see the 'Apple Watch app' fallback in "
     "docs/IOS_TESTFLIGHT_CODEMAGIC.md."
 )
 

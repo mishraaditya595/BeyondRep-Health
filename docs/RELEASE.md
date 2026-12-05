@@ -1123,3 +1123,33 @@ Apple setup the owner does (after the code is done, before the next TestFlight b
 | After a restart, widgets recover after the first unlock without opening the app | not run |
 | Time zone change (the Sunday rollover may be hours off until the app next publishes) | not run |
 | Signed archive and TestFlight upload (also needs the Apple setup first) | not run |
+
+## Watch complications and Tiles (#83 PR 4)
+
+Implemented in source; no deployment and no device evidence. No `supabase-database` job is needed (no migration). The watch link moves to build level 3 (`plans_snapshot` gains a `training` object), so the phone and both watches must update together: a watch below level 3 rejects the new `plans_snapshot` until it updates. Swift runs only on macOS CI (`watchos_smoke.yml`) and the Wear `:app` module only in `mobile_ci` job `wear_os`; neither run is recorded here for this change.
+
+Apple setup the owner does (after the code is done, before the next TestFlight build from main):
+
+1. Enable App Groups on the App ID `in.beyondrep.app.watchkitapp` and tick `group.in.beyondrep.app`.
+2. Create the App ID `in.beyondrep.app.watchkitapp.widgets` with the same group.
+3. Regenerate `beyondrep_watch_app_store`. Create `beyondrep_watch_widgets_app_store` ("Apple Distribution").
+4. Upload both to Codemagic with exactly those reference names.
+
+`codemagic.yaml` lists `beyondrep_watch_widgets_app_store` in `provisioning_profiles` (owner-approved 2026-12-05). **Until steps 1 to 4 are done, a TestFlight build from main fails at archive code signing.**
+
+Play Console: before a Wear OS release, complete the background body sensors declaration for `BODY_SENSORS_BACKGROUND` (passive heart rate on the watch face). Also confirm the permission list from the merged manifest of a CI build (WorkManager adds its own).
+
+| Check | Evidence |
+|---|---|
+| Each Apple Watch complication family on several faces | not run |
+| Smart Stack widgets on the Apple Watch | not run |
+| Each Wear OS complication on several faces | not run |
+| Each Wear OS Tile (Today, Training, Recovery, Consistency) | not run |
+| Taps open the right screen, cold start and with the app running, on both watches | not run |
+| Midnight expiry with the app closed, on both watches | not run |
+| Sign-out and account switch: nothing from the previous account on either watch | not run |
+| Locked watch: Apple Watch hides health values; Wear OS shows nothing before first unlock | not run |
+| Ambient and always-on mode | not run |
+| Phone disconnected | not run |
+| Wear OS passive permission prompt, and a denial | not run |
+| Battery over a day with passive monitoring | not run |

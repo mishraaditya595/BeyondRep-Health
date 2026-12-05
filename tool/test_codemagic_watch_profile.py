@@ -19,21 +19,43 @@ def run(profiles):
         )
 
 
+ALL = {
+    "in.beyondrep.app": "phone",
+    "in.beyondrep.app.watchkitapp": "watch",
+    "in.beyondrep.app.widgets": "widgets",
+    "in.beyondrep.app.watchkitapp.widgets": "watch widgets",
+}
+
+
+def without(bundle):
+    return {key: value for key, value in ALL.items() if key != bundle}
+
+
 class WatchProfileCheckTest(unittest.TestCase):
-    def test_passes_when_both_bundle_ids_have_a_profile(self):
-        result = run({"in.beyondrep.app": "phone", "in.beyondrep.app.watchkitapp": "watch"})
+    def test_passes_when_all_four_bundle_ids_have_a_profile(self):
+        result = run(ALL)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_fails_without_a_watch_profile_and_points_to_the_fallback(self):
-        result = run({"in.beyondrep.app": "phone"})
+        result = run(without("in.beyondrep.app.watchkitapp"))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("in.beyondrep.app.watchkitapp", result.stderr)
         self.assertIn("docs/IOS_TESTFLIGHT_CODEMAGIC.md", result.stderr)
 
     def test_fails_without_a_phone_profile(self):
-        result = run({"in.beyondrep.app.watchkitapp": "watch"})
+        result = run(without("in.beyondrep.app"))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("in.beyondrep.app", result.stderr)
+
+    def test_fails_without_a_watch_widget_profile_and_names_it(self):
+        result = run(without("in.beyondrep.app.watchkitapp.widgets"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("in.beyondrep.app.watchkitapp.widgets", result.stderr)
+
+    def test_fails_without_a_phone_widget_profile_and_names_it(self):
+        result = run(without("in.beyondrep.app.widgets"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("in.beyondrep.app.widgets", result.stderr)
 
     def test_missing_file_fails(self):
         result = subprocess.run(
