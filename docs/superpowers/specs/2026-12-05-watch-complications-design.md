@@ -149,7 +149,7 @@ Their inputs are the stored values plus the clock and time zone. Their outputs a
 **Privacy while locked:**
 
 - **Apple Watch:** every health value uses `.privacySensitive()`, and the same `redactionReasons` checks as PR 3 hide health colours and shapes. Training values stay visible.
-- **Wear OS** has no redaction API for complications. My call: health values show on the face, like the system's own heart rate and steps complications. They show nothing before first unlock, because the stored values are encrypted until then. This is a difference from ADR-0024 decision 6, and the ADR amendment states it. Say if you'd rather hide Wear health complications while the watch is locked. That would need a lock-state check on every update and would show "—" more often.
+- **Wear OS** has no redaction API for complications. Adi decided (2026-12-05) that health values show on the face, like the system's own heart rate and steps complications. They show nothing before first unlock, because the stored values are encrypted until then. This is a difference from ADR-0024 decision 6, and the ADR amendment states it.
 
 **Taps (watch screens):**
 
