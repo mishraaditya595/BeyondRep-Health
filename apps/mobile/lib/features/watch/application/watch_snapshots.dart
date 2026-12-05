@@ -176,6 +176,9 @@ PlansSnapshot buildPlansSnapshot({
     if (size(message(next, true)) > maxBytes) continue;
     fitted.add(next.last);
   }
+  // A Next workout that does not fit is not sent as today; `training` keeps
+  // its position, so the watch shows the Next workout missing rather than
+  // "Choose a program".
   final todayFitted =
       todayPlan != null &&
       fitted.isNotEmpty &&

@@ -135,6 +135,9 @@ def reference_content(case, platform=None):
             out["next_workout"] = _ready("next_workout", short, long, lines=lines)
         elif up_next:
             out["next_workout"] = _missing("next_workout", "Open BeyondRep to update", "home")
+        elif (training or {}).get("round_length") is not None:
+            # A program is active but its Next workout did not reach the watch.
+            out["next_workout"] = _missing("next_workout", link="train")
         else:
             out["next_workout"] = _missing("next_workout", "Choose a program in BeyondRep",
                                            "train")

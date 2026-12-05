@@ -1004,6 +1004,30 @@ void main() {
       expect(t.containsKey('round_length'), isFalse);
     });
 
+    test('a Next workout the budget drops keeps its round length, so the '
+        'watch shows it missing, never Choose a program', () {
+      final big = _routine([
+        _plan('plan-big', 'Huge day', exercises: 40, sets: 30),
+        _plan('plan-small', 'Small day'),
+      ], next: 'plan-big');
+      final sent = training(withRoutine: big);
+      final m = buildPlansSnapshot(
+        accountKey: _key,
+        library: _library(const []),
+        routine: big,
+        localNow: _localNow,
+        recentSessions: const [],
+        nowUtc: _now,
+        messageId: _id,
+        training: sent,
+      );
+      expect(m.today, isNull);
+      expect(m.plans.map((p) => (p! as Map)['plan_id']), ['plan-small']);
+      expect(m.training?['round_length'], 2);
+      expect(m.training?['next_position'], 1);
+      _roundTrip(m);
+    });
+
     test('round-trips through WatchMessage.fromJson', () {
       final sent = training();
       final decoded = _roundTrip(plans(sent)) as PlansSnapshot;

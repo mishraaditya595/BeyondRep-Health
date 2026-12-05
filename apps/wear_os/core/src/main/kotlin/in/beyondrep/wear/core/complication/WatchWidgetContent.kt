@@ -109,7 +109,9 @@ object WatchWidgetContent {
                     )
                 }
                 val up = snapshot.today
-                    ?: return missing(kind, text(WatchWidgetText.CHOOSE_PROGRAM), WatchLink.TRAIN)
+                    // A round length means a program is active whose Next workout did not reach the watch.
+                    ?: return if (snapshot.training?.roundLength != null) missing(kind, link = WatchLink.TRAIN)
+                    else missing(kind, text(WatchWidgetText.CHOOSE_PROGRAM), WatchLink.TRAIN)
                 if (up.localDate != today) return missing(kind, text(WatchWidgetText.OPEN_TO_UPDATE), WatchLink.HOME)
                 val lines = mutableListOf(up.title)
                 val position = snapshot.training?.nextPosition

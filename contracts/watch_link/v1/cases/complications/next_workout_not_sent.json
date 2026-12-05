@@ -1,0 +1,269 @@
+{
+  "description": "A program is active but its Next workout did not reach the watch (the plans budget dropped `today`): the Next workout is missing, never Choose a program.",
+  "now": "2026-12-08T14:00:00Z",
+  "zone": "America/New_York",
+  "uses_24h": false,
+  "input": {
+    "binding": {
+      "account_key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "unit": "kg"
+    },
+    "plans": {
+      "generated_at_utc": "2026-12-08T13:00:00Z",
+      "plans": [
+        {
+          "plan_id": "plan-synthetic-1",
+          "name": "Synthetic upper day",
+          "exercises": [
+            {
+              "exercise_id": "builtin.v1.synthetic-move-1",
+              "name": "Synthetic move 1",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-2",
+              "name": "Synthetic move 2",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-3",
+              "name": "Synthetic move 3",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-4",
+              "name": "Synthetic move 4",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-5",
+              "name": "Synthetic move 5",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-6",
+              "name": "Synthetic move 6",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "recent_exercises": [
+        {
+          "exercise_id": "builtin.v1.synthetic-move-1",
+          "name": "Synthetic move 1",
+          "kind": "reps"
+        }
+      ],
+      "training": {
+        "local_date": "2026-12-08",
+        "week": {
+          "week_start_local_date": "2026-12-06",
+          "workouts_done": 3,
+          "day_counts": [
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "training_minutes": 150,
+          "volume": 18500,
+          "streak_weeks": 5,
+          "target": 4
+        },
+        "next_position": 2,
+        "round_length": 4
+      }
+    }
+  },
+  "expected": {
+    "energy": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Energy not available",
+      "link": "energy"
+    },
+    "next_workout": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Next workout not available",
+      "link": "train"
+    },
+    "train": {
+      "state": "ready",
+      "short": "Train",
+      "long": "Train",
+      "description": "Train",
+      "link": "train"
+    },
+    "weekly": {
+      "state": "ready",
+      "short": "3/4",
+      "long": "3 of 4 this week",
+      "description": "3 of 4 this week",
+      "link": "train",
+      "gauge": {
+        "value": 3,
+        "max": 4
+      },
+      "dots": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "sleep": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Sleep not available",
+      "link": "sleep"
+    },
+    "resting_hr": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Resting HR not available",
+      "link": "heart"
+    },
+    "hrv": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "HRV not available",
+      "link": "hrv"
+    },
+    "steps": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Steps not available",
+      "link": "steps"
+    },
+    "active_kcal": {
+      "state": "ready",
+      "short": "—",
+      "long": "—",
+      "description": "Active kcal not available",
+      "link": "home"
+    },
+    "recovery": {
+      "state": "ready",
+      "short": "—",
+      "long": "No muscle groups yet",
+      "description": "Muscle recovery not available",
+      "link": "recovery"
+    }
+  }
+}

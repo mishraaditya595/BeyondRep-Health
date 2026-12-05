@@ -143,6 +143,9 @@ public enum WatchWidgetContent {
                     lines: [resume, session.title])
             }
             guard let up = snapshot.today else {
+                // A round length means a program is active whose Next
+                // workout did not reach the watch.
+                if snapshot.training?.roundLength != nil { return missingContent(kind, link: .train) }
                 return missingContent(kind, long: text(.chooseProgram), link: .train)
             }
             guard up.localDate == today else {
