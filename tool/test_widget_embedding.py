@@ -137,7 +137,10 @@ class WidgetEmbeddingTest(unittest.TestCase):
 
     def test_runner_embeds_the_extension_before_thin_binary(self):
         self.assertIn('name = "Embed Foundation Extensions";', self.pbx)
-        phase = self.pbx.split("/* Embed Foundation Extensions */ = {", 1)[1].split("};", 1)[0]
+        # The watch app has its own "Embed Foundation Extensions" phase (#83 PR 4): take Runner's by ID.
+        block = self.pbx.split("/* Runner */ = {\n\t\t\tisa = PBXNativeTarget;", 1)[1].split("productType", 1)[0]
+        (phase_id,) = re.findall(r"(\w+) /\* Embed Foundation Extensions \*/", block)
+        phase = self.pbx.split(f"{phase_id} /* Embed Foundation Extensions */ = {{", 1)[1].split("};", 1)[0]
         self.assertIn("dstSubfolderSpec = 13;", phase)
         self.assertIn("BeyondRepWidgets.appex in Embed Foundation Extensions", phase)
         self.assertRegex(

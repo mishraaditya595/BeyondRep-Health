@@ -70,10 +70,10 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build
 
-  # The iPhone Runner with the Apple Watch app (ADR-0004, ADR-0012) and the widget
-  # extension (#83) embedded.
-  # Unsigned simulator build: it proves the target links, compiles and is copied
-  # into Runner.app/Watch. It does not prove signing or a TestFlight upload.
+  # The iPhone Runner with the Apple Watch app (ADR-0004, ADR-0012), the watch's
+  # complication extension (#83 PR 4) and the phone widget extension (#83) embedded.
+  # Unsigned simulator build: it proves the targets link, compile and are copied
+  # into Runner.app/Watch and the PlugIns folders. It does not prove signing or a TestFlight upload.
   ios-with-watch:
     needs: changes
     if: >-
@@ -132,6 +132,38 @@ jobs:
           print({k: watch.get(k) for k in expect})
           if bad:
               sys.exit(f"watch Info.plist differs (actual, expected): {bad}")
+          PY
+      - name: Assert the watch widget extension is embedded
+        working-directory: apps/mobile
+        run: |
+          app=build/ios/iphonesimulator/Runner.app
+          watch="$app/Watch/BeyondRepWatch.app"
+          appex="$watch/PlugIns/BeyondRepWatchWidgets.appex"
+          test -d "$appex"
+          ls "$watch/PlugIns"
+          python3 - "$app/Info.plist" "$appex/Info.plist" <<'PY'
+          import plistlib, sys
+          phone = plistlib.load(open(sys.argv[1], "rb"))
+          ext = plistlib.load(open(sys.argv[2], "rb"))
+          point = ext.get("NSExtension", {}).get("NSExtensionPointIdentifier")
+          actual = {
+              "CFBundleIdentifier": ext.get("CFBundleIdentifier"),
+              "NSExtensionPointIdentifier": point,
+              "DTPlatformName": ext.get("DTPlatformName"),
+              "CFBundleShortVersionString": ext.get("CFBundleShortVersionString"),
+              "CFBundleVersion": ext.get("CFBundleVersion"),
+          }
+          expect = {
+              "CFBundleIdentifier": "in.beyondrep.app.watchkitapp.widgets",
+              "NSExtensionPointIdentifier": "com.apple.widgetkit-extension",
+              "DTPlatformName": "watchsimulator",
+              "CFBundleShortVersionString": phone["CFBundleShortVersionString"],
+              "CFBundleVersion": phone["CFBundleVersion"],
+          }
+          print(actual)
+          bad = {k: (actual[k], v) for k, v in expect.items() if actual[k] != v}
+          if bad:
+              sys.exit(f"watch widget extension Info.plist differs (actual, expected): {bad}")
           PY
       - name: Assert the widget extension is embedded
         working-directory: apps/mobile

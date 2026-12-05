@@ -13,8 +13,13 @@
 		01B192286C50A8A1A5080648 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94474459AFB7082DAA4E700B /* Components.swift */; };
 		046874DC47799D07E3F79036 /* SnapshotReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0507531CB3BCA67B9B2684BD /* SnapshotReader.swift */; };
 		05F0664CF3F44D4B71F2DFF7 /* BeyondRepWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 711130B0406401E13B88A88E /* BeyondRepWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		06D7A794F36646AA7FEDE583 /* SyncLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01EF7C8DFE31B80B9FC5856D /* SyncLine.swift */; };
 		07D32F64788ADC36A35E6566 /* StrictJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23B23ACBDB406903F061B0A3 /* StrictJSON.swift */; };
+		09EA0E46634F30ED2B230EF9 /* PhoneInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2262E71A227A60C979FD9D /* PhoneInbox.swift */; };
+		0AB29BBF50EC6F27D77439AC /* StrictJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3DEB669F24D5F08DD227151 /* StrictJSON.swift */; };
 		0C46DEE8440A7276103B99CA /* HomePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA8B7EAD2120CD01A525B747 /* HomePage.swift */; };
+		0D81DE3A75A33F450BA0144B /* BeyondRepWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D70B6EA08CBE4D663D278B85 /* BeyondRepWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		0EA20D10116658EEAB8267F8 /* WorkoutCursor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 653DAE7933979D96F9249D22 /* WorkoutCursor.swift */; };
 		1059430905077C0B9160418C /* WatchHealthDerivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E15442818B86705F5A159A8A /* WatchHealthDerivation.swift */; };
 		112D24CC0BCB94805E5870F8 /* OverviewPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFA3DBB46BE38CEBC6FB952A /* OverviewPage.swift */; };
 		11DBB18882EA7F05733C5EDD /* WorkoutCursor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9448487299EC553B04D911A5 /* WorkoutCursor.swift */; };
@@ -26,7 +31,9 @@
 		237D2314B19CEBC76C85A577 /* RefreshTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0C1B61280CD12E88D43F10 /* RefreshTime.swift */; };
 		23BF6D1CFB3BB03B8DEAB5D7 /* BeyondRepWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 381B9B7B123A6974BF914FCB /* BeyondRepWidgetsBundle.swift */; };
 		23E66041E36C6BBEB9F80AC2 /* SQLiteDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EACCDFF18434C7D881E6EC8B /* SQLiteDatabase.swift */; };
+		2554429EF5EC4580C855DCC3 /* GlanceState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D0E160A9ED224AEBF876E2C /* GlanceState.swift */; };
 		25A27E8A0E757C4EC0EC01BF /* MetricIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68108386CDA618E114B8EDD0 /* MetricIntent.swift */; };
+		25E49669E137F004B8146556 /* FollowerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49F50AAD06C5302A8B28492F /* FollowerSession.swift */; };
 		26EADF6EBF0399336F0A0B80 /* SetInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3E08981732AAF9EF115A68 /* SetInput.swift */; };
 		277E101C1A8BA2E97FA593E1 /* NextWorkoutWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A85D973A703493286560E4 /* NextWorkoutWidget.swift */; };
 		27CCC00FC446BE5C66E7F642 /* WatchMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A486A12E0DB473247D4FDEA5 /* WatchMessage.swift */; };
@@ -43,17 +50,27 @@
 		3CF663ED59F6FAE0BC9A98E5 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F411AC49441268A2909982 /* RootView.swift */; };
 		3EFCD21A5FD980F21338CB65 /* CommandApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = D083A00A0CED1ED2FDB62DF6 /* CommandApplier.swift */; };
 		423AA8DCB50D4FEB4737880F /* EndConfirmView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A4747B74AF022174F716E3 /* EndConfirmView.swift */; };
+		44105AB938B582089CEC14A4 /* BeyondRepWatchCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ADD92E0EF7D9BE7A497645B /* BeyondRepWatchCore.swift */; };
 		47EBD5954374F186E31E9F30 /* CompletedWorkoutBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111BB1F27C14C007C2FAD33D /* CompletedWorkoutBuilder.swift */; };
+		48D341D95AC23268CC8F4687 /* RestClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CF08BC70182D86EEB97E000 /* RestClock.swift */; };
 		49280799816B51B17FCE1F70 /* SnapshotProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2843CC0EEFD7082579B61A89 /* SnapshotProvider.swift */; };
+		4F1B30F96F9CA9C64EDF05B4 /* SessionStateBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F23857CB4ACE81445B6A33A /* SessionStateBuilder.swift */; };
 		50296E623B3C4080F61B1E62 /* SleepWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34369F7D23FD29037CBB3D50 /* SleepWidget.swift */; };
+		5729D3629E9BA0F911802310 /* WatchHealthDerivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7496E623804F1FE42933C4A /* WatchHealthDerivation.swift */; };
 		590FEEBE06742C2E3D3A77C7 /* WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F73B7C160984F878ED540D2B /* WorkoutView.swift */; };
+		5A9A52E0616E84B8A469F371 /* WatchJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 543969020BFAF443EFB2E4D3 /* WatchJournal.swift */; };
 		5BCBB67E3E214A5F94F61915 /* WorkoutEventV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = E01924EFB10273514249E577 /* WorkoutEventV2.swift */; };
 		5BCF22A25D41FE1D5A8A317F /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A0E08A8BE709F8B8E981A7 /* AppModel.swift */; };
+		5D3471E67C8B24F7BE6667F4 /* AckBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2BDFA08A59A1C80791C1D11 /* AckBuilder.swift */; };
+		63D1DB9702848894501FB836 /* SetInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B5C761581F4B1DB50206DE /* SetInput.swift */; };
 		66CF32CA00242B3F1D95194A /* WorkoutController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A92E162B0EA79951A9CFCEE /* WorkoutController.swift */; };
+		68391AAB9A01CA074DD5F2D4 /* WatchLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69C654044EEA824C814AE186 /* WatchLook.swift */; };
 		6995D05999F594238684AD17 /* TodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C16815850F68D268022D25 /* TodayWidget.swift */; };
+		6DF7C6903C1D1AD9C0B794E8 /* CompletedWorkoutBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A81FBDC101046E13D341A2 /* CompletedWorkoutBuilder.swift */; };
 		7148F147EC8063A48572FA0D /* SleepDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A33A2CAA39030FFFC7B6CA /* SleepDetailView.swift */; };
 		733B495796B2B19EC2B36C94 /* WatchHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D6D646B32BD3385D0E5EFAC /* WatchHealth.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
+		749F9C99BD969A603D4AFA2E /* CommandApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FB8EBCC72A14294AC3F0F60 /* CommandApplier.swift */; };
 		77FBD2606DED54BB677C8324 /* ComplicationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 002E80C060CB1643BDB69741 /* ComplicationStore.swift */; };
 		78595A7264EEB0F19C75B4D4 /* HeartWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E6F1C8C0B2F17BB2CB327A /* HeartWidget.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
@@ -61,7 +78,12 @@
 		78B06AEFC728A52963BBDA7F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E4809CAD11BBF36E85CE3B9 /* Theme.swift */; };
 		7A27888386F9F80A80351C23 /* Format.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAABB5307D40DDF074215839 /* Format.swift */; };
 		7CC9AC864B92CACCF6AA131A /* StepsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C1B14485C5AB8EDFA534270 /* StepsWidget.swift */; };
+		7DE53F6AF717FB737D45E0A0 /* WorkoutController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 326F8D753269B50E1124D92E /* WorkoutController.swift */; };
+		8090944882520A2E25CDA627 /* ComplicationRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = A81AA5A72C9D60D415BF9014 /* ComplicationRefresh.swift */; };
+		80DCD44EEF989B7B4F804043 /* ComplicationWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2109A25656D98A97087CAFBA /* ComplicationWidgets.swift */; };
+		8219080D7290F0329931C061 /* WatchWidgetStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 196DCE0156D4BF70AAD0DAAC /* WatchWidgetStrings.swift */; };
 		82210AFFBBC53876CD29F72C /* LiveLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5E53FD59768B175247055D3 /* LiveLink.swift */; };
+		82EABA1BFF5B4C68574D0892 /* BeyondRepWatchWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = D99D54E9B6E699EB55C33428 /* BeyondRepWatchWidgetsBundle.swift */; };
 		82FCC4038072860C8B7503A8 /* BeyondRepWatchCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E1F976DFA0863688161BBFD /* BeyondRepWatchCore.swift */; };
 		86D465EAE092D6B565191B26 /* WatchJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F32C42732BB70A7DA26A175 /* WatchJournal.swift */; };
 		87AA56D5806BCD7103CD70E1 /* TextRes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A675500C0C16812A2744A915 /* TextRes.swift */; };
@@ -70,28 +92,34 @@
 		8C38E348F9EE87EE7654A9E1 /* WorkoutTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EA03EBF58BC1C519EAACCBD /* WorkoutTemplate.swift */; };
 		8E29D0DF18DF1575D0E39F39 /* RecoveryWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF5E2D4BF497DCDDFD3D815F /* RecoveryWidget.swift */; };
 		92A7DD0F40ADF088D72ADB20 /* TrendDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E59B27878629CCF5C41040AC /* TrendDetailView.swift */; };
+		947E16781D979F0F6493718F /* WorkoutTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CB7BD3D22EE086DFC4DF610 /* WorkoutTemplate.swift */; };
 		95B55FAB19BF9C40DF1D7DD0 /* HealthGlanceReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3F013D6265556FD223D2DB0 /* HealthGlanceReader.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		97ED9F5A9081FA1A02430800 /* WorkoutReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D8DF1C030752E6A34884798 /* WorkoutReplay.swift */; };
+		98CE4F8B41CACC8495C844B7 /* ComplicationSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD282A6A5C52BE22B14DE86A /* ComplicationSnapshot.swift */; };
 		9BB0FFAF0B5F2D92E349D816 /* Snapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5952D1F6C71F2412BFA8E19F /* Snapshot.swift */; };
 		9C46E684C672AEA792FF8D57 /* AckBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A904C7275EC8796789BA230A /* AckBuilder.swift */; };
 		9EB6D204F462901FA8EADE41 /* ComplicationRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32AECE49C52EF8606BC1AE3B /* ComplicationRefresh.swift */; };
 		A17C0C41CD6AC855B6DF09AE /* ExercisesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59529592C68CBAB87AE138BD /* ExercisesSheet.swift */; };
 		A1B2C3D40001000100000001 /* WatchLinkBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001000100000002 /* WatchLinkBridge.swift */; };
 		A1B2C3D40001000100000003 /* WorkoutMirrorBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001000100000004 /* WorkoutMirrorBridge.swift */; };
+		A1E4575106ECD006B7ECA884 /* WorkoutEventV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 044D97A738B53688F45E4F70 /* WorkoutEventV2.swift */; };
 		A28E2567361CCCDDDE796FA3 /* RpeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79446778943DDF0393142D5B /* RpeSheet.swift */; };
 		A3A63D7AB2F17FB05F989262 /* FollowerPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CB0961294DA25C3D5E7B333 /* FollowerPreviews.swift */; };
 		A645C629B904EA8BFFA5DF6E /* BeyondRepWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B8DB1F4B57901D7CB80BCE /* BeyondRepWatchApp.swift */; };
 		AAC35AC10A63DACDD0E64AED /* Links.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01512A4CC0858D7C5407967 /* Links.swift */; };
 		AB248F9FA5716D1020B7DC11 /* SetPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969D0D71E0B45B2D9787BD98 /* SetPage.swift */; };
+		ADCDADAE7150ABEAD8EF4C60 /* ComplicationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 739288391FBC8DD8DAB26422 /* ComplicationViews.swift */; };
 		AE71FA975B8276592C888D31 /* SessionMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03E7005D26BF7444CE33E284 /* SessionMachine.swift */; };
+		AF7F80E540FBE815711EE2FB /* WatchHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DD285B18638A610C1C33C5C /* WatchHealth.swift */; };
 		B120B70651164FD09B3396DF /* HealthOverviewWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E335A0993A0F32140511C99 /* HealthOverviewWidget.swift */; };
 		B669770CB33B6F13D7646AF7 /* SessionStateBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65B03F6FDD06F3863DB51B1A /* SessionStateBuilder.swift */; };
 		B72B2290818F2F34845BE328 /* ReadinessDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A3F91E8528C4B764316CFDD /* ReadinessDetailView.swift */; };
 		BA58F6598FEBB5D676A36974 /* WidgetContentContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EA840B12BD12FFA465F1B11 /* WidgetContentContext.swift */; };
 		BA5914729E62229D59B54A0D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DA7376967BF3D83F7EB44FEC /* Assets.xcassets */; };
+		BB067BE71C9FBDFB6B54353A /* DetailModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C5815F9CFFC9BAD7B3E4E4 /* DetailModel.swift */; };
 		BEAC4190E8772EC9AA6D386B /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFAA7FAB09B6F66E9C0BE506 /* Palette.swift */; };
 		BFE1972AECA9805E3AE86558 /* SyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE847FF357D91EE7164E4B8C /* SyncView.swift */; };
 		C3EA4DA9914DB946CF7A4C06 /* FollowerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A477A8BAE90277841968D81 /* FollowerSession.swift */; };
@@ -99,26 +127,38 @@
 		C4B0541B46CDFD8B70A01E39 /* HRVWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7770E905FD9F6D2FC66767B /* HRVWidget.swift */; };
 		C57FB5C3ECB9BD1A92767579 /* FollowerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49801E148B545400A25BA852 /* FollowerView.swift */; };
 		C6234CEEC173ED0650154736 /* OrphanSessionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = C92BD3AD0AF390DB75DD6063 /* OrphanSessionPolicy.swift */; };
+		C67E6A85527FE8128537DD34 /* SessionMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4756CDC9B88316352AE379C2 /* SessionMachine.swift */; };
 		C937333D04DC11B3FE877EE8 /* WatchLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44F13A165FE313D29529123F /* WatchLook.swift */; };
 		CA1C7ED2FF584C990D8A4B4D /* LocalDateMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8A2FAB0F45722F5E9A40DC7 /* LocalDateMath.swift */; };
+		CC4E8B454D9CCF40E5EC1616 /* OrphanSessionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5901785A1BEE44E95B005D33 /* OrphanSessionPolicy.swift */; };
 		CCA0CEA91EA3E0AA67AB34D6 /* EnergyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6698B9323377E97DCAAFC66 /* EnergyWidget.swift */; };
+		D0B69C1D145C6E14D7FA02A2 /* WatchWidgetContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3550625FA20055D0CB3E77B2 /* WatchWidgetContent.swift */; };
+		D40FD63E06C657D9022897F4 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 10B2E749E5052D5521938EBC /* libsqlite3.tbd */; };
+		D47CDA792E2E1996C680F714 /* WatchTimestamp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60BB92628C7872ADB0D922B4 /* WatchTimestamp.swift */; };
 		D51BC7665F0B19F4DDAAE568 /* ContentTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100AFD9290ABCB55807FD845 /* ContentTypes.swift */; };
+		D581C11CE396BF9DC4533203 /* LocalDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BB9B653C910C88DEA49C90C /* LocalDay.swift */; };
 		D70221154E5D5097C8620545 /* RecoveryDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72F6805E60F6292B501DBF79 /* RecoveryDetailView.swift */; };
 		D8B2006BA5159B0315E70DB1 /* WatchWidgetStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AFC281B64F5959DA8E7AF41 /* WatchWidgetStrings.swift */; };
+		DE7A48C931CD5917B64C3502 /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED919ED9392FE6CAF77307A7 /* WatchLink.swift */; };
 		E0E4EC1228AFAC45BADBBBAE /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3FABE7D6CAA871E01C2872 /* WatchLink.swift */; };
 		E46CAEA98318EE4CF30536D8 /* TrainHintView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8922D0083E9A278F8A0F90F /* TrainHintView.swift */; };
+		E6C02E39D16D8162AE989EE8 /* WorkoutReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DDEC089DB24DC5EA2EA2B3A /* WorkoutReplay.swift */; };
 		E74D5E2657BC14BB64DEF0C9 /* SummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16B5F07520DB50B08C1C6FA9 /* SummaryView.swift */; };
 		E80D8B78FD694479F4C0F71D /* PreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F09921EEBB1C7379249B4037 /* PreviewData.swift */; };
 		E99122C4F5E2F29871E3A881 /* RestPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B67ED898925823EB39619B /* RestPage.swift */; };
 		EDA37E177D777522F20207E0 /* DetailModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24078E90AC9B69698E1B53C4 /* DetailModel.swift */; };
+		EDCCE789F4B9098118E4BD8A /* ComplicationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29571470DF15C994B8812898 /* ComplicationProvider.swift */; };
+		F071096AFADA4EA1EEF3BA2F /* ComplicationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8CD8F050C417B84ED5C639A /* ComplicationStore.swift */; };
 		F2764CB226CCC9246A962C19 /* WidgetContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC32E11DB2B56F658D3E710E /* WidgetContent.swift */; };
 		F285411EBA3615ADF3E2E8CB /* PhoneLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = C32F3ADFC812B732E49D72E2 /* PhoneLink.swift */; };
 		F364625ED895585CB60157EC /* MetricWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81344FE75D8D631DD64D29DB /* MetricWidget.swift */; };
 		F40EF61EA925EFC3BF88C23E /* RestClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3C9AAC37819865F8456917F /* RestClock.swift */; };
+		F4D539C448CE2CB7765F40C8 /* WatchMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1ED2191A919E5B9C13F8F80 /* WatchMessage.swift */; };
 		F60B484E7104ABA3E7EDCAB4 /* WeeklyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E471872C992443987C27956 /* WeeklyWidget.swift */; };
 		F7B24ACF2596FF3CE1393C04 /* WidgetStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE3BBDCFF76A9CBFFE3E6726 /* WidgetStrings.swift */; };
 		F8AFD0C5052CB048FABD9824 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 10B2E749E5052D5521938EBC /* libsqlite3.tbd */; };
 		FC0FDA2DB9112A82FBA21DD4 /* WorkoutRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B17C584CF67286B0EA2FA0A /* WorkoutRecorder.swift */; };
+		FDA1FC11C2FFD12766FBB01F /* SQLiteDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39F275B0B09D55A361AF5BE6 /* SQLiteDatabase.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -143,9 +183,27 @@
 			remoteGlobalIDString = 9CEC489C4078E507947F498E;
 			remoteInfo = BeyondRepWidgets;
 		};
+		A7C3214CE74E3868C368E3E3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 316E798AE2B0179032012305;
+			remoteInfo = BeyondRepWatchWidgets;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		43084148C709BF1E824DDA09 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				0D81DE3A75A33F450BA0144B /* BeyondRepWatchWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9705A1C41CF9048500538489 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -182,63 +240,87 @@
 
 /* Begin PBXFileReference section */
 		002E80C060CB1643BDB69741 /* ComplicationStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComplicationStore.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/ComplicationStore.swift; sourceTree = "<group>"; };
+		01EF7C8DFE31B80B9FC5856D /* SyncLine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SyncLine.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Glance/SyncLine.swift; sourceTree = "<group>"; };
 		03E7005D26BF7444CE33E284 /* SessionMachine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionMachine.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/SessionMachine.swift; sourceTree = "<group>"; };
+		044D97A738B53688F45E4F70 /* WorkoutEventV2.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutEventV2.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Contracts/WorkoutEventV2.swift; sourceTree = "<group>"; };
 		0507531CB3BCA67B9B2684BD /* SnapshotReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SnapshotReader.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/SnapshotReader.swift; sourceTree = "<group>"; };
 		07DC10E3B3072A4F19BCD0EB /* BodyWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BodyWidget.swift; path = BeyondRepWidgets/BodyWidget.swift; sourceTree = "<group>"; };
 		0C1B14485C5AB8EDFA534270 /* StepsWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StepsWidget.swift; path = BeyondRepWidgets/StepsWidget.swift; sourceTree = "<group>"; };
+		0FB8EBCC72A14294AC3F0F60 /* CommandApplier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommandApplier.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Link/CommandApplier.swift; sourceTree = "<group>"; };
 		100AFD9290ABCB55807FD845 /* ContentTypes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ContentTypes.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/ContentTypes.swift; sourceTree = "<group>"; };
 		10B2E749E5052D5521938EBC /* libsqlite3.tbd */ = {isa = PBXFileReference; includeInIndex = 1; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		111BB1F27C14C007C2FAD33D /* CompletedWorkoutBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CompletedWorkoutBuilder.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/CompletedWorkoutBuilder.swift; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		16B5F07520DB50B08C1C6FA9 /* SummaryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SummaryView.swift; path = Sources/Features/Workout/SummaryView.swift; sourceTree = "<group>"; };
+		196DCE0156D4BF70AAD0DAAC /* WatchWidgetStrings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchWidgetStrings.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/WatchWidgetStrings.swift; sourceTree = "<group>"; };
 		1A3F91E8528C4B764316CFDD /* ReadinessDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReadinessDetailView.swift; path = Sources/Features/Detail/ReadinessDetailView.swift; sourceTree = "<group>"; };
 		1AF417D167C2C855B82E978C /* BeyondRepWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BeyondRepWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1B3E08981732AAF9EF115A68 /* SetInput.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetInput.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/SetInput.swift; sourceTree = "<group>"; };
 		1EA840B12BD12FFA465F1B11 /* WidgetContentContext.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetContentContext.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/WidgetContentContext.swift; sourceTree = "<group>"; };
 		1F32C42732BB70A7DA26A175 /* WatchJournal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchJournal.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Store/WatchJournal.swift; sourceTree = "<group>"; };
+		2109A25656D98A97087CAFBA /* ComplicationWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComplicationWidgets.swift; path = Sources/Widgets/ComplicationWidgets.swift; sourceTree = "<group>"; };
 		23B23ACBDB406903F061B0A3 /* StrictJSON.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StrictJSON.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Contracts/StrictJSON.swift; sourceTree = "<group>"; };
 		24078E90AC9B69698E1B53C4 /* DetailModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DetailModel.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Glance/DetailModel.swift; sourceTree = "<group>"; };
 		25F0DF83892AD4212BA3F512 /* GlanceState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GlanceState.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Glance/GlanceState.swift; sourceTree = "<group>"; };
 		2843CC0EEFD7082579B61A89 /* SnapshotProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SnapshotProvider.swift; path = BeyondRepWidgets/SnapshotProvider.swift; sourceTree = "<group>"; };
+		29571470DF15C994B8812898 /* ComplicationProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComplicationProvider.swift; path = Sources/Widgets/ComplicationProvider.swift; sourceTree = "<group>"; };
 		2AC5926A135D54CCEDA2AB17 /* SyncLine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SyncLine.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Glance/SyncLine.swift; sourceTree = "<group>"; };
 		2B17C584CF67286B0EA2FA0A /* WorkoutRecorder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutRecorder.swift; path = Sources/HealthKit/WorkoutRecorder.swift; sourceTree = "<group>"; };
+		2BB9B653C910C88DEA49C90C /* LocalDay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LocalDay.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Glance/LocalDay.swift; sourceTree = "<group>"; };
 		2CB0961294DA25C3D5E7B333 /* FollowerPreviews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FollowerPreviews.swift; path = Sources/Features/Follower/FollowerPreviews.swift; sourceTree = "<group>"; };
+		2CB7BD3D22EE086DFC4DF610 /* WorkoutTemplate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutTemplate.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/WorkoutTemplate.swift; sourceTree = "<group>"; };
 		2D6D646B32BD3385D0E5EFAC /* WatchHealth.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchHealth.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Glance/WatchHealth.swift; sourceTree = "<group>"; };
 		2D8DF1C030752E6A34884798 /* WorkoutReplay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutReplay.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/WorkoutReplay.swift; sourceTree = "<group>"; };
+		326F8D753269B50E1124D92E /* WorkoutController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutController.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/WorkoutController.swift; sourceTree = "<group>"; };
 		32AECE49C52EF8606BC1AE3B /* ComplicationRefresh.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComplicationRefresh.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/ComplicationRefresh.swift; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		34369F7D23FD29037CBB3D50 /* SleepWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SleepWidget.swift; path = BeyondRepWidgets/SleepWidget.swift; sourceTree = "<group>"; };
+		3550625FA20055D0CB3E77B2 /* WatchWidgetContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchWidgetContent.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/WatchWidgetContent.swift; sourceTree = "<group>"; };
 		36FCE35085D795B72794D78F /* WatchWidgetContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchWidgetContent.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/WatchWidgetContent.swift; sourceTree = "<group>"; };
 		381B9B7B123A6974BF914FCB /* BeyondRepWidgetsBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BeyondRepWidgetsBundle.swift; path = BeyondRepWidgets/BeyondRepWidgetsBundle.swift; sourceTree = "<group>"; };
 		38A33A2CAA39030FFFC7B6CA /* SleepDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SleepDetailView.swift; path = Sources/Features/Detail/SleepDetailView.swift; sourceTree = "<group>"; };
+		39F275B0B09D55A361AF5BE6 /* SQLiteDatabase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SQLiteDatabase.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Store/SQLiteDatabase.swift; sourceTree = "<group>"; };
 		3AFC281B64F5959DA8E7AF41 /* WatchWidgetStrings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchWidgetStrings.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/WatchWidgetStrings.swift; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
+		3CF08BC70182D86EEB97E000 /* RestClock.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RestClock.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/RestClock.swift; sourceTree = "<group>"; };
 		3E1F976DFA0863688161BBFD /* BeyondRepWatchCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BeyondRepWatchCore.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/BeyondRepWatchCore.swift; sourceTree = "<group>"; };
 		3E471872C992443987C27956 /* WeeklyWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyWidget.swift; path = BeyondRepWidgets/WeeklyWidget.swift; sourceTree = "<group>"; };
 		3E4809CAD11BBF36E85CE3B9 /* Theme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Theme.swift; path = BeyondRepWidgets/Theme.swift; sourceTree = "<group>"; };
 		44F13A165FE313D29529123F /* WatchLook.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchLook.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Look/WatchLook.swift; sourceTree = "<group>"; };
+		4756CDC9B88316352AE379C2 /* SessionMachine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionMachine.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/SessionMachine.swift; sourceTree = "<group>"; };
 		4958CB03F18EF358B6DFDDB7 /* TrainPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrainPage.swift; path = Sources/Features/Train/TrainPage.swift; sourceTree = "<group>"; };
 		49801E148B545400A25BA852 /* FollowerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FollowerView.swift; path = Sources/Features/Follower/FollowerView.swift; sourceTree = "<group>"; };
 		499F33EA02A8F806790F0FC4 /* TrainWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrainWidget.swift; path = BeyondRepWidgets/TrainWidget.swift; sourceTree = "<group>"; };
+		49F50AAD06C5302A8B28492F /* FollowerSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FollowerSession.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Link/FollowerSession.swift; sourceTree = "<group>"; };
 		4A477A8BAE90277841968D81 /* FollowerSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FollowerSession.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Link/FollowerSession.swift; sourceTree = "<group>"; };
+		543969020BFAF443EFB2E4D3 /* WatchJournal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchJournal.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Store/WatchJournal.swift; sourceTree = "<group>"; };
+		5901785A1BEE44E95B005D33 /* OrphanSessionPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OrphanSessionPolicy.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/OrphanSessionPolicy.swift; sourceTree = "<group>"; };
 		59529592C68CBAB87AE138BD /* ExercisesSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExercisesSheet.swift; path = Sources/Features/Workout/ExercisesSheet.swift; sourceTree = "<group>"; };
 		5952D1F6C71F2412BFA8E19F /* Snapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Snapshot.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/Snapshot.swift; sourceTree = "<group>"; };
 		5A92E162B0EA79951A9CFCEE /* WorkoutController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutController.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/WorkoutController.swift; sourceTree = "<group>"; };
+		5D0E160A9ED224AEBF876E2C /* GlanceState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GlanceState.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Glance/GlanceState.swift; sourceTree = "<group>"; };
+		60BB92628C7872ADB0D922B4 /* WatchTimestamp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchTimestamp.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Contracts/WatchTimestamp.swift; sourceTree = "<group>"; };
+		653DAE7933979D96F9249D22 /* WorkoutCursor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutCursor.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/WorkoutCursor.swift; sourceTree = "<group>"; };
 		65B03F6FDD06F3863DB51B1A /* SessionStateBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionStateBuilder.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Link/SessionStateBuilder.swift; sourceTree = "<group>"; };
 		68108386CDA618E114B8EDD0 /* MetricIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MetricIntent.swift; path = BeyondRepWidgets/MetricIntent.swift; sourceTree = "<group>"; };
+		69C654044EEA824C814AE186 /* WatchLook.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchLook.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Look/WatchLook.swift; sourceTree = "<group>"; };
 		6BFAADA95BC7AE28A2083BD3 /* Widgets.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = Widgets.xcconfig; path = Flutter/Widgets.xcconfig; sourceTree = "<group>"; };
+		6F23857CB4ACE81445B6A33A /* SessionStateBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionStateBuilder.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Link/SessionStateBuilder.swift; sourceTree = "<group>"; };
 		711130B0406401E13B88A88E /* BeyondRepWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BeyondRepWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		72F6805E60F6292B501DBF79 /* RecoveryDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RecoveryDetailView.swift; path = Sources/Features/Detail/RecoveryDetailView.swift; sourceTree = "<group>"; };
+		739288391FBC8DD8DAB26422 /* ComplicationViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComplicationViews.swift; path = Sources/Widgets/ComplicationViews.swift; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		74B5C761581F4B1DB50206DE /* SetInput.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetInput.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/SetInput.swift; sourceTree = "<group>"; };
 		77A0E08A8BE709F8B8E981A7 /* AppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppModel.swift; path = Sources/App/AppModel.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		79446778943DDF0393142D5B /* RpeSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RpeSheet.swift; path = Sources/Features/Workout/RpeSheet.swift; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		7BA4054E05F006D22D4BD262 /* RestingHRWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RestingHRWidget.swift; path = BeyondRepWidgets/RestingHRWidget.swift; sourceTree = "<group>"; };
+		7DD285B18638A610C1C33C5C /* WatchHealth.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchHealth.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Glance/WatchHealth.swift; sourceTree = "<group>"; };
 		81344FE75D8D631DD64D29DB /* MetricWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MetricWidget.swift; path = BeyondRepWidgets/MetricWidget.swift; sourceTree = "<group>"; };
 		8406FFDBED3FEA28F6CE2CF7 /* ComplicationSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComplicationSnapshot.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/ComplicationSnapshot.swift; sourceTree = "<group>"; };
 		840CDF00EDC94C40D37BEE02 /* Components.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Components.swift; path = BeyondRepWidgets/Components.swift; sourceTree = "<group>"; };
@@ -256,6 +338,8 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9ADD92E0EF7D9BE7A497645B /* BeyondRepWatchCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BeyondRepWatchCore.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/BeyondRepWatchCore.swift; sourceTree = "<group>"; };
+		9DDEC089DB24DC5EA2EA2B3A /* WorkoutReplay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutReplay.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/WorkoutReplay.swift; sourceTree = "<group>"; };
 		9E335A0993A0F32140511C99 /* HealthOverviewWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HealthOverviewWidget.swift; path = BeyondRepWidgets/HealthOverviewWidget.swift; sourceTree = "<group>"; };
 		A01512A4CC0858D7C5407967 /* Links.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Links.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/Links.swift; sourceTree = "<group>"; };
 		A1B2C3D40001000100000002 /* WatchLinkBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLinkBridge.swift; sourceTree = "<group>"; };
@@ -265,24 +349,36 @@
 		A486A12E0DB473247D4FDEA5 /* WatchMessage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchMessage.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Contracts/WatchMessage.swift; sourceTree = "<group>"; };
 		A675500C0C16812A2744A915 /* TextRes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TextRes.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/TextRes.swift; sourceTree = "<group>"; };
 		A7770E905FD9F6D2FC66767B /* HRVWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HRVWidget.swift; path = BeyondRepWidgets/HRVWidget.swift; sourceTree = "<group>"; };
+		A81AA5A72C9D60D415BF9014 /* ComplicationRefresh.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComplicationRefresh.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/ComplicationRefresh.swift; sourceTree = "<group>"; };
 		A850FDEA329070E57679EE51 /* LocalDay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LocalDay.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Glance/LocalDay.swift; sourceTree = "<group>"; };
 		A904C7275EC8796789BA230A /* AckBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AckBuilder.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Link/AckBuilder.swift; sourceTree = "<group>"; };
 		AE3FABE7D6CAA871E01C2872 /* WatchLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchLink.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/WatchLink.swift; sourceTree = "<group>"; };
 		AFAA7FAB09B6F66E9C0BE506 /* Palette.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Palette.swift; path = Sources/Features/Design/Palette.swift; sourceTree = "<group>"; };
+		B3DEB669F24D5F08DD227151 /* StrictJSON.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StrictJSON.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Contracts/StrictJSON.swift; sourceTree = "<group>"; };
 		B9A4747B74AF022174F716E3 /* EndConfirmView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EndConfirmView.swift; path = Sources/Features/Workout/EndConfirmView.swift; sourceTree = "<group>"; };
+		BB2262E71A227A60C979FD9D /* PhoneInbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PhoneInbox.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Link/PhoneInbox.swift; sourceTree = "<group>"; };
+		BD282A6A5C52BE22B14DE86A /* ComplicationSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComplicationSnapshot.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/ComplicationSnapshot.swift; sourceTree = "<group>"; };
 		BE3BBDCFF76A9CBFFE3E6726 /* WidgetStrings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetStrings.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/WidgetStrings.swift; sourceTree = "<group>"; };
 		BEC0606781598BE2F7D11F0D /* ActivityWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ActivityWidget.swift; path = BeyondRepWidgets/ActivityWidget.swift; sourceTree = "<group>"; };
 		BEDAD8F6420CB2AAA8CE9493 /* Watch.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = Watch.xcconfig; path = Flutter/Watch.xcconfig; sourceTree = "<group>"; };
+		C1ED2191A919E5B9C13F8F80 /* WatchMessage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchMessage.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Contracts/WatchMessage.swift; sourceTree = "<group>"; };
+		C2A81FBDC101046E13D341A2 /* CompletedWorkoutBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CompletedWorkoutBuilder.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/CompletedWorkoutBuilder.swift; sourceTree = "<group>"; };
 		C32F3ADFC812B732E49D72E2 /* PhoneLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PhoneLink.swift; path = Sources/Connectivity/PhoneLink.swift; sourceTree = "<group>"; };
 		C3B67ED898925823EB39619B /* RestPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RestPage.swift; path = Sources/Features/Workout/RestPage.swift; sourceTree = "<group>"; };
 		C6698B9323377E97DCAAFC66 /* EnergyWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EnergyWidget.swift; path = BeyondRepWidgets/EnergyWidget.swift; sourceTree = "<group>"; };
+		C7496E623804F1FE42933C4A /* WatchHealthDerivation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchHealthDerivation.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Glance/WatchHealthDerivation.swift; sourceTree = "<group>"; };
 		C8922D0083E9A278F8A0F90F /* TrainHintView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrainHintView.swift; path = Sources/Features/Onboarding/TrainHintView.swift; sourceTree = "<group>"; };
 		C92BD3AD0AF390DB75DD6063 /* OrphanSessionPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OrphanSessionPolicy.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/OrphanSessionPolicy.swift; sourceTree = "<group>"; };
 		CE847FF357D91EE7164E4B8C /* SyncView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SyncView.swift; path = Sources/Features/Sync/SyncView.swift; sourceTree = "<group>"; };
 		CFA3DBB46BE38CEBC6FB952A /* OverviewPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OverviewPage.swift; path = Sources/Features/Workout/OverviewPage.swift; sourceTree = "<group>"; };
 		D083A00A0CED1ED2FDB62DF6 /* CommandApplier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommandApplier.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Link/CommandApplier.swift; sourceTree = "<group>"; };
+		D2BDFA08A59A1C80791C1D11 /* AckBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AckBuilder.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Link/AckBuilder.swift; sourceTree = "<group>"; };
+		D4C5815F9CFFC9BAD7B3E4E4 /* DetailModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DetailModel.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Glance/DetailModel.swift; sourceTree = "<group>"; };
 		D5A85D973A703493286560E4 /* NextWorkoutWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NextWorkoutWidget.swift; path = BeyondRepWidgets/NextWorkoutWidget.swift; sourceTree = "<group>"; };
+		D70B6EA08CBE4D663D278B85 /* BeyondRepWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BeyondRepWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D8A2FAB0F45722F5E9A40DC7 /* LocalDateMath.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LocalDateMath.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/LocalDateMath.swift; sourceTree = "<group>"; };
+		D8CD8F050C417B84ED5C639A /* ComplicationStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComplicationStore.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/ComplicationStore.swift; sourceTree = "<group>"; };
+		D99D54E9B6E699EB55C33428 /* BeyondRepWatchWidgetsBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BeyondRepWatchWidgetsBundle.swift; path = Sources/Widgets/BeyondRepWatchWidgetsBundle.swift; sourceTree = "<group>"; };
 		DA7376967BF3D83F7EB44FEC /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Sources/Resources/Assets.xcassets; sourceTree = "<group>"; };
 		DA8B7EAD2120CD01A525B747 /* HomePage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomePage.swift; path = Sources/Features/Home/HomePage.swift; sourceTree = "<group>"; };
 		E01924EFB10273514249E577 /* WorkoutEventV2.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutEventV2.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Contracts/WorkoutEventV2.swift; sourceTree = "<group>"; };
@@ -294,6 +390,7 @@
 		EA20181E1679066D4A5F5E44 /* PlanPreviewView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanPreviewView.swift; path = Sources/Features/Workout/PlanPreviewView.swift; sourceTree = "<group>"; };
 		EACCDFF18434C7D881E6EC8B /* SQLiteDatabase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SQLiteDatabase.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Store/SQLiteDatabase.swift; sourceTree = "<group>"; };
 		EC32E11DB2B56F658D3E710E /* WidgetContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetContent.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/WidgetContent.swift; sourceTree = "<group>"; };
+		ED919ED9392FE6CAF77307A7 /* WatchLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchLink.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/WatchLink.swift; sourceTree = "<group>"; };
 		EE0C1B61280CD12E88D43F10 /* RefreshTime.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RefreshTime.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/RefreshTime.swift; sourceTree = "<group>"; };
 		F09921EEBB1C7379249B4037 /* PreviewData.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PreviewData.swift; path = Sources/Features/Preview/PreviewData.swift; sourceTree = "<group>"; };
 		F3C9AAC37819865F8456917F /* RestClock.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RestClock.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/RestClock.swift; sourceTree = "<group>"; };
@@ -327,6 +424,14 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EBED3F0541FEA79A9D8D3975 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D40FD63E06C657D9022897F4 /* libsqlite3.tbd in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -381,6 +486,52 @@
 			path = RunnerTests;
 			sourceTree = "<group>";
 		};
+		43C176C2FF36F8BD101B95FC /* BeyondRepWatchWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				D99D54E9B6E699EB55C33428 /* BeyondRepWatchWidgetsBundle.swift */,
+				29571470DF15C994B8812898 /* ComplicationProvider.swift */,
+				739288391FBC8DD8DAB26422 /* ComplicationViews.swift */,
+				2109A25656D98A97087CAFBA /* ComplicationWidgets.swift */,
+				9ADD92E0EF7D9BE7A497645B /* BeyondRepWatchCore.swift */,
+				A81AA5A72C9D60D415BF9014 /* ComplicationRefresh.swift */,
+				BD282A6A5C52BE22B14DE86A /* ComplicationSnapshot.swift */,
+				D8CD8F050C417B84ED5C639A /* ComplicationStore.swift */,
+				ED919ED9392FE6CAF77307A7 /* WatchLink.swift */,
+				3550625FA20055D0CB3E77B2 /* WatchWidgetContent.swift */,
+				196DCE0156D4BF70AAD0DAAC /* WatchWidgetStrings.swift */,
+				B3DEB669F24D5F08DD227151 /* StrictJSON.swift */,
+				C1ED2191A919E5B9C13F8F80 /* WatchMessage.swift */,
+				60BB92628C7872ADB0D922B4 /* WatchTimestamp.swift */,
+				044D97A738B53688F45E4F70 /* WorkoutEventV2.swift */,
+				D4C5815F9CFFC9BAD7B3E4E4 /* DetailModel.swift */,
+				5D0E160A9ED224AEBF876E2C /* GlanceState.swift */,
+				2BB9B653C910C88DEA49C90C /* LocalDay.swift */,
+				01EF7C8DFE31B80B9FC5856D /* SyncLine.swift */,
+				7DD285B18638A610C1C33C5C /* WatchHealth.swift */,
+				C7496E623804F1FE42933C4A /* WatchHealthDerivation.swift */,
+				D2BDFA08A59A1C80791C1D11 /* AckBuilder.swift */,
+				0FB8EBCC72A14294AC3F0F60 /* CommandApplier.swift */,
+				49F50AAD06C5302A8B28492F /* FollowerSession.swift */,
+				BB2262E71A227A60C979FD9D /* PhoneInbox.swift */,
+				6F23857CB4ACE81445B6A33A /* SessionStateBuilder.swift */,
+				69C654044EEA824C814AE186 /* WatchLook.swift */,
+				C2A81FBDC101046E13D341A2 /* CompletedWorkoutBuilder.swift */,
+				5901785A1BEE44E95B005D33 /* OrphanSessionPolicy.swift */,
+				3CF08BC70182D86EEB97E000 /* RestClock.swift */,
+				4756CDC9B88316352AE379C2 /* SessionMachine.swift */,
+				74B5C761581F4B1DB50206DE /* SetInput.swift */,
+				326F8D753269B50E1124D92E /* WorkoutController.swift */,
+				653DAE7933979D96F9249D22 /* WorkoutCursor.swift */,
+				9DDEC089DB24DC5EA2EA2B3A /* WorkoutReplay.swift */,
+				2CB7BD3D22EE086DFC4DF610 /* WorkoutTemplate.swift */,
+				39F275B0B09D55A361AF5BE6 /* SQLiteDatabase.swift */,
+				543969020BFAF443EFB2E4D3 /* WatchJournal.swift */,
+			);
+			name = BeyondRepWatchWidgets;
+			path = ../../watch_os;
+			sourceTree = "<group>";
+		};
 		69C33996138389228169762C /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -413,6 +564,7 @@
 				69C33996138389228169762C /* Frameworks */,
 				D6BDFCFA03ADA053ADF2DB16 /* BeyondRepWatch */,
 				1C7394BCBE01D431F163327B /* BeyondRepWidgets */,
+				43C176C2FF36F8BD101B95FC /* BeyondRepWatchWidgets */,
 			);
 			sourceTree = "<group>";
 		};
@@ -423,6 +575,7 @@
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				711130B0406401E13B88A88E /* BeyondRepWatch.app */,
 				1AF417D167C2C855B82E978C /* BeyondRepWidgets.appex */,
+				D70B6EA08CBE4D663D278B85 /* BeyondRepWatchWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -522,6 +675,23 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		316E798AE2B0179032012305 /* BeyondRepWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CDEA976E899955F68EF6E8B3 /* Build configuration list for PBXNativeTarget "BeyondRepWatchWidgets" */;
+			buildPhases = (
+				9B82B67A0223A3E98C87D9DD /* Sources */,
+				EBED3F0541FEA79A9D8D3975 /* Frameworks */,
+				8D0F4612259B4EC0A3939CB1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BeyondRepWatchWidgets;
+			productName = BeyondRepWatchWidgets;
+			productReference = D70B6EA08CBE4D663D278B85 /* BeyondRepWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		331C8080294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 331C8087294A63A400263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */;
@@ -590,10 +760,12 @@
 				26DD32C362461DBA53E29F52 /* Sources */,
 				604ABFA57300969F55A53963 /* Frameworks */,
 				5A4FCC44159A26EAF3EF5BF4 /* Resources */,
+				43084148C709BF1E824DDA09 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				2B38D934C1D92CBC2DFA343A /* PBXTargetDependency */,
 			);
 			name = BeyondRepWatch;
 			productName = BeyondRepWatch;
@@ -640,6 +812,7 @@
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				CBD5FA1E611F19F17D948790 /* BeyondRepWatch */,
 				9CEC489C4078E507947F498E /* BeyondRepWidgets */,
+				316E798AE2B0179032012305 /* BeyondRepWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -657,6 +830,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				BA5914729E62229D59B54A0D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8D0F4612259B4EC0A3939CB1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -846,9 +1026,60 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9B82B67A0223A3E98C87D9DD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				82EABA1BFF5B4C68574D0892 /* BeyondRepWatchWidgetsBundle.swift in Sources */,
+				EDCCE789F4B9098118E4BD8A /* ComplicationProvider.swift in Sources */,
+				ADCDADAE7150ABEAD8EF4C60 /* ComplicationViews.swift in Sources */,
+				80DCD44EEF989B7B4F804043 /* ComplicationWidgets.swift in Sources */,
+				44105AB938B582089CEC14A4 /* BeyondRepWatchCore.swift in Sources */,
+				8090944882520A2E25CDA627 /* ComplicationRefresh.swift in Sources */,
+				98CE4F8B41CACC8495C844B7 /* ComplicationSnapshot.swift in Sources */,
+				F071096AFADA4EA1EEF3BA2F /* ComplicationStore.swift in Sources */,
+				DE7A48C931CD5917B64C3502 /* WatchLink.swift in Sources */,
+				D0B69C1D145C6E14D7FA02A2 /* WatchWidgetContent.swift in Sources */,
+				8219080D7290F0329931C061 /* WatchWidgetStrings.swift in Sources */,
+				0AB29BBF50EC6F27D77439AC /* StrictJSON.swift in Sources */,
+				F4D539C448CE2CB7765F40C8 /* WatchMessage.swift in Sources */,
+				D47CDA792E2E1996C680F714 /* WatchTimestamp.swift in Sources */,
+				A1E4575106ECD006B7ECA884 /* WorkoutEventV2.swift in Sources */,
+				BB067BE71C9FBDFB6B54353A /* DetailModel.swift in Sources */,
+				2554429EF5EC4580C855DCC3 /* GlanceState.swift in Sources */,
+				D581C11CE396BF9DC4533203 /* LocalDay.swift in Sources */,
+				06D7A794F36646AA7FEDE583 /* SyncLine.swift in Sources */,
+				AF7F80E540FBE815711EE2FB /* WatchHealth.swift in Sources */,
+				5729D3629E9BA0F911802310 /* WatchHealthDerivation.swift in Sources */,
+				5D3471E67C8B24F7BE6667F4 /* AckBuilder.swift in Sources */,
+				749F9C99BD969A603D4AFA2E /* CommandApplier.swift in Sources */,
+				25E49669E137F004B8146556 /* FollowerSession.swift in Sources */,
+				09EA0E46634F30ED2B230EF9 /* PhoneInbox.swift in Sources */,
+				4F1B30F96F9CA9C64EDF05B4 /* SessionStateBuilder.swift in Sources */,
+				68391AAB9A01CA074DD5F2D4 /* WatchLook.swift in Sources */,
+				6DF7C6903C1D1AD9C0B794E8 /* CompletedWorkoutBuilder.swift in Sources */,
+				CC4E8B454D9CCF40E5EC1616 /* OrphanSessionPolicy.swift in Sources */,
+				48D341D95AC23268CC8F4687 /* RestClock.swift in Sources */,
+				C67E6A85527FE8128537DD34 /* SessionMachine.swift in Sources */,
+				63D1DB9702848894501FB836 /* SetInput.swift in Sources */,
+				7DE53F6AF717FB737D45E0A0 /* WorkoutController.swift in Sources */,
+				0EA20D10116658EEAB8267F8 /* WorkoutCursor.swift in Sources */,
+				E6C02E39D16D8162AE989EE8 /* WorkoutReplay.swift in Sources */,
+				947E16781D979F0F6493718F /* WorkoutTemplate.swift in Sources */,
+				FDA1FC11C2FFD12766FBB01F /* SQLiteDatabase.swift in Sources */,
+				5A9A52E0616E84B8A469F371 /* WatchJournal.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		2B38D934C1D92CBC2DFA343A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = BeyondRepWatchWidgets;
+			target = 316E798AE2B0179032012305 /* BeyondRepWatchWidgets */;
+			targetProxy = A7C3214CE74E3868C368E3E3 /* PBXContainerItemProxy */;
+		};
 		331C8086294A63A400263BE5 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
@@ -1070,6 +1301,33 @@
 			};
 			name = Profile;
 		};
+		4C593961E2EB7638C4249740 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = BEDAD8F6420CB2AAA8CE9493 /* Watch.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ../../watch_os/BeyondRepWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ../../watch_os/Sources/Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = in.beyondrep.app.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
 		4F4493A56F8A4CAA24977A97 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 6BFAADA95BC7AE28A2083BD3 /* Widgets.xcconfig */;
@@ -1255,6 +1513,62 @@
 			};
 			name = Release;
 		};
+		A170B53C362E2E72C9469F8F /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = BEDAD8F6420CB2AAA8CE9493 /* Watch.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ../../watch_os/BeyondRepWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ../../watch_os/Sources/Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = in.beyondrep.app.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		C79A92D9201FDA1F17A8FBEE /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = BEDAD8F6420CB2AAA8CE9493 /* Watch.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ../../watch_os/BeyondRepWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ../../watch_os/Sources/Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = in.beyondrep.app.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Profile;
+		};
 		CA5B85CD8CD9998F25F88C63 /* Profile */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 6BFAADA95BC7AE28A2083BD3 /* Widgets.xcconfig */;
@@ -1389,6 +1703,16 @@
 				0702547B30971963097A2E8E /* Release */,
 				E8BF817B78A4A97F426AA6D1 /* Debug */,
 				12BD889B9CA39090ECCC1D2D /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CDEA976E899955F68EF6E8B3 /* Build configuration list for PBXNativeTarget "BeyondRepWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A170B53C362E2E72C9469F8F /* Release */,
+				4C593961E2EB7638C4249740 /* Debug */,
+				C79A92D9201FDA1F17A8FBEE /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

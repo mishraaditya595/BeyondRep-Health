@@ -10,6 +10,10 @@
 # references to deleted files are removed. A second run changes nothing.
 # Runner's own files (such as WatchLinkBridge.swift) are never touched.
 #
+# It also creates and syncs the watch's complication extension BeyondRepWatchWidgets
+# (#83 PR 4): Sources/Widgets plus the core sources, compiled only by the
+# extension, which the watch app embeds in its PlugIns folder.
+#
 #   cd tool && bundle install && bundle exec ruby embed_watch_target.rb [path/to/Runner.xcodeproj]
 #
 # No signing identity, team or profile is written: signing stays automatic and
@@ -27,6 +31,11 @@ SOURCE_DIRS = [
   "Sources",
   "Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore",
 ].freeze
+# The complication extension's Swift (#83 PR 4): compiled only by the extension.
+WIDGETS_DIR = "Sources/Widgets"
+WIDGETS_TARGET = "BeyondRepWatchWidgets"
+WIDGETS_BUNDLE_ID = "in.beyondrep.app.watchkitapp.widgets"
+WIDGETS_EMBED_PHASE = "Embed Foundation Extensions"
 HEALTH_SHARE_USAGE = "BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch, and walking, running and cycling distance for your workouts."
 HEALTH_UPDATE_USAGE = "BeyondRep saves workouts you record or follow on your watch to Apple Health."
 # Resource folders referenced by the watch target (asset catalog with the icon).
@@ -121,7 +130,7 @@ swift_files = SOURCE_DIRS.flat_map do |dir|
   files = Dir.glob(File.join(watch_dir, dir, "**", "*.swift")).sort
   abort("no Swift sources under #{dir}") if files.empty?
   files
-end.map { |f| f.delete_prefix("#{watch_dir}/") }
+end.map { |f| f.delete_prefix("#{watch_dir}/") }.reject { |f| f.start_with?("#{WIDGETS_DIR}/") }
 resources = Dir.glob(File.join(watch_dir, RESOURCE_GLOB)).sort.map { |f| f.delete_prefix("#{watch_dir}/") }
 wanted = swift_files + resources
 
@@ -141,5 +150,77 @@ end
   end
 end
 
+# The complications and Smart Stack extension, embedded in the watch app's PlugIns.
+widgets = project.targets.find { |t| t.name == WIDGETS_TARGET }
+if widgets.nil?
+  widgets = project.new_target(:app_extension, WIDGETS_TARGET, :watchos, "10.0", nil, :swift)
+
+  # As for the watch: no SDK-versioned Foundation reference.
+  frameworks = widgets.frameworks_build_phase
+  frameworks.files.dup.each do |build_file|
+    ref = build_file.file_ref
+    frameworks.remove_build_file(build_file)
+    ref&.remove_from_project
+  end
+  project.frameworks_group["watchOS"]&.remove_from_project
+
+  # Same base xcconfig as the watch app: Generated.xcconfig only, no CocoaPods settings.
+  watch_xcconfig_ref = watch.build_configurations.first.base_configuration_reference or
+    abort("watch target has no base xcconfig")
+  widgets.build_configurations.each { |config| config.base_configuration_reference = watch_xcconfig_ref }
+  widgets.add_system_library_tbd(["sqlite3"])
+end
+
+widgets.build_configurations.each do |config|
+  config.build_settings.merge!(
+    "PRODUCT_BUNDLE_IDENTIFIER" => WIDGETS_BUNDLE_ID,
+    "PRODUCT_NAME" => "$(TARGET_NAME)",
+    "WATCHOS_DEPLOYMENT_TARGET" => "10.0",
+    "MARKETING_VERSION" => "$(FLUTTER_BUILD_NAME)",
+    "CURRENT_PROJECT_VERSION" => "$(FLUTTER_BUILD_NUMBER)",
+    "SUPPORTED_PLATFORMS" => "watchos watchsimulator",
+    "SWIFT_VERSION" => "5.9",
+    "TARGETED_DEVICE_FAMILY" => "4",
+    "APPLICATION_EXTENSION_API_ONLY" => "YES",
+    "SKIP_INSTALL" => "YES",
+    "CODE_SIGN_STYLE" => "Automatic",
+    "CODE_SIGN_ENTITLEMENTS" => "#{WATCH_ROOT}/BeyondRepWatchWidgets.entitlements",
+    # The plist holds NSExtension and the version keys; Xcode generates the rest.
+    "INFOPLIST_FILE" => "#{WATCH_ROOT}/#{WIDGETS_DIR}/Info.plist",
+    "GENERATE_INFOPLIST_FILE" => "YES",
+    "LD_RUNPATH_SEARCH_PATHS" => "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks",
+  )
+end
+
+# The watch app builds the extension and copies it into BeyondRepWatch.app/PlugIns.
+watch.add_dependency(widgets) unless watch.dependencies.any? { |d| d.target == widgets }
+embed = watch.copy_files_build_phases.find { |bp| bp.name == WIDGETS_EMBED_PHASE }
+if embed.nil?
+  embed = watch.new_copy_files_build_phase(WIDGETS_EMBED_PHASE)
+  embed.dst_subfolder_spec = "13" # PlugIns
+  embed.dst_path = ""
+end
+unless embed.files_references.include?(widgets.product_reference)
+  build_file = embed.add_file_reference(widgets.product_reference, true)
+  build_file.settings = { "ATTRIBUTES" => ["RemoveHeadersOnCopy"] }
+end
+
+# Sync the extension group: its own Swift files plus the core sources, by reference.
+widgets_group = project.main_group[WIDGETS_TARGET] || project.main_group.new_group(WIDGETS_TARGET, WATCH_ROOT)
+widget_files = Dir.glob(File.join(watch_dir, WIDGETS_DIR, "*.swift")).sort.map { |f| f.delete_prefix("#{watch_dir}/") }
+abort("no Swift sources under #{WIDGETS_DIR}") if widget_files.empty?
+core_files = swift_files.reject { |f| f.start_with?("Sources/") }
+wanted_widgets = widget_files + core_files
+
+existing_widgets = widgets_group.files.to_h { |ref| [ref.path, ref] }
+(existing_widgets.keys - wanted_widgets).each do |path|
+  ref = existing_widgets[path]
+  widgets.source_build_phase.remove_file_reference(ref)
+  ref.remove_from_project
+end
+(wanted_widgets - existing_widgets.keys).each do |path|
+  widgets.add_file_references([widgets_group.new_reference(path)])
+end
+
 project.save
-puts "Embedded #{WATCH_TARGET} in #{project_path}."
+puts "Embedded #{WATCH_TARGET} and #{WIDGETS_TARGET} in #{project_path}."
