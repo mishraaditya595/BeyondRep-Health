@@ -52,7 +52,7 @@ class WatchEmbeddingTest(unittest.TestCase):
             self.pbx,
             re.S,
         )
-        watch = [c for c in configs if "in.beyondrep.app.watchkitapp" in c]
+        watch = [c for c in configs if "PRODUCT_BUNDLE_IDENTIFIER = in.beyondrep.app.watchkitapp;" in c]
         self.assertEqual(len(watch), 3)
         for config in watch:
             self.assertIn('SUPPORTED_PLATFORMS = "watchos watchsimulator";', config)
@@ -98,6 +98,19 @@ class WatchEmbeddingTest(unittest.TestCase):
             "run tool/embed_watch_target.rb to sync the Runner project",
         )
 
+    def test_widget_extension_sources_are_not_in_the_watch_app(self):
+        # Sources/Widgets belongs to the BeyondRepWatchWidgets extension (#83 PR 4): its @main
+        # WidgetBundle would clash with the watch app's @main.
+        widgets = sorted(p.name for p in (WATCH / "Sources" / "Widgets").glob("*.swift"))
+        self.assertTrue(widgets)
+        target = self.pbx.split("/* BeyondRepWatch */ = {\n\t\t\tisa = PBXNativeTarget;", 1)[1].split("\n\t\t};", 1)[0]
+        phases = target.split("buildPhases = (", 1)[1].split(");", 1)[0]
+        sources_id = re.search(r"(\w+) /\* Sources \*/", phases).group(1)
+        sources = self.pbx.split(f"\t\t{sources_id} /* Sources */ = {{", 1)[1].split("\n\t\t};", 1)[0]
+        self.assertIn("WatchWidgetContent.swift in Sources", sources)
+        for name in widgets:
+            self.assertNotIn(f"{name} in Sources", sources)
+
     def test_runner_keeps_its_watch_link_bridge(self):
         self.assertIn("WatchLinkBridge.swift in Sources", self.pbx)
 
@@ -135,10 +148,15 @@ class WatchEmbeddingTest(unittest.TestCase):
     def test_watch_has_healthkit_entitlement_and_workout_background_mode(self):
         entitlements = WATCH / "BeyondRepWatch.entitlements"
         info = WATCH / "Sources" / "Resources" / "Info.plist"
-        # Same two HealthKit keys as the phone's Runner.entitlements, nothing else.
+        # The two HealthKit keys of the phone's Runner.entitlements plus the App
+        # Group the complications' snapshot file lives in, nothing else.
         self.assertEqual(
             plistlib.loads(entitlements.read_bytes()),
-            {"com.apple.developer.healthkit": True, "com.apple.developer.healthkit.access": []},
+            {
+                "com.apple.developer.healthkit": True,
+                "com.apple.developer.healthkit.access": [],
+                "com.apple.security.application-groups": ["group.in.beyondrep.app"],
+            },
         )
         self.assertEqual(plistlib.loads(info.read_bytes()), {
             "WKBackgroundModes": ["workout-processing"],
@@ -149,7 +167,7 @@ class WatchEmbeddingTest(unittest.TestCase):
         configs = re.findall(
             r"isa = XCBuildConfiguration;.*?buildSettings = \{(.*?)\n\t\t\t\};", self.pbx, re.S
         )
-        watch = [c for c in configs if "in.beyondrep.app.watchkitapp" in c]
+        watch = [c for c in configs if "PRODUCT_BUNDLE_IDENTIFIER = in.beyondrep.app.watchkitapp;" in c]
         self.assertEqual(len(watch), 3)
         for config in watch:
             self.assertIn("CODE_SIGN_ENTITLEMENTS = ../../watch_os/BeyondRepWatch.entitlements;", config)

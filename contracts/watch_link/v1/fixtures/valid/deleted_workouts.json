@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "link_revision": 2,
+  "link_revision": 3,
   "message_id": "77777777-3333-4333-8333-000000000031",
   "type": "deleted_workouts",
   "sent_at_utc": "2026-10-23T11:00:00Z",

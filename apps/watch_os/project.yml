@@ -7,6 +7,9 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     CODE_SIGN_STYLE: Automatic
+    # One version for the watch app and its embedded extension (the Runner build takes Flutter's).
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
 targets:
   BeyondRepWatch:
     type: application
@@ -16,9 +19,12 @@ targets:
       - path: Sources
         excludes:
           - Resources/Info.plist
+          # The complication extension's sources (BeyondRepWatchWidgets below).
+          - Widgets/**
       - path: Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore
     dependencies:
       - sdk: libsqlite3.tbd
+      - target: BeyondRepWatchWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: in.beyondrep.app.watchkitapp
@@ -33,3 +39,24 @@ targets:
         INFOPLIST_FILE: Sources/Resources/Info.plist
         INFOPLIST_KEY_NSHealthShareUsageDescription: BeyondRep reads your sleep, steps, heart rate, HRV and active energy to show them on your watch, and walking, running and cycling distance for your workouts.
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: BeyondRep saves workouts you record or follow on your watch to Apple Health.
+  # Complications and Smart Stack widgets (#83 PR 4), embedded in BeyondRepWatch.app/PlugIns.
+  BeyondRepWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: Sources/Widgets
+        excludes:
+          - Info.plist
+      - path: Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore
+    dependencies:
+      - sdk: libsqlite3.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: in.beyondrep.app.watchkitapp.widgets
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Sources/Widgets/Info.plist
+        TARGETED_DEVICE_FAMILY: "4"
+        CODE_SIGN_ENTITLEMENTS: BeyondRepWatchWidgets.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES

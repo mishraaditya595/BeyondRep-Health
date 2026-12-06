@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Today Tile preview: next workout line, an energy ring and a sleep line. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="192dp"
+    android:height="192dp"
+    android:viewportWidth="192"
+    android:viewportHeight="192">
+    <path android:fillColor="#FF0B0F13" android:pathData="M96,0A96,96 0,1 1,96 192A96,96 0,1 1,96 0Z" />
+    <path android:fillColor="#FFF5F7F6" android:pathData="M52,44H140V56H52Z" />
+    <path android:fillColor="#FF4EE6B0" android:fillType="evenOdd" android:pathData="M96,66A26,26 0,1 1,96 118A26,26 0,1 1,96 66ZM96,76A16,16 0,1 0,96 108A16,16 0,1 0,96 76Z" />
+    <path android:fillColor="#FFC1A9FF" android:pathData="M60,132H132V142H60Z" />
+    <path android:fillColor="#FFFF6B6B" android:pathData="M72,150H120V158H72Z" />
+</vector>

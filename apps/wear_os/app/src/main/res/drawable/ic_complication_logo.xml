@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BeyondRep mark for complications: monochrome, the face tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,2A10,10 0,1 1,12 22A10,10 0,1 1,12 2ZM12,4.5A7.5,7.5 0,1 0,12 19.5A7.5,7.5 0,1 0,12 4.5ZM9,7.5H13.2C15,7.5 16,8.4 16,9.7C16,10.6 15.5,11.3 14.7,11.6C15.7,11.9 16.3,12.7 16.3,13.8C16.3,15.4 15.1,16.5 13,16.5H9ZM11,9.2V11H12.9C13.6,11 14,10.6 14,10.1C14,9.6 13.6,9.2 12.9,9.2ZM11,12.6V14.8H13C13.8,14.8 14.2,14.4 14.2,13.7C14.2,13 13.8,12.6 13,12.6Z" />
+</vector>

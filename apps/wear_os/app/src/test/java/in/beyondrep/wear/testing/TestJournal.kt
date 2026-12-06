@@ -1,11 +1,14 @@
 package `in`.beyondrep.wear.testing
 
+import android.content.Context
+import `in`.beyondrep.wear.app.WatchGraph
 import `in`.beyondrep.wear.core.contracts.WatchMessage
 import `in`.beyondrep.wear.core.contracts.WatchMessageBody
 import `in`.beyondrep.wear.core.session.TemplateExercise
 import `in`.beyondrep.wear.core.session.TemplateSet
 import `in`.beyondrep.wear.core.session.WorkoutTemplate
 import `in`.beyondrep.wear.core.store.WatchJournal
+import `in`.beyondrep.wear.passive.PassiveControl
 import java.util.UUID
 
 const val TEST_KEY = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -31,3 +34,10 @@ fun syntheticTemplate(name: String = "Synthetic push"): WorkoutTemplate = Workou
         ),
     ),
 )
+
+/** Passive data off in tests: a test graph never reaches Health Services or the process's graph. */
+object NoPassiveControl : PassiveControl {
+    override suspend fun register(context: Context, graph: WatchGraph) = Unit
+
+    override suspend fun unregister(context: Context) = Unit
+}

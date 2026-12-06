@@ -11,6 +11,7 @@ import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/data/health_export_repository.dart';
 import 'package:beyondrep/features/health/data/watch_workout_lookup.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
+import 'package:beyondrep/features/progress/muscle_recovery.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/programs/application/program_providers.dart';
 import 'package:beyondrep/features/programs/domain/program_models.dart';
@@ -30,6 +31,7 @@ import 'package:beyondrep/features/watch/domain/watch_status.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/workouts/data/activity_route_store.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
+import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter/foundation.dart'
@@ -169,6 +171,7 @@ class _Harness {
     bool reachable = true,
     bool signedIn = true,
     Store? store,
+    List<WorkoutSessionRecord> sessions = const [],
     List<Override> extraOverrides = const [],
   }) {
     link = _FakeLink(reachable: reachable);
@@ -188,8 +191,11 @@ class _Harness {
         trainLibraryProvider.overrideWith((ref) async => _library),
         programRoutineProvider.overrideWithValue(_programRoutine),
         completedWorkoutHistoryProvider.overrideWith(
-          (ref) async => const WorkoutHistorySnapshot(sessions: []),
+          (ref) async => WorkoutHistorySnapshot(sessions: sessions),
         ),
+        // Derived from the history and the wall clock; a fixed value keeps
+        // the send debounce independent of its recomputation.
+        muscleRecoveryProvider.overrideWithValue(const MuscleRecovery({})),
         fakeHealthOverview(health),
         if (store != null)
           watchWorkoutImporterProvider.overrideWithValue(
@@ -812,6 +818,32 @@ void main() {
     );
   });
 
+  testWidgets('the plans context carries training', (tester) async {
+    // Sunday 22 and Monday 23 Nov 2026 are in the week of Tuesday 24 Nov.
+    final sessions = [
+      for (final (i, day) in [22, 23].indexed)
+        WorkoutSessionRecord(
+          uuid: 'done-$i',
+          name: 'Synthetic session $i',
+          status: WorkoutStatus.completed,
+          startedAtUtc: DateTime.utc(2026, 11, day, 9),
+          originalOffsetMinutes: 0,
+          revision: 1,
+          completedAtUtc: DateTime.utc(2026, 11, day, 10),
+          exercises: const [],
+          sets: const [],
+        ),
+    ];
+    final h = _Harness(tester, sessions: sessions);
+    await h.start();
+    await _elapse(tester, const Duration(seconds: 3));
+    final body = h.link.bodyOf(h.link.contexts.single, 'plans_snapshot');
+    final training = body['training']! as Map<String, Object?>;
+    expect(training['local_date'], '2026-11-24');
+    expect((training['week']! as Map)['workouts_done'], 2);
+    expect(training['next_position'], 1);
+  });
+
   testWidgets('an Apple Watch gets no deleted_workouts list', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     try {
@@ -1105,6 +1137,7 @@ void main() {
         completedWorkoutHistoryProvider.overrideWith(
           (ref) async => const WorkoutHistorySnapshot(sessions: []),
         ),
+        muscleRecoveryProvider.overrideWithValue(const MuscleRecovery({})),
         fakeHealthOverview(h.health),
       ],
     );

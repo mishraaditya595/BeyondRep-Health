@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Consistency Tile preview: the streak line, day dots and a steps line. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="192dp"
+    android:height="192dp"
+    android:viewportWidth="192"
+    android:viewportHeight="192">
+    <path android:fillColor="#FF0B0F13" android:pathData="M96,0A96,96 0,1 1,96 192A96,96 0,1 1,96 0Z" />
+    <path android:fillColor="#FFD6FF60" android:pathData="M60,52H132V68H60Z" />
+    <path android:fillColor="#FFD6FF60" android:pathData="M40,86h12v12h-12zM60,86h12v12h-12zM80,86h12v12h-12zM100,86h12v12h-12zM120,86h12v12h-12z" />
+    <path android:fillColor="#FF171E24" android:pathData="M140,86h12v12h-12z" />
+    <path android:fillColor="#FFFFA24A" android:pathData="M64,118H128V128H64Z" />
+</vector>

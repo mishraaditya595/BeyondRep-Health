@@ -13,8 +13,10 @@ import `in`.beyondrep.wear.core.session.WorkoutController
 import `in`.beyondrep.wear.testing.OTHER_TEST_KEY
 import `in`.beyondrep.wear.testing.bindForTest
 import `in`.beyondrep.wear.testing.syntheticTemplate
+import `in`.beyondrep.wear.testing.NoPassiveControl
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,8 +38,13 @@ class OutboxFlusherTest {
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         items = RecordingItems()
-        graph = WatchGraph(context, "outbox-test-${UUID.randomUUID()}.db", items)
+        graph = WatchGraph(context, "outbox-test-${UUID.randomUUID()}.db", items, NoPassiveControl)
         graph.journal.bindForTest(key)
+    }
+
+    @After
+    fun tearDown() {
+        graph.close()
     }
 
     private fun queueOne(accountKey: String = key): String = runBlocking {

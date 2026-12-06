@@ -5,7 +5,7 @@ Dependencies: python3 -m pip install -r tool/requirements-ci.txt
 
 import json
 import unittest
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -213,6 +213,28 @@ def workout_health_errors(body):
     return errors
 
 
+def training_errors(training):
+    """plans_snapshot.training: position pairing, Sunday week, date in week."""
+    if not isinstance(training, dict):
+        return []
+    errors = []
+    position, length = training.get("next_position"), training.get("round_length")
+    if (position is None) != (length is None):
+        errors.append("next_position and round_length not paired")
+    elif position is not None and position > length:
+        errors.append("next_position after round_length")
+    try:
+        start = date.fromisoformat(training["week"]["week_start_local_date"])
+        today = date.fromisoformat(training["local_date"])
+    except (KeyError, TypeError, ValueError):
+        return errors + ["invalid training date"]
+    if start.weekday() != 6:
+        errors.append("training week does not start on a Sunday")
+    if not start <= today <= start + timedelta(days=6):
+        errors.append("training local_date outside its week")
+    return errors
+
+
 def cross_field_errors(message):
     """Rules JSON Schema cannot express (see the contract README)."""
     if message.get("type") == "completed_workout":
@@ -230,6 +252,8 @@ def cross_field_errors(message):
         return []
     if message.get("type") == "workout_health":
         return workout_health_errors(message["body"])
+    if message.get("type") == "plans_snapshot":
+        return training_errors(message["body"].get("training"))
     if message.get("type") != "health_snapshot":
         return []
     body, errors = message["body"], []
@@ -297,6 +321,13 @@ class WatchLinkContractTest(unittest.TestCase):
             "workout_health_unsorted",
             "workout_health_extra_field",
             "ack_not_written_stored",
+            "plans_snapshot_training_extra_field",
+            "plans_snapshot_training_day_counts_six",
+            "plans_snapshot_training_recovery_nine",
+            "plans_snapshot_training_position_without_round",
+            "plans_snapshot_training_position_after_round",
+            "plans_snapshot_training_week_not_sunday",
+            "plans_snapshot_training_local_date_outside_week",
         ):
             self.assertIn(expected, names)
         for path in fixtures:
@@ -352,6 +383,48 @@ class WatchLinkContractTest(unittest.TestCase):
                 # Schema-valid: only the cross-field rule catches them.
                 self.assertEqual(list(self.validator.iter_errors(data)), [])
                 self.assertEqual(cross_field_errors(data), [reason])
+
+    def test_training_invalid_fixtures_fail_for_their_reason(self):
+        invalid = LINK / "fixtures/invalid"
+        for name in ("extra_field", "day_counts_six", "recovery_nine"):
+            with self.subTest(file=name):
+                data = load(invalid / f"plans_snapshot_training_{name}.json")
+                self.assertTrue(list(self.validator.iter_errors(data)))
+        for name in (
+            "position_without_round",
+            "position_after_round",
+            "week_not_sunday",
+            "local_date_outside_week",
+        ):
+            with self.subTest(file=name):
+                data = load(invalid / f"plans_snapshot_training_{name}.json")
+                # Schema-valid: only the cross-field rules catch them.
+                self.assertEqual(list(self.validator.iter_errors(data)), [])
+                self.assertNotEqual(cross_field_errors(data), [])
+
+    def test_training_fixture_carries_the_widget_week_shape(self):
+        widget = load(ROOT / "contracts/widget_snapshot/v1/snapshot.schema.json")
+        wt = widget["$defs"]["training"]["properties"]
+        link = load(LINK / "message.schema.json")
+        lt = link["$defs"]["body_plans_snapshot"]["properties"]["training"]["properties"]
+
+        def resolved(fragment):
+            text = json.dumps(fragment, sort_keys=True)
+            local = json.dumps(widget["$defs"]["local_date"], sort_keys=True)
+            return text.replace(
+                json.dumps({"$ref": "#/$defs/local_date"}, sort_keys=True), local
+            )
+
+        fixture = load(LINK / "fixtures/valid/plans_snapshot_training.json")
+        self.assertLessEqual(
+            set(fixture["body"]["training"]["week"]), set(wt["week"]["properties"])
+        )
+        self.assertEqual(
+            json.dumps(lt["week"], sort_keys=True), resolved(wt["week"])
+        )
+        self.assertEqual(
+            json.dumps(lt["recovery"], sort_keys=True), resolved(wt["recovery"])
+        )
 
     def test_not_written_only_with_rejected(self):
         data = load(LINK / "fixtures/valid/ack_not_written.json")
@@ -446,7 +519,7 @@ class LinkRevisionTest(unittest.TestCase):
         import re
         current = load(LINK / "link_revision.json")["current"]
         self.assertIsInstance(current, int)
-        self.assertGreaterEqual(current, 2)
+        self.assertGreaterEqual(current, 3)
         for name, (path, pattern) in self.SOURCES.items():
             found = re.findall(pattern, path.read_text(encoding="utf-8"))
             self.assertEqual(found, [str(current)], name)

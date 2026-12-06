@@ -7,7 +7,8 @@
 | `apps/mobile/` | Flutter team/agents | Android/iOS app, adaptive phones/iPads/tablets |
 | `apps/mobile/ios/BeyondRepWidgets/`, `apps/mobile/ios/Packages/BeyondRepWidgetCore/` | Flutter/Swift agents | iPhone and iPad WidgetKit extension (iOS 17+) and its pure-Swift core package, embedded in Runner by `tool/embed_widget_target.rb` |
 | `apps/watch_os/` | Swift/watch team | SwiftUI sources + XcodeGen watch **proof target**; the same sources are embedded in Runner by `tool/embed_watch_target.rb` |
-| `apps/wear_os/` | Kotlin/watch team | Gradle/Compose watch app artifact |
+| `apps/watch_os/Sources/Widgets/` | Swift/watch team | Apple Watch WidgetKit extension `BeyondRepWatchWidgets` (watchOS 10, complications and Smart Stack); its sources are embedded in Runner by `tool/embed_watch_target.rb` and excluded from the watch app target |
+| `apps/wear_os/` | Kotlin/watch team | Gradle/Compose watch app artifact; complications in `app/.../complication/`, Tiles in `tiles/`, passive Health Services data in `passive/` |
 | `apps/website/` | Site/agents | Static Astro marketing and legal site for beyondrep.in (privacy, account deletion, terms, support); deployed by Cloudflare Pages |
 | `catalog/` | Content reviewers | Shared training catalogue source (JSON), schema, release lock and changelog; see [CATALOG.md](CATALOG.md) |
 | `contracts/` | Shared protocol reviewers | Language-neutral JSON Schemas, fictional fixtures and replay cases: `workout_sync/v1` and `v2`, `watch_link/v1`, `widget_snapshot/v1`, `program_backup/v1` and `v2` |

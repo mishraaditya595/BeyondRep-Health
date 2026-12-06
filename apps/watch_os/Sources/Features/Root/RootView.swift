@@ -18,6 +18,7 @@ enum WatchRoute: Hashable {
     /// The Next program workout, or the plan with this id.
     case today
     case plan(String)
+    case recovery
 }
 
 /// Home and Train are two vertical pages (the crown scrolls between them);
@@ -25,6 +26,7 @@ enum WatchRoute: Hashable {
 struct RootView: View {
     @ObservedObject var model: AppModel
     @State private var page: WatchPage = .home
+    @State private var path: [WatchRoute] = []
     @AppStorage("didShowTrainHint") private var didShowTrainHint = false
 
     private var isReady: Bool {
@@ -63,7 +65,7 @@ struct RootView: View {
     }
 
     private var browser: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             TabView(selection: $page) {
                 HomePage(glance: model.glance, syncLine: model.syncLine, update: model.updateNotice, page: $page)
                     .tag(WatchPage.home)
@@ -78,6 +80,7 @@ struct RootView: View {
                 destination(route)
             }
         }
+        .onOpenURL { url in open(url) }
         .fullScreenCover(isPresented: showHint) {
             TrainHintView { didShowTrainHint = true }
         }
@@ -86,6 +89,25 @@ struct RootView: View {
         .onAppear { Task { await model.homeAppeared() } }
         .onChange(of: isReady) { _, ready in
             if ready { Task { await model.homeAppeared() } }
+        }
+    }
+
+    /// A complication tap only navigates; it never starts a workout. A
+    /// running workout is already the root screen, so `workout` changes nothing.
+    private func open(_ url: URL) {
+        guard let link = WatchLink(url: url) else { return }
+        path = []
+        switch link {
+        case .home: page = .home
+        case .train: page = .train
+        case .workout: break
+        case .today: path = [.today]
+        case .energy: path = [.readiness]
+        case .sleep: path = [.metric(.sleep)]
+        case .heart: path = [.metric(.restingHr)]
+        case .hrv: path = [.metric(.hrv)]
+        case .steps: path = [.metric(.steps)]
+        case .recovery: path = [.recovery]
         }
     }
 
@@ -121,6 +143,8 @@ struct RootView: View {
             PlanPreviewView(model: model, planId: nil)
         case .plan(let id):
             PlanPreviewView(model: model, planId: id)
+        case .recovery:
+            RecoveryDetailView(groups: model.recoveryGroups)
         }
     }
 }

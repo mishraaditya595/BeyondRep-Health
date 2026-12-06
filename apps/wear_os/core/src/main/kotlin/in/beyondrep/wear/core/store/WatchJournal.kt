@@ -56,6 +56,16 @@ data class ActivityRow(
 class JournalException(message: String) : Exception(message)
 
 /**
+ * Today's latest passive values the watch read itself (Health Services `STEPS_DAILY` and
+ * `HEART_RATE_BPM`) for one account. Shown only on complications and Tiles; never sent, queued
+ * or logged. Missing is null, never 0.
+ */
+data class PassiveToday(val accountKey: String, val localDate: String, val steps: Int?, val bpm: Int?, val bpmAtMs: Long?)
+
+/** The running session a complication shows as Resume: its title and start. */
+data class SessionLine(val title: String, val startedAt: Instant)
+
+/**
  * The watch's durable store: event journal, outbound message queue (outbox), session state, and the
  * phone's plans and today's health snapshot (port of WatchJournal.swift). One transaction per user
  * action writes state and the outbound message together, so after a crash both exist or neither
@@ -63,6 +73,12 @@ class JournalException(message: String) : Exception(message)
  * `workout_link`), plus `session_health` (stage 3b: the heart rate and calories of a finished
  * workout, kept only until the phone's ack or 7 days); `user_version` 4 includes activity checkpoints, live follower snapshots and local route points. Every table is created
  * with IF NOT EXISTS, so a stage 3a database (`user_version` 1) gains the new table and keeps its rows.
+ * `user_version` 5 adds `passive_today`: one row with today's passive steps and latest heart rate
+ * (with its time) for the bound account, for complications and Tiles only. It has no calories
+ * column, because Health Services `CALORIES_DAILY` is total (not active) calories. The row is
+ * replaced on each update, never summed, is not returned for another local date (and deleted then),
+ * and goes with the account on sign-out, an account change and a dropped binding (`clearAccount`).
+ * It never enters the outbox or any message.
  */
 class WatchJournal(
     private val db: SqlDatabase,
@@ -87,7 +103,8 @@ class WatchJournal(
             db.execute("CREATE TABLE IF NOT EXISTS phone_live(slot INTEGER PRIMARY KEY CHECK(slot=1), account_key TEXT NOT NULL, json TEXT NOT NULL, received_ms INTEGER NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS activity_route_points(account_key TEXT NOT NULL, activity_id TEXT NOT NULL, ordinal INTEGER NOT NULL, segment INTEGER NOT NULL, lat INTEGER NOT NULL, lon INTEGER NOT NULL, elapsed INTEGER NOT NULL, accuracy INTEGER NOT NULL, PRIMARY KEY(activity_id, ordinal))")
             db.execute("CREATE TABLE IF NOT EXISTS activity_route_breaks(activity_id TEXT PRIMARY KEY, min_ms INTEGER NOT NULL)")
-            db.execute("PRAGMA user_version = 4")
+            db.execute("CREATE TABLE IF NOT EXISTS passive_today(slot INTEGER PRIMARY KEY CHECK(slot = 1), account_key TEXT NOT NULL, local_date TEXT NOT NULL, steps INTEGER, bpm INTEGER, bpm_at_ms INTEGER)")
+            db.execute("PRAGMA user_version = 5")
         }
     }
 
@@ -499,7 +516,60 @@ class WatchJournal(
     }
 
     /**
-     * Drops the plans, health snapshot and binding for `key`. With `wipeUnsent` (account deletion
+     * Stores today's passive values for the bound account: given values replace the stored ones, a
+     * null keeps the other stored value for the same account and date, and another account or
+     * date starts a fresh row. Returns false, storing nothing, when [accountKey] is not bound or the
+     * stored row is for a later local date (a late batch for an earlier day).
+     */
+    fun savePassive(accountKey: String, localDate: String, steps: Int?, bpm: Int?, bpmAtMs: Long?): Boolean = db.transaction {
+        if (binding()?.accountKey != accountKey) return@transaction false
+        // A late batch for an earlier day never replaces a later day's row.
+        val stored = db.query("SELECT local_date FROM passive_today WHERE slot = 1").firstOrNull()?.let { textAt(it, 0) }
+        if (stored != null && stored > localDate) return@transaction false
+        val old = db.query(
+            "SELECT steps, bpm, bpm_at_ms FROM passive_today WHERE slot = 1 AND account_key = ? AND local_date = ?",
+            listOf(text(accountKey), text(localDate)),
+        ).firstOrNull()
+        val newSteps = steps?.toLong() ?: old?.let { intAt(it, 0) }
+        val heart = if (bpm != null && bpmAtMs != null) bpm.toLong() to bpmAtMs else old?.let { intAt(it, 1) to intAt(it, 2) }
+        db.execute(
+            "INSERT OR REPLACE INTO passive_today(slot, account_key, local_date, steps, bpm, bpm_at_ms) VALUES(1,?,?,?,?,?)",
+            listOf(text(accountKey), text(localDate), nullableInt(newSteps), nullableInt(heart?.first), nullableInt(heart?.second)))
+        true
+    }
+
+    /** Today's passive values of [accountKey]; a row for another date is deleted first and never returned. */
+    fun passiveToday(accountKey: String, localDate: String): PassiveToday? {
+        db.execute("DELETE FROM passive_today WHERE local_date != ?", listOf(text(localDate)))
+        val row = db.query(
+            "SELECT steps, bpm, bpm_at_ms FROM passive_today WHERE slot = 1 AND account_key = ? AND local_date = ?",
+            listOf(text(accountKey), text(localDate)),
+        ).firstOrNull() ?: return null
+        return PassiveToday(accountKey, localDate, intAt(row, 0)?.toInt(), intAt(row, 1)?.toInt(), intAt(row, 2))
+    }
+
+    /**
+     * The session the Resume complication shows for [accountKey]: this watch's active or paused
+     * workout (`workout_started` name and time), else the phone workout this watch follows (a
+     * follower row for the same account and session; its `session_state` name and start), else an
+     * active or paused activity, else null.
+     */
+    fun complicationSession(accountKey: String): SessionLine? {
+        activeSession(accountKey)?.events?.firstNotNullOfOrNull { it as? WorkoutEventV2.WorkoutStarted }?.let { started ->
+            WatchTimestamp.instant(started.header.occurredAtUtc)?.let { return SessionLine(started.payload.name, it) }
+        }
+        val phone = phoneState(accountKey)?.body as? WatchMessageBody.SessionState
+        val follows = follower()?.let { it.accountKey == accountKey && it.sessionId == phone?.sessionId?.lowercase() } == true
+        if (phone != null && follows && PhoneStateOrder.value(phone, "status") in setOf("active", "paused")) {
+            val name = (phone.raw["name"] as? JsonPrimitive)?.content
+            val started = (phone.raw["started_at_utc"] as? JsonPrimitive)?.content?.let(WatchTimestamp::instant)
+            if (name != null && started != null) return SessionLine(name, started)
+        }
+        return activeActivity(accountKey)?.let { SessionLine(it.name, Instant.ofEpochMilli(it.session.startedAtMillis)) }
+    }
+
+    /**
+     * Drops the plans, health snapshot, passive values and binding for `key`. With `wipeUnsent` (account deletion
      * only) it also drops that key's sessions, events and queue.
      */
     fun clearAccount(key: String, wipeUnsent: Boolean) {
@@ -509,6 +579,7 @@ class WatchJournal(
             db.execute("DELETE FROM phone_live WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM plans WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM health WHERE account_key = ?", listOf(text(key)))
+            db.execute("DELETE FROM passive_today WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM session_health WHERE account_key = ?", listOf(text(key)))
             // The received time belongs to the bound account, so it goes with it.
             db.execute("DELETE FROM link_state WHERE EXISTS (SELECT 1 FROM binding WHERE account_key = ?)", listOf(text(key)))

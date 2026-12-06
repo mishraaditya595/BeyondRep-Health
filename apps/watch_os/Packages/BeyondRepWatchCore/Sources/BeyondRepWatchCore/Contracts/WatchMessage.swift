@@ -53,7 +53,7 @@ public struct WatchMessage {
     /// The `watch_link/v1` build level this app speaks. Bump it here, in Dart
     /// and in Kotlin (with `contracts/watch_link/v1/link_revision.json`)
     /// whenever a new message type or field is added.
-    public static let linkRevision = 2
+    public static let linkRevision = 3
 
     public var messageId: String
     public var sentAtUtc: String
@@ -137,7 +137,7 @@ public struct WatchMessage {
         case "account_cleared":
             self.body = .accountCleared(wipeUnsent: try body(["wipe_unsent"]).bool("wipe_unsent"))
         case "plans_snapshot":
-            let b = try body(["generated_at_utc", "plans", "recent_exercises"], ["today"])
+            let b = try body(["generated_at_utc", "plans", "recent_exercises"], ["today", "training"])
             _ = try b.dateTime("generated_at_utc")
             for plan in try b.array("plans", max: 100) { try Self.checkPlan(plan) }
             for item in try b.array("recent_exercises", max: 30) {
@@ -153,6 +153,7 @@ public struct WatchMessage {
                 _ = try t.localDate("local_date")
                 _ = try t.string("label", max: 120)
             }
+            if b.has("training") { try Self.checkTraining(b) }
             self.body = .plansSnapshot(raw: b.dict)
         case "health_snapshot":
             let b = try body(
@@ -427,6 +428,67 @@ public struct WatchMessage {
             if reason == "not_written", result != "rejected" { throw ContractError("invalid_value") }
             self.body = .ack(ackedMessageId: acked, result: result, reason: reason)
         }
+    }
+
+    /// `plans_snapshot.training` (level 3): the widget week and recovery bounds, the Next workout's
+    /// position, and the rules JSON Schema cannot say (paired position keys, a Sunday week start,
+    /// `local_date` inside the week).
+    private static func checkTraining(_ body: StrictObject) throws {
+        let t = try body.object(
+            "training", required: ["local_date", "week"], optional: ["recovery", "next_position", "round_length"])
+        let today = try civilDay(try t.localDate("local_date"))
+        let week = try t.object(
+            "week",
+            required: ["week_start_local_date", "workouts_done", "day_counts", "training_minutes", "streak_weeks"],
+            optional: ["target", "volume"])
+        let start = try civilDay(try week.localDate("week_start_local_date"))
+        _ = try week.int("workouts_done", max: 99)
+        _ = try week.optionalInt("target", min: 1, max: 30)
+        let counts = try week.array("day_counts", max: 7)
+        if counts.count != 7 { throw ContractError("invalid_value") }
+        for item in counts { _ = try StrictObject(["n": item], required: ["n"]).int("n", max: 20) }
+        _ = try week.int("training_minutes", max: 10080)
+        _ = try week.optionalInt("volume", min: 1)
+        _ = try week.int("streak_weeks", max: 520)
+        if t.has("recovery") {
+            let groups = try t.array("recovery", max: 8)
+            if groups.isEmpty { throw ContractError("invalid_value") }
+            for item in groups {
+                let r = try StrictObject(item, required: ["group", "load_milli", "recovered"])
+                _ = try r.string("group", max: 24)
+                _ = try r.int("load_milli", max: 1000)
+                _ = try r.bool("recovered")
+            }
+        }
+        let position = try t.optionalInt("next_position", min: 1, max: 30)
+        let length = try t.optionalInt("round_length", min: 1, max: 30)
+        if (position == nil) != (length == nil) { throw ContractError("invalid_value") }
+        if let position, let length, position > length { throw ContractError("invalid_value") }
+        // The week starts on a Sunday (day 0, 1970-01-01, was a Thursday) and `local_date` lies inside it.
+        if ((start + 4) % 7 + 7) % 7 != 0 || today < start || today > start + 6 {
+            throw ContractError("invalid_value")
+        }
+    }
+
+    /// The number of days since 1970-01-01 of a `yyyy-mm-dd` date; a date that does not exist
+    /// (2026-02-30) is `invalid_value`.
+    private static func civilDay(_ text: String) throws -> Int {
+        let d = Array(text.utf8).map { Int($0) - 48 }
+        let year = d[0] * 1000 + d[1] * 100 + d[2] * 10 + d[3]
+        let month = d[5] * 10 + d[6]
+        let day = d[8] * 10 + d[9]
+        let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+        let lengths = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        guard month >= 1, month <= 12, day >= 1, day <= lengths[month - 1] else {
+            throw ContractError("invalid_value")
+        }
+        // Days from civil (proleptic Gregorian), counted from 1970-01-01.
+        let y = month <= 2 ? year - 1 : year
+        let era = y / 400
+        let yoe = y - era * 400
+        let doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1
+        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+        return era * 146097 + doe - 719468
     }
 
     private static func checkPlan(_ raw: Any) throws {

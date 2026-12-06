@@ -929,8 +929,10 @@ void main() {
     tester,
   ) async {
     tallView(tester);
-    writeWorkout('first');
-    await showProgress(tester);
+    // A fixed Thursday and Saturday clock: with "now" the +5:30 session can
+    // fall into next week on a Saturday evening UTC.
+    writeWorkout('first', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
     // 8 × 62.5 kg, in the week tile and in the session row.
     expect(
       find.byWidgetPredicate(
@@ -1055,8 +1057,8 @@ void main() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
     });
-    writeWorkout('trend');
-    await showProgress(tester);
+    writeWorkout('trend', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
     await tester.scrollUntilVisible(
       find.textContaining('Best logged load'),
       200,

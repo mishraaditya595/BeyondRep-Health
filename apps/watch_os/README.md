@@ -4,7 +4,7 @@
 
 ## Source ownership and packaging
 
-`Sources/` is the single source of watch UI code. The `project.yml` declares a standalone watchOS **development target** for compiling and inspecting it on macOS. The eventual production target **must be referenced by or embedded into the Flutter iOS application's Xcode archive** under `apps/mobile/ios`, with matching approved bundle IDs, signing, entitlements and build phases. Do not duplicate the source into `apps/mobile/ios/Runner`.
+`Sources/` is the single source of watch UI code. `Sources/Widgets/` holds the WidgetKit extension `BeyondRepWatchWidgets` (complications and Smart Stack, watchOS 10, in source, not device-verified). It is a separate target that `tool/embed_watch_target.rb` embeds in the watch app (`PlugIns`), and the watch app and the extension share the App Group `group.in.beyondrep.app`. The watch app writes `complications/snapshot.json` there (protected until first unlock, excluded from backup, deleted on sign-out and account changes); it is the only on-disk copy of watch health values. The `project.yml` declares a standalone watchOS **development target** for compiling and inspecting it on macOS. The eventual production target **must be referenced by or embedded into the Flutter iOS application's Xcode archive** under `apps/mobile/ios`, with matching approved bundle IDs, signing, entitlements and build phases. Do not duplicate the source into `apps/mobile/ios/Runner`.
 
 On a Mac with Xcode and XcodeGen:
 

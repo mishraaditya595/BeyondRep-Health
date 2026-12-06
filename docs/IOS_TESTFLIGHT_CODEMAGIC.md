@@ -9,7 +9,7 @@
 1. Checks that `SUPABASE_URL` is an `https://<ref>.supabase.co` URL and `SUPABASE_PUBLISHABLE_KEY` is a publishable key (`sb_publishable_…`). It never accepts a service-role or secret key.
 2. Resolves the version name and build number (see [Version name and build number](#version-name-and-build-number)).
 3. Runs `flutter pub get --enforce-lockfile`.
-4. Applies the uploaded App Store profiles for `in.beyondrep.app`, the embedded watch app `in.beyondrep.app.watchkitapp` and the widget extension `in.beyondrep.app.widgets` once its profile is added (`xcode-project use-profiles`), then checks the watch app has one.
+4. Applies the uploaded App Store profiles for `in.beyondrep.app`, the embedded watch app `in.beyondrep.app.watchkitapp`, the widget extension `in.beyondrep.app.widgets` and the watch widget extension `in.beyondrep.app.watchkitapp.widgets` once their profiles are added (`xcode-project use-profiles`), then checks that each of the four bundle IDs (the app, the watch app and both widget extensions) has one.
 5. Builds a release IPA with `--build-name` and `--build-number` from step 2 and the two public Supabase values passed through a temporary `--dart-define-from-file` that is deleted after the build.
 6. Uploads the IPA to App Store Connect with `submit_to_testflight: false` and `submit_to_app_store: false`. The build is therefore only available to **internal** testers on your App Store Connect team. It is never sent to Beta App Review, external testers or App Store review.
 
@@ -102,8 +102,8 @@ Don't start two runs at once, or a second run before App Store Connect lists the
 The watch target is added to `Runner.xcodeproj` by `tool/embed_watch_target.rb` (see `apps/watch_os/README.md`); the sources stay in `apps/watch_os`. Owner steps:
 
 1. In Apple Developer, create the App ID `in.beyondrep.app.watchkitapp` (enable HealthKit: the watch records workouts to Apple Health since stage 4b).
-2. In Apple Developer, create an **App Store** provisioning profile for `in.beyondrep.app.watchkitapp` with the Apple Distribution certificate, download it, and upload it in Codemagic code signing identities as `beyondrep_watch_app_store` (see setup step 3). Automatic signing with only `bundle_identifier: in.beyondrep.app` fetched no watch profile on the first run (2026-11-27), so the job lists both uploaded profiles by name. Never commit profiles.
-3. Run `mobile-ios-testflight` as above. The step "Check the watch app has a signing profile" fails the build early, before the archive, if the export options have no profile for `in.beyondrep.app.watchkitapp`.
+2. In Apple Developer, create an **App Store** provisioning profile for `in.beyondrep.app.watchkitapp` with the Apple Distribution certificate, download it, and upload it in Codemagic code signing identities as `beyondrep_watch_app_store` (see setup step 3). Automatic signing with only `bundle_identifier: in.beyondrep.app` fetched no watch profile on the first run (2026-11-27), so the job lists the uploaded profiles by name. Never commit profiles.
+3. Run `mobile-ios-testflight` as above. The step "Check the watch app has a signing profile" fails the build early, before the archive, if the export options have no profile for one of `in.beyondrep.app`, `in.beyondrep.app.watchkitapp`, `in.beyondrep.app.widgets` or `in.beyondrep.app.watchkitapp.widgets`; the message names the missing bundle IDs and points here.
 4. On the iPhone, install from TestFlight, open the Watch app, find BeyondRep and tap Install.
 
 **Watch HealthKit capability (stage 4b): done.** The watch App ID has HealthKit enabled and the `beyondrep_watch_app_store` profile includes it, confirmed by the owner in the Apple Developer portal on 2026-11-27. There is no open owner action for it; if the profile is ever regenerated, keep HealthKit enabled before regenerating. The first signed build with the watch HealthKit entitlement has not been run, so whether it signs is unverified.
@@ -122,14 +122,26 @@ The iPhone and iPad widgets are the extension target `BeyondRepWidgets` (bundle 
    - Create the App ID `in.beyondrep.app.widgets` with App Groups enabled and the same group ticked.
 2. Regenerate the App Store profile `beyondrep_app_store`, since the App ID changed, and create a new App Store profile `beyondrep_widgets_app_store` for `in.beyondrep.app.widgets` with the "Apple Distribution" certificate. `beyondrep_watch_app_store` stays as it is. The job then uses three profiles: `beyondrep_app_store`, `beyondrep_watch_app_store` and `beyondrep_widgets_app_store`.
 3. Upload both profiles to Codemagic code signing identities.
-4. `codemagic.yaml` already lists `beyondrep_widgets_app_store` in the `mobile-ios-testflight` `provisioning_profiles` (added in PR 3 with owner approval, 2026-12-05):
+4. `codemagic.yaml` already lists `beyondrep_widgets_app_store` in the `mobile-ios-testflight` `provisioning_profiles` (added in PR 3 with owner approval, 2026-12-05); PR 4 adds `beyondrep_watch_widgets_app_store` for the watch widget extension (see "Watch widget extension" below):
 
    ```yaml
            provisioning_profiles:
              - beyondrep_app_store
              - beyondrep_watch_app_store
              - beyondrep_widgets_app_store
+             - beyondrep_watch_widgets_app_store
    ```
+
+## Watch widget extension (#83 PR 4)
+
+The Apple Watch complications and Smart Stack widgets are the extension target `BeyondRepWatchWidgets` (bundle id `in.beyondrep.app.watchkitapp.widgets`, watchOS 10), embedded in the watch app by `tool/embed_watch_target.rb`. It shares `complications/snapshot.json` with the watch app through the App Group `group.in.beyondrep.app`. Implemented in source; never signed or installed on a watch.
+
+**Until the four steps below are done, a TestFlight build from main fails** at the profile check or at archive code signing.
+
+1. Enable App Groups on the App ID `in.beyondrep.app.watchkitapp` and tick `group.in.beyondrep.app`.
+2. Create the App ID `in.beyondrep.app.watchkitapp.widgets` with the same group.
+3. Regenerate `beyondrep_watch_app_store`. Create `beyondrep_watch_widgets_app_store` ("Apple Distribution").
+4. Upload both to Codemagic with exactly those reference names. `codemagic.yaml` already lists `beyondrep_watch_widgets_app_store` (owner-approved, 2026-12-05). The job then uses four profiles: `beyondrep_app_store`, `beyondrep_watch_app_store`, `beyondrep_widgets_app_store` and `beyondrep_watch_widgets_app_store`.
 
 ## Known limits
 

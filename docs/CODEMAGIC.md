@@ -30,7 +30,7 @@ Codemagic's manual Start new build can select a workflow even without an automat
 
 ## Prerequisite: widget extension signing (before the next TestFlight build from main)
 
-The iOS app now embeds the widget extension `in.beyondrep.app.widgets` (issue #83 PR 3). `mobile-ios-testflight` has no profile for it yet.
+The iOS app now embeds the widget extension `in.beyondrep.app.widgets` (issue #83 PR 3) and the Apple Watch app embeds its widget extension `in.beyondrep.app.watchkitapp.widgets` (PR 4). `mobile-ios-testflight` lists their profiles `beyondrep_widgets_app_store` and `beyondrep_watch_widgets_app_store`; until they are uploaded the build cannot sign.
 
 Apple setup the owner does:
 
@@ -42,7 +42,9 @@ Apple setup the owner does:
 3. Upload both profiles to Codemagic.
 4. `codemagic.yaml` lists `beyondrep_widgets_app_store` in the TestFlight workflow's `provisioning_profiles` (added in PR 3 with owner approval, 2026-12-05).
 
-**Until steps 1 to 4 are done, a TestFlight build from main fails at code signing of the archive** (Runner's profile lacks the App Group entitlement and the extension has no profile), not at export. Merging is safe, but the next TestFlight build depends on this setup.
+Apple setup for the Apple Watch widget extension (#83 PR 4): steps 1 to 4 are in [RELEASE.md](RELEASE.md#watch-complications-and-tiles-83-pr-4) and [IOS_TESTFLIGHT_CODEMAGIC.md](IOS_TESTFLIGHT_CODEMAGIC.md#watch-widget-extension-83-pr-4). `codemagic.yaml` lists `beyondrep_watch_widgets_app_store` (added in PR 4, approved by the owner 2026-12-05), and the step "Check the watch app has a signing profile" now requires a profile for each of the four bundle IDs.
+
+**Until both setups are done, a TestFlight build from main fails** at the profile check or at code signing of the archive (Runner's profile lacks the App Group entitlement and the extensions have no profile), not at export. Merging is safe, but the next TestFlight build depends on this setup.
 
 ## Setup sequence
 

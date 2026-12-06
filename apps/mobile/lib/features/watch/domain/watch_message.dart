@@ -8,7 +8,7 @@ export 'contract_reader.dart' show WatchContractException;
 /// The watch_link feature level this build speaks
 /// (`contracts/watch_link/v1/link_revision.json`). Raise it whenever a message
 /// gains a field, type or value an older build would reject.
-const watchLinkRevision = 2;
+const watchLinkRevision = 3;
 
 /// The sender's `link_revision`, read leniently before strict decoding so a
 /// message from a newer build still tells us its level: 1 when the field is
@@ -156,7 +156,7 @@ sealed class WatchMessage {
       case 'plans_snapshot':
         final b = body(
           {'generated_at_utc', 'plans', 'recent_exercises'},
-          {'today'},
+          {'today', 'training'},
         );
         for (final plan in b.list('plans', max: 100)) {
           _plan(plan);
@@ -177,6 +177,7 @@ sealed class WatchMessage {
           t.localDate('local_date');
           t.string('label', max: 120);
         }
+        if (b.has('training')) _training(b);
         return PlansSnapshot(
           messageId: id,
           sentAtUtc: sent,
@@ -185,6 +186,7 @@ sealed class WatchMessage {
           generatedAtUtc: b.dateTime('generated_at_utc'),
           plans: deepCopyJson(b.map['plans'])! as List<Object?>,
           today: b.has('today') ? b.copyOfObject('today') : null,
+          training: b.has('training') ? b.copyOfObject('training') : null,
           recentExercises:
               deepCopyJson(b.map['recent_exercises'])! as List<Object?>,
         );
@@ -736,6 +738,77 @@ void _setValues(StrictObject s) {
   s.optionalRpe('rpe');
 }
 
+/// `plans_snapshot.training` (level 3): the widget snapshot's week and
+/// recovery bounds, the Next workout's position in its round, and the
+/// cross-field rules JSON Schema cannot express.
+void _training(StrictObject body) {
+  final t = body.object(
+    'training',
+    required: {'local_date', 'week'},
+    optional: {'recovery', 'next_position', 'round_length'},
+  );
+  final localDate = _civilDate(t.localDate('local_date'));
+  final week = t.object(
+    'week',
+    required: {
+      'week_start_local_date',
+      'workouts_done',
+      'day_counts',
+      'training_minutes',
+      'streak_weeks',
+    },
+    optional: {'target', 'volume'},
+  );
+  final start = _civilDate(week.localDate('week_start_local_date'));
+  week.integer('workouts_done', max: 99);
+  week.optionalInteger('target', min: 1, max: 30);
+  final counts = week.list('day_counts', max: 7);
+  if (counts.length != 7) throw const WatchContractException('invalid_value');
+  for (final c in counts) {
+    if (c is! num || c != c.truncate() || c < 0 || c > 20) {
+      throw const WatchContractException('invalid_value');
+    }
+  }
+  week.integer('training_minutes', max: 10080);
+  week.optionalInteger('volume', min: 1);
+  week.integer('streak_weeks', max: 520);
+  if (t.has('recovery')) {
+    final groups = t.list('recovery', max: 8);
+    if (groups.isEmpty) throw const WatchContractException('invalid_value');
+    for (final g in groups) {
+      final r = StrictObject(g, required: {'group', 'load_milli', 'recovered'});
+      r.string('group', max: 24);
+      r.integer('load_milli', max: 1000);
+      r.boolean('recovered');
+    }
+  }
+  final position = t.optionalInteger('next_position', min: 1, max: 30);
+  final length = t.optionalInteger('round_length', min: 1, max: 30);
+  if ((position == null) != (length == null) ||
+      (position != null && position > length!)) {
+    throw const WatchContractException('invalid_value');
+  }
+  // The week starts on a Sunday and local_date lies inside it.
+  if (start.weekday != DateTime.sunday ||
+      localDate.isBefore(start) ||
+      localDate.isAfter(start.add(const Duration(days: 6)))) {
+    throw const WatchContractException('invalid_value');
+  }
+}
+
+/// A `yyyy-mm-dd` date as a UTC day; a date that does not exist (2026-02-30)
+/// is invalid rather than rolled over.
+DateTime _civilDate(String text) {
+  final year = int.parse(text.substring(0, 4));
+  final month = int.parse(text.substring(5, 7));
+  final day = int.parse(text.substring(8, 10));
+  final date = DateTime.utc(year, month, day);
+  if (date.year != year || date.month != month || date.day != day) {
+    throw const WatchContractException('invalid_value');
+  }
+  return date;
+}
+
 void _plan(Object? raw) {
   final p = StrictObject(raw, required: {'plan_id', 'name', 'exercises'});
   p.string('plan_id', max: 128);
@@ -817,11 +890,16 @@ final class PlansSnapshot extends WatchMessage {
     required this.plans,
     required this.recentExercises,
     this.today,
+    this.training,
   });
 
   final String generatedAtUtc;
   final List<Object?> plans;
   final Map<String, Object?>? today;
+
+  /// Week, recovery and the Next workout's position for complications
+  /// (level 3); see `buildWatchTraining`.
+  final Map<String, Object?>? training;
   final List<Object?> recentExercises;
 
   @override
@@ -832,6 +910,7 @@ final class PlansSnapshot extends WatchMessage {
     'generated_at_utc': generatedAtUtc,
     'plans': plans,
     'today': ?today,
+    'training': ?training,
     'recent_exercises': recentExercises,
   };
 }

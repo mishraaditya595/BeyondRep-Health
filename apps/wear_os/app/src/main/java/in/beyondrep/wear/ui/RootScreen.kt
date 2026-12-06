@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -36,6 +37,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import `in`.beyondrep.wear.core.complication.WatchLink
 import `in`.beyondrep.wear.core.glance.Metric
 import `in`.beyondrep.wear.ui.workout.StartTarget
 import `in`.beyondrep.wear.ui.workout.SummaryScreen
@@ -55,6 +57,7 @@ fun RootScreen(viewModel: WatchViewModel) {
     val revision by viewModel.revision.collectAsState()
     val ambient by viewModel.ambient.collectAsState()
     val status by viewModel.summaryStatus.collectAsState()
+    val link by viewModel.pendingLink.collectAsState()
     val gate = rememberPermissionGate()
     // Start asks for the sensor permissions first (once); everything else goes straight through.
     val actions = remember(viewModel, gate) {
@@ -125,7 +128,8 @@ fun RootScreen(viewModel: WatchViewModel) {
             }, { picker = false })
         }
         else -> RootContent(ui, 0, WorkoutUi(runner, now, revision, ambient, status), actions,
-            onActivity = { picker = true }, onActivityHistory = { history = true })
+            onActivity = { picker = true }, onActivityHistory = { history = true },
+            link = link, onLinkConsumed = viewModel::consumeLink)
     }
 }
 
@@ -137,10 +141,16 @@ fun RootContent(
     actions: WorkoutActions = WorkoutActions.None,
     onActivity: (() -> Unit)? = null,
     onActivityHistory: (() -> Unit)? = null,
+    link: WatchLink? = null,
+    onLinkConsumed: () -> Unit = {},
 ) {
     MaterialTheme {
         Box(Modifier.fillMaxSize().background(Palette.canvas)) {
             val runner = workout.runner
+            // A tap from a complication or Tile while a workout or the sign-in screen shows: those stay.
+            val browsing = ui is WatchUi.Ready && runner !is RunnerState.Running && runner !is RunnerState.Finished &&
+                runner !is RunnerState.Blocked
+            if (link != null && !browsing && ui != WatchUi.Loading) LaunchedEffect(link) { onLinkConsumed() }
             when {
                 runner is RunnerState.Running -> WorkoutScreen(
                     runner, workout, unit = runner.unit,
@@ -150,7 +160,7 @@ fun RootContent(
                 runner is RunnerState.Blocked -> BlockedScreen(runner.reason, actions::dismiss)
                 ui == WatchUi.Loading -> Unit
                 ui == WatchUi.Unbound -> UnboundScreen()
-                ui is WatchUi.Ready -> Browser(ui, initialPage, actions, onActivity, onActivityHistory)
+                ui is WatchUi.Ready -> Browser(ui, initialPage, actions, onActivity, onActivityHistory, link, onLinkConsumed)
             }
         }
     }
@@ -169,13 +179,35 @@ private fun BlockedScreen(reason: String, onOk: () -> Unit) {
 }
 
 @Composable
-private fun Browser(ui: WatchUi.Ready, initialPage: Int, actions: WorkoutActions, onActivity: (() -> Unit)?, onActivityHistory: (() -> Unit)?) {
+private fun Browser(
+    ui: WatchUi.Ready, initialPage: Int, actions: WorkoutActions, onActivity: (() -> Unit)?, onActivityHistory: (() -> Unit)?,
+    link: WatchLink?, onLinkConsumed: () -> Unit,
+) {
     val nav = rememberSwipeDismissableNavController()
+    val pager = rememberPagerState(initialPage = initialPage, pageCount = { 2 })
+    LaunchedEffect(link) {
+        val target = link ?: return@LaunchedEffect
+        // Every link starts from the pages, so taps never pile up screens.
+        nav.popBackStack(Routes.PAGES, inclusive = false)
+        when (target) {
+            WatchLink.HOME, WatchLink.WORKOUT -> pager.scrollToPage(0)
+            WatchLink.TRAIN -> pager.scrollToPage(1)
+            WatchLink.TODAY -> nav.navigate(Routes.TODAY)
+            WatchLink.ENERGY -> nav.navigate(Routes.READINESS)
+            WatchLink.SLEEP -> nav.navigate(Routes.metric(Metric.SLEEP))
+            WatchLink.HEART -> nav.navigate(Routes.metric(Metric.RESTING_HR))
+            WatchLink.HRV -> nav.navigate(Routes.metric(Metric.HRV))
+            WatchLink.STEPS -> nav.navigate(Routes.metric(Metric.STEPS))
+            WatchLink.RECOVERY -> nav.navigate(Routes.RECOVERY)
+        }
+        onLinkConsumed()
+    }
     SwipeDismissableNavHost(navController = nav, startDestination = Routes.PAGES) {
         composable(Routes.PAGES) {
-            Pages(ui, initialPage, onOpen = { nav.navigate(it) }, onStart = actions::start, onActivity = onActivity, onActivityHistory = onActivityHistory)
+            Pages(ui, pager, onOpen = { nav.navigate(it) }, onStart = actions::start, onActivity = onActivity, onActivityHistory = onActivityHistory)
         }
         composable(Routes.READINESS) { ReadinessDetailScreen(ui.glance) }
+        composable(Routes.RECOVERY) { RecoveryDetailScreen(ui.recovery) }
         composable(
             "${Routes.METRIC}/{metric}",
             arguments = listOf(navArgument("metric") { type = NavType.StringType }),
@@ -204,8 +236,7 @@ private fun Browser(ui: WatchUi.Ready, initialPage: Int, actions: WorkoutActions
 }
 
 @Composable
-private fun Pages(ui: WatchUi.Ready, initialPage: Int, onOpen: (String) -> Unit, onStart: (StartTarget) -> Unit, onActivity: (() -> Unit)?, onActivityHistory: (() -> Unit)?) {
-    val pager = rememberPagerState(initialPage = initialPage, pageCount = { 2 })
+private fun Pages(ui: WatchUi.Ready, pager: PagerState, onOpen: (String) -> Unit, onStart: (StartTarget) -> Unit, onActivity: (() -> Unit)?, onActivityHistory: (() -> Unit)?) {
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
         VerticalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->

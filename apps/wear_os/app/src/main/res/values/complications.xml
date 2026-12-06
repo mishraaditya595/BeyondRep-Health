@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Complication data source names in the watch face editor: the Labels of the contract README. -->
+    <string name="complication_energy">Energy</string>
+    <string name="complication_next_workout">Next workout</string>
+    <string name="complication_train">Train</string>
+    <string name="complication_weekly">Weekly training</string>
+    <string name="complication_sleep">Sleep</string>
+    <string name="complication_resting_hr">Resting HR</string>
+    <string name="complication_hrv">HRV</string>
+    <string name="complication_steps">Steps</string>
+    <string name="complication_active_kcal">Active kcal</string>
+    <string name="complication_recovery">Muscle recovery</string>
+    <!-- Tile names. -->
+    <string name="tile_today">Today</string>
+    <string name="tile_training">Training</string>
+    <string name="tile_recovery">Muscle recovery</string>
+    <string name="tile_consistency">Consistency</string>
+    <!-- The one-time card on Home for passive steps and heart rate. -->
+    <string name="passive_card_text">BeyondRep can show today\'s steps and heart rate on your watch face.</string>
+    <string name="passive_card_allow">Allow</string>
+    <string name="passive_card_not_now">Not now</string>
+</resources>

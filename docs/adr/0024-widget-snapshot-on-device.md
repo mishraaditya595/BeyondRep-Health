@@ -1,6 +1,6 @@
 # ADR-0024 — On-device widget snapshot
 
-**Status: accepted by the owner (decision card, project thread, 2026-12-04); implemented in source (PR 1 foundation). Android widgets implemented in source (PR 2). iPhone and iPad widgets implemented in source (PR 3).** Issue: [#83](https://github.com/mishraaditya595/BeyondRep-Health/issues/83). Design: [widgets foundation](../superpowers/specs/2026-12-04-widgets-foundation-design.md).
+**Status: accepted by the owner (decision card, project thread, 2026-12-04); implemented in source (PR 1 foundation). Android widgets implemented in source (PR 2). iPhone and iPad widgets implemented in source (PR 3). Watch complications and Wear OS Tiles implemented in source (PR 4).** Issue: [#83](https://github.com/mishraaditya595/BeyondRep-Health/issues/83). Design: [widgets foundation](../superpowers/specs/2026-12-04-widgets-foundation-design.md).
 
 **Amends:** [ADR-0008](0008-daily-health-summary-reads.md) and [ADR-0009](0009-health-insights-trends.md) ("no on-disk cache of health values"), [ADR-0013](0013-energy-score.md) (energy "never stored") and [HEALTH_DATA.md](../HEALTH_DATA.md), for the widget snapshot only.
 
@@ -15,7 +15,7 @@ Home screen widgets, Lock Screen accessories, complications and Tiles are drawn 
 3. Health and energy values expire at the next local midnight (`expires_at_utc`); after that the widgets show them as missing. A missing value is absent, never 0.
 4. The snapshot is deleted on sign-out, account switch and account deletion before another account's data is published, and its health part is removed when health access is disconnected or a read reports access revoked.
 5. Storage is app-private and excluded from OS backups and device transfer: Android `noBackupFilesDir`; iOS an App Group container shared only with BeyondRep's own widget extensions, file protection until first unlock, excluded from backup.
-6. Health values are hidden while the device is locked where the platform supports it (iOS `.privacySensitive()` on the Lock Screen and in locked widgets; Apple Watch redaction). Wear OS watch faces cannot redact; which Wear complications may show health values is decided in the PR 4 design.
+6. Health values are hidden while the device is locked where the platform supports it (iOS `.privacySensitive()` on the Lock Screen and in locked widgets; Apple Watch redaction). Wear OS watch faces cannot redact, so Wear OS complications show health values on the face (owner decision 2026-12-05, like the system's own heart rate and steps complications), and show nothing before the first unlock because the stored values are encrypted until then. The Apple Watch redacts: health complications use `.privacySensitive()`. The watches keep their own copies under ADR-0012 decision 4 (Apple Watch file) and ADR-0015 (Wear `passive_today`), not the phone snapshot.
 7. The snapshot is never synced, backed up to Supabase, exported, logged or sent to telemetry. It is not a health cache: the app never reads it back to show values in its own screens.
 
 ## Consequences

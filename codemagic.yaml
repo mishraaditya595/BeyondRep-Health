@@ -346,7 +346,9 @@ workflows:
           - beyondrep_watch_app_store
           # iPhone/iPad widget extension in.beyondrep.app.widgets (#83 PR 3).
           - beyondrep_widgets_app_store
-        # The certificate all three profiles were made with (expires 2027-11-24).
+          # Apple Watch widget extension in.beyondrep.app.watchkitapp.widgets (#83 PR 4).
+          - beyondrep_watch_widgets_app_store
+        # The certificate all four profiles were made with (expires 2027-11-24).
         certificates:
           - Apple Distribution
       groups:

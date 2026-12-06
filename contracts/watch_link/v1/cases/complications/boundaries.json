@@ -1,0 +1,253 @@
+{
+  "description": "Boundaries: Saturday is still this week, a session exactly 6 h old has ended, 45 min of sleep, the Low band, a PM time and singular counts.",
+  "now": "2026-12-12T23:30:00Z",
+  "zone": "America/New_York",
+  "uses_24h": false,
+  "input": {
+    "binding": {
+      "account_key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "unit": "kg"
+    },
+    "health": {
+      "local_date": "2026-12-12",
+      "as_of_utc": "2026-12-12T21:05:00Z",
+      "readiness": {
+        "score": 38,
+        "band": "low",
+        "headline": "Take it easy",
+        "reason": "Synthetic reason text."
+      },
+      "sleep": {
+        "asleep_minutes": 45
+      },
+      "resting_hr_bpm": 54,
+      "hrv_ms": 62,
+      "hrv_kind": "rmssd",
+      "steps": 6400,
+      "active_energy_kcal": 320
+    },
+    "plans": {
+      "generated_at_utc": "2026-12-12T22:00:00Z",
+      "plans": [
+        {
+          "plan_id": "plan-synthetic-1",
+          "name": "Synthetic single move",
+          "exercises": [
+            {
+              "exercise_id": "builtin.v1.synthetic-move-1",
+              "name": "Synthetic move 1",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "today": {
+        "plan_id": "plan-synthetic-1",
+        "program_id": "program-synthetic-1",
+        "local_date": "2026-12-12",
+        "label": "Single A"
+      },
+      "recent_exercises": [
+        {
+          "exercise_id": "builtin.v1.synthetic-move-1",
+          "name": "Synthetic move 1",
+          "kind": "reps"
+        }
+      ],
+      "training": {
+        "local_date": "2026-12-12",
+        "week": {
+          "week_start_local_date": "2026-12-06",
+          "workouts_done": 3,
+          "target": 4,
+          "day_counts": [
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "training_minutes": 150,
+          "volume": 18500,
+          "streak_weeks": 5
+        },
+        "recovery": [
+          {
+            "group": "Chest",
+            "load_milli": 820,
+            "recovered": false
+          },
+          {
+            "group": "Back",
+            "load_milli": 40,
+            "recovered": true
+          },
+          {
+            "group": "Legs",
+            "load_milli": 600,
+            "recovered": false
+          },
+          {
+            "group": "Shoulders",
+            "load_milli": 30,
+            "recovered": true
+          },
+          {
+            "group": "Arms",
+            "load_milli": 20,
+            "recovered": true
+          },
+          {
+            "group": "Core",
+            "load_milli": 10,
+            "recovered": true
+          }
+        ],
+        "next_position": 1,
+        "round_length": 1
+      }
+    },
+    "session": {
+      "title": "Synthetic push day",
+      "started_at_utc": "2026-12-12T17:30:00Z"
+    }
+  },
+  "expected": {
+    "energy": {
+      "state": "ready",
+      "short": "38",
+      "long": "Energy 38 · Low",
+      "description": "Energy 38 · Low",
+      "link": "energy",
+      "gauge": {
+        "value": 38,
+        "max": 100
+      },
+      "lines": [
+        "38",
+        "Low",
+        "As of 4:05 PM"
+      ]
+    },
+    "next_workout": {
+      "state": "ready",
+      "short": "1/1",
+      "long": "Single A · 1 of 1",
+      "description": "Single A · 1 of 1",
+      "link": "today",
+      "lines": [
+        "Single A",
+        "1 of 1",
+        "1 exercise, 1 set"
+      ]
+    },
+    "train": {
+      "state": "ready",
+      "short": "Train",
+      "long": "Train",
+      "description": "Train",
+      "link": "train"
+    },
+    "weekly": {
+      "state": "ready",
+      "short": "3/4",
+      "long": "3 of 4 this week",
+      "description": "3 of 4 this week",
+      "link": "train",
+      "gauge": {
+        "value": 3,
+        "max": 4
+      },
+      "dots": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "sleep": {
+      "state": "ready",
+      "short": "45m",
+      "long": "Slept 45m",
+      "description": "Slept 45m",
+      "link": "sleep",
+      "lines": [
+        "45m"
+      ]
+    },
+    "resting_hr": {
+      "state": "ready",
+      "short": "54",
+      "long": "Resting 54 bpm",
+      "description": "Resting 54 bpm",
+      "link": "heart"
+    },
+    "hrv": {
+      "state": "ready",
+      "short": "62",
+      "long": "HRV 62 ms",
+      "description": "HRV 62 ms",
+      "link": "hrv"
+    },
+    "steps": {
+      "state": "ready",
+      "short": "6,400",
+      "long": "6,400 steps",
+      "description": "6,400 steps",
+      "link": "steps"
+    },
+    "active_kcal": {
+      "state": "ready",
+      "short": "320",
+      "long": "320 kcal",
+      "description": "320 kcal",
+      "link": "home"
+    },
+    "recovery": {
+      "state": "ready",
+      "short": "4/6",
+      "long": "4 of 6 recovered",
+      "description": "4 of 6 recovered",
+      "link": "recovery",
+      "gauge": {
+        "value": 4,
+        "max": 6
+      },
+      "groups": [
+        {
+          "group": "Chest",
+          "load_milli": 820,
+          "recovered": false
+        },
+        {
+          "group": "Back",
+          "load_milli": 40,
+          "recovered": true
+        },
+        {
+          "group": "Legs",
+          "load_milli": 600,
+          "recovered": false
+        }
+      ],
+      "lines": [
+        "Chest",
+        "Back",
+        "Legs",
+        "Estimated recovery"
+      ]
+    }
+  }
+}

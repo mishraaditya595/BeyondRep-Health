@@ -1,0 +1,377 @@
+{
+  "description": "A session started 6 h 1 min ago counts as ended.",
+  "now": "2026-12-08T14:00:00Z",
+  "zone": "America/New_York",
+  "uses_24h": false,
+  "input": {
+    "binding": {
+      "account_key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "unit": "kg"
+    },
+    "health": {
+      "local_date": "2026-12-08",
+      "as_of_utc": "2026-12-08T13:42:00Z",
+      "readiness": {
+        "score": 72,
+        "band": "good",
+        "headline": "Ready to train",
+        "reason": "Synthetic reason text."
+      },
+      "sleep": {
+        "score": 82,
+        "asleep_minutes": 435,
+        "deep_minutes": 80,
+        "rem_minutes": 95
+      },
+      "resting_hr_bpm": 54,
+      "hrv_ms": 62,
+      "hrv_kind": "rmssd",
+      "steps": 6400,
+      "active_energy_kcal": 320
+    },
+    "plans": {
+      "generated_at_utc": "2026-12-08T13:00:00Z",
+      "plans": [
+        {
+          "plan_id": "plan-synthetic-1",
+          "name": "Synthetic upper day",
+          "exercises": [
+            {
+              "exercise_id": "builtin.v1.synthetic-move-1",
+              "name": "Synthetic move 1",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-2",
+              "name": "Synthetic move 2",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-3",
+              "name": "Synthetic move 3",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-4",
+              "name": "Synthetic move 4",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-5",
+              "name": "Synthetic move 5",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            },
+            {
+              "exercise_id": "builtin.v1.synthetic-move-6",
+              "name": "Synthetic move 6",
+              "kind": "reps",
+              "sets": [
+                {
+                  "position": 0,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 1,
+                  "kind": "working",
+                  "target_reps": 8
+                },
+                {
+                  "position": 2,
+                  "kind": "working",
+                  "target_reps": 8
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "today": {
+        "plan_id": "plan-synthetic-1",
+        "program_id": "program-synthetic-1",
+        "local_date": "2026-12-08",
+        "label": "Upper A"
+      },
+      "recent_exercises": [
+        {
+          "exercise_id": "builtin.v1.synthetic-move-1",
+          "name": "Synthetic move 1",
+          "kind": "reps"
+        }
+      ],
+      "training": {
+        "local_date": "2026-12-08",
+        "week": {
+          "week_start_local_date": "2026-12-06",
+          "workouts_done": 3,
+          "target": 4,
+          "day_counts": [
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "training_minutes": 150,
+          "volume": 18500,
+          "streak_weeks": 5
+        },
+        "recovery": [
+          {
+            "group": "Chest",
+            "load_milli": 820,
+            "recovered": false
+          },
+          {
+            "group": "Back",
+            "load_milli": 40,
+            "recovered": true
+          },
+          {
+            "group": "Legs",
+            "load_milli": 600,
+            "recovered": false
+          },
+          {
+            "group": "Shoulders",
+            "load_milli": 30,
+            "recovered": true
+          },
+          {
+            "group": "Arms",
+            "load_milli": 20,
+            "recovered": true
+          },
+          {
+            "group": "Core",
+            "load_milli": 10,
+            "recovered": true
+          }
+        ],
+        "next_position": 2,
+        "round_length": 4
+      }
+    },
+    "session": {
+      "title": "Upper A",
+      "started_at_utc": "2026-12-08T07:59:00Z"
+    }
+  },
+  "expected": {
+    "energy": {
+      "state": "ready",
+      "short": "72",
+      "long": "Energy 72 · Good",
+      "description": "Energy 72 · Good",
+      "link": "energy",
+      "gauge": {
+        "value": 72,
+        "max": 100
+      },
+      "lines": [
+        "72",
+        "Good",
+        "As of 8:42 AM"
+      ]
+    },
+    "next_workout": {
+      "state": "ready",
+      "short": "2/4",
+      "long": "Upper A · 2 of 4",
+      "description": "Upper A · 2 of 4",
+      "link": "today",
+      "lines": [
+        "Upper A",
+        "2 of 4",
+        "6 exercises, 18 sets"
+      ]
+    },
+    "train": {
+      "state": "ready",
+      "short": "Train",
+      "long": "Train",
+      "description": "Train",
+      "link": "train"
+    },
+    "weekly": {
+      "state": "ready",
+      "short": "3/4",
+      "long": "3 of 4 this week",
+      "description": "3 of 4 this week",
+      "link": "train",
+      "gauge": {
+        "value": 3,
+        "max": 4
+      },
+      "dots": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "sleep": {
+      "state": "ready",
+      "short": "7h 15m",
+      "long": "Slept 7h 15m",
+      "description": "Slept 7h 15m",
+      "link": "sleep",
+      "lines": [
+        "7h 15m",
+        "Sleep score 82"
+      ]
+    },
+    "resting_hr": {
+      "state": "ready",
+      "short": "54",
+      "long": "Resting 54 bpm",
+      "description": "Resting 54 bpm",
+      "link": "heart"
+    },
+    "hrv": {
+      "state": "ready",
+      "short": "62",
+      "long": "HRV 62 ms",
+      "description": "HRV 62 ms",
+      "link": "hrv"
+    },
+    "steps": {
+      "state": "ready",
+      "short": "6,400",
+      "long": "6,400 steps",
+      "description": "6,400 steps",
+      "link": "steps"
+    },
+    "active_kcal": {
+      "state": "ready",
+      "short": "320",
+      "long": "320 kcal",
+      "description": "320 kcal",
+      "link": "home"
+    },
+    "recovery": {
+      "state": "ready",
+      "short": "4/6",
+      "long": "4 of 6 recovered",
+      "description": "4 of 6 recovered",
+      "link": "recovery",
+      "gauge": {
+        "value": 4,
+        "max": 6
+      },
+      "groups": [
+        {
+          "group": "Chest",
+          "load_milli": 820,
+          "recovered": false
+        },
+        {
+          "group": "Back",
+          "load_milli": 40,
+          "recovered": true
+        },
+        {
+          "group": "Legs",
+          "load_milli": 600,
+          "recovered": false
+        }
+      ],
+      "lines": [
+        "Chest",
+        "Back",
+        "Legs",
+        "Estimated recovery"
+      ]
+    }
+  }
+}

@@ -15,9 +15,19 @@ import `in`.beyondrep.wear.exercise.HealthServicesSensors
 import `in`.beyondrep.wear.exercise.WorkoutServiceControl
 import `in`.beyondrep.wear.workout.RunnerFactory
 import `in`.beyondrep.wear.workout.WorkoutRunner
+import `in`.beyondrep.wear.complication.ComplicationUpdates
+import `in`.beyondrep.wear.passive.PassiveControl
+import `in`.beyondrep.wear.passive.PassiveRegistration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -33,9 +43,10 @@ class WatchGraph(
     private val appContext: Context,
     databaseName: String = "beyondrep_watch.db",
     items: DataItems = WearDataItems(appContext.applicationContext),
+    private val passive: PassiveControl = PassiveRegistration,
 ) {
-    val dispatcher: CoroutineDispatcher =
-        Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "beyondrep-journal") }.asCoroutineDispatcher()
+    private val executor = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "beyondrep-journal") }
+    val dispatcher: CoroutineDispatcher = executor.asCoroutineDispatcher()
 
     val journal = WatchJournal(AndroidSqlDatabase(appContext, databaseName))
     val inbox = PhoneInbox(journal)
@@ -46,6 +57,46 @@ class WatchGraph(
 
     fun bump() {
         _revision.value += 1
+        scheduleComplicationUpdate()
+    }
+
+    private val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var pendingUpdate: Job? = null
+    private var lastBound: Boolean? = null
+
+    /**
+     * Complications and Tiles read the journal again 2 s after the last write (writes come in
+     * bursts). When a binding appears, passive data is registered; when it is gone (sign-out,
+     * account cleared), passive data stops.
+     */
+    private fun scheduleComplicationUpdate() {
+        synchronized(this) {
+            pendingUpdate?.cancel()
+            pendingUpdate = updateScope.launch {
+                delay(2_000)
+                ComplicationUpdates.requestAll(appContext)
+                val bound = try {
+                    withContext(dispatcher) { journal.binding() != null }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    return@launch
+                }
+                val wasBound = synchronized(this@WatchGraph) { lastBound }
+                // A binding that appears (sign-in, or the first one this process sees) registers
+                // the granted passive types through this graph; one that goes stops them. The
+                // binding is remembered only once that finished, so a cancelled run tries again.
+                if (wasBound == true && !bound) passive.unregister(appContext)
+                if (wasBound != true && bound) passive.register(appContext, this@WatchGraph)
+                synchronized(this@WatchGraph) { lastBound = bound }
+            }
+        }
+    }
+
+    /** Stops the pending complication update and the journal thread (tests; the app's graph lives as long as the process). */
+    fun close() {
+        updateScope.cancel()
+        executor.shutdown()
     }
 
     private val _phoneReachable = MutableStateFlow(false)

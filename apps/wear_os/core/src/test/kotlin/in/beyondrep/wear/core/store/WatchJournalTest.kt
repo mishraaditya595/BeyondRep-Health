@@ -10,6 +10,8 @@ import `in`.beyondrep.wear.core.contracts.SetValues
 import `in`.beyondrep.wear.core.contracts.WatchMessage
 import `in`.beyondrep.wear.core.contracts.WatchMessageBody
 import `in`.beyondrep.wear.core.contracts.WorkoutEventV2
+import `in`.beyondrep.wear.core.activity.ActivityKind
+import `in`.beyondrep.wear.core.link.PhoneInbox
 import `in`.beyondrep.wear.core.session.SessionMachine
 import `in`.beyondrep.wear.core.session.WorkoutReplay
 import kotlinx.serialization.json.JsonObject
@@ -408,12 +410,12 @@ class WatchJournalTest {
     }
 
     @Test
-    fun schemaVersionIsFourAndReopeningKeepsRows() {
+    fun schemaVersionIsFiveAndReopeningKeepsRows() {
         val journal = open()
         journal.saveBinding(TestMessages.binding())
         val reopened = open()
         assertEquals(TestMessages.keyA, reopened.binding()?.accountKey)
-        assertEquals(SqlValue.Int64(4), db().query("PRAGMA user_version").first().first())
+        assertEquals(SqlValue.Int64(5), db().query("PRAGMA user_version").first().first())
     }
 
     // Heart rate and calories of a finished workout (stage 3b)
@@ -560,7 +562,7 @@ class WatchJournalTest {
         val journal = open()
         assertEquals(key, journal.binding()?.accountKey)
         assertEquals("delivered", journal.delivery(session))
-        assertEquals(SqlValue.Int64(4), db().query("PRAGMA user_version").first().first())
+        assertEquals(SqlValue.Int64(5), db().query("PRAGMA user_version").first().first())
         journal.saveWorkoutHealth(session, key, healthMessage(), endedMs)
         assertEquals(1, journal.pendingWorkoutHealth(key, 10).size)
     }
@@ -968,5 +970,194 @@ class WatchJournalTest {
         journal.saveFollower(phoneWorkout, TestMessages.keyA, 1, "following")
         assertFalse(journal.pruneStale(1_000 + 91 * 86_400_000L))
         assertNotNull(journal.binding())
+    }
+    // Today's passive steps and heart rate (Health Services; never sent, never in the outbox)
+
+    private val today = "2026-12-08"
+
+    private fun passiveRows(): Int = (db().query("SELECT COUNT(*) FROM passive_today").first().first() as SqlValue.Int64).v.toInt()
+
+    @Test
+    fun passiveTodayIsKeptForTodayOnly() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        assertTrue(journal.savePassive(TestMessages.keyA, today, 6400, 72, 1_000))
+        assertEquals(PassiveToday(TestMessages.keyA, today, 6400, 72, 1_000), journal.passiveToday(TestMessages.keyA, today))
+        assertEquals(PassiveToday(TestMessages.keyA, today, 6400, 72, 1_000), open().passiveToday(TestMessages.keyA, today), "survives reopen")
+        assertNull(journal.passiveToday(TestMessages.keyB, today))
+    }
+
+    @Test
+    fun passivePointFromYesterdayIsNotShownToday() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        assertTrue(journal.savePassive(TestMessages.keyA, "2026-12-07", 9800, null, null))
+        assertNull(journal.passiveToday(TestMessages.keyA, today))
+        assertEquals(0, passiveRows())
+    }
+
+    @Test
+    fun passiveUpdateReplacesSteps() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        journal.savePassive(TestMessages.keyA, today, 6400, 72, 1_000)
+        journal.savePassive(TestMessages.keyA, today, 7100, null, null)
+        assertEquals(PassiveToday(TestMessages.keyA, today, 7100, 72, 1_000), journal.passiveToday(TestMessages.keyA, today))
+        journal.savePassive(TestMessages.keyA, today, null, 80, 2_000)
+        assertEquals(PassiveToday(TestMessages.keyA, today, 7100, 80, 2_000), journal.passiveToday(TestMessages.keyA, today))
+        assertEquals(1, passiveRows())
+        // A new day starts fresh: yesterday's heart rate is not carried over.
+        journal.savePassive(TestMessages.keyA, "2026-12-09", 10, null, null)
+        assertEquals(PassiveToday(TestMessages.keyA, "2026-12-09", 10, null, null), journal.passiveToday(TestMessages.keyA, "2026-12-09"))
+    }
+
+    @Test
+    fun passiveLateBatchForYesterdayKeepsToday() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        assertTrue(journal.savePassive(TestMessages.keyA, today, 6400, 72, 1_000))
+        assertFalse(journal.savePassive(TestMessages.keyA, "2026-12-07", 9800, 60, 500))
+        assertEquals(PassiveToday(TestMessages.keyA, today, 6400, 72, 1_000), journal.passiveToday(TestMessages.keyA, today))
+    }
+
+    @Test
+    fun passiveIsIgnoredWithoutBindingOrForAnotherAccount() {
+        val journal = open()
+        assertFalse(journal.savePassive(TestMessages.keyA, today, 6400, 72, 1_000))
+        assertEquals(0, passiveRows())
+        journal.saveBinding(TestMessages.binding(TestMessages.keyA))
+        assertFalse(journal.savePassive(TestMessages.keyB, today, 6400, 72, 1_000))
+        assertEquals(0, passiveRows())
+        assertNull(journal.passiveToday(TestMessages.keyB, today))
+    }
+
+    @Test
+    fun passiveTodayClearedWhenBindingChangesAccount() {
+        val journal = open()
+        val inbox = PhoneInbox(journal)
+        inbox.receiveQueued(TestMessages.binding(TestMessages.keyA, at = "2026-12-08T10:00:00Z").encode(), Instant.parse("2026-12-08T10:00:01Z"))
+        assertTrue(journal.savePassive(TestMessages.keyA, today, 6400, 72, 1_000))
+        inbox.receiveQueued(TestMessages.binding(TestMessages.keyB, at = "2026-12-08T11:00:00Z").encode(), Instant.parse("2026-12-08T11:00:01Z"))
+        assertEquals(TestMessages.keyB, journal.binding()?.accountKey)
+        assertNull(journal.passiveToday(TestMessages.keyA, today))
+        assertEquals(0, passiveRows())
+    }
+
+    @Test
+    fun passiveTodayClearedOnAccountCleared() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        journal.savePassive(TestMessages.keyA, today, 6400, 72, 1_000)
+        journal.clearAccount(TestMessages.keyB, wipeUnsent = false)
+        assertEquals(1, passiveRows(), "another key's clear keeps the row")
+        journal.clearAccount(TestMessages.keyA, wipeUnsent = false)
+        assertEquals(0, passiveRows())
+    }
+
+    @Test
+    fun passiveTodayGoesWithAStaleBinding() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        journal.recordReceived(1_000)
+        journal.savePassive(TestMessages.keyA, today, 6400, 72, 1_000)
+        assertTrue(journal.pruneStale(1_000 + 91 * 86_400_000L))
+        assertEquals(0, passiveRows())
+    }
+
+    @Test
+    fun passiveNeverEntersTheOutbox() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        recordSession(journal, 1)
+        val before = journal.pendingOutbox(100)
+        journal.savePassive(TestMessages.keyA, today, 6400, 72, 1_000)
+        journal.savePassive(TestMessages.keyA, today, 7100, 80, 2_000)
+        assertEquals(before, journal.pendingOutbox(100))
+    }
+
+    @Test
+    fun version4DatabaseGainsPassiveTable() {
+        val files = JournalFiles()
+        try {
+            val first = files.db()
+            WatchJournal(first).saveBinding(TestMessages.binding())
+            first.execute("DROP TABLE passive_today")
+            first.execute("PRAGMA user_version = 4")
+            first.close()
+
+            val db = files.db()
+            val journal = WatchJournal(db)
+            assertEquals(TestMessages.keyA, journal.binding()?.accountKey)
+            assertEquals(SqlValue.Int64(5), db.query("PRAGMA user_version").first().first())
+            assertTrue(journal.savePassive(TestMessages.keyA, today, 6400, null, null))
+            assertEquals(6400, journal.passiveToday(TestMessages.keyA, today)?.steps)
+        } finally {
+            files.close()
+        }
+    }
+
+    @Test
+    fun complicationSessionPrefersTheOwnWorkout() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        assertNull(journal.complicationSession(key))
+        // A followed phone workout and an activity exist too; the watch's own workout still wins.
+        assertTrue(journal.savePhoneState(fixture("session_state_phone"), 1_000))
+        journal.clearFollower()
+        journal.startActivity("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ActivityKind.RUN, false, 5_000, 0)
+        assertNotNull(journal.phoneState(key))
+        assertNotNull(journal.activeActivity(key))
+        recordSession(journal, 1)
+        val line = assertNotNull(journal.complicationSession(key))
+        assertEquals("Synthetic push day", line.title)
+        assertEquals(Instant.ofEpochSecond(1_792_000_001), line.startedAt)
+        assertNull(journal.complicationSession(TestMessages.keyB))
+    }
+
+    @Test
+    fun complicationSessionFallsBackToThePhoneWorkoutThenAnActivity() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        assertTrue(journal.savePhoneState(fixture("session_state_phone"), 1_000))
+        // Receiving the phone's workout makes this watch follow it.
+        assertEquals("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", journal.follower()?.sessionId)
+        assertEquals(
+            SessionLine("Synthetic push day", Instant.parse("2026-10-23T11:00:00Z")),
+            journal.complicationSession(key),
+        )
+        journal.clearAccount(key, wipeUnsent = true)
+        journal.saveBinding(TestMessages.binding())
+        assertNull(journal.complicationSession(key))
+        journal.startActivity("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ActivityKind.RUN, false, 5_000, 0)
+        assertEquals(SessionLine("Outdoor run", Instant.ofEpochMilli(5_000)), journal.complicationSession(key))
+    }
+
+    @Test
+    fun aPhoneWorkoutThisWatchDoesNotFollowHasNoComplicationLine() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        assertTrue(journal.savePhoneState(fixture("session_state_phone"), 1_000))
+        // The watch stopped following (no follower row): the phone's workout is not resumed here.
+        journal.clearFollower()
+        assertNotNull(journal.phoneState(key))
+        assertNull(journal.complicationSession(key))
+        // A follower row for another session or another account does not count either.
+        journal.saveFollower("cccccccc-cccc-4ccc-8ccc-cccccccccccc", key, 1_000, "following")
+        assertNull(journal.complicationSession(key))
+        journal.saveFollower("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", TestMessages.keyB, 1_000, "following")
+        assertNull(journal.complicationSession(key))
+        journal.saveFollower("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", key, 1_000, "following")
+        assertEquals("Synthetic push day", journal.complicationSession(key)?.title)
+    }
+
+    @Test
+    fun anEndedSessionHasNoComplicationLine() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        val m = machine()
+        val events = m.start("Synthetic push day").toMutableList()
+        events.add(m.complete())
+        journal.record(events, WorkoutReplay.replay(events))
+        assertNull(journal.complicationSession(key))
     }
 }
