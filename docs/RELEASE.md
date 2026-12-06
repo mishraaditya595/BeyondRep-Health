@@ -1154,3 +1154,11 @@ Play Console: before a Wear OS release, complete the background body sensors dec
 | Phone disconnected | not run |
 | Wear OS passive permission prompt, and a denial | not run |
 | Battery over a day with passive monitoring | not run |
+
+## Logger Previous column (device checks, none run)
+
+UI only; no database job.
+
+- [ ] On an iPhone, log 45 kg × 12 in a workout, then start the same workout again: Previous shows "45 × 12" in full, with no "…".
+- [ ] A heavier value such as 102.5 × 12 shrinks slightly to fit instead of being cut; at 200% text it is still whole.
+- [ ] A previous set logged in lb while this set is in kg shows its unit ("100lb × 12"); tapping it still copies the values.
