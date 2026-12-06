@@ -1110,6 +1110,20 @@ class _SetEditorTileState extends State<SetEditorTile> {
     return '$load$u × $count';
   }
 
+  /// [_previousText] for the narrow Previous cell: without the unit when it
+  /// is the one this set is entered in, as the column header names it.
+  String _previousCellText(WorkoutSetRecord p) {
+    final lb = p.inputUnit == LoadUnit.lb;
+    if (p.durationSeconds != null ||
+        p.loadGrams == null ||
+        lb != (unit == LoadUnit.lb)) {
+      return _previousText(p);
+    }
+    var load = _savedWeightText(p.loadGrams, p.inputUnit);
+    if (load.endsWith('.0')) load = load.substring(0, load.length - 2);
+    return '$load × ${p.reps?.toString() ?? '?'}';
+  }
+
   void _usePrevious(WorkoutSetRecord p) {
     setState(() {
       unit = p.inputUnit == LoadUnit.unknown ? LoadUnit.kg : p.inputUnit;
@@ -1309,13 +1323,17 @@ class _SetEditorTileState extends State<SetEditorTile> {
                               : null,
                           child: SizedBox(
                             height: 48,
+                            // The column is narrow on a phone: shrink a long
+                            // value to fit rather than cut it off.
                             child: Center(
-                              child: Text(
-                                _previousText(previous),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.mutedColor,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  _previousCellText(previous),
+                                  maxLines: 1,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.mutedColor,
+                                  ),
                                 ),
                               ),
                             ),
