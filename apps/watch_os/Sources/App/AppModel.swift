@@ -667,14 +667,16 @@ final class AppModel: ObservableObject {
         return true
     }
 
-    func followerRetry(commandId: String) {
-        guard let follower, let json = follower.retry(commandId: commandId, now: Date()) else { return }
-        liveLink.send(json: json)
+    /// The notice's Try again: every failed command, each with its own id.
+    func followerRetryFailed() {
+        guard let follower else { return }
+        for json in follower.retryFailed(now: Date()) { liveLink.send(json: json) }
         revision += 1
     }
 
-    func followerDismiss(commandId: String) {
-        follower?.dismiss(commandId: commandId)
+    /// The notice's Dismiss: hides every failed or refused command.
+    func followerDismissProblems() {
+        follower?.dismissProblems()
         revision += 1
     }
 

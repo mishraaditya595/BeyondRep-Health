@@ -207,24 +207,22 @@ struct FollowerSetPage: View {
         .accessibilityAddTraits(focus == field ? .isSelected : [])
     }
 
-    /// A command the iPhone refused or never confirmed, with what to do.
+    /// The newest command the iPhone refused or never confirmed, with what
+    /// to do: one notice, however many went wrong.
     @ViewBuilder
     private var failures: some View {
-        ForEach(follower.commands.filter { $0.phase != .pending }, id: \.id) { command in
-            FollowerCommandNotice(model: model, command: command)
+        if let problem = follower.problem {
+            FollowerCommandNotice(model: model, command: problem)
         }
     }
 
     private func reset() {
-        guard let current else {
+        // What the boxes show is what Log set sends (an empty phone set shows
+        // and sends 10 reps).
+        guard let current, let next = state.prefill(setId: current.set.setId, unit: model.inputUnit) else {
             values = nil
             return
         }
-        let set = current.set
-        let unitName = set.inputUnit ?? model.inputUnit
-        let next = SetValues(
-            setId: set.setId, exerciseId: current.exercise.exerciseId, position: set.position, kind: set.kind,
-            inputUnit: unitName, reps: set.reps, durationSeconds: set.durationSeconds, loadGrams: set.loadGrams)
         values = next
         focus = current.exercise.isTimed ? .seconds : .weight
         crown = SetInput.value(of: focus, in: next)
@@ -256,10 +254,10 @@ struct FollowerCommandNotice: View {
                 .multilineTextAlignment(.center)
             HStack {
                 if command.phase == .failed {
-                    Button("Try again") { model.followerRetry(commandId: command.id) }
+                    Button("Try again") { model.followerRetryFailed() }
                         .frame(minHeight: 44)
                 }
-                Button("Dismiss") { model.followerDismiss(commandId: command.id) }
+                Button("Dismiss") { model.followerDismissProblems() }
                     .frame(minHeight: 44)
             }
         }
@@ -379,8 +377,8 @@ struct FollowerActivityPage: View {
                 Button("Discard", role: .destructive) { confirming = .discard }
                     .frame(minHeight: 44)
                     .disabled(stale || pending)
-                ForEach(follower.commands.filter { $0.phase != .pending }, id: \.id) { command in
-                    FollowerCommandNotice(model: model, command: command)
+                if let problem = follower.problem {
+                    FollowerCommandNotice(model: model, command: problem)
                 }
             }
             .padding(.horizontal, 6)
