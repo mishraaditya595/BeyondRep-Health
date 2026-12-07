@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -187,6 +188,14 @@ private fun Browser(
     val pager = rememberPagerState(initialPage = initialPage, pageCount = { 2 })
     LaunchedEffect(link) {
         val target = link ?: return@LaunchedEffect
+        // The nav host sets its graph when it first composes, which is after this effect runs. A
+        // link that arrives with that first frame (a complication tap on a cold start) has to wait
+        // for the graph, or its navigation is dropped and the watch stays on the pages.
+        var frames = 0
+        while (nav.currentDestination == null && frames < 120) {
+            withFrameNanos {}
+            frames++
+        }
         // Every link starts from the pages, so taps never pile up screens.
         nav.popBackStack(Routes.PAGES, inclusive = false)
         when (target) {
