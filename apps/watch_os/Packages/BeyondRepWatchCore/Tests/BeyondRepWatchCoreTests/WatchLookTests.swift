@@ -76,4 +76,33 @@ final class WatchLookTests: XCTestCase {
         XCTAssertEqual(lines.count, 2)
         XCTAssertTrue(lines.allSatisfy { $0.color != .heart })
     }
+
+    func testFatigueLevelColoursAndWords() {
+        XCTAssertEqual(FatigueLevel.light.rgb, 0xE8C8A0)
+        XCTAssertEqual(FatigueLevel.moderate.rgb, 0xE49160)
+        XCTAssertEqual(FatigueLevel.heavy.rgb, 0xDF5A42)
+        XCTAssertEqual(FatigueLevel.allCases.map(\.spoken), ["light fatigue", "moderate fatigue", "heavy fatigue"])
+    }
+
+    func testFatigueLevelCutPoints() {
+        XCTAssertNil(FatigueLevel.of(loadMilli: 99, recovered: true))
+        XCTAssertNil(FatigueLevel.of(loadMilli: 500, recovered: true))
+        XCTAssertEqual(FatigueLevel.of(loadMilli: 100, recovered: false), .light)
+        XCTAssertEqual(FatigueLevel.of(loadMilli: 399, recovered: false), .light)
+        XCTAssertEqual(FatigueLevel.of(loadMilli: 400, recovered: false), .moderate)
+        XCTAssertEqual(FatigueLevel.of(loadMilli: 699, recovered: false), .moderate)
+        XCTAssertEqual(FatigueLevel.of(loadMilli: 700, recovered: false), .heavy)
+        XCTAssertEqual(FatigueLevel.of(loadMilli: 1000, recovered: false), .heavy)
+    }
+
+    func testRecoverySpokenNamesTheLevelAndLoad() {
+        XCTAssertEqual(
+            WatchLook.recoverySpoken(group: "Chest", loadMilli: 700, recovered: false),
+            "Chest, heavy fatigue, 70 percent load")
+        XCTAssertEqual(
+            WatchLook.recoverySpoken(group: "Back", loadMilli: 250, recovered: false),
+            "Back, light fatigue, 25 percent load")
+        XCTAssertEqual(
+            WatchLook.recoverySpoken(group: "Chest", loadMilli: 60, recovered: true), "Chest, recovered")
+    }
 }
