@@ -6,6 +6,9 @@ import 'beyondrep_theme.dart';
 /// same on every screen.
 enum NsMetric { training, time, distance, heart, energy, sleep, activity, body }
 
+/// Steps of the training copper ramp used by calendars and trend bars.
+enum NsTrainingShade { low, mid, high }
+
 extension NsMetricColors on ThemeData {
   /// Foreground colour for [metric] in the current brightness.
   Color metricColor(NsMetric metric) {
@@ -27,6 +30,23 @@ extension NsMetricColors on ThemeData {
         dark ? BeyondRepPalette.activityDark : BeyondRepPalette.activityLight,
       NsMetric.body =>
         dark ? BeyondRepPalette.bodyDark : BeyondRepPalette.bodyLight,
+    };
+  }
+
+  /// Copper ramp step for [shade] in the current brightness.
+  Color trainingShade(NsTrainingShade shade) {
+    final dark = brightness == Brightness.dark;
+    return switch (shade) {
+      NsTrainingShade.low =>
+        dark
+            ? BeyondRepPalette.trainingLowDark
+            : BeyondRepPalette.trainingLowLight,
+      NsTrainingShade.mid =>
+        dark
+            ? BeyondRepPalette.trainingMidDark
+            : BeyondRepPalette.trainingMidLight,
+      NsTrainingShade.high =>
+        dark ? BeyondRepPalette.trainingDark : BeyondRepPalette.trainingLight,
     };
   }
 }

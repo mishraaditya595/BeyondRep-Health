@@ -309,6 +309,26 @@ void main() {
     expect(find.bySemanticsLabel('Week streak, 1 week'), findsOneWidget);
   });
 
+  testWidgets('strength trend: last bar is high copper, earlier bars mid', (
+    tester,
+  ) async {
+    tallView(tester);
+    writeWorkout('wk1', startedAtUtc: DateTime.utc(2026, 10, 20, 10));
+    writeWorkout('wk2', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    final theme = Theme.of(tester.element(find.byType(NsBarChart)));
+    final bars = tester.widget<NsBarChart>(find.byType(NsBarChart)).bars;
+    expect(bars, hasLength(2));
+    expect(
+      bars.first.segments.single.color,
+      theme.trainingShade(NsTrainingShade.mid),
+    );
+    expect(
+      bars.last.segments.single.color,
+      theme.trainingShade(NsTrainingShade.high),
+    );
+  });
+
   testWidgets('a zero streak keeps the muted dash', (tester) async {
     tallView(tester);
     writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 9, 1, 10));

@@ -50,6 +50,17 @@ void main() {
     expect(light.metricColor(NsMetric.sleep), BeyondRepPalette.sleepLight);
   });
 
+  test('trainingShade returns the copper ramp', () {
+    final dark = BeyondRepTheme.build(Brightness.dark);
+    final light = BeyondRepTheme.build(Brightness.light);
+    expect(dark.trainingShade(NsTrainingShade.low), const Color(0xFF7A533C));
+    expect(dark.trainingShade(NsTrainingShade.mid), const Color(0xFFA76E4C));
+    expect(dark.trainingShade(NsTrainingShade.high), const Color(0xFFE49160));
+    expect(light.trainingShade(NsTrainingShade.low), const Color(0xFFE9CDB8));
+    expect(light.trainingShade(NsTrainingShade.mid), const Color(0xFFC98A63));
+    expect(light.trainingShade(NsTrainingShade.high), const Color(0xFFA05228));
+  });
+
   test('heart is not the destructive colour', () {
     final dark = BeyondRepTheme.build(Brightness.dark);
     expect(dark.metricColor(NsMetric.heart), isNot(BeyondRepPalette.redDark));

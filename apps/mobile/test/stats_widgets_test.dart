@@ -6,6 +6,8 @@ import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/core/design/stats.dart';
 
+import 'support/contrast.dart';
+
 void main() {
   testWidgets('StatTile shows value, unit, trend and caption', (tester) async {
     await tester.pumpWidget(
@@ -192,6 +194,46 @@ void main() {
     double light(Color? c) => HSLColor.fromColor(c!).lightness;
     expect(light(one), isNot(light(two)));
     expect(light(two), isNot(light(three)));
+  });
+
+  testWidgets('levels 1 to 3 fill with the training ramp', (tester) async {
+    for (final brightness in Brightness.values) {
+      final theme = BeyondRepTheme.build(brightness);
+      await pumpCal(tester, levels: const {1: 1, 2: 2, 3: 3}, theme: theme);
+      await tester.pumpAndSettle();
+      expect(cellColor(tester, 1), theme.trainingShade(NsTrainingShade.low));
+      expect(cellColor(tester, 2), theme.trainingShade(NsTrainingShade.mid));
+      expect(cellColor(tester, 3), theme.trainingShade(NsTrainingShade.high));
+      expect(
+        cellColor(tester, 4),
+        theme.colorScheme.onSurface.withValues(alpha: .06),
+      );
+    }
+  });
+
+  testWidgets('day numbers keep 4.5:1 on every level', (tester) async {
+    for (final brightness in Brightness.values) {
+      final theme = BeyondRepTheme.build(brightness);
+      await pumpCal(tester, levels: const {1: 1, 2: 2, 3: 3}, theme: theme);
+      await tester.pumpAndSettle();
+      for (final day in [1, 2, 3]) {
+        final fill = cellColor(tester, day)!;
+        final text = tester.widget<Text>(
+          find.descendant(
+            of: find.byKey(ValueKey('ns-calendar-day-$day')),
+            matching: find.text('$day'),
+          ),
+        );
+        final ink =
+            text.style?.color ??
+            DefaultTextStyle.of(tester.element(find.text('$day'))).style.color!;
+        expect(
+          contrast(ink, fill),
+          greaterThanOrEqualTo(4.5),
+          reason: '$brightness level $day',
+        );
+      }
+    }
   });
 
   testWidgets('marked day shows a dot', (tester) async {

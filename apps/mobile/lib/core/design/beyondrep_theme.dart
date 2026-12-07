@@ -39,6 +39,11 @@ class BeyondRepPalette {
   // Metric colours (see core/design/metric_colors.dart).
   static const trainingDark = Color(0xFFE49160);
   static const trainingLight = Color(0xFFA05228);
+  // Training chart ramp; the high step is trainingDark / trainingLight.
+  static const trainingLowDark = Color(0xFF7A533C);
+  static const trainingMidDark = Color(0xFFA76E4C);
+  static const trainingLowLight = Color(0xFFE9CDB8);
+  static const trainingMidLight = Color(0xFFC98A63);
   static const timeDark = Color(0xFFFFD54A);
   static const timeLight = Color(0xFF8A6400);
   static const distanceDark = Color(0xFF5CC8FF);
