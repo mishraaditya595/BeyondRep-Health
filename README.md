@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/beyondrep-icon-rounded.svg" alt="BeyondRep logo: a runner going uphill on a copper tile" width="112" height="112"></p>
+
 # BeyondRep
 
 **Train consistently. Understand your health. Keep control of your data.**

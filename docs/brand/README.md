@@ -5,6 +5,7 @@ The BeyondRep mark is a runner going uphill: steady progress, not max effort. Ch
 | File | Use |
 | --- | --- |
 | `beyondrep-icon.svg` | Master app icon: dark runner and path on a copper square. iOS, watchOS and Android round or squircle the corners themselves. |
+| `beyondrep-icon-rounded.svg` | The icon with rounded corners, for documents such as the repository README. |
 | `beyondrep-mark.svg` | The mark alone, copper on transparent, for light or dark surfaces outside an icon tile. |
 
 Colours: copper `#E49160` tile, dark `#171513` runner. On light backgrounds the mark can also be drawn in `#171513`.
