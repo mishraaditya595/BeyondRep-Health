@@ -5,20 +5,20 @@
      (docs/DESIGN_SYSTEM.md), pinned here because the global tokens switch
      to their light values in light mode. The light phone screen uses the
      light tokens. Only the phone's metal frame is illustration colour. */
-  --cine-canvas: #0b0f13;
-  --cine-surface: #171e24;
-  --cine-ink: #f5f7f6;
-  --cine-muted: #a5b0b8;
-  --cine-border: #34404a;
-  --cine-accent: var(--lime);
+  --cine-canvas: #171513;
+  --cine-surface: #23211f;
+  --cine-ink: #f5f3f0;
+  --cine-muted: #b5aa9f;
+  --cine-border: #383431;
+  --cine-accent: var(--copper);
   --cine-sleep: #c1a9ff;
   --cine-hero-from: var(--hero-from);
   --cine-hero-to: var(--hero-to);
-  --cine-light-canvas: #f2f5f1;
-  --cine-light-ink: #172b22;
-  --cine-light-muted: #586e62;
-  --cine-light-border: #d7e2d8;
-  --cine-forest: #316946;
+  --cine-light-canvas: #f5f0ea;
+  --cine-light-ink: #2a1f18;
+  --cine-light-muted: #6f5f54;
+  --cine-light-border: #e6dacd;
+  --cine-light-accent: #a05228;
   --cine-body: color-mix(in srgb, var(--cine-ink) 84%, var(--cine-canvas));
   position: relative;
   color: var(--cine-ink);
@@ -80,23 +80,23 @@
   .motion-ready .cine-static { display: none; }
   .cine-grid {
     position: absolute; inset: -50%; z-index: -3;
-    background-image: linear-gradient(#a0cbab13 1px,transparent 1px),linear-gradient(90deg,#a0cbab13 1px,transparent 1px);
+    background-image: linear-gradient(#cfaf9c13 1px,transparent 1px),linear-gradient(90deg,#cfaf9c13 1px,transparent 1px);
     background-size: 64px 64px; transform: perspective(600px) rotateX(52deg) translateY(calc(var(--p, 0)*100px)); will-change: transform;
     mask-image: radial-gradient(ellipse,#000,transparent 65%); pointer-events: none;
   }
   .cine-halo {
     position: absolute; z-index: -2; width: 65vw; height: 65vw; max-width: 960px; max-height: 960px;
-    left: 73%; top: 51%; border: 1px solid #d6ff6030; border-radius: 50%;
+    left: 73%; top: 51%; border: 1px solid #e4916030; border-radius: 50%;
     transform: translate(-50%,-50%) rotateX(20deg) rotateZ(calc(var(--p, 0)*100deg)) scale(calc(.85 + var(--p, 0)*.25)); will-change: transform;
-    box-shadow: 0 0 100px #c7ff4510,inset 0 0 80px #a6ff3310; pointer-events: none;
+    box-shadow: 0 0 100px #e3916110,inset 0 0 80px #e0865210; pointer-events: none;
   }
-  .cine-halo::before,.cine-halo::after { content: ''; position: absolute; inset: 12%; border: 1px dashed #d6ff6030; border-radius: 50%; }
+  .cine-halo::before,.cine-halo::after { content: ''; position: absolute; inset: 12%; border: 1px dashed #e4916030; border-radius: 50%; }
   .cine-halo::after { inset: 25%; border-style: solid; }
-  .cine-halo i { position: absolute; top: 7%; left: 25%; width: 9px; height: 9px; background: var(--cine-accent); border-radius: 50%; box-shadow: 0 0 24px #d6ff60; }
+  .cine-halo i { position: absolute; top: 7%; left: 25%; width: 9px; height: 9px; background: var(--cine-accent); border-radius: 50%; box-shadow: 0 0 24px #e49160; }
   .cine-word {
     position: absolute; z-index: -2; left: 42%; top: 50%; transform: translateY(-50%);
     font-size: clamp(120px,25vw,430px); font-weight: 950; line-height: .8; letter-spacing: -.12em;
-    color: #d6ff6009; white-space: nowrap; user-select: none; pointer-events: none;
+    color: #e4916009; white-space: nowrap; user-select: none; pointer-events: none;
   }
   .motion-ready .cine-scene { position: absolute; left: 5vw; top: 50%; width: 42%; max-width: 600px; transform: translateY(-50%); z-index: 5; margin: 0; will-change: transform, opacity; }
   /* Before the script draws the first frame, only chapter one shows. */
@@ -110,13 +110,13 @@
   .cine-rig { position: absolute; top: 50%; left: 50%; width: 240px; height: 468px; transform-style: preserve-3d; will-change: transform,opacity; }
   .cine-phone {
     position: absolute; inset: 0; border-radius: 36px; padding: 8px;
-    background: linear-gradient(140deg,#707d75 0%,#232d2d 14%,#101718 47%,#64716a 82%,#141b1b 100%);
-    border: 1px solid #7a8a7f; box-shadow: 15px 28px 60px #0009,0 0 35px #b9ff6020; overflow: hidden;
+    background: linear-gradient(140deg,#7d7670 0%,#2d2823 14%,#161412 47%,#716a64 82%,#1a1715 100%);
+    border: 1px solid #8a817a; box-shadow: 15px 28px 60px #0009,0 0 35px #e7a17820; overflow: hidden;
   }
   .cine-screen { height: 100%; overflow: hidden; border-radius: 29px; background: var(--cine-canvas); padding: 12px 12px 15px; color: var(--cine-ink); font-size: 10px; position: relative; }
   .cine-screen.cine-light { background: var(--cine-light-canvas); color: var(--cine-light-ink); }
   .cine-status { display: flex; justify-content: space-between; align-items: center; height: 24px; font-size: 9px; font-weight: 800; }
-  .cine-notch { position: absolute; left: 50%; top: 9px; transform: translateX(-50%); background: #030606; width: 72px; height: 17px; border-radius: 20px; }
+  .cine-notch { position: absolute; left: 50%; top: 9px; transform: translateX(-50%); background: #060403; width: 72px; height: 17px; border-radius: 20px; }
   .cine-screen h3 { font-size: 25px; line-height: 1; margin: 8px 0 9px; font-weight: 900; letter-spacing: -.05em; }
   .cine-micro { font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--cine-muted); }
   .cine-light .cine-micro, .cine-light .cine-tile p { color: var(--cine-light-muted); }
@@ -136,9 +136,9 @@
   .cine-tab { position: absolute; bottom: 0; left: 0; right: 0; background: var(--cine-surface); display: flex; justify-content: space-around; padding: 10px 3px; font-size: 8px; color: var(--cine-muted); font-weight: 700; }
   .cine-light .cine-tab { background: #fff; color: var(--cine-light-muted); }
   .cine-tab b { color: var(--cine-accent); }
-  .cine-light .cine-tab b { color: var(--cine-forest); }
+  .cine-light .cine-tab b { color: var(--cine-light-accent); }
   .cine-set { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--cine-light-border); font-size: 9px; }
-  .cine-set i { color: var(--cine-forest); font-style: normal; font-weight: 900; }
+  .cine-set i { color: var(--cine-light-accent); font-style: normal; font-weight: 900; }
   .cine-sleep { background: linear-gradient(140deg,color-mix(in srgb,var(--cine-sleep) 26%,var(--cine-surface)),var(--cine-surface)); border-color: color-mix(in srgb,var(--cine-sleep) 40%,transparent); }
   .cine-sleep strong { font-size: 27px; color: var(--cine-sleep); margin-top: 8px; }
   .cine-wave { display: flex; gap: 3px; height: 34px; align-items: center; margin: 8px 0; }

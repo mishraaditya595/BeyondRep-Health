@@ -8,7 +8,7 @@
 .seam {
   height: clamp(96px, 16vw, 200px);
   /* Starts on the intro's pinned dark canvas token (--cine-canvas). */
-  background: linear-gradient(#0b0f13, transparent);
+  background: linear-gradient(#171513, transparent);
 }
 
 .feature { padding-top: clamp(64px, 10vw, 128px); }
@@ -132,7 +132,7 @@
 .bars { display: flex; align-items: flex-end; gap: 7px; height: 92px; }
 .bars i { flex: 1; border-radius: 5px 5px 2px 2px; background: var(--performance); opacity: 0.85; transform-origin: bottom; }
 .muscles { display: flex; gap: 6px; margin-top: 12px; }
-.muscles span { font-size: 0.6875rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--performance) 20%, transparent); color: var(--performance); }
+.muscles span { font-size: 0.6875rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--on-accent-soft); }
 
 /* Health demo */
 .demo-health { display: grid; gap: 14px; }
@@ -186,12 +186,12 @@
   font-size: clamp(2.5rem, 8vw, 5.5rem);
 }
 .finale-title > span { display: block; }
-.finale-title > .ft-b { color: var(--lime); }
+.finale-title > .ft-b { color: var(--copper); }
 .finale-rings { position: absolute; z-index: -1; right: -12%; top: 50%; width: min(70vw, 640px); aspect-ratio: 1; transform: translateY(-50%); pointer-events: none; }
-.finale-rings i { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgb(214 255 96 / 0.2); }
+.finale-rings i { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgb(228 145 96 / 0.2); }
 .finale-rings i:nth-child(2) { inset: 14%; border-style: dashed; }
 .finale-rings i:nth-child(3) { inset: 30%; }
-.finale-rings i:nth-child(3)::after { content: ''; position: absolute; top: 4%; left: 30%; width: 9px; height: 9px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 24px var(--lime); }
+.finale-rings i:nth-child(3)::after { content: ''; position: absolute; top: 4%; left: 30%; width: 9px; height: 9px; border-radius: 50%; background: var(--copper); box-shadow: 0 0 24px var(--copper); }
 
 /* ---------- Motion ---------- */
 @media screen and (prefers-reduced-motion: no-preference) {

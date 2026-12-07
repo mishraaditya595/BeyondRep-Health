@@ -73,13 +73,13 @@ const later = [
   ]}
 >
   <Backdrop />
-  <div class="wrap prose" data-backdrop="lime">
+  <div class="wrap prose" data-backdrop="copper">
     <h1>Features</h1>
     <p class="section-lede">Everything below is in the app today. Things we are still building are listed at the end.</p>
   </div>
 
   {groups.map((g) => (
-    <section data-backdrop="lime" aria-labelledby={g.id}>
+    <section data-backdrop="copper" aria-labelledby={g.id}>
       <div class="wrap">
         <h2 class="section-title" id={g.id} data-words>{g.title}</h2>
         <div class="cards">
@@ -94,7 +94,7 @@ const later = [
     </section>
   ))}
 
-  <section data-backdrop="lime" aria-labelledby="later">
+  <section data-backdrop="copper" aria-labelledby="later">
     <div class="wrap">
       <h2 class="section-title" id="later" data-words>Coming later</h2>
       <div class="panel">

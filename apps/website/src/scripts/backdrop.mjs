@@ -103,16 +103,15 @@ export function mountBackdrop(canvas, win) {
     const light = scheme.matches;
     const css = win.getComputedStyle(doc.documentElement);
     const tok = (n, f) => parseHex(css.getPropertyValue(n), f);
-    // Dark mode leans the lime toward green and saturates the violet: plain
-    // lime at low alpha over the dark canvas reads as olive haze.
-    const lime = light ? tok('--performance', [0.19, 0.41, 0.27])
-      : tok('--lime', [0.84, 1, 0.38]).map((c, i) => c * 0.45 + [0.1, 0.95, 0.42][i] * 0.55);
+    // Dark mode brightens the copper toward orange and saturates the violet:
+    // plain copper at low alpha over the dark canvas reads as brown haze.
+    const copper = light ? tok('--performance', [0.63, 0.32, 0.16])
+      : tok('--copper', [0.89, 0.57, 0.38]).map((c, i) => c * 0.55 + [1, 0.55, 0.22][i] * 0.45);
     const sleep = tok('--sleep', [0.76, 0.66, 1]);
     const violet = light ? sleep : sleep.map((c, i) => c * 0.5 + [0.42, 0.22, 1][i] * 0.5);
-    const heroTo = tok('--hero-to', [0.05, 0.13, 0.15]);
-    const teal = light ? heroTo.map((c, i) => c * 0.4 + [0.1, 0.45, 0.45][i] * 0.6)
-      : heroTo.map((c, i) => c * 0.2 + [0.05, 0.85, 0.8][i] * 0.8);
-    const colors = { lime, violet, teal };
+    // Terracotta: the deep copper shade, for the quieter privacy sections.
+    const terracotta = light ? [0.48, 0.33, 0.24] : [0.62, 0.38, 0.25];
+    const colors = { copper, violet, terracotta };
     const found = [];
     for (const el of doc.querySelectorAll('[data-backdrop]')) {
       const color = colors[el.dataset.backdrop];
