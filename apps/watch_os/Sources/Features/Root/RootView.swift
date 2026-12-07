@@ -175,10 +175,12 @@ private struct ActivityStartView: View {
                     Button(kind == .hike ? "Hike" : "Outdoor " + kind.rawValue) {
                         Task { await model.startActivity(kind: kind, indoor: false) }
                     }
+                    .frame(minHeight: 44)
                     if kind != .hike {
                         Button("Indoor " + kind.rawValue) {
                             Task { await model.startActivity(kind: kind, indoor: true) }
                         }
+                        .frame(minHeight: 44)
                     }
                 }
                 if let error = model.activityError { Text(error).font(.caption2) }
@@ -198,22 +200,31 @@ private struct StandaloneActivityView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 Text(activity.name).watchTitle()
+                // Paused is a word, not only a button that reads Resume.
+                if activity.phase == .paused {
+                    Text("Paused").font(.caption).foregroundStyle(Palette.caution)
+                }
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let seconds = activity.movingSeconds(atMs: Int64(context.date.timeIntervalSince1970 * 1000))
-                    Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
-                        .font(.title2.monospacedDigit())
+                    metric("Moving time", String(format: "%d:%02d", seconds / 60, seconds % 60),
+                           spoken: "Moving time \(seconds / 60) minutes \(seconds % 60) seconds")
                 }
-                Text(activity.distanceMeters.map { String(format: "%.2f km", Double($0) / 1000) } ?? "Distance unavailable")
-                    .font(.headline.monospacedDigit())
+                if let meters = activity.distanceMeters {
+                    let km = String(format: "%.2f", Double(meters) / 1000)
+                    metric("Distance", "\(km) km", spoken: "Distance \(km) kilometres")
+                } else {
+                    metric("Distance", "\u{2014}", spoken: "Distance unavailable")
+                }
                 if let error = model.activityError { Text(error).font(.caption2) }
                 if activity.phase == .finishing {
-                    Button("Retry save") { model.retryActivityFinish() }
+                    Button("Retry save") { model.retryActivityFinish() }.frame(minHeight: 44)
                 } else {
                     Button(activity.phase == .paused ? "Resume" : "Pause") {
                         model.activityAction(activity.phase == .paused ? "resume" : "pause")
                     }
-                    Button("Finish activity") { model.activityAction("finish") }
-                    Button("Discard", role: .destructive) { confirming = true }
+                    .frame(minHeight: 44)
+                    Button("Finish activity") { model.activityAction("finish") }.frame(minHeight: 44)
+                    Button("Discard", role: .destructive) { confirming = true }.frame(minHeight: 44)
                 }
             }
             .disabled(model.isStarting)
@@ -222,6 +233,16 @@ private struct StandaloneActivityView: View {
         .confirmationDialog("Discard activity?", isPresented: $confirming) {
             Button("Discard", role: .destructive) { model.activityAction("discard") }
         }
+    }
+
+    /// One screen-reader stop per metric: its name read with its value.
+    private func metric(_ name: String, _ value: String, spoken: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).font(.caption2).foregroundStyle(Palette.secondary)
+            Text(value).font(.title3.weight(.semibold).monospacedDigit())
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
     }
 }
 
@@ -242,6 +263,7 @@ private struct RouteHistoryView: View {
                             .font(.caption2)
                         Text("\(entry.pointCount) points").font(.caption2)
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -285,6 +307,7 @@ private struct RoutePreviewView: View {
                     }
                 }
                 .frame(height: 115)
+                .accessibilityElement()
                 .accessibilityLabel("Local route outline")
                 Text("Route outline · no map").font(.caption2)
             }

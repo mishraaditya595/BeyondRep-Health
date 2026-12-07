@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import androidx.wear.compose.material3.Text
 import `in`.beyondrep.wear.core.glance.GlanceState
 import `in`.beyondrep.wear.core.look.EnergyBand
 import `in`.beyondrep.wear.core.look.MetricColor
+import java.util.Locale
 
 /** A line of text in the watch's type scale (sizes in sp, so they follow the system font scale). */
 @Composable
@@ -134,6 +136,41 @@ fun MetricValue(
     Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         BrText(value, color = tint, size = size.valueSp, weight = FontWeight.Bold, maxLines = 1)
         unit?.let { BrText(it, color = tint, size = size.unitSp, weight = FontWeight.Bold, maxLines = 1) }
+    }
+}
+
+/** Minutes and seconds of a duration, as the watch draws a running clock. */
+fun clockText(seconds: Long): String =
+    String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)
+
+/** The same duration in words, so a screen reader does not read "12:34". */
+fun clockSpoken(seconds: Long): String {
+    val minutes = seconds / 60
+    val rest = seconds % 60
+    return "$minutes ${if (minutes == 1L) "minute" else "minutes"} " +
+        "$rest ${if (rest == 1L) "second" else "seconds"}"
+}
+
+/**
+ * One measurement with its name: the value drawn large in the metric's colour, the name below it,
+ * and both read as one phrase so a screen reader never says a bare number.
+ */
+@Composable
+fun LabelledMetric(
+    label: String,
+    value: String?,
+    unit: String?,
+    color: MetricColor?,
+    spoken: String,
+    size: MetricSize = MetricSize.LARGE,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.semantics(mergeDescendants = true) { contentDescription = spoken },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MetricValue(value, unit, color, size)
+        BrText(label, color = Palette.secondary, size = 11)
     }
 }
 

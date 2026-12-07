@@ -79,8 +79,19 @@ final class PhoneLink: NSObject, WCSessionDelegate {
               let wire = try? RouteWire(json: json), wire.type == "file",
               let size = wire.size,
               let handle = try? FileHandle(forReadingFrom: file.fileURL)
-        else { return }
-        defer { try? handle.close() }
+        else {
+            // Route bytes in the unprotected inbox are deleted even when
+            // nothing usable arrived.
+            try? FileManager.default.removeItem(at: file.fileURL)
+            return
+        }
+        // WatchConnectivity leaves the delivered file in the app container,
+        // which is neither protected nor excluded from backup, so it goes as
+        // soon as the bounded packet is in memory.
+        defer {
+            try? handle.close()
+            try? FileManager.default.removeItem(at: file.fileURL)
+        }
         guard let bytes = try? handle.read(upToCount: size + 1), bytes.count == size else { return }
         if metadata["route_bg_v1"] != nil {
             // The app model is native; commit before returning from the WC

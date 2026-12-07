@@ -10,6 +10,7 @@ import 'core/ids/uuid_factory.dart';
 import 'features/account/account_auth_controller.dart';
 import 'features/account/account_gate.dart';
 import 'features/account/account_local_cleanup.dart';
+import 'features/progress/route_map_tiles.dart';
 import 'features/watch/application/watch_sync_controller.dart';
 import 'features/watch/application/watch_wipe_retrier.dart';
 import 'features/watch/data/watch_link.dart';
@@ -72,6 +73,9 @@ class _AuthBootstrapState extends State<_AuthBootstrap> {
       SecureDeletionRecoveryStore(projectHost: uri.host),
       cleanupStore: SecureConfirmedDeletionCleanupStore(projectHost: uri.host),
       localCleaner: NativeAccountDataCleaner(projectHost: uri.host),
+      // Routes are erased by the route sync's own sign-out step; the tiles
+      // they were drawn on are a plain cache, cleared here.
+      clearLocalCaches: clearRouteMapTileCache,
       // The signed-in scope is already gone by then, so this uses the link
       // directly instead of a provider.
       onAccountDeleted: (owner) {

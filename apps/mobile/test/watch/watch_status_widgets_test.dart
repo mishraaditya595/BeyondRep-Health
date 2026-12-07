@@ -1,7 +1,9 @@
 import 'package:beyondrep/core/clock.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/page_header.dart';
+import 'package:beyondrep/core/design/inputs.dart';
 import 'package:beyondrep/core/design/status_line.dart';
+import 'package:beyondrep/features/watch/application/watch_route_sync.dart';
 import 'package:beyondrep/features/watch/application/watch_status_provider.dart';
 import 'package:beyondrep/features/watch/data/watch_status_store.dart';
 import 'package:beyondrep/features/watch/domain/watch_status.dart';
@@ -32,6 +34,13 @@ const _notInstalled = WatchDeviceStatus(
   reachable: false,
 );
 
+class _SeededRouteTransfer extends RouteTransferSetting {
+  _SeededRouteTransfer(this.initial);
+  final bool? initial;
+  @override
+  bool? build() => initial;
+}
+
 class _Seeded extends WatchLinkStateNotifier {
   _Seeded(this.initial);
   final WatchLinkState initial;
@@ -57,6 +66,7 @@ Future<void> _pump(
   Brightness brightness = Brightness.light,
   double scale = 1,
   bool section = false,
+  bool? routeTransfer,
 }) async {
   tester.view.physicalSize = const Size(390, 1600);
   tester.view.devicePixelRatio = 1;
@@ -89,6 +99,9 @@ Future<void> _pump(
       overrides: [
         localNowProvider.overrideWithValue(_now),
         watchLinkStateProvider.overrideWith(() => _Seeded(state)),
+        routeTransferEnabledProvider.overrideWith(
+          () => _SeededRouteTransfer(routeTransfer),
+        ),
       ],
       child: MaterialApp.router(
         theme: BeyondRepTheme.build(brightness),
@@ -118,6 +131,36 @@ void androidWidgets(String name, WidgetTesterCallback body) => testWidgets(
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  iosWidgets('the route copy setting is a switch row, not a title', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _state(const WatchWaiting()),
+      section: true,
+      routeTransfer: true,
+    );
+    // A screen reader must hear a toggle and its state, not a button with
+    // the state spelled into its title.
+    final row = tester.widget<NsSwitchRow>(find.byType(NsSwitchRow));
+    expect(row.label, 'Routes on Apple Watch');
+    expect(row.value, isTrue);
+    expect(row.onChanged, isNotNull);
+    expect(find.textContaining('· On'), findsNothing);
+  });
+
+  iosWidgets('the route copy switch waits for the saved value', (tester) async {
+    await _pump(
+      tester,
+      _state(const WatchWaiting()),
+      section: true,
+      routeTransfer: null,
+    );
+    final row = tester.widget<NsSwitchRow>(find.byType(NsSwitchRow));
+    expect(row.value, isFalse);
+    expect(row.onChanged, isNull);
+  });
 
   iosWidgets('hidden shows nothing on Today or Account', (tester) async {
     await _pump(tester, _state(const WatchHidden()), section: true);

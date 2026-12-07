@@ -204,6 +204,39 @@ void main() {
     expect(api.signedOut, true);
   });
 
+  test('sign-out clears the on-device map tile cache', () async {
+    final api = FakeAuthApi()..sessionId = accountA;
+    final bound = FakeBoundAccountStore()..saved = accountA;
+    var cleared = 0;
+    final auth = controller(
+      api,
+      bound,
+      clearLocalCaches: () async => cleared++,
+    );
+    addTearDown(auth.dispose);
+    await auth.restore();
+
+    await auth.signOut();
+    expect(cleared, 1);
+  });
+
+  test('a failing cache clear never fails the sign-out', () async {
+    final api = FakeAuthApi()..sessionId = accountA;
+    final bound = FakeBoundAccountStore()..saved = accountA;
+    final auth = controller(
+      api,
+      bound,
+      clearLocalCaches: () async => throw StateError('no'),
+    );
+    addTearDown(auth.dispose);
+    await auth.restore();
+
+    await auth.signOut();
+    expect(auth.userId, isNull);
+    expect(bound.saved, isNull);
+    expect(auth.error, isNull);
+  });
+
   test('offline sign-out still succeeds once the binding is gone', () async {
     final api = FakeAuthApi()
       ..sessionId = accountA

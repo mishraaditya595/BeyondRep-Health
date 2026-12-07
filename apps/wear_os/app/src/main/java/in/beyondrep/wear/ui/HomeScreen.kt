@@ -72,7 +72,9 @@ fun HomeScreen(ui: WatchUi.Ready, onOpen: (String) -> Unit, onTrain: () -> Unit)
                 BrText(
                     notice.title, color = Palette.caution, size = 12, weight = FontWeight.SemiBold,
                     align = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(0.85f).clickable(role = Role.Button, onClickLabel = "Open sync details") { onOpen(Routes.SYNC) },
+                    // A 12 sp line is a small tap target, so the row keeps the 48 dp minimum.
+                    modifier = Modifier.fillMaxWidth(0.85f).heightIn(min = 48.dp)
+                        .clickable(role = Role.Button, onClickLabel = "Open sync details") { onOpen(Routes.SYNC) },
                 )
             }
         }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/dialogs.dart';
+import '../../../core/design/inputs.dart';
 import '../../../core/design/page_header.dart';
 import '../../../core/design/section.dart';
 import '../application/watch_status_provider.dart';
@@ -81,23 +82,19 @@ class WatchAccountSection extends ConsumerWidget {
             state.device.paired &&
             state.device.installed) ...[
           const SizedBox(height: 8),
-          NsListCard(
-            icon: Icons.route_outlined,
-            title: switch (ref.watch(routeTransferEnabledProvider)) {
-              true => 'Routes on Apple Watch · On',
-              false => 'Routes on Apple Watch · Off',
-              null => 'Routes on Apple Watch',
-            },
+          NsSwitchRow(
+            label: 'Routes on Apple Watch',
             subtitle:
                 'Copies finished outdoor routes between this phone and '
                 'its Apple Watch. Never sent to BeyondRep servers.',
-            onTap: ref.watch(routeTransferEnabledProvider) == null
+            value: ref.watch(routeTransferEnabledProvider) ?? false,
+            onChanged: ref.watch(routeTransferEnabledProvider) == null
                 ? null
-                : () async {
+                : (wanted) async {
                     final setting = ref.read(
                       routeTransferEnabledProvider.notifier,
                     );
-                    if (ref.read(routeTransferEnabledProvider) == true) {
+                    if (!wanted) {
                       await setting.setEnabled(false);
                       return;
                     }

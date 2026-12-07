@@ -158,10 +158,15 @@ struct FollowerSetPage: View {
                 .foregroundStyle(Palette.secondary)
             HStack(spacing: 6) {
                 if !current.exercise.isTimed {
-                    box(text: SetPage.weightText(SetInput.value(of: .weight, in: values)), caption: unit, field: .weight)
-                    box(text: "\(Int(SetInput.value(of: .reps, in: values)))", caption: "reps", field: .reps)
+                    let weight = SetPage.weightText(SetInput.value(of: .weight, in: values))
+                    let reps = Int(SetInput.value(of: .reps, in: values))
+                    box(text: weight, caption: unit, field: .weight,
+                        label: "Weight \(weight) \(unit == "lb" ? "pounds" : "kilograms")")
+                    box(text: "\(reps)", caption: "reps", field: .reps, label: "\(reps) reps")
                 } else {
-                    box(text: "\(Int(SetInput.value(of: .seconds, in: values)))", caption: "sec", field: .seconds)
+                    let seconds = Int(SetInput.value(of: .seconds, in: values))
+                    box(text: "\(seconds)", caption: "sec", field: .seconds,
+                        label: "\(seconds) seconds")
                 }
             }
             Button {
@@ -181,7 +186,7 @@ struct FollowerSetPage: View {
         }
     }
 
-    private func box(text: String, caption: String, field: SetInput.Field) -> some View {
+    private func box(text: String, caption: String, field: SetInput.Field, label: String) -> some View {
         Button {
             focus = field
             if let values { crown = SetInput.value(of: field, in: values) }
@@ -203,7 +208,7 @@ struct FollowerSetPage: View {
                     .stroke(focus == field ? Palette.performance : Color.clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(caption) \(text)")
+        .accessibilityLabel(label)
         .accessibilityAddTraits(focus == field ? .isSelected : [])
     }
 

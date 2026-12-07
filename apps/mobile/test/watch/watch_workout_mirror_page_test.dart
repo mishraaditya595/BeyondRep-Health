@@ -77,6 +77,25 @@ String _state({
   return jsonEncode(json);
 }
 
+String _activityState({int at = 0, String status = 'active'}) {
+  final json = jsonDecode(
+    File(
+      '../../contracts/watch_link/v1/fixtures/valid/'
+      'session_state_activity.json',
+    ).readAsStringSync(),
+  ) as Map<String, Object?>;
+  json['account_key'] = watchAccountKey(accountA);
+  json['message_id'] =
+      '99999999-3333-4333-8333-${(at + 500).toString().padLeft(12, '0')}';
+  json['sent_at_utc'] = _t0.add(Duration(seconds: at)).toIso8601String();
+  final body = json['body']! as Map<String, Object?>;
+  body['session_id'] = _session;
+  body['status'] = status;
+  body['owner'] = 'watch';
+  body['started_at_utc'] = _t0.toIso8601String();
+  return jsonEncode(json);
+}
+
 class _Harness {
   _Harness(this.tester) {
     api = FakeAuthApi()..sessionId = accountA;
@@ -688,6 +707,62 @@ void main() {
       await h.close();
     });
   }
+
+  testWidgets('activity metrics read as a label with their value', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    await h.pump();
+    await h.receive(_activityState());
+    // One screen-reader stop per metric, the unit spoken as a word, and the
+    // metric colours the design system gives these values.
+    for (final label in ['Distance', 'Moving time', 'Pace']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.byType(NsMetricValue), findsWidgets);
+    expect(find.textContaining('Distance:'), findsNothing);
+    // The unit is drawn short and spoken as a word.
+    expect(
+      find.bySemanticsLabel(RegExp('Pace .* per kilometre')),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp('Distance .* kilometres')),
+      findsOneWidget,
+    );
+    expect(find.text('Outdoor activity'), findsOneWidget);
+    await h.close();
+  });
+
+  testWidgets('a failed command fits 2x text on a 320 dp phone', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    await h.pump(width: 320, textScale: 2);
+    tester.view.physicalSize = const Size(320, 640);
+    await h.receive(_state());
+    await tester.scrollUntilVisible(
+      find.text('Start 90 s rest'),
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Start 90 s rest'));
+    await tester.pump();
+    for (var s = 5; s <= 40; s += 5) {
+      h.elapsed = Duration(seconds: s);
+      await tester.pump(const Duration(seconds: 5));
+      await h.receive(_state(at: s));
+    }
+    await tester.scrollUntilVisible(
+      find.text('Not saved on your watch'),
+      -160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Not saved on your watch'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await h.close();
+  });
 
   testWidgets('a failed command offers Try again', (tester) async {
     final h = _Harness(tester);

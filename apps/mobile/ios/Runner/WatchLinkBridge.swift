@@ -476,10 +476,20 @@ final class WatchLinkBridge: NSObject, WCSessionDelegate {
           let text = (metadata["route_bg_v1"] ?? metadata["route_v1"]) as? String, let object = routeObject(text),
           object["type"] as? String == "file", let size = object["size"] as? Int,
           (36...4*1024*1024).contains(size),
-          let handle = try? FileHandle(forReadingFrom:file.fileURL) else { return }
+          let handle = try? FileHandle(forReadingFrom:file.fileURL) else {
+      // Nothing usable arrived, so the delivered copy is only route bytes in
+      // an unprotected inbox: delete it here too.
+      try? FileManager.default.removeItem(at:file.fileURL)
+      return
+    }
     // The temporary WC URL expires when the delegate returns. Copy at most
     // one bounded packet into memory, then re-check binding on the main queue.
-    defer { try? handle.close() }
+    // The delivered file is deleted here: WatchConnectivity leaves it in the
+    // app container, which is neither protected nor excluded from backup.
+    defer {
+      try? handle.close()
+      try? FileManager.default.removeItem(at:file.fileURL)
+    }
     guard let data = try? handle.read(upToCount:size+1), data.count == size else { return }
     if metadata["route_bg_v1"] != nil {
       stageBackgroundSynchronously(text,packet:data)

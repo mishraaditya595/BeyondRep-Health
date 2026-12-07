@@ -17,8 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import `in`.beyondrep.wear.core.activity.ActivityKind
 import `in`.beyondrep.wear.core.activity.ActivityPhase
+import `in`.beyondrep.wear.core.look.MetricColor
 import `in`.beyondrep.wear.core.store.ActivityRow
 import java.util.Locale
 
@@ -48,10 +51,22 @@ fun ActivityRecordingScreen(row: ActivityRow, nowMillis: Long, command: (String)
     ScalingLazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item { BrTitle(if (ended) "Saved on watch" else row.name) }
-        item { BrText(String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60), size = 24) }
+        // Each metric is read with its name; paused is a word, not only a button that says Resume.
+        if (paused) item { BrText("Paused", color = Palette.caution, align = TextAlign.Center) }
         item {
-            BrText(session.distanceMeters?.let { String.format(Locale.getDefault(), "%.2f km", it / 1000.0) }
-                ?: "Distance unavailable", align = TextAlign.Center)
+            LabelledMetric(
+                "Moving time", clockText(seconds), null, MetricColor.TIME,
+                "Moving time ${clockSpoken(seconds)}",
+            )
+        }
+        item {
+            val km = session.distanceMeters
+                ?.let { String.format(Locale.getDefault(), "%.2f", it / 1000.0) }
+            LabelledMetric(
+                "Distance", km, "km", MetricColor.DISTANCE,
+                if (km == null) "Distance unavailable" else "Distance $km kilometres",
+                size = MetricSize.MEDIUM,
+            )
         }
         if (routeIncomplete) item { BrText("Route capture incomplete", align = TextAlign.Center) }
         if (ended) {
@@ -74,12 +89,16 @@ fun ActivityRecordingScreen(row: ActivityRow, nowMillis: Long, command: (String)
 fun ActivityRouteOutline(route: List<List<RoutePoint>>) {
     val points = route.flatten()
     if (points.isEmpty()) return
+    val spoken = "Route outline, ${points.size} points"
     val minX = points.minOf { it.longitudeE7 }.toDouble()
     val minY = points.minOf { it.latitudeE7 }.toDouble()
     val spanX = (points.maxOf { it.longitudeE7 } - minX).coerceAtLeast(1.0)
     val maxY = points.maxOf { it.latitudeE7 }.toDouble()
     val spanY = (maxY - minY).coerceAtLeast(1.0)
-    Canvas(Modifier.fillMaxWidth(0.8f).height(94.dp)) {
+    Canvas(
+        Modifier.fillMaxWidth(0.8f).height(94.dp)
+            .semantics(mergeDescendants = true) { contentDescription = spoken },
+    ) {
         val scale = minOf(size.width / spanX, size.height / spanY)
         fun at(p: RoutePoint) = Offset(((p.longitudeE7 - minX) * scale + (size.width - spanX * scale) / 2).toFloat(),
             ((maxY - p.latitudeE7.toDouble()) * scale + (size.height - spanY * scale) / 2).toFloat())

@@ -1323,3 +1323,18 @@ A read-only review of the merged PR 1-3 source for privacy and security, accessi
 | Pre-existing: a follower set value can only be changed with the Digital Crown, which VoiceOver claims, so with VoiceOver on it cannot be changed (same shape as the existing set page) | medium, pre-existing | Track separately, not an epic regression |
 
 **Mixed version and store.** `link_revision` is detection only: there is no capability negotiation, and a single additive key makes a whole message fail on an older build, which is why phone and watches must ship from the same commit. Undelivered data is retained rather than dropped, which was verified. Two further findings: an older **phone** build pauses cloud restore for the whole account on a watch-origin activity (gate row in section 10), and its "Cloud restore paused" message does not tell the user to update, unlike the program equivalent. `docs/SYNC_PROTOCOL.md` and `docs/PRIVACY_POLICY_INPUTS.md` are corrected in this PR for watch origin, `platform_measured`, the watch route stores, the Wear permissions and the missing Play declarations.
+
+### 12. Review findings fixed in source (device checks, none run)
+
+The findings of section 11 that had their own fix. Source only, no migration and no Supabase job; phone, Apple Watch and Wear OS still ship from the same commit.
+
+| Check | Evidence |
+| --- | --- |
+| iPhone and Apple Watch: copy a route in each direction, then look in the app container (through a sysdiagnose or a container dump): no leftover route file in the WatchConnectivity inbox, only the protected archive | not run |
+| Sign out on the phone: the route map tile cache is gone (the next route map redraws its tiles), and signing in as another account shows no tiles of the first | not run |
+| Account & sync on iOS: "Routes on Apple Watch" is a switch; VoiceOver says "switch, on" or "off" rather than reading the state out of the title, and turning it on still asks first | not run |
+| Watch mirror of a phone activity: VoiceOver reads "Distance 5.00 kilometres", "Moving time 12 minutes 34 seconds" and "Pace ... per kilometre", and the metrics carry the documented colours | not run |
+| Watch mirror with a failed command at 200 % text on a small phone: the note and its two buttons wrap instead of squeezing the text | not run |
+| An older build meeting a cloud change it cannot read: the paused card tells the user to update BeyondRep, and Review sync issues still retries | not run |
+| Apple Watch standalone activity: VoiceOver reads each metric with its name, says "Paused" while paused, and every button is at least 44 pt | not run |
+| Wear OS follower with the phone out of reach: TalkBack says "Phone out of reach"; the activity screen reads each metric with its name and says "Paused"; the route outline and the update notice are reachable, the notice at 48 dp | not run |
