@@ -64,7 +64,8 @@ class BeyondRepPalette {
   static const navBorderLight = Color(0x218A6A50);
   static const navInactiveDark = Color(0xFFA89C91);
   static const navIndicatorLight = Color(0xFFFAEBDF);
-  static const navActiveBackgroundLight = Color(0xFFFAEBDF);
+  static const navActiveBackgroundLight = Color(0xFFF3DFCF);
+  static const navActiveAlphaDark = 0.15;
   static const navActiveLight = Color(0xFF8F4A24);
   static const navShadow = Color(0xFF000000);
 

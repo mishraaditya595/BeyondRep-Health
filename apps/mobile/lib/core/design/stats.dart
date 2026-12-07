@@ -151,7 +151,7 @@ class NsMonthCalendar extends StatelessWidget {
   }
 
   /// White or black, whichever reads with the higher contrast on [fill].
-  static Color _ink(ThemeData theme, Color fill) {
+  static Color _ink(Color fill) {
     final l = fill.computeLuminance() + .05;
     return 1.05 / l > l / .05 ? Colors.white : Colors.black;
   }
@@ -283,7 +283,7 @@ class NsMonthCalendar extends StatelessWidget {
     final trained = level > 0;
     final isToday = day == ringed;
     final fill = _fill(theme, level);
-    final ink = trained ? _ink(theme, fill) : scheme.onSurface;
+    final ink = trained ? _ink(fill) : scheme.onSurface;
     final label =
         dayLabel?.call(day) ??
         '$day ${_monthNames[month.month - 1]}'

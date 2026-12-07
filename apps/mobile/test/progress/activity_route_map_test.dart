@@ -116,7 +116,7 @@ RoutePace _pace() => RoutePace([
 
 const _copper = Color(0xFFE49160);
 const _sand = Color(0xFFE8C8A0);
-const _forest = Color(0xFFA05228);
+const _copperLight = Color(0xFFA05228);
 const _canvas = Color(0xFF171513);
 
 PolylineLayer _polylineLayer(WidgetTester tester) =>
@@ -257,7 +257,7 @@ void main() {
         final core = lines[i * 2 + 1];
         expect(outline.color, Colors.white);
         expect(outline.strokeWidth, 6.5);
-        expect(core.color, _forest);
+        expect(core.color, _copperLight);
         expect(core.strokeWidth, 3.5);
         expect(outline.points, core.points);
       }
@@ -301,7 +301,7 @@ void main() {
       final startDecoration =
           (start.child as DecoratedBox).decoration as BoxDecoration;
       expect(startDecoration.shape, BoxShape.circle);
-      expect(startDecoration.color, _forest);
+      expect(startDecoration.color, _copperLight);
       expect(startDecoration.border, Border.all(color: Colors.white, width: 3));
 
       final finish = markers.last;
@@ -599,7 +599,7 @@ void main() {
       final cores = lines.where((l) => l.strokeWidth == 3.5).toList();
       expect(cores.map((l) => l.color), [_green, _orange]);
       expect(cores.map((l) => l.points.length), [3, 2]);
-      expect(lines.where((l) => l.color == _forest), isEmpty);
+      expect(lines.where((l) => l.color == _copperLight), isEmpty);
       // The per-segment outline stays under the chunks.
       expect(lines.where((l) => l.strokeWidth == 6.5), hasLength(2));
       expect(lines.take(2).map((l) => l.strokeWidth), [6.5, 6.5]);
@@ -634,7 +634,7 @@ void main() {
       await tester.pumpWidget(_app(null));
       final cores = _polylineLayer(tester).polylines
           .where((l) => l.strokeWidth == 3.5);
-      expect(cores.every((l) => l.color == _forest), isTrue);
+      expect(cores.every((l) => l.color == _copperLight), isTrue);
       expect(find.text(_legend), findsNothing);
       await tester.pumpWidget(_app(null, theme: ThemeData.dark()));
       await tester.pumpAndSettle();

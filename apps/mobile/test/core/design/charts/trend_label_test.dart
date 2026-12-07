@@ -107,7 +107,7 @@ void main() {
     expect(find.bySemanticsLabel('No change y'), findsOneWidget);
   });
 
-  testWidgets('light theme uses forest primary and amber light', (
+  testWidgets('light theme uses copper primary and amber light', (
     tester,
   ) async {
     await tester.pumpWidget(
