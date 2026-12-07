@@ -1,17 +1,17 @@
-/* Performance V2 tokens from docs/DESIGN_SYSTEM.md. Dark is the default look. */
+/* Copper palette tokens from docs/DESIGN_SYSTEM.md (the app's colours). Dark is the default look. */
 :root {
-  --canvas: #0b0f13;
-  --surface: #171e24;
-  --surface-soft: #202932;
-  --ink: #f5f7f6;
-  --ink-2: #a5b0b8;
-  --border: #34404a;
-  --performance: #d6ff60;
+  --canvas: #171513;
+  --surface: #23211f;
+  --surface-soft: #2d2a27;
+  --ink: #f5f3f0;
+  --ink-2: #b5aa9f;
+  --border: #383431;
+  --performance: #e49160;
   --sleep: #c1a9ff;
   --caution: #ffd18b;
-  --hero-from: #253d2e;
-  --hero-to: #0d2225;
-  --lime: #d6ff60;
+  --hero-from: #3a2a20;
+  --hero-to: #1e1915;
+  --copper: #e49160;
   --radius-card: 24px;
   --radius-hero: 28px;
   --radius-control: 14px;
@@ -20,13 +20,13 @@
 
 @media (prefers-color-scheme: light) {
   :root {
-    --canvas: #f2f5f1;
+    --canvas: #f5f0ea;
     --surface: #ffffff;
-    --surface-soft: #eaf0ea;
-    --ink: #172b22;
-    --ink-2: #586e62;
-    --border: #d7e2d8;
-    --performance: #316946;
+    --surface-soft: #f4eee7;
+    --ink: #2a1f18;
+    --ink-2: #6f5f54;
+    --border: #e6dacd;
+    --performance: #a05228;
     --sleep: #6650ab;
     --caution: #896123;
     color-scheme: light;
@@ -157,12 +157,12 @@ h3 {
   color: var(--ink);
 }
 
-/* Hero: the dark green panel keeps lime actions in both themes. */
+/* Hero: the warm brown panel keeps copper actions in both themes. */
 .hero {
   margin: 24px auto 0;
   border-radius: var(--radius-hero);
   background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
-  color: #f5f7f6;
+  color: #f5f3f0;
   overflow: hidden;
 }
 
@@ -187,7 +187,7 @@ h3 {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--lime);
+  color: var(--copper);
 }
 
 .hero h1 {
@@ -201,7 +201,7 @@ h3 {
 .hero .lede {
   margin: 20px 0 28px;
   font-size: 1.125rem;
-  color: #cfd8d3;
+  color: #d8cfc6;
   max-width: 34rem;
 }
 
@@ -228,13 +228,13 @@ h3 {
 }
 
 .button-primary {
-  background: var(--lime);
-  color: #0b0f13;
+  background: var(--copper);
+  color: #171513;
 }
 
 .button-secondary {
   border: 1px solid rgba(245, 247, 246, 0.35);
-  color: #f5f7f6;
+  color: #f5f3f0;
 }
 
 .button-outline {
@@ -244,7 +244,7 @@ h3 {
 
 .note {
   font-size: 0.875rem;
-  color: #cfd8d3;
+  color: #d8cfc6;
 }
 
 /* Sections */
@@ -487,9 +487,9 @@ details p {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  /* Dark mode leans the lime toward green: lime at low strength over the dark
-     canvas reads as olive haze. */
-  --glow-a: color-mix(in srgb, var(--lime) 45%, #1af26b);
+  /* Dark mode brightens the copper toward orange: copper at low strength over
+     the dark canvas reads as brown haze. */
+  --glow-a: color-mix(in srgb, var(--copper) 45%, #ff8a3d);
   --glow-b: color-mix(in srgb, var(--sleep) 50%, #6b38ff);
 }
 @media (prefers-color-scheme: light) {
