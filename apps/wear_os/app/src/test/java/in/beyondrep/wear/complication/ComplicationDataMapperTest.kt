@@ -9,6 +9,7 @@ import androidx.wear.watchface.complications.data.MonochromaticImageComplication
 import androidx.wear.watchface.complications.data.NoDataComplicationData
 import androidx.wear.watchface.complications.data.RangedValueComplicationData
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
+import `in`.beyondrep.wear.R
 import `in`.beyondrep.wear.core.complication.ComplicationContent
 import `in`.beyondrep.wear.core.complication.WatchLink
 import `in`.beyondrep.wear.core.complication.WatchWidgetContent
@@ -39,7 +40,7 @@ class ComplicationDataMapperTest {
         WatchWidgetContent.content(kind, if (withHealth) fullDay else fullDay.copy(health = null), now, zone)
 
     private fun map(kind: WatchWidgetKind, content: ComplicationContent, type: ComplicationType) =
-        ComplicationDataMapper.toData(content, type, routeIntent(context, content.link), icons, ComplicationDataMapper.rampColor(kind))
+        ComplicationDataMapper.toData(kind, content, type, routeIntent(context, content.link), icons, ComplicationDataMapper.rampColor(kind))
 
     private fun text(value: ComplicationText?): String? = value?.getTextAt(context.resources, now)?.toString()
 
@@ -164,6 +165,39 @@ class ComplicationDataMapperTest {
         val long = assertIs<LongTextComplicationData>(map(WatchWidgetKind.ENERGY, open, ComplicationType.LONG_TEXT))
         assertEquals("Open BeyondRep", text(long.text))
         assertNotNull(long.monochromaticImage)
+    }
+
+    /**
+     * A bare number says nothing on a watch face (owner report 2026-12-07): every text and ranged
+     * complication with a value, or with a missing one, carries its kind's icon so the face can
+     * show what the number is.
+     */
+    @Test
+    fun everyTextAndRangedComplicationCarriesItsKindIcon() {
+        val empty = fullDay.copy(health = null, today = null, training = null)
+        val textTypes = setOf(ComplicationType.SHORT_TEXT, ComplicationType.LONG_TEXT, ComplicationType.RANGED_VALUE)
+        for ((kind, types) in declared) for (type in types.filter { it in textTypes }) {
+            for ((state, snapshot) in mapOf("value" to fullDay, "missing" to empty)) {
+                val where = "$kind $type $state"
+                val data = assertNotNull(map(kind, WatchWidgetContent.content(kind, snapshot, now, zone), type), where)
+                val shown = if (data is NoDataComplicationData) assertNotNull(data.placeholder, where) else data
+                val image = when (shown) {
+                    is ShortTextComplicationData -> shown.monochromaticImage
+                    is LongTextComplicationData -> shown.monochromaticImage
+                    is RangedValueComplicationData -> shown.monochromaticImage
+                    else -> null
+                }
+                assertNotNull(image, "$where has no icon")
+            }
+        }
+    }
+
+    @Test
+    fun eachHealthKindHasItsOwnIcon() {
+        val health = WatchWidgetKind.entries.filter { WatchWidgetContent.isHealth(it) }
+        val drawables = health.map { ComplicationIcons.drawable(it) }
+        assertEquals(health.size, drawables.toSet().size, "health kinds share an icon: $drawables")
+        assertTrue(drawables.none { it == R.drawable.ic_complication_logo }, "a health kind uses the app logo")
     }
 
     @Test

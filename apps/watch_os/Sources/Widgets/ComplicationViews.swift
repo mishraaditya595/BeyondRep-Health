@@ -52,19 +52,7 @@ enum ComplicationLook {
         }
     }
 
-    static func symbol(_ kind: WatchWidgetKind) -> String {
-        switch kind {
-        case .energy: return "bolt.fill"
-        case .nextWorkout, .train: return "dumbbell.fill"
-        case .weekly: return "calendar"
-        case .sleep: return "bed.double.fill"
-        case .restingHr: return "heart.fill"
-        case .hrv: return "waveform.path.ecg"
-        case .steps: return "figure.walk"
-        case .activeKcal: return "flame.fill"
-        case .recovery: return "figure.cooldown"
-        }
-    }
+    static func symbol(_ kind: WatchWidgetKind) -> String { kind.symbol }
 }
 
 /// Every family of every kind, rendering `ComplicationContent`. Health kinds are privacy
@@ -150,12 +138,12 @@ struct ComplicationView: View {
             ZStack {
                 AccessoryWidgetBackground()
                 VStack(spacing: 0) {
-                    if trainSymbolOnly || entry.kind == .nextWorkout {
-                        Image(systemName: ComplicationLook.symbol(entry.kind))
-                            .font(trainSymbolOnly ? .title3 : .caption)
-                            .foregroundStyle(kindColour)
-                            .widgetAccentable()
-                    }
+                    // The kind's symbol over the value, as the system's own complications do:
+                    // a bare number says nothing on a face. Train is the symbol alone.
+                    Image(systemName: ComplicationLook.symbol(entry.kind))
+                        .font(trainSymbolOnly ? .title3 : .footnote.weight(.semibold))
+                        .foregroundStyle(kindColour)
+                        .widgetAccentable()
                     if !trainSymbolOnly {
                         Text(content.short)
                             .font(.system(.body, design: .rounded).weight(.semibold))
@@ -169,26 +157,18 @@ struct ComplicationView: View {
         }
     }
 
+    /// An open ring with the value in the middle and the kind's symbol in the gap. The label slot
+    /// takes a symbol, never a word: "Energy" did not fit and was clipped (owner report 2026-12-07).
     @ViewBuilder private func gaugeView(_ gauge: ComplicationContent.Gauge) -> some View {
         let upper = Double(max(gauge.max, 1))
         let value = min(max(Double(gauge.value), 0), upper)
-        if entry.kind == .energy {
-            Gauge(value: value, in: 0...upper) {
-                Text(ComplicationLook.name(entry.kind))
-            } currentValueLabel: {
-                Text(content.short).widgetAccentable()
-            }
-            .gaugeStyle(.accessoryCircular)
-            .tint(kindColour)
-        } else {
-            Gauge(value: value, in: 0...upper) {
-                Text(ComplicationLook.name(entry.kind))
-            } currentValueLabel: {
-                Text(content.short).minimumScaleFactor(0.5).widgetAccentable()
-            }
-            .gaugeStyle(.accessoryCircularCapacity)
-            .tint(kindColour)
+        Gauge(value: value, in: 0...upper) {
+            Image(systemName: ComplicationLook.symbol(entry.kind))
+        } currentValueLabel: {
+            Text(content.short).minimumScaleFactor(0.5).widgetAccentable()
         }
+        .gaugeStyle(.accessoryCircular)
+        .tint(kindColour)
     }
 
     // MARK: - Rectangular (also the Smart Stack)

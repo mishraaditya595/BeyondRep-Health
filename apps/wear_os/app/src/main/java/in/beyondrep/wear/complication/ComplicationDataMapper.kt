@@ -20,13 +20,32 @@ import `in`.beyondrep.wear.core.complication.WatchWidgetContent
 import `in`.beyondrep.wear.core.complication.WatchWidgetKind
 import `in`.beyondrep.wear.core.look.MetricColor
 
-/** The monochrome images a complication can carry: the app logo (open app) and Train. */
-class ComplicationIcons(val logo: Icon, val train: Icon) {
+/**
+ * The monochrome images a complication can carry: the app logo (open app), Train, and one per
+ * kind, so a face shows what a number is (a bare "1,337" says nothing).
+ */
+class ComplicationIcons(val logo: Icon, val train: Icon, private val kinds: Map<WatchWidgetKind, Icon>) {
+    fun of(kind: WatchWidgetKind): Icon = kinds.getValue(kind)
+
     companion object {
         fun from(context: Context) = ComplicationIcons(
             Icon.createWithResource(context, R.drawable.ic_complication_logo),
             Icon.createWithResource(context, R.drawable.ic_complication_train),
+            WatchWidgetKind.entries.associateWith { Icon.createWithResource(context, drawable(it)) },
         )
+
+        /** The icon of a kind; the Apple Watch uses the matching SF Symbols (ComplicationLook). */
+        fun drawable(kind: WatchWidgetKind): Int = when (kind) {
+            WatchWidgetKind.ENERGY -> R.drawable.ic_complication_energy
+            WatchWidgetKind.NEXT_WORKOUT, WatchWidgetKind.TRAIN -> R.drawable.ic_complication_train
+            WatchWidgetKind.WEEKLY -> R.drawable.ic_complication_weekly
+            WatchWidgetKind.SLEEP -> R.drawable.ic_complication_sleep
+            WatchWidgetKind.RESTING_HR -> R.drawable.ic_complication_resting_hr
+            WatchWidgetKind.HRV -> R.drawable.ic_complication_hrv
+            WatchWidgetKind.STEPS -> R.drawable.ic_complication_steps
+            WatchWidgetKind.ACTIVE_KCAL -> R.drawable.ic_complication_active_kcal
+            WatchWidgetKind.RECOVERY -> R.drawable.ic_complication_recovery
+        }
     }
 }
 
@@ -44,6 +63,7 @@ object ComplicationDataMapper {
         (if (kind == WatchWidgetKind.ENERGY) MetricColor.ENERGY else MetricColor.TRAINING).argb.toInt()
 
     fun toData(
+        kind: WatchWidgetKind,
         content: ComplicationContent,
         type: ComplicationType,
         tap: PendingIntent,
@@ -67,30 +87,32 @@ object ComplicationDataMapper {
                 else -> null
             }
         }
+        val icon = MonochromaticImage.Builder(icons.of(kind)).build()
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(plain(content.short), description)
-                .setTapAction(tap).build()
+                .setMonochromaticImage(icon).setTapAction(tap).build()
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(plain(content.long), description)
-                .setTapAction(tap).build()
+                .setMonochromaticImage(icon).setTapAction(tap).build()
             ComplicationType.RANGED_VALUE -> {
                 val gauge = content.gauge
                 if (gauge == null || gauge.max <= 0) {
                     NoDataComplicationData(
                         RangedValueComplicationData.Builder(RangedValueComplicationData.PLACEHOLDER, 0f, 100f, description)
-                            .setText(plain(WatchWidgetContent.MISSING)).setTapAction(tap).build(),
+                            .setText(plain(WatchWidgetContent.MISSING)).setMonochromaticImage(icon).setTapAction(tap).build(),
                     )
                 } else {
                     RangedValueComplicationData.Builder(
                         gauge.value.coerceIn(0, gauge.max).toFloat(), 0f, gauge.max.toFloat(), description,
                     )
                         .setText(plain(content.short))
+                        .setMonochromaticImage(icon)
                         .setColorRamp(ColorRamp(intArrayOf(rampColor, rampColor), false))
                         .setTapAction(tap)
                         .build()
                 }
             }
             ComplicationType.MONOCHROMATIC_IMAGE -> MonochromaticImageComplicationData.Builder(
-                MonochromaticImage.Builder(icons.train).build(), description,
+                MonochromaticImage.Builder(icons.of(kind)).build(), description,
             ).setTapAction(tap).build()
             else -> null
         }
