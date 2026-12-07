@@ -84,11 +84,11 @@ PALETTES = {
         major_casing="#D8D1C1", motorway_casing="#EDC56A", label="#7C8188", halo="#F5F4F0",
         water_label="#4F86B0", park_label="#4E7E3E", place="#9A9EA3"),
     "route_dark": dict(
-        land="#11151B", urban="#13181E", park="#132419", wood="#16301F", water="#0D2438",
-        building="#1A2029", building_edge="#222A34", rail="#232B34", path="#2B3540",
-        minor="#252D37", major="#313B47", motorway="#5A4A2B", casing="#11151B",
-        label="#7D8893", halo="#11151B", water_label="#4F84AD", park_label="#5E9470",
-        place="#5B6672"),
+        land="#171513", urban="#1A1816", park="#132419", wood="#16301F", water="#0D2438",
+        building="#211F1C", building_edge="#2A2724", rail="#2B2825", path="#34302C",
+        minor="#2D2A27", major="#3A3632", motorway="#5A4A2B", casing="#171513",
+        label="#A39A90", halo="#171513", water_label="#4F84AD", park_label="#5E9470",
+        place="#7A7168"),
 }
 NAMES = {"route_light": "BeyondRep route light", "route_dark": "BeyondRep route dark"}
 

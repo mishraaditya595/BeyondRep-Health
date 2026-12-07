@@ -33,7 +33,7 @@ const _paceStops = [
 ];
 
 /// The route line colour for a pace position: 0 fastest (green) to 1 slowest
-/// (orange); null (no usable time) is the neutral copper.
+/// (orange); null (no usable time) is the neutral sand.
 Color routePaceColor(double? t) {
   if (t == null) return BeyondRepPalette.paceSteady;
   final x = t.clamp(0.0, 1.0) * (_paceStops.length - 1);

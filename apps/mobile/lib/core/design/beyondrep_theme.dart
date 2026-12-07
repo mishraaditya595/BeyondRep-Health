@@ -70,16 +70,16 @@ class BeyondRepPalette {
 
   // Route map (features/progress).
   static const mapLandLight = Color(0xFFF5F4F0);
-  static const mapLandDark = Color(0xFF11151B);
-  static const mapRouteLight = Color(0xFF316946);
-  static const mapRouteDark = Color(0xFFD6FF60);
+  static const mapLandDark = Color(0xFF171513);
+  static const mapRouteLight = Color(0xFFA05228);
+  static const mapRouteDark = Color(0xFFE49160);
   static const mapRouteOutlineLight = Color(0xFFFFFFFF);
-  static const mapRouteOutlineDark = Color(0xFF0B0F13);
-  static const mapMarkerInk = Color(0xFF0B0F13);
+  static const mapRouteOutlineDark = Color(0xFF171513);
+  static const mapMarkerInk = Color(0xFF171513);
   static const mapMarkerWhite = Color(0xFFFFFFFF);
   // Route pace line, fast to slow; the same in light and dark.
   static const paceFast = Color(0xFF3DDC84);
-  static const paceSteady = Color(0xFFD6FF60);
+  static const paceSteady = Color(0xFFE8C8A0);
   static const paceEasy = Color(0xFFFFC83D);
   static const paceSlow = Color(0xFFFF8A3D);
 }

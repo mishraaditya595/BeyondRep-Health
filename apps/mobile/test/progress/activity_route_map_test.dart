@@ -114,9 +114,10 @@ RoutePace _pace() => RoutePace([
   PaceChunk(points: _segments[1], t: 1),
 ]);
 
-const _lime = Color(0xFFD6FF60);
-const _forest = Color(0xFF316946);
-const _canvas = Color(0xFF0B0F13);
+const _copper = Color(0xFFE49160);
+const _sand = Color(0xFFE8C8A0);
+const _forest = Color(0xFFA05228);
+const _canvas = Color(0xFF171513);
 
 PolylineLayer _polylineLayer(WidgetTester tester) =>
     tester.widget<PolylineLayer>(find.byType(PolylineLayer));
@@ -272,11 +273,11 @@ void main() {
         final glow = lines[i * 3];
         final outline = lines[i * 3 + 1];
         final core = lines[i * 3 + 2];
-        expect(glow.color, _lime.withValues(alpha: .35));
+        expect(glow.color, _copper.withValues(alpha: .35));
         expect(glow.strokeWidth, 14);
         expect(outline.color, _canvas);
         expect(outline.strokeWidth, 6.5);
-        expect(core.color, _lime);
+        expect(core.color, _copper);
         expect(core.strokeWidth, 3.5);
       }
       // A gap between segments is never bridged.
@@ -319,7 +320,7 @@ void main() {
           .markers
           .first;
       final d = (start.child as DecoratedBox).decoration as BoxDecoration;
-      expect(d.color, _lime);
+      expect(d.color, _copper);
     });
 
     testWidgets(
@@ -639,7 +640,7 @@ void main() {
       await tester.pumpAndSettle();
       final dark = _polylineLayer(tester).polylines
           .where((l) => l.strokeWidth == 3.5);
-      expect(dark.every((l) => l.color == _lime), isTrue);
+      expect(dark.every((l) => l.color == _copper), isTrue);
     });
 
     testWidgets('legend shows once below the map with pace', (tester) async {
@@ -698,10 +699,10 @@ void main() {
     test('routePaceColor ends, blend and neutral', () {
       expect(routePaceColor(0), _green);
       expect(routePaceColor(1), _orange);
-      expect(routePaceColor(null), _lime);
-      expect(routePaceColor(1 / 3), _lime);
+      expect(routePaceColor(null), _sand);
+      expect(routePaceColor(1 / 3), _sand);
       expect(routePaceColor(2 / 3), const Color(0xFFFFC83D));
-      expect(routePaceColor(1 / 6), Color.lerp(_green, _lime, .5));
+      expect(routePaceColor(1 / 6), Color.lerp(_green, _sand, .5));
     });
   });
 }
