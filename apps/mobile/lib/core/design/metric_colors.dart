@@ -61,4 +61,23 @@ extension NsMetricColors on ThemeData {
         dark ? BeyondRepPalette.trainingDark : BeyondRepPalette.trainingLight,
     };
   }
+
+  /// Flat fill of a muscle at fatigue [level] in the current brightness.
+  Color fatigueColor(FatigueLevel level) {
+    final dark = brightness == Brightness.dark;
+    return switch (level) {
+      FatigueLevel.light =>
+        dark
+            ? BeyondRepPalette.fatigueLightDark
+            : BeyondRepPalette.fatigueLightLight,
+      FatigueLevel.moderate =>
+        dark
+            ? BeyondRepPalette.fatigueModerateDark
+            : BeyondRepPalette.fatigueModerateLight,
+      FatigueLevel.heavy =>
+        dark
+            ? BeyondRepPalette.fatigueHeavyDark
+            : BeyondRepPalette.fatigueHeavyLight,
+    };
+  }
 }

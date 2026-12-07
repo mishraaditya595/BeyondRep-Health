@@ -72,4 +72,30 @@ void main() {
       const Color(0xFFF5F0EA),
     );
   });
+
+  test('fatigueColor follows brightness', () {
+    final dark = BeyondRepTheme.build(Brightness.dark);
+    final light = BeyondRepTheme.build(Brightness.light);
+    expect(dark.fatigueColor(FatigueLevel.light), const Color(0xFFE8C8A0));
+    expect(dark.fatigueColor(FatigueLevel.moderate), const Color(0xFFE49160));
+    expect(dark.fatigueColor(FatigueLevel.heavy), const Color(0xFFDF5A42));
+    expect(light.fatigueColor(FatigueLevel.light), const Color(0xFFE3BE8E));
+    expect(light.fatigueColor(FatigueLevel.moderate), const Color(0xFFC0763F));
+    expect(light.fatigueColor(FatigueLevel.heavy), const Color(0xFFA3361F));
+  });
+
+  test(
+    'the three levels differ from each other and from the recovered fill',
+    () {
+      for (final brightness in Brightness.values) {
+        final theme = BeyondRepTheme.build(brightness);
+        final recovered = theme.colorScheme.onSurface.withValues(alpha: .2);
+        final colours = [
+          for (final level in FatigueLevel.values) theme.fatigueColor(level),
+        ];
+        expect({...colours}.length, 3, reason: '$brightness');
+        expect(colours, isNot(contains(recovered)), reason: '$brightness');
+      }
+    },
+  );
 }

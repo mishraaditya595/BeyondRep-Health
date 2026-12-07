@@ -36,6 +36,14 @@ class BeyondRepPalette {
   static const redSoftDark = Color(0xFF47262A);
   static const redSoftLight = Color(0xFFFBE4E6);
 
+  // Fatigue levels on the muscle body map (see core/design/metric_colors.dart).
+  static const fatigueLightDark = Color(0xFFE8C8A0);
+  static const fatigueModerateDark = Color(0xFFE49160);
+  static const fatigueHeavyDark = Color(0xFFDF5A42);
+  static const fatigueLightLight = Color(0xFFE3BE8E);
+  static const fatigueModerateLight = Color(0xFFC0763F);
+  static const fatigueHeavyLight = Color(0xFFA3361F);
+
   // Metric colours (see core/design/metric_colors.dart).
   static const trainingDark = Color(0xFFE49160);
   static const trainingLight = Color(0xFFA05228);
