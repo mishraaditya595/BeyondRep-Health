@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design/metric_colors.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/muscles.dart';
 import '../workouts/domain/workout_models.dart';
@@ -38,6 +39,25 @@ const secondaryMuscleWeight = 0.5;
 /// on Progress, not recovering on Train.
 const recoveredBelow = 0.1;
 
+/// From this load a muscle is Moderate fatigue (below it, Light).
+const moderateFrom = 0.4;
+
+/// From this load a muscle is Heavy fatigue.
+const heavyFrom = 0.7;
+
+/// The most load walks add to a muscle, all walks together: inside Light.
+const walkLoadCap = 0.35;
+
+/// The fatigue level of a 0..1 [load], or null when it is recovered
+/// (below [recoveredBelow]). A load on a cut point takes the higher level.
+FatigueLevel? fatigueLevelOf(double load) => load < recoveredBelow
+    ? null
+    : load < moderateFrom
+    ? FatigueLevel.light
+    : load < heavyFrom
+    ? FatigueLevel.moderate
+    : FatigueLevel.heavy;
+
 /// Display name of a logged muscle group: trimmed, lower-cased, first letter
 /// capitalised, so "UPPER chest" and "Upper chest" are one group. Empty stays
 /// empty.
@@ -64,6 +84,9 @@ class MuscleRecovery {
 
   /// Work older than this counts as recovered.
   static const window = Duration(hours: 72);
+
+  /// A walk counts as recovered after this long.
+  static const walkWindow = Duration(hours: 12);
 
   /// Catalog muscle groups (see built_in_exercises.dart) and the drawn
   /// muscles they cover. A custom group named after a drawn muscle, such as
@@ -168,12 +191,17 @@ class MuscleRecovery {
   ///
   /// A drawn muscle takes the larger of its specific and group values, never
   /// their sum.
+  ///
+  /// A walk is light only: its load per muscle is `min(stimulus / 10,
+  /// [walkLoadCap])`, fading over [walkWindow], all walks together capped at
+  /// [walkLoadCap]. It is then added to the muscle's other load, capped at 1.
   factory MuscleRecovery.fromWorkouts(
     Iterable<WorkoutSessionRecord> sessions,
     DateTime nowUtc,
   ) {
     final coarse = <String, double>{};
     final fine = <Muscle, double>{};
+    final walk = <Muscle, double>{};
     for (final session in sessions) {
       final finished = session.completedAtUtc;
       if (session.status != WorkoutStatus.completed || finished == null) {
@@ -183,21 +211,24 @@ class MuscleRecovery {
       if (age >= window) continue;
       final stimulus = <String, double>{};
       final fineStimulus = <Muscle, double>{};
+      final walkStimulus = <Muscle, double>{};
       final activity = session.activity;
       if (activity != null) {
         final value = _activityStimulus(
           activity,
           finished.difference(session.startedAtUtc),
         );
+        final target = activity.kind == ActivityKind.walk
+            ? walkStimulus
+            : fineStimulus;
         for (final name in activity.kind.primaryMuscles) {
           final m = muscleFromName(name);
-          if (m != null) fineStimulus[m] = (fineStimulus[m] ?? 0) + value;
+          if (m != null) target[m] = (target[m] ?? 0) + value;
         }
         for (final name in activity.kind.secondaryMuscles) {
           final m = muscleFromName(name);
           if (m != null) {
-            fineStimulus[m] =
-                (fineStimulus[m] ?? 0) + secondaryMuscleWeight * value;
+            target[m] = (target[m] ?? 0) + secondaryMuscleWeight * value;
           }
         }
       }
@@ -247,6 +278,17 @@ class MuscleRecovery {
         final value = (entry.value / 10).clamp(0.0, 1.0) * _fade(age, span);
         fine[entry.key] = ((fine[entry.key] ?? 0) + value).clamp(0.0, 1.0);
       }
+      for (final entry in walkStimulus.entries) {
+        final value =
+            (entry.value / 10).clamp(0.0, walkLoadCap) * _fade(age, walkWindow);
+        walk[entry.key] = ((walk[entry.key] ?? 0) + value).clamp(
+          0.0,
+          walkLoadCap,
+        );
+      }
+    }
+    for (final entry in walk.entries) {
+      fine[entry.key] = ((fine[entry.key] ?? 0) + entry.value).clamp(0.0, 1.0);
     }
     final load = <Muscle, double>{};
     for (final entry in coarse.entries) {

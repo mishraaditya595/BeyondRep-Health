@@ -9,6 +9,18 @@ enum NsMetric { training, time, distance, heart, energy, sleep, activity, body }
 /// Steps of the training copper ramp used by calendars and trend bars.
 enum NsTrainingShade { low, mid, high }
 
+/// How fatigued a muscle is, from its 0..1 recovery load (Light, Moderate,
+/// Heavy). A recovered muscle has no level.
+enum FatigueLevel {
+  light('Light'),
+  moderate('Moderate'),
+  heavy('Heavy');
+
+  const FatigueLevel(this.label);
+
+  final String label;
+}
+
 extension NsMetricColors on ThemeData {
   /// Foreground colour for [metric] in the current brightness.
   Color metricColor(NsMetric metric) {
