@@ -139,23 +139,22 @@ class NsMonthCalendar extends StatelessWidget {
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
 
-  static const _alphas = [0.0, .3, .6, 1.0];
-
-  /// Fill for [level] (0 none, 1 to 3 darker). Same hue, different lightness.
+  /// Fill for [level] (0 none, 1 to 3 darker). Copper ramp, light to strong.
   static Color _fill(ThemeData theme, int level) {
     final scheme = theme.colorScheme;
     if (level <= 0) return scheme.onSurface.withValues(alpha: .06);
-    final alpha = _alphas[level.clamp(1, 3)];
-    return Color.alphaBlend(
-      theme.metricColor(NsMetric.training).withValues(alpha: alpha),
-      scheme.surface,
-    );
+    return theme.trainingShade(switch (level.clamp(1, 3)) {
+      1 => NsTrainingShade.low,
+      2 => NsTrainingShade.mid,
+      _ => NsTrainingShade.high,
+    });
   }
 
-  static Color _ink(ThemeData theme, Color fill) =>
-      ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
-      ? Colors.white
-      : Colors.black;
+  /// White or black, whichever reads with the higher contrast on [fill].
+  static Color _ink(Color fill) {
+    final l = fill.computeLuminance() + .05;
+    return 1.05 / l > l / .05 ? Colors.white : Colors.black;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +283,7 @@ class NsMonthCalendar extends StatelessWidget {
     final trained = level > 0;
     final isToday = day == ringed;
     final fill = _fill(theme, level);
-    final ink = trained ? _ink(theme, fill) : scheme.onSurface;
+    final ink = trained ? _ink(fill) : scheme.onSurface;
     final label =
         dayLabel?.call(day) ??
         '$day ${_monthNames[month.month - 1]}'

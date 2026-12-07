@@ -13,15 +13,15 @@ import `in`.beyondrep.wear.core.look.metricColorOf
  * The metric colours come from [MetricColor] in the core, so their values are defined once.
  */
 object Palette {
-    val canvas = Color(0xFF0B0F13)
-    val surface = Color(0xFF171E24)
-    val ink = Color(0xFFF5F7F6)
-    val secondary = Color(0xFFA5B0B8)
-    val performance = Color(0xFFD6FF60)
+    val canvas = Color(0xFF171513)
+    val surface = Color(0xFF23211F)
+    val ink = Color(0xFFF5F3F0)
+    val secondary = Color(0xFFB5AA9F)
+    val performance = Color(0xFFE49160)
     val caution = Color(0xFFFFD18B)
     val destructive = Color(0xFFFF8587)
 
-    val accentSoft = Color(0xFF303F26)
+    val accentSoft = Color(0xFF382C25)
     val cautionSoft = Color(0xFF473625)
 
     val training = Color(MetricColor.TRAINING.argb)

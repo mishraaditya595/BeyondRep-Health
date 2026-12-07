@@ -3,13 +3,13 @@ import XCTest
 
 final class WatchLookTests: XCTestCase {
     func testMetricColorsAreTheDesignSystemDarkValues() {
-        XCTAssertEqual(MetricColor.training.rgb, 0xD6FF60)
+        XCTAssertEqual(MetricColor.training.rgb, 0xE49160)
         XCTAssertEqual(MetricColor.time.rgb, 0xFFD54A)
         XCTAssertEqual(MetricColor.distance.rgb, 0x5CC8FF)
         XCTAssertEqual(MetricColor.heart.rgb, 0xFF6B6B)
         XCTAssertEqual(MetricColor.energy.rgb, 0x4EE6B0)
         XCTAssertEqual(MetricColor.sleep.rgb, 0xC1A9FF)
-        XCTAssertEqual(MetricColor.activity.rgb, 0xFFA24A)
+        XCTAssertEqual(MetricColor.activity.rgb, 0x9BD27E)
         XCTAssertEqual(MetricColor.body.rgb, 0xFF8AC2)
         XCTAssertEqual(MetricColor.allCases.count, 8)
     }
@@ -29,7 +29,7 @@ final class WatchLookTests: XCTestCase {
         XCTAssertEqual(SleepStageShade.deep.rgb, 0x5B48A8)
         XCTAssertEqual(SleepStageShade.core.rgb, 0x8E7AE0)
         XCTAssertEqual(SleepStageShade.rem.rgb, 0xC1A9FF)
-        XCTAssertEqual(SleepStageShade.awake.rgb, 0xA5B0B8)
+        XCTAssertEqual(SleepStageShade.awake.rgb, 0xB5AA9F)
         XCTAssertEqual(SleepStageShade.rem.rgb, MetricColor.sleep.rgb)
     }
 

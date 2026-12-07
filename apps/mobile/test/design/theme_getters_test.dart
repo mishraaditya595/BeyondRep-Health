@@ -6,13 +6,13 @@ void main() {
   test('dark getters', () {
     final theme = BeyondRepTheme.build(Brightness.dark);
     expect(theme.cautionColor, BeyondRepPalette.amberDark);
-    expect(theme.accentSoftColor, BeyondRepPalette.forestSoftDark);
+    expect(theme.accentSoftColor, BeyondRepPalette.accentSoftDark);
     expect(theme.strongSpan, const TextStyle(fontWeight: FontWeight.w700));
   });
 
   test('light getters', () {
     final theme = BeyondRepTheme.build(Brightness.light);
     expect(theme.cautionColor, BeyondRepPalette.amberLight);
-    expect(theme.accentSoftColor, BeyondRepPalette.forestSoftLight);
+    expect(theme.accentSoftColor, BeyondRepPalette.accentSoftLight);
   });
 }

@@ -257,7 +257,7 @@ class WidgetEmbeddingTest(unittest.TestCase):
         self.assertIn("LinkArea(link: today.session.link)", (EXT / "TodayWidget.swift").read_text(encoding="utf-8"))
         theme = (EXT / "Theme.swift").read_text(encoding="utf-8")
         self.assertIn("userInterfaceStyle == .dark", theme)
-        for hexes in ("171E24", "FFFFFF", "D6FF60", "3D7A12", "4EE6B0", "0A7A58", "FFD18B", "896123"):
+        for hexes in ("23211F", "FFFFFF", "E49160", "A05228", "4EE6B0", "0A7A58", "FFD18B", "896123"):
             self.assertIn(hexes, theme)
 
     def test_extension_strings_avoid_forbidden_wording(self):

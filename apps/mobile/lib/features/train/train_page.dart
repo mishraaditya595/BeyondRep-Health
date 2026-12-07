@@ -36,7 +36,7 @@ class TrainPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(routineCardsProvider);
     final loadFailed = ref.watch(programsLoadFailedProvider);
-    // With a workout open, Resume is the primary action, not a lime Start.
+    // With a workout open, Resume is the primary action, not a copper Start.
     final resumeShown = ref.watch(activeWorkoutProvider).value != null;
     final List<Widget> body;
     if (data != null) {

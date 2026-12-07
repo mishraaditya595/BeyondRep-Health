@@ -86,7 +86,7 @@ class MapStylesTest(unittest.TestCase):
     def test_palette(self):
         expected = {
             "route_light": ("#F5F4F0", "#A8D4F2", "#D9ECCB"),
-            "route_dark": ("#11151B", "#0D2438", "#132419"),
+            "route_dark": ("#171513", "#0D2438", "#132419"),
         }
         for name, (land, water, park) in expected.items():
             with self.subTest(name=name):

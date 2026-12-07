@@ -3,29 +3,30 @@ import 'package:flutter/material.dart';
 class BeyondRepPalette {
   const BeyondRepPalette._();
 
-  static const lime = Color(0xFFD6FF60);
-  static const darkCanvas = Color(0xFF0B0F13);
-  static const darkSurface = Color(0xFF171E24);
-  static const darkSoft = Color(0xFF202932);
-  static const darkInk = Color(0xFFF5F7F6);
-  static const darkMuted = Color(0xFFA5B0B8);
-  static const darkBorder = Color(0xFF34404A);
-  static const lightCanvas = Color(0xFFF2F4F2);
+  static const copper = Color(0xFFE49160);
+  static const darkCanvas = Color(0xFF171513);
+  static const darkSurface = Color(0xFF23211F);
+  static const darkSoft = Color(0xFF2D2A27);
+  static const darkInk = Color(0xFFF5F3F0);
+  static const darkMuted = Color(0xFFB5AA9F);
+  static const darkBorder = Color(0xFF383431);
+  static const lightCanvas = Color(0xFFF5F0EA);
   static const lightSurface = Color(0xFFFFFFFF);
-  static const lightSoft = Color(0xFFEAF0EA);
-  static const lightInk = Color(0xFF172B22);
-  static const lightMuted = Color(0xFF586E62);
-  static const lightBorder = Color(0xFFD7E2D8);
-  static const lightPrimary = Color(0xFF316946);
+  static const lightSoft = Color(0xFFF4EEE7);
+  static const lightInk = Color(0xFF2A1F18);
+  static const lightMuted = Color(0xFF6F5F54);
+  static const lightBorder = Color(0xFFE6DACD);
+  static const lightPrimary = Color(0xFFA05228);
+  static const accentTextLight = Color(0xFF8F4A24);
   static const sleepDark = Color(0xFFC1A9FF);
   static const sleepLight = Color(0xFF6650AB);
   static const sleepSoftDark = Color(0xFF2D2546);
   static const sleepSoftLight = Color(0xFFEEE8FB);
-  static const forestSoftDark = Color(0xFF303F26);
-  static const forestSoftLight = Color(0xFFE2EEDC);
-  static const heroDark = Color(0xFF101A14);
-  static const heroLight = Color(0xFF152A20);
-  static const heroBorder = Color(0xFF334C39);
+  static const accentSoftDark = Color(0xFF382C25);
+  static const accentSoftLight = Color(0xFFFAEBDF);
+  static const heroDark = Color(0xFF1E1713);
+  static const heroLight = Color(0xFF2A1F18);
+  static const heroBorder = Color(0xFF4A3B30);
   static const amberDark = Color(0xFFFFD18B);
   static const amberLight = Color(0xFF896123);
   static const amberSoftDark = Color(0xFF473625);
@@ -36,8 +37,13 @@ class BeyondRepPalette {
   static const redSoftLight = Color(0xFFFBE4E6);
 
   // Metric colours (see core/design/metric_colors.dart).
-  static const trainingDark = Color(0xFFD6FF60);
-  static const trainingLight = Color(0xFF3D7A12);
+  static const trainingDark = Color(0xFFE49160);
+  static const trainingLight = Color(0xFFA05228);
+  // Training chart ramp; the high step is trainingDark / trainingLight.
+  static const trainingLowDark = Color(0xFF7A533C);
+  static const trainingMidDark = Color(0xFFA76E4C);
+  static const trainingLowLight = Color(0xFFE9CDB8);
+  static const trainingMidLight = Color(0xFFC98A63);
   static const timeDark = Color(0xFFFFD54A);
   static const timeLight = Color(0xFF8A6400);
   static const distanceDark = Color(0xFF5CC8FF);
@@ -46,34 +52,35 @@ class BeyondRepPalette {
   static const heartLight = Color(0xFFC0282D);
   static const energyDark = Color(0xFF4EE6B0);
   static const energyLight = Color(0xFF0A7A58);
-  static const activityDark = Color(0xFFFFA24A);
-  static const activityLight = Color(0xFFA84E00);
+  static const activityDark = Color(0xFF9BD27E);
+  static const activityLight = Color(0xFF3F7A22);
   static const bodyDark = Color(0xFFFF8AC2);
   static const bodyLight = Color(0xFFA8327A);
 
   // Floating navigation bar and navigation indicator.
-  static const navBackgroundDark = Color(0xE0161F22);
-  static const navBackgroundLight = Color(0xE3F5F9F7);
-  static const navBorderDark = Color(0x33B2C7C2);
-  static const navBorderLight = Color(0x2150645F);
-  static const navInactiveDark = Color(0xFF9DAAAA);
-  static const navIndicatorLight = Color(0xFFDBEBCD);
-  static const navActiveBackgroundLight = Color(0xFFE0EACA);
-  static const navActiveLight = Color(0xFF273C29);
+  static const navBackgroundDark = Color(0xE023211F);
+  static const navBackgroundLight = Color(0xE3FAF6F1);
+  static const navBorderDark = Color(0x33C9B8A8);
+  static const navBorderLight = Color(0x218A6A50);
+  static const navInactiveDark = Color(0xFFA89C91);
+  static const navIndicatorLight = Color(0xFFF3DFCF);
+  static const navActiveBackgroundLight = Color(0xFFF3DFCF);
+  static const navActiveAlphaDark = 0.15;
+  static const navActiveLight = Color(0xFF8F4A24);
   static const navShadow = Color(0xFF000000);
 
   // Route map (features/progress).
   static const mapLandLight = Color(0xFFF5F4F0);
-  static const mapLandDark = Color(0xFF11151B);
-  static const mapRouteLight = Color(0xFF316946);
-  static const mapRouteDark = Color(0xFFD6FF60);
+  static const mapLandDark = Color(0xFF171513);
+  static const mapRouteLight = Color(0xFFA05228);
+  static const mapRouteDark = Color(0xFFE49160);
   static const mapRouteOutlineLight = Color(0xFFFFFFFF);
-  static const mapRouteOutlineDark = Color(0xFF0B0F13);
-  static const mapMarkerInk = Color(0xFF0B0F13);
+  static const mapRouteOutlineDark = Color(0xFF171513);
+  static const mapMarkerInk = Color(0xFF171513);
   static const mapMarkerWhite = Color(0xFFFFFFFF);
   // Route pace line, fast to slow; the same in light and dark.
   static const paceFast = Color(0xFF3DDC84);
-  static const paceSteady = Color(0xFFD6FF60);
+  static const paceSteady = Color(0xFFE8C8A0);
   static const paceEasy = Color(0xFFFFC83D);
   static const paceSlow = Color(0xFFFF8A3D);
 }
@@ -98,7 +105,9 @@ class BeyondRepTheme {
         ? BeyondRepPalette.darkSurface
         : BeyondRepPalette.lightSurface;
     final ink = dark ? BeyondRepPalette.darkInk : BeyondRepPalette.lightInk;
-    final accent = dark ? BeyondRepPalette.lime : BeyondRepPalette.lightPrimary;
+    final accent = dark
+        ? BeyondRepPalette.copper
+        : BeyondRepPalette.lightPrimary;
     final muted = dark
         ? BeyondRepPalette.darkMuted
         : BeyondRepPalette.lightMuted;
@@ -194,8 +203,8 @@ class BeyondRepTheme {
       chipTheme: ChipThemeData(
         backgroundColor: surface,
         selectedColor: dark
-            ? BeyondRepPalette.forestSoftDark
-            : BeyondRepPalette.forestSoftLight,
+            ? BeyondRepPalette.accentSoftDark
+            : BeyondRepPalette.accentSoftLight,
         side: BorderSide(color: border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         labelStyle: TextStyle(color: ink, fontWeight: FontWeight.w700),
@@ -221,8 +230,8 @@ class BeyondRepTheme {
             ? BeyondRepPalette.darkSoft
             : BeyondRepPalette.heroLight,
         contentTextStyle: const TextStyle(color: Colors.white),
-        // The bar is dark in both modes, so the action uses the lime accent.
-        actionTextColor: BeyondRepPalette.lime,
+        // The bar is dark in both modes, so the action uses the copper accent.
+        actionTextColor: BeyondRepPalette.copper,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       popupMenuTheme: PopupMenuThemeData(
@@ -281,13 +290,13 @@ class BeyondRepTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
         indicatorColor: dark
-            ? BeyondRepPalette.forestSoftDark
+            ? BeyondRepPalette.accentSoftDark
             : BeyondRepPalette.navIndicatorLight,
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: surface,
         indicatorColor: dark
-            ? BeyondRepPalette.forestSoftDark
+            ? BeyondRepPalette.accentSoftDark
             : BeyondRepPalette.navIndicatorLight,
       ),
       dividerColor: border,
@@ -311,8 +320,8 @@ extension BeyondRepThemeData on ThemeData {
 
   /// Soft accent fill (done sets, glyph boxes).
   Color get accentSoftColor => brightness == Brightness.dark
-      ? BeyondRepPalette.forestSoftDark
-      : BeyondRepPalette.forestSoftLight;
+      ? BeyondRepPalette.accentSoftDark
+      : BeyondRepPalette.accentSoftLight;
 
   /// Inline bold span.
   TextStyle get strongSpan => const TextStyle(fontWeight: FontWeight.w700);

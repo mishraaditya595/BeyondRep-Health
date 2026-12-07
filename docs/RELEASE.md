@@ -652,7 +652,7 @@ Owner actions on a physical iPhone and an Android phone. Nothing here has run.
 - [ ] A 5 km outdoor run shows its route on the map with the start and finish markers in the right places and 5 splits.
 - [ ] Airplane mode shows the route on a plain background with the splits.
 - [ ] A manual pause or a tunnel shows a gap in the line, not a straight line.
-- [ ] Dark mode shows a calm grey map in the app's colours (dark land, dark minor streets with light edges, lighter main roads, paths and labels, no brown or salmon blocks; check at the zoom a 5 km run fits to) and the lime route stands out.
+- [ ] Dark mode shows a calm grey map in the app's colours (dark land, dark minor streets with light edges, lighter main roads, paths and labels, no brown or salmon blocks; check at the zoom a 5 km run fits to) and the copper route stands out.
 - [ ] Tapping the attribution opens the OpenStreetMap copyright page.
 - [ ] An activity restored on a second phone shows "No route on this phone. A route stays on the phone that recorded it."
 - [ ] Deleting the account removes the tile cache.
@@ -663,8 +663,8 @@ Owner tasks: enter the store answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 an
 
 Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone and an Android phone. Nothing here has run. No backend change and no deploy order.
 
-- [ ] Light mode: the 5 km run card shows the calm Daylight map (soft land, water, parks and roads; street, water, park and neighbourhood names may show, labels start at zoom 13) with the route in green core and white outline, start and finish markers in the right places.
-- [ ] Dark mode: the dark style with the lime route, its outline and a soft glow; no grey filter look, no light tiles; switching the system theme while the page is open swaps the map without a stale layer.
+- [ ] Light mode: the 5 km run card shows the calm Daylight map (soft land, water, parks and roads; street, water, park and neighbourhood names may show, labels start at zoom 13) with the route in a copper (`#A05228`) core and white outline, start and finish markers in the right places.
+- [ ] Dark mode: the dark style with the copper route, its outline and a soft glow; no grey filter look, no light tiles; switching the system theme while the page is open swaps the map without a stale layer.
 - [ ] Offline first open (airplane mode, never opened a map on this phone): the route is drawn on the plain land colour within about 15 s at most, no error shown. Opening it again online afterwards shows the map.
 - [ ] After one online open, airplane mode still shows the map for that area from the cache.
 - [ ] The tiny credit "© OpenMapTiles © OpenStreetMap" is on one line at the bottom right, no box; at 200% text it stays on one line. Tapping it opens the credits sheet, and its OpenFreeMap, OpenMapTiles and OpenStreetMap links open the right pages.
@@ -676,10 +676,10 @@ Owner tasks: the website privacy page lists OpenFreeMap (live when this merges);
 
 ## Vector route map, stage 2 (pace colours, device checks, none run)
 
-Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone, an Android phone and, for the colour checks, a bike ride. Nothing here has run. No backend change and no deploy order. The route is coloured by the run's own pace: green is the faster pace, orange the slower, with lime and amber between, in about 30 m pieces (100 m window). Pieces get longer on long routes so there are never more than 400; a route with more than 400 recorded parts (pauses) shows one colour. A route under 400 m, one with unusable timestamps, or one whose pace stays within 3% shows a single accent line and no legend.
+Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone, an Android phone and, for the colour checks, a bike ride. Nothing here has run. No backend change and no deploy order. The route is coloured by the run's own pace: green is the faster pace, orange the slower, with sand and amber between, in about 30 m pieces (100 m window). Pieces get longer on long routes so there are never more than 400; a route with more than 400 recorded parts (pauses) shows one colour. A route under 400 m, one with unusable timestamps, or one whose pace stays within 3% shows a single accent line and no legend.
 
 - [ ] Steady walk (outdoor walk with GPS): the card shows one accent line and no legend when pace varies less than about 3%. Real GPS walks often vary more, so mild colour steps on a walk you felt was even are expected. Note what you see so the 3% threshold can be tuned.
-- [ ] Interval run: green and orange both show, with lime and amber between, and the legend "Green is your faster pace, orange your slower" is visible under the map.
+- [ ] Interval run: green and orange both show, with sand and amber between, and the legend "Green is your faster pace, orange your slower" is visible under the map.
 - [ ] Paused and resumed run: no line is drawn across the gap where the activity was paused.
 - [ ] Cycle ride: the route colours by pace the same way as a run.
 - [ ] Text at 200%: the legend wraps without clipping and the map card stays usable.
@@ -718,7 +718,7 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] Light and dark on phone and iPad (portrait and split view): Today, Train, Health, the logger, Programs and Account and sync read calmly, with no uppercase eyebrows and no all-caps headings.
 - [ ] At 200% text on a 320 dp and a 390 dp phone, nothing overflows or is cut off on Today, Train (top buttons stack), the logger, the rest timer and the bottom navigation (labels may shorten but stay readable).
 - [ ] VoiceOver and TalkBack: page titles are still announced as headers where eyebrows were removed, and no info button is read on Today tiles or the Train start card.
-- [ ] Train shows exactly one lime button: `Start <workout>` on a training day or `Pick a program` without a program; Quick workout and Start activity are equal neutral buttons; a rest day, a done day and an unavailable workout show no lime button.
+- [ ] Train shows exactly one copper button: `Start <workout>` on a training day or `Pick a program` without a program; Quick workout and Start activity are equal neutral buttons; a rest day, a done day and an unavailable workout show no copper button.
 - [ ] A rest day card says "Rest day" without repeating the program name (it is on the Your program card below).
 - [ ] Today shows the date (for example "Tuesday, 24 November") as a quiet line under the title, and it changes after midnight.
 - [ ] The logger shows "Paused" and the route status in plain words, and the rest timer card reads "Rest timer", "Resting" and "Rest complete".
@@ -729,7 +729,7 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 
 Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run.
 
-- [ ] Light and dark on phone and iPad: the logger starts with the first exercise, the top bar shows the name, a ticking time, ⋯ and one lime Finish.
+- [ ] Light and dark on phone and iPad: the logger starts with the first exercise, the top bar shows the name, a ticking time, ⋯ and one copper Finish.
 - [ ] 200% text on a 320 dp and a 390 dp phone: the top bar, the set table and the rest bar do not overflow and Finish stays tappable.
 - [ ] VoiceOver and TalkBack: both ⋯ menus ("Workout options", "Options for <exercise>") and the rest bar ("Rest 1:24") read sensibly.
 - [ ] Rest −15 s, +15 s and Skip change the countdown, and the new time survives killing and reopening the app.
@@ -761,7 +761,7 @@ Owner actions on a physical iPhone, an Android phone and an Apple Watch. Nothing
 - [ ] Two phones on one account restore the same order for the same program.
 - [ ] The Apple Watch Train page and the Wear OS Train page say Next and list the routine in order; a program with no workouts shows no Next.
 - [ ] "Better fit today" appears on the Train program card only when another workout fits better than Next, and its Start begins that workout.
-- [ ] "Choose another workout" on the Train program card lists the routine in order with Next marked, starts the one picked (readiness note and unfinished-workout checks as for Start), is a plain text button next to the one lime Start, reads aloud as its label, and is absent for a program with one workout.
+- [ ] "Choose another workout" on the Train program card lists the routine in order with Next marked, starts the one picked (readiness note and unfinished-workout checks as for Start), is a plain text button next to the one copper Start, reads aloud as its label, and is absent for a program with one workout.
 - [ ] Today, Train and Programs read well at 200% text and in dark mode, on phone and iPad.
 
 ## UX simplify stage 4b (program builder and catalogue release 5, device checks, none run)
@@ -800,16 +800,16 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] With a workout open, Resume is above the program and a card's Start refuses a second workout with a message.
 - [ ] iPad and landscape: the cards sit in a grid and the header and top buttons span the width.
 - [ ] Open Health from Today (the Health heading's Open and the energy line), open a detail page, and go back to Today; the bar shows three items with Today selected on every Health page.
-- [ ] Light and dark mode: only the Next card's Start is lime on Train and on Today.
+- [ ] Light and dark mode: only the Next card's Start is copper on Train and on Today.
 
 ## Card refresh stage 1 (metric colours, cards, formats, device checks, none run)
 
 Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run.
 
-- [ ] Light and dark mode on iPhone and Android: cards have no border, the light canvas is a soft grey-green and white cards stand out.
+- [ ] Light and dark mode on iPhone and Android: cards have no border, the light canvas is a warm cream (`#F5F0EA`) and white cards stand out.
 - [ ] 200% text on a small phone: numbers with units wrap or scale without clipping.
 - [ ] Tablet (840 dp or more): Today, Health, Progress and workout detail keep their two-column layouts with the same cards.
-- [ ] Numbers are coloured by metric on Today, Health, Progress and the workout detail page (volume and sets in training colour, time yellow, distance blue, heart red, energy mint, sleep purple, steps and active kcal orange, weight pink), with the unit small in the same colour.
+- [ ] Numbers are coloured by metric on Today, Health, Progress and the workout detail page (volume and sets in training colour, time yellow, distance blue, heart red, energy mint, sleep purple, steps and active kcal soft green, weight pink), with the unit small in the same colour.
 - [ ] A missing value shows a muted "—", never 0 and never coloured.
 - [ ] Nothing sits under the floating nav on any scrolling page, including at 200% text and with the home indicator.
 - [ ] Times follow the phone's 12 or 24 hour setting (change it in system settings and reopen); dates read "Tue 24 Nov", "Today" or "Yesterday"; a session reads "47:12" and totals "1h 15m".
@@ -874,7 +874,7 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Every row is n
 - [ ] Light and dark mode (iOS: not run; Android: not run): Train, programs, library, logger, live activity, watch mirror and Account show borderless cards 10 apart.
 - [ ] 200% text on a 320 dp phone (iOS: not run; Android: not run): every one of those pages does not clip or overflow.
 - [ ] Tablet at 840 dp (iOS: not run; Android: not run): Train workout cards sit in two columns; the logger and mirror use their wide layouts.
-- [ ] Train with a program, with no program, with an empty program, and with a workout open (iOS: not run; Android: not run): Start is round (lime on Next only) and absent while a workout is open; Resume is the one filled button.
+- [ ] Train with a program, with no program, with an empty program, and with a workout open (iOS: not run; Android: not run): Start is round (copper on Next only) and absent while a workout is open; Resume is the one filled button.
 - [ ] Long-press and ⋯ on a routine card, then Remove from program (iOS: not run; Android: not run): the menu opens from both and the workout leaves the program.
 - [ ] Log, edit and swipe-remove a set (iOS: not run; Android: not run): the row fills and ticks only after it shows done (saved only after the local commit).
 - [ ] Rest start, +15 s, -15 s and skip (iOS: not run; Android: not run): the rest bar clock, label and buttons follow.
@@ -893,11 +893,11 @@ Owner actions on a physical Apple Watch (with iPhone) and on small and large rou
 - [ ] Sleep detail stage shades and the score caption in the sleep colour. (Apple Watch: not run; Wear OS: not run)
 - [ ] Resting HR, HRV and Steps detail values and charts, with faint bars that are not today. (Apple Watch: not run; Wear OS: not run)
 - [ ] Train title, and the Next card with a tag and no border. (Apple Watch: not run; Wear OS: not run)
-- [ ] Set page clock in time, heart rate in the new heart red, and Log set lime. (Apple Watch: not run; Wear OS: not run)
+- [ ] Set page clock in time, heart rate in the new heart red, and Log set copper. (Apple Watch: not run; Wear OS: not run)
 - [ ] Rest ring and countdown in time. (Apple Watch: not run; Wear OS: not run)
 - [ ] Overview Time and Heart rate colours. (Apple Watch: not run; Wear OS: not run)
-- [ ] End: Save workout lime, still disabled with no sets. (Apple Watch: not run; Wear OS: not run)
-- [ ] Summary: Time in time, Average heart rate in heart with bpm, Done lime, status line unchanged. (Apple Watch: not run; Wear OS: not run)
+- [ ] End: Save workout copper, still disabled with no sets. (Apple Watch: not run; Wear OS: not run)
+- [ ] Summary: Time in time, Average heart rate in heart with bpm, Done copper, status line unchanged. (Apple Watch: not run; Wear OS: not run)
 - [ ] Saved only after the journal commit: the summary appears only after Save succeeds, and a failed log shows no RPE. (Apple Watch: not run; Wear OS: not run)
 - [ ] Always-on and ambient stay grey. (Apple Watch: not run; Wear OS: not run)
 - [ ] Largest text size: no clipping, and Log set is reachable. (Apple Watch: not run; Wear OS: not run)
@@ -1349,6 +1349,21 @@ The findings of section 11 that had their own fix. Source only, no migration and
 | An older build meeting a cloud change it cannot read: the paused card tells the user to update BeyondRep, and Review sync issues still retries | not run |
 | Apple Watch standalone activity: VoiceOver reads each metric with its name, says "Paused" while paused, and every button is at least 44 pt | not run |
 | Wear OS follower with the phone out of reach: TalkBack says "Phone out of reach"; the activity screen reads each metric with its name and says "Paused"; the route outline and the update notice are reachable, the notice at 48 dp | not run |
+
+## Copper palette (device checks, none run)
+
+Implemented in source, **not released or device-verified**. UI only: no database change, no `supabase-database` or `supabase-functions` job and no deploy order. Phone and watches do not have to ship from the same commit for this change (no contract changed). Nothing here has run; Swift and Android `:app` build on CI only.
+
+| Check | Evidence |
+| --- | --- |
+| Phone, light and dark: Today, Train, Progress, Health and the logger show warm surfaces and copper actions with no lime or cool blue-grey left; text is readable on cards, tags and the selected tab | not run |
+| Phone, light and dark: training numbers are copper, activity (steps, active kcal) is soft green, and the training calendar, strength trend use the copper ramp with legible day numbers, and week dots are copper | not run |
+| Tablet and iPad, light and dark: same palette in the two-column layout, navigation rail and split screen | not run |
+| Route map, light and dark: copper (dark) or `#A05228` (light) route line, sand steady pace, warm dark map with blue water, readable place labels | not run |
+| Apple Watch: Train, set page, rest, summary and Overview use the warm dark values; Log set, Start, Save workout and Done are copper with dark text | not run |
+| Wear OS app: same screens as Apple Watch, with the Next card's Start copper | not run |
+| Wear OS Tiles and complications: warm background and copper accents, readable in ambient mode | not run |
+| iOS widgets and Android widgets, light and dark: warm background, copper accent, readable text | not run |
 
 ## App icon: uphill runner on copper (device checks, none run)
 

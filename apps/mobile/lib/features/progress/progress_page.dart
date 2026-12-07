@@ -445,7 +445,6 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     DateTime today,
   ) {
     final theme = Theme.of(context);
-    final training = theme.metricColor(NsMetric.training);
     final points = selected.points.length <= 8
         ? selected.points
         : selected.points.sublist(selected.points.length - 8);
@@ -508,7 +507,16 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
               bars: [
                 for (final p in points)
                   NsBar(
-                    segments: [(value: p.grams.toDouble(), color: training)],
+                    segments: [
+                      (
+                        value: p.grams.toDouble(),
+                        color: theme.trainingShade(
+                          p == points.last
+                              ? NsTrainingShade.high
+                              : NsTrainingShade.mid,
+                        ),
+                      ),
+                    ],
                   ),
               ],
               height: 120,

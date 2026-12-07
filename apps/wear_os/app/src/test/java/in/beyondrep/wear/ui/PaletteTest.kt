@@ -17,7 +17,7 @@ class PaletteTest {
 
     @Test
     fun glanceMetricsUseTheMetricColours() {
-        assertEquals(Color(0xFFFFA24A), Palette.accent(Metric.STEPS))
+        assertEquals(Color(0xFF9BD27E), Palette.accent(Metric.STEPS))
         assertEquals(Palette.heart, Palette.accent(Metric.HRV))
         assertEquals(Color(0xFFC1A9FF), Palette.accent(Metric.SLEEP))
     }

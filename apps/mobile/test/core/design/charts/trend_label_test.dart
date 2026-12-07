@@ -73,7 +73,7 @@ void main() {
       ),
     );
     Color? colorOf(String t) => tester.widget<Text>(find.text(t)).style!.color;
-    expect(colorOf('▲ a'), BeyondRepPalette.lime);
+    expect(colorOf('▲ a'), BeyondRepPalette.copper);
     expect(colorOf('▲ b'), BeyondRepPalette.amberDark);
     expect(colorOf('▲ c'), BeyondRepPalette.darkMuted);
   });
@@ -107,7 +107,7 @@ void main() {
     expect(find.bySemanticsLabel('No change y'), findsOneWidget);
   });
 
-  testWidgets('light theme uses forest primary and amber light', (
+  testWidgets('light theme uses copper primary and amber light', (
     tester,
   ) async {
     await tester.pumpWidget(
