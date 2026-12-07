@@ -9,29 +9,31 @@ struct RpeSheet: View {
     let onSkip: () -> Void
 
     var body: some View {
-        VStack(spacing: 6) {
-            Text("How hard was it?")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Palette.ink)
-            Text("Optional")
-                .font(.caption2)
-                .foregroundStyle(Palette.secondary)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 2), spacing: 6) {
-                ForEach(EffortChoice.allCases, id: \.self) { choice in
-                    Button { onChoose(choice.rpe) } label: {
-                        VStack(spacing: 0) {
-                            Text(choice.word).font(.footnote.weight(.semibold))
-                            Text(choice.hint).font(.caption2).foregroundStyle(Palette.secondary)
+        ScrollView {
+            VStack(spacing: 6) {
+                Text("How hard was it?")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Palette.ink)
+                Text("Optional")
+                    .font(.caption2)
+                    .foregroundStyle(Palette.secondary)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 2), spacing: 6) {
+                    ForEach(EffortChoice.allCases, id: \.self) { choice in
+                        Button { onChoose(choice.rpe) } label: {
+                            VStack(spacing: 0) {
+                                Text(choice.word).font(.footnote.weight(.semibold))
+                                Text(choice.hint).font(.caption2).foregroundStyle(Palette.secondary)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .accessibilityLabel(choice.spoken)
                     }
-                    .accessibilityLabel(choice.spoken)
                 }
+                Button("Skip", action: onSkip)
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
-            Button("Skip", action: onSkip)
-                .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.horizontal, 6)
         }
-        .padding(.horizontal, 6)
         .background(Palette.canvas)
         .task {
             try? await Task.sleep(nanoseconds: 5_000_000_000)

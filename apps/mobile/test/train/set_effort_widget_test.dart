@@ -1,4 +1,5 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/units/load_units.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter/material.dart';
@@ -33,8 +34,11 @@ void main() {
   Future<void> pump(
     WidgetTester tester,
     WorkoutSetRecord record, {
-    bool? askEffort,
+    bool askEffort = false,
+    bool effortEditable = true,
     bool enabled = true,
+    bool timed = false,
+    int? number,
     double scale = 1,
     double width = 400,
   }) async {
@@ -47,18 +51,16 @@ void main() {
             body: SingleChildScrollView(
               child: SizedBox(
                 width: width,
-                child: askEffort == null
-                    ? SetEditorTile(
-                        record: record,
-                        enabled: enabled,
-                        onSave: (s, r) => writes.add((s, r)),
-                      )
-                    : SetEditorTile(
-                        record: record,
-                        enabled: enabled,
-                        askEffort: askEffort,
-                        onSave: (s, r) => writes.add((s, r)),
-                      ),
+                child: SetEditorTile(
+                  key: const ValueKey('tile'),
+                  record: record,
+                  enabled: enabled,
+                  askEffort: askEffort,
+                  effortEditable: effortEditable,
+                  timed: timed,
+                  number: number,
+                  onSave: (s, r) => writes.add((s, r)),
+                ),
               ),
             ),
           ),
@@ -198,5 +200,108 @@ void main() {
     await pump(tester, _set(), askEffort: true, scale: 2, width: 320);
     expect(tester.takeException(), isNull);
     expect(find.text('Max'), findsOneWidget);
+  });
+
+  testWidgets('not editable: no pills even when asked, tag is read-only', (
+    tester,
+  ) async {
+    await pump(tester, _set(), askEffort: true, effortEditable: false);
+    expect(find.text(_question), findsNothing);
+    expect(find.text('Easy'), findsNothing);
+    await pump(tester, _set(rpe: 9), effortEditable: false);
+    expect(find.text('Hard · 1 left'), findsOneWidget);
+    await tester.tap(find.text('Hard · 1 left'));
+    await tester.pumpAndSettle();
+    expect(find.text(_question), findsNothing);
+    expect(find.text('Easy'), findsNothing);
+    expect(writes, isEmpty);
+    final handle = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Set 2 effort Hard, change'), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('a second tap on the tag area folds the pills', (tester) async {
+    await pump(tester, _set(rpe: 9));
+    await tester.tap(find.text('Hard · 1 left'));
+    await tester.pumpAndSettle();
+    expect(find.text(_question), findsOneWidget);
+    await tester.tap(find.text(_question));
+    await tester.pumpAndSettle();
+    expect(find.text(_question), findsNothing);
+    expect(find.text('Hard · 1 left'), findsOneWidget);
+    expect(writes, isEmpty);
+  });
+
+  testWidgets('reopened pills close when the question moves to another set', (
+    tester,
+  ) async {
+    await pump(tester, _set(rpe: 9));
+    await tester.tap(find.text('Hard · 1 left'));
+    await tester.pumpAndSettle();
+    expect(find.text(_question), findsOneWidget);
+    await pump(tester, _set(rpe: 9), askEffort: true);
+    await pump(tester, _set(rpe: 9), askEffort: false);
+    expect(find.text(_question), findsNothing);
+    expect(find.text('Hard · 1 left'), findsOneWidget);
+  });
+
+  testWidgets('reopened pills close when the rating changes', (tester) async {
+    await pump(tester, _set(rpe: 9));
+    await tester.tap(find.text('Hard · 1 left'));
+    await tester.pumpAndSettle();
+    await pump(tester, _set(rpe: 10));
+    expect(find.text(_question), findsNothing);
+    expect(find.text('Max · 0 left'), findsOneWidget);
+  });
+
+  testWidgets('spoken labels use the visible badge number', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, _set(position: 3), askEffort: true, number: 2);
+    expect(
+      find.bySemanticsLabel('Set 2 effort: Hard, 1 rep left'),
+      findsOneWidget,
+    );
+    await pump(tester, _set(position: 3, rpe: 9), number: 2);
+    expect(find.bySemanticsLabel('Set 2 effort Hard, change'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('timed set: words only, no reps wording', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, _set(), askEffort: true, timed: true);
+    expect(find.text('Hard'), findsOneWidget);
+    expect(find.textContaining('left'), findsNothing);
+    expect(find.bySemanticsLabel('Set 2 effort: Hard'), findsOneWidget);
+    await pump(tester, _set(rpe: 9), timed: true);
+    expect(find.text('Hard'), findsOneWidget);
+    expect(find.text('Hard · 1 left'), findsNothing);
+    expect(find.bySemanticsLabel('Set 2 effort Hard, change'), findsOneWidget);
+    await pump(tester, _set(rpe: 8), timed: true);
+    expect(find.text('RPE 8'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('saving normalises an unknown kind and unit', (tester) async {
+    await pump(
+      tester,
+      WorkoutSetRecord(
+        uuid: 'set-b',
+        exerciseUuid: 'exercise-a',
+        position: 1,
+        kind: WorkoutSetKind.unknown,
+        status: WorkoutSetStatus.completed,
+        reps: 8,
+        loadGrams: 60000,
+        inputUnit: LoadUnit.unknown,
+        completedAtUtc: DateTime.utc(2026, 12, 7, 8),
+      ),
+      askEffort: true,
+    );
+    await tester.tap(find.text('Hard'));
+    await tester.pumpAndSettle();
+    final saved = writes.single.$1;
+    expect(saved.kind, WorkoutSetKind.working);
+    expect(saved.inputUnit, LoadUnit.kg);
+    expect(saved.validate, returnsNormally);
   });
 }

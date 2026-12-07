@@ -1403,4 +1403,5 @@ Implemented in source, **not released or device-verified**. UI only: RPE was alr
 | VoiceOver and TalkBack read "Set 2 effort: Hard, 1 rep left" and the tag "Set 2 effort Hard, change" | not run |
 | Paused workout: the choices and the tag cannot be changed | not run |
 | Apple Watch and Wear OS: after Log set, "How hard was it?" shows Easy, Good, Hard, Max and Skip and still closes itself after 5 s; the chosen effort shows on the phone's set row | not run |
+| Apple Watch 40/41 mm at the largest text size: the question scrolls and Skip is reachable | not run |
 | The effort shows in workout history detail as before ("RPE 9") and feeds muscle fatigue | not run |

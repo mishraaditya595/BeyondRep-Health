@@ -39,7 +39,7 @@ fun RpePicker(onChoose: (Double) -> Unit, onSkip: () -> Unit, timeoutMs: Long = 
                 Row(Modifier.fillMaxWidth(0.85f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (choice in row) {
                         BrButton(
-                            "${choice.word} · ${choice.hint}",
+                            "${choice.word}\n${choice.hint}",
                             { onChoose(choice.rpe) },
                             Modifier.weight(1f),
                             description = choice.spoken,

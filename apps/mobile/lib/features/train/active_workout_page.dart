@@ -825,6 +825,7 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                 previous: index < previous.length ? previous[index] : null,
                 enabled: widget.enabled,
                 askEffort: widget.sets[index].uuid == widget.askEffortSetUuid,
+                effortEditable: true,
                 timed: timed,
                 now: clock,
                 restSeconds: rest,
@@ -872,6 +873,7 @@ class SetEditorTile extends StatefulWidget {
     this.restSeconds = 90,
     this.timed = false,
     this.askEffort = false,
+    this.effortEditable = false,
     this.now = DateTime.now,
     super.key,
   });
@@ -905,6 +907,10 @@ class SetEditorTile extends StatefulWidget {
   /// Show the optional effort question under this set. Only the logger page
   /// sets it; the watch mirror never asks.
   final bool askEffort;
+
+  /// The effort pills may show and save, and the tag reopens them. Only the
+  /// logger page sets it; elsewhere the tag is read-only and nothing asks.
+  final bool effortEditable;
 
   /// Wall-clock source for the stopwatch.
   final DateTime Function() now;
@@ -957,6 +963,9 @@ class _SetEditorTileState extends State<SetEditorTile> {
         before.status == after.status &&
         before.inputUnit == after.inputUnit &&
         before.completedAtUtc == after.completedAtUtc;
+    if (widget.askEffort != oldWidget.askEffort || before.rpe != after.rpe) {
+      _effortOpen = false;
+    }
     if (sameValues && before.kind == after.kind) {
       return;
     }
@@ -1146,12 +1155,14 @@ class _SetEditorTileState extends State<SetEditorTile> {
         uuid: s.uuid,
         exerciseUuid: s.exerciseUuid,
         position: s.position,
-        kind: s.kind,
+        kind: s.kind == WorkoutSetKind.unknown
+            ? WorkoutSetKind.working
+            : s.kind,
         status: s.status,
         reps: s.reps,
         durationSeconds: s.durationSeconds,
         loadGrams: s.loadGrams,
-        inputUnit: s.inputUnit,
+        inputUnit: s.inputUnit == LoadUnit.unknown ? LoadUnit.kg : s.inputUnit,
         rpe: choice.rpe,
         completedAtUtc: s.completedAtUtc,
       ),
@@ -1161,19 +1172,24 @@ class _SetEditorTileState extends State<SetEditorTile> {
 
   Widget _effort(ThemeData theme) {
     final s = widget.record;
-    final label = 'Set ${s.position + 1} effort';
+    final label = 'Set ${widget.number ?? s.position + 1} effort';
     final current = EffortChoice.fromRpe(s.rpe);
-    final open = widget.askEffort || _effortOpen;
+    final open = widget.effortEditable && (widget.askEffort || _effortOpen);
     if (open) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'How hard was that? (optional)',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.mutedColor,
+            InkWell(
+              onTap: _effortOpen && !widget.askEffort
+                  ? () => setState(() => _effortOpen = false)
+                  : null,
+              child: Text(
+                'How hard was that? (optional)',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.mutedColor,
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -1185,9 +1201,10 @@ class _SetEditorTileState extends State<SetEditorTile> {
                   NsPill(
                     choice,
                     choice.word,
-                    detail: choice.hint,
-                    semanticsLabel:
-                        '$label: ${choice.word}, ${choice.spokenHint}',
+                    detail: widget.timed ? null : choice.hint,
+                    semanticsLabel: widget.timed
+                        ? '$label: ${choice.word}'
+                        : '$label: ${choice.word}, ${choice.spokenHint}',
                   ),
               ],
             ),
@@ -1197,8 +1214,19 @@ class _SetEditorTileState extends State<SetEditorTile> {
     }
     final rpeValue = s.rpe;
     if (rpeValue == null) return const SizedBox.shrink();
-    final text = effortTagText(rpeValue);
+    final text = widget.timed && current != null
+        ? current.word
+        : effortTagText(rpeValue);
     final spoken = current == null ? text : current.word;
+    if (!widget.effortEditable) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: NsTag(text),
+        ),
+      );
+    }
     return Align(
       alignment: Alignment.centerLeft,
       child: Semantics(
