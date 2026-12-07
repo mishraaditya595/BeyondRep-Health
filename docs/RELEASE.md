@@ -1174,3 +1174,152 @@ UI and watch logic only; no database job. Ship phone and watch from the same com
 - [ ] Put the phone out of reach and log two sets: one "Couldn't save" notice shows at a time, not a stack. Try again resends that set; Dismiss shows the next notice, if any.
 - [ ] A previous set of 12 kg (off the watch's 2.5 kg crown step): the watch shows 12.5 kg for the next set and Log set saves 12.5 kg, never a weight other than the one shown.
 - [ ] Repeat the first row with the phone unlocked and BeyondRep open, and again with the phone locked in a pocket for several minutes.
+
+## Unified activities PR 4 / #155 — consolidated release hardening (P8, nothing run)
+
+Checkpoint P8 of the [approved plan](superpowers/plans/2026-12-02-unified-watch-activities.md). This is the single place the owner records hardware evidence for the whole epic: physical acceptance for PRs 1-3 was deferred here by the [owner's test-sequencing update](https://github.com/mishraaditya595/BeyondRep-Health/issues/127#issuecomment-7342718662). The PR 1, PR 2 and Wear OS sections above stay as the per-PR record; their rows are still not run and are repeated here in the order to test them.
+
+**Nothing below has been run.** No build exists from these commits, no device has been tested, no hosted deployment has happened and no release is approved. Source review and CI are not device evidence. A failed gate is either fixed or explicitly rescoped by the owner before release.
+
+### Checkpoint to commit
+
+| Checkpoint | Work | Merge commit |
+| --- | --- | --- |
+| P0a, P2 | Apple Watch follows phone activities (#152) | PR #156, `f67f0eb` |
+| P0b, P1, P3-P5 | Standalone Apple Watch activities and paired route sync (#153) | PR #157, `dc58526` |
+| P6, P7 | Wear OS standalone activities and live link (#154) | PR #158, `d479f0f` |
+| P8 follow-ups | Watch build level 2 and Wear OS route cleanup | PR #159, `cbed142` |
+| P8 | This section, the consolidated gates and the review record | this PR |
+
+### Before the test session (owner actions, none done)
+
+- [ ] Run the manual `supabase-database` job (preview, then apply) with the full reviewed SHA `dc5852646ed910a641951a63ae443f5f66e8e04b` for `20261202123000_watch_origin_activity.sql`, **before** any build uploads a watch-origin activity.
+- [ ] Build the iPhone, Apple Watch and Wear OS apps from the **same commit**. Build level 3 is in force: an older watch or phone app refuses every `watch_link` message until both sides update.
+- [ ] Apple signing: the watch App IDs, App Groups and profiles listed under "Watch complications and Tiles" above are in place.
+- [ ] Play Console: the Wear OS location, foreground-service and body-sensors declarations listed under "Store and compatibility gates" below are submitted.
+
+### 1. Baseline before the new work (not run)
+
+| Check | Evidence |
+| --- | --- |
+| Phone-only GPS walk, run and cycle still record, save and show their map and splits | not run |
+| Phone-started strength workout with the Apple Watch following, and the same on Wear OS, unchanged | not run |
+| Pairing, watch workout import and the existing Health export settle still behave as before | not run |
+
+### 2. Apple Watch follower, PR 1 rows (not run)
+
+Repeat of the PR 1 matrix above, which stays the authority on detail.
+
+| Check | Evidence |
+| --- | --- |
+| Phone starts indoor and outdoor walk/run/cycle, outdoor hike and sports: the watch shows the right type, no strength sets, owner metrics and a ticking clock | not run |
+| Watch location and HealthKit distance permissions granted, denied and revoked (first prompt and an existing install): the phone keeps recording, the watch Health copy has native distance when available, nothing fabricated, no raw route moves | not run |
+| Pause at least 2 minutes (30-second paused heartbeat, working Resume), resume, finish, discard, disconnect and rejoin, 15-second active cadence, a terminal state cannot reopen | not run |
+| Watch finish while GPS is tracking: one phone summary with GPS provenance, route checkpointed at the tap | not run |
+| Swim stays phone-only and saves as before; strength following unchanged | not run |
+| Phone finish with the watch offline more than 10 minutes: the fallback Health entry reconciles to one correctly typed Health workout; BeyondRep distance stays the phone's | not run |
+| Native session launch, stale configuration, app relaunch and screen lock: no wrongly typed Health copy | not run |
+
+### 3. Standalone Apple Watch and routes, PR 2 rows (not run)
+
+| Check | Evidence |
+| --- | --- |
+| Standalone indoor and outdoor walk/run/cycle/hike, denied location or HealthKit, active/paused/resume/finish/discard and process death: one summary and one native Health workout where authorized | not run |
+| 15 s active and 30 s paused owner metrics on the phone mirror, reconnect, commands, no double-counted distance | not run |
+| Route transfer setting on by default and still on after a restart; turned off it stays off; phone-to-Watch and Watch-to-phone completed routes; independent route ACK only after a durable commit; screen lock, disconnect, relaunch and re-pair; disabling cancels staging without touching recording or summary sync | not run |
+| A Watch workout finished with the phone app suspended or closed: the route arrives before or after the summary and survives a process restart; the same phone-to-Watch with the watch app closed; OS delivery verified, not assumed | not run |
+| Recent routes queue without charging; historical backfill waits for charging, at most four files a direction, no repeated sends of a delivered route; native battery and power measurements recorded | not run |
+| Corruption, mismatch, stale peer or account, out-of-bounds values, an interrupted transfer and replays; no location bytes in logs, telemetry, cloud or export; protected storage excluded from unintended backup | not run |
+| Delete on the phone while the Watch is offline and the switch is off; on reconnect the deletion tombstone holds and nothing resurrects; sign-out purges acknowledged copies and hides an unsynced old-account route; account deletion erases every matching route, staging file and receipt | not run |
+| Phone route map and Watch outline/history; measured archive capacity and battery; recovery from a surviving same-account copy after a pairing change (not guaranteed after erase or unpair) | not run |
+
+### 4. Wear OS parity, PR 3 rows (not run)
+
+| Check | Evidence |
+| --- | --- |
+| Strength live both directions; supported phone activities and sports; swim excluded; pause/resume/finish/discard, reconnect, duplicate commands and simultaneous starts | not run |
+| Standalone activities offline, permission grant/deny/revoke, missing sensors, foreground service, process death, summary ACK, import, export and the right Health Connect type and distance | not run |
+| 15 s activity and 30 s paused and strength cadence, local clock, stale ordering, terminal behaviour, battery and a small round screen | not run |
+| Outdoor loop, tunnel, stationary jitter, route segments, preview and history, capacity warning, sign-out and rebind, account wipe and explicit local deletion | not run |
+| No raw route in backup, export, live state or logs; protected device storage; Play location and foreground-service declarations | not run |
+| Wear route transfer and Health Connect route attachment stay off (fail closed, ADR-0023): the watch offers no cross-device route recovery and nothing route-shaped crosses the Data Layer | not run |
+
+### 5. Build level and route cleanup, PR #159 rows (not run)
+
+The rows under "Watch build level and route cleanup" above are part of this gate, including an old watch build with a new phone, a new watch with an old phone, Wear route deletion following a phone deletion, the account-switch purge and the 7-day iPhone staging expiry.
+
+### 6. Cross-platform regression (not run)
+
+| Check | Evidence |
+| --- | --- |
+| One BeyondRep workout and one Health workout per activity, whichever device started it; history, Progress, energy, muscle load and training load count it once | not run |
+| An activity on each of the three devices on the same day: no duplicate, no double distance, correct day boundaries in the owner's time zone | not run |
+| A watch-origin activity backed up, then restored on a second phone of the same account: summary and provenance survive, routes behave per ADR-0023 | not run |
+| Account separation: sign in as a second account, no activity, route or live state of the first appears anywhere, including the widgets and complications snapshot | not run |
+| A watch-origin activity in the JSON export and in `Account & sync`: summary only, no coordinates | not run |
+
+### 7. Accuracy, battery and storage (not run)
+
+| Measurement | Evidence |
+| --- | --- |
+| Outdoor track loop of a known distance on phone, Apple Watch and Wear OS: quantified error, no fabricated distance | not run |
+| Stationary jitter and a tunnel or underpass: segments break, splits stay on one basis, missing stays missing | not run |
+| Battery drain per hour for a phone-owned activity with a following watch, and for each standalone watch activity, at the 15-second cadence; whether 15 s stays the right value | not run |
+| Measured route archive size per hour on each device against the provisional caps (1,000,000 points on the Watch; 200,000 points and 4,096 segments per Wear activity) and the capacity warning before any eviction | not run |
+
+### 8. Privacy and security gates (not run)
+
+| Gate | Evidence |
+| --- | --- |
+| No coordinates, route file, route hash or index, or vitals in Supabase rows, the JSON export, live `session_state`, logs or telemetry, checked on the wire and in the database | not run |
+| Route staging and archives are account-bound and protected on all three devices, and excluded from iCloud, iTunes and Android backups | not run |
+| Cross-account and stale-peer delivery attempts are refused; a replayed transfer cannot resurrect a deleted route | not run |
+| Account deletion and sign-out leave no route, staging file or receipt behind on any device | not run |
+
+### 9. Accessibility gates (not run)
+
+| Gate | Evidence |
+| --- | --- |
+| VoiceOver on the iPhone activity screens and TalkBack on Android read each metric with its unit, and the stale, paused and update-needed states are announced, not only coloured | not run |
+| 200% text on the phone activity screens and the route card: nothing clipped or cut off | not run |
+| VoiceOver on the Apple Watch activity and route screens, including the controls and the route outline, on a 41 mm watch | not run |
+| TalkBack and font scaling on a small round Wear OS screen, with 48 dp targets | not run |
+
+### 10. Store and compatibility gates (not run)
+
+| Gate | Evidence |
+| --- | --- |
+| App Store privacy answers and Play Data Safety from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 and 6.2, rechecked against what the watches now collect | not done |
+| Play Console: foreground service (location) declaration with its video, the Wear OS location permission declaration, and the background body-sensors declaration for Wear | not done |
+| The website privacy page and the in-app privacy text describe watch-recorded routes and routes moving between paired devices | not run |
+| Public (non-matched) release compatibility: `watch_link` capability negotiation is still absent and is a public-release gate, not an internal one; mixed builds refuse messages and retain their undelivered data | not run |
+| Older **phone** build and the cloud: a watch-origin activity or a `platform_measured` distance makes an older app report `invalid_activity` and pause cloud restore for that account until it updates. Confirm on a device with an older build, and that updating clears it | not run |
+| Owner release decision recorded here with the device and OS versions actually used | not done |
+
+### 11. Source review record (this PR, no device evidence)
+
+A read-only review of the merged PR 1-3 source for privacy and security, accessibility, and mixed-version and store compatibility. Nothing here was device-tested, and the findings are not fixed in this PR: each needs its own small change with a test, or is a gate above.
+
+**Privacy and security.** The payload, export, live-state, validation, purge and file-protection paths were checked and hold: the cloud payload carries only the six activity summary keys and the server validator closes the key set, the live contract rejects unknown keys and pace without distance, no route or activity file logs anything, route packets are validated before allocation, the receipt is sent only after a durable commit, and every route file, marker and grant is protected and excluded from backup. Open findings:
+
+| Finding | Severity | Action |
+| --- | --- | --- |
+| A route file received over WatchConnectivity is read and staged but its delivered copy is never deleted (`apps/mobile/ios/Runner/WatchLinkBridge.swift`, `apps/watch_os/Sources/Connectivity/PhoneLink.swift`); the OS inbox is not the protected, backup-excluded directory the feature hardens | medium | Delete the delivered file after reading and sweep the inbox at launch. Until then, the device check "no location bytes outside protected storage" in section 8 must look in the app container, not only in the route archive |
+| The route map tile cache is cleared on account deletion but not on sign-out, so tiles of areas the user moved through outlive the session | low | Clear it in the sign-out path too |
+| The WatchConnectivity delegates commit staging with `DispatchQueue.main.sync`, so a stalled main thread blocks route staging and ACKs silently | low | Note it in ADR-0023 or add a timeout |
+| No pgTAP case for an extra **top-level** key on a watch-origin activity (coordinates inside `activity` are pinned) | info | One more case in `workout_watch_origin.test.sql` |
+| Route copying is on by default per account, so a first pair backfills existing phone routes to the watch without a prompt (owner decision 2026-12-02) | info | Make sure the release copy says so |
+
+**Accessibility.** The phone mirror, status banners and watch follower are in good shape: notices are live regions with full text and never colour alone, metrics merge their label and value, the kit is used throughout and the 2x and narrow-phone tests exist. Open findings:
+
+| Finding | Severity | Action |
+| --- | --- | --- |
+| Wear OS "Phone out of reach" is a `BrTag`, which clears its semantics, so TalkBack never announces that the controls are disabled | high | Use readable text, as the Apple Watch does |
+| Wear OS and Apple Watch standalone activity screens show the clock and distance with no label or semantics, so a screen reader reads a bare number | high | Label each metric and reuse the existing metric helpers |
+| The Routes-on-Apple-Watch setting is a tappable card with "· On" in its title instead of `NsSwitchRow`, so it reads as a button, not a toggle | medium | Use `NsSwitchRow` |
+| The phone mirror's activity metrics print raw text ("Pace: 5:30 /km") instead of `NsMetricValue`, bypassing the metric colours and reading "slash k m" | medium | Mirror `activity_session_body.dart` |
+| The failed-command note is a fixed row of two buttons, which can overflow a 320 dp phone at 2x text; the 2x test never shows a failed command | medium | Wrap it and extend the test |
+| Smaller: watch set-box labels read "kg 20" rather than "Weight 20 kilograms", the new watch buttons miss the 44 pt minimum, route outlines have no label on Wear, route-history rows are three VoiceOver stops, "Moving: 540 s" is spoken as raw seconds, and a paused activity says nothing but "Resume" | low | Fold into a watch accessibility pass |
+| Pre-existing: a follower set value can only be changed with the Digital Crown, which VoiceOver claims, so with VoiceOver on it cannot be changed (same shape as the existing set page) | medium, pre-existing | Track separately, not an epic regression |
+
+**Mixed version and store.** `link_revision` is detection only: there is no capability negotiation, and a single additive key makes a whole message fail on an older build, which is why phone and watches must ship from the same commit. Undelivered data is retained rather than dropped, which was verified. Two further findings: an older **phone** build pauses cloud restore for the whole account on a watch-origin activity (gate row in section 10), and its "Cloud restore paused" message does not tell the user to update, unlike the program equivalent. `docs/SYNC_PROTOCOL.md` and `docs/PRIVACY_POLICY_INPUTS.md` are corrected in this PR for watch origin, `platform_measured`, the watch route stores, the Wear permissions and the missing Play declarations.

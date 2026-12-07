@@ -90,13 +90,23 @@ object `{kind, indoor, distance_meters, distance_source, moving_seconds, effort}
 and an empty `exercises` array. `kind` is one of `walk, run, cycle, hike, swim,
 football, cricket, basketball, tennis, badminton, other_sport`; the closed key
 set, bounded distance (1 m to 1,000 km in the payload; 0.01 to 1,000 km typed in the app) and a moving time not longer than the
-session are enforced by `validate_workout_v1`. `schema_version` stays 1 and
-`origin` stays `northstar_phone`. A strength workout has no `activity` key.
-Restore and the export pass the object through unchanged. No route, calories or
-heart rate is ever part of it. Deploy order: migration
-`20261129120000_workout_activity.sql` (manual `supabase-database` job) before
-any build that uploads an activity; older builds reject the unknown key when
-restoring.
+session are enforced by `validate_workout_v1`. `schema_version` stays 1. A
+strength workout has no `activity` key. Restore and the export pass the object
+through unchanged. No route, calories or heart rate is ever part of it.
+
+`origin` is `northstar_phone` for a phone-recorded activity and
+`beyondrep_watch` for one recorded on the Apple Watch (ADR-0023, PR #157).
+`distance_source` is `gps`, `typed` or, for a natively measured wearable
+activity, `platform_measured`; the migration pins which combinations are valid
+for each origin. Deploy order: migration
+`20261129120000_workout_activity.sql` before any build that uploads an
+activity, and `20261202123000_watch_origin_activity.sql` before any
+build that uploads a watch-origin activity or `platform_measured` distance
+(both through the manual `supabase-database` job). An older app build rejects a
+value it does not know: it reports `invalid_activity` and **pauses cloud
+restore for that account** until it is updated, so phone and watch builds must
+move together and a watch-origin activity must not be uploaded before the
+migration is applied.
 
 Rating and note (optional, ADR-0020): a completed workout may carry `feel`, an
 integer 1 to 10, and `note`, a string of 1 to 500 characters after trimming
