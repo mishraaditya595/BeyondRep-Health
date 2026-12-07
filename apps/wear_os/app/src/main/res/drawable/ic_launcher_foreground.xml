@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BeyondRep runner mark for the adaptive launcher icon; also the themed-icon monochrome layer. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="27"
+        android:translateY="26.2"
+        android:scaleX="0.54"
+        android:scaleY="0.54">
+        <path
+            android:pathData="M4,98Q52,98 96,64"
+            android:strokeColor="#FF171513"
+            android:strokeWidth="6"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M53.88,22.04L44.64,43.88L58.08,52.28L55.56,70.76 M51.36,26.24L62.28,33.8L70.68,27.08 M51.36,26.24L40.44,31.28L33.72,25.4 M44.64,43.88L37.08,57.32L23.64,59.84"
+            android:strokeColor="#FF171513"
+            android:strokeWidth="8.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FF171513"
+            android:pathData="M52.62,9.44a7.14,7.14 0,1 1,14.28,0a7.14,7.14 0,1 1,-14.28,0Z" />
+    </group>
+</vector>

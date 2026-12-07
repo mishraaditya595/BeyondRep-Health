@@ -1349,3 +1349,15 @@ The findings of section 11 that had their own fix. Source only, no migration and
 | An older build meeting a cloud change it cannot read: the paused card tells the user to update BeyondRep, and Review sync issues still retries | not run |
 | Apple Watch standalone activity: VoiceOver reads each metric with its name, says "Paused" while paused, and every button is at least 44 pt | not run |
 | Wear OS follower with the phone out of reach: TalkBack says "Phone out of reach"; the activity screen reads each metric with its name and says "Paused"; the route outline and the update notice are reachable, the notice at 48 dp | not run |
+
+## App icon: uphill runner on copper (device checks, none run)
+
+Assets only: no code, migration or Supabase job. The source artwork is in `docs/brand/`.
+
+| Check | Evidence |
+| --- | --- |
+| iPhone home screen, Spotlight and Settings show the copper runner icon, not the Flutter placeholder; TestFlight upload accepts the 1024 px icon (no alpha) | not run |
+| Apple Watch app grid and Watch app on the iPhone show the runner inside the circle, with the path ends not cut off | not run |
+| Android phone launcher on a circle mask and a squircle mask shows the whole runner; with themed icons on (Android 13+), the monochrome runner shows | not run |
+| Wear OS launcher shows the runner icon instead of the default robot; the BeyondRep complication shows the runner mark tinted by the face | not run |
+| beyondrep.in browser tab, home screen bookmark (apple-touch-icon) and the header logo show the copper runner | not run |
