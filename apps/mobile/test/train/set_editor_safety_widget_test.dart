@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/units/load_units.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
@@ -324,6 +326,111 @@ void main() {
       await tester.pump();
       expect(field('reps').controller!.text, '8');
       expect(field('weight').controller!.text, '60.0');
+    });
+
+    group('previous column on a phone-width card', () {
+      // The tile is about 330 points wide inside a card on a 402-point iPhone,
+      // which leaves about 50 points for Previous.
+      Future<RenderParagraph> pumpPrevious(
+        WidgetTester tester,
+        WorkoutSetRecord previous, {
+        double textScale = 1,
+      }) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: BeyondRepTheme.build(Brightness.dark),
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+              child: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 330,
+                    child: SingleChildScrollView(
+                      child: SetEditorTile(
+                        record: planned,
+                        enabled: true,
+                        previous: previous,
+                        onSave: (_, _) {},
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final text = find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is Tooltip && (w.message ?? '').startsWith('Use previous'),
+          ),
+          matching: find.byType(Text),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)),
+        );
+        // Whatever the text size, it is drawn inside its own cell.
+        final cell = tester.getRect(
+          find.descendant(
+            of: find.byWidgetPredicate(
+              (w) =>
+                  w is Tooltip && (w.message ?? '').startsWith('Use previous'),
+            ),
+            matching: find.byType(InkWell),
+          ),
+        );
+        final drawn = tester.getRect(text);
+        expect(drawn.left, greaterThanOrEqualTo(cell.left - 0.5));
+        expect(drawn.right, lessThanOrEqualTo(cell.right + 0.5));
+        return paragraph;
+      }
+
+      WorkoutSetRecord done(
+        int grams,
+        int reps, {
+        LoadUnit unit = LoadUnit.kg,
+      }) => WorkoutSetRecord(
+        uuid: 'set-p',
+        exerciseUuid: 'exercise-a',
+        position: 0,
+        kind: WorkoutSetKind.working,
+        status: WorkoutSetStatus.completed,
+        reps: reps,
+        loadGrams: grams,
+        inputUnit: unit,
+        completedAtUtc: DateTime.utc(2026, 10, 24, 8),
+      );
+
+      testWidgets('a previous value in another unit keeps its unit', (
+        tester,
+      ) async {
+        final paragraph = await pumpPrevious(
+          tester,
+          done(45359, 12, unit: LoadUnit.lb),
+        );
+        expect(paragraph.text.toPlainText(), '100lb × 12');
+      });
+
+      testWidgets('45 kg × 12 is shown whole', (tester) async {
+        final paragraph = await pumpPrevious(tester, done(45000, 12));
+        expect(paragraph.didExceedMaxLines, isFalse);
+        expect(paragraph.text.toPlainText(), '45 × 12');
+      });
+
+      testWidgets('a long previous value wraps instead of being cut', (
+        tester,
+      ) async {
+        final paragraph = await pumpPrevious(
+          tester,
+          done(102500, 12),
+          textScale: 1.3,
+        );
+        expect(paragraph.didExceedMaxLines, isFalse);
+      });
+
+      testWidgets('the tooltip still names the unit', (tester) async {
+        await pumpPrevious(tester, done(45000, 12));
+        expect(find.byTooltip('Use previous 45kg × 12'), findsOneWidget);
+      });
     });
 
     testWidgets('row lays out badge, load, reps and check on one line', (
