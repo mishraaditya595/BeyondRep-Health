@@ -83,6 +83,48 @@ public enum FatigueLevel: CaseIterable, Equatable {
     }
 }
 
+/// The four words asked after a set. The RPE sent is unchanged.
+public enum EffortChoice: CaseIterable, Equatable {
+    case easy, good, hard, max
+
+    public var word: String {
+        switch self {
+        case .easy: return "Easy"
+        case .good: return "Good"
+        case .hard: return "Hard"
+        case .max: return "Max"
+        }
+    }
+
+    public var hint: String {
+        switch self {
+        case .easy: return "4+ left"
+        case .good: return "2-3 left"
+        case .hard: return "1 left"
+        case .max: return "0 left"
+        }
+    }
+
+    /// For VoiceOver, e.g. "Hard, 1 rep left".
+    public var spoken: String {
+        switch self {
+        case .easy: return "Easy, 4 or more reps left"
+        case .good: return "Good, 2 to 3 reps left"
+        case .hard: return "Hard, 1 rep left"
+        case .max: return "Max, 0 reps left"
+        }
+    }
+
+    public var rpe: Double {
+        switch self {
+        case .easy: return 6
+        case .good: return 7.5
+        case .hard: return 9
+        case .max: return 10
+        }
+    }
+}
+
 /// The energy band as the phone sends it on the wire. An unknown wire string
 /// has no band and no word.
 public enum EnergyBand: String {

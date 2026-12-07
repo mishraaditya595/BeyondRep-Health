@@ -105,4 +105,14 @@ final class WatchLookTests: XCTestCase {
         XCTAssertEqual(
             WatchLook.recoverySpoken(group: "Chest", loadMilli: 60, recovered: true), "Chest, recovered")
     }
+
+    func testEffortChoicesAreTheFourWordsInOrder() {
+        XCTAssertEqual(EffortChoice.allCases, [.easy, .good, .hard, .max])
+        XCTAssertEqual(EffortChoice.allCases.map(\.word), ["Easy", "Good", "Hard", "Max"])
+        XCTAssertEqual(EffortChoice.allCases.map(\.hint), ["4+ left", "2-3 left", "1 left", "0 left"])
+        XCTAssertEqual(
+            EffortChoice.allCases.map(\.spoken),
+            ["Easy, 4 or more reps left", "Good, 2 to 3 reps left", "Hard, 1 rep left", "Max, 0 reps left"])
+        XCTAssertEqual(EffortChoice.allCases.map(\.rpe), [6, 7.5, 9, 10])
+    }
 }

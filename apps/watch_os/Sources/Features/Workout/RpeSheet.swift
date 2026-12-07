@@ -13,18 +13,23 @@ struct RpeSheet: View {
             Text("How hard was it?")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Palette.ink)
-            Text("RPE, optional")
+            Text("Optional")
                 .font(.caption2)
                 .foregroundStyle(Palette.secondary)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
-                ForEach([6, 7, 8, 9, 10], id: \.self) { value in
-                    Button("\(value)") { onChoose(Double(value)) }
-                        .frame(minHeight: 44)
-                        .accessibilityLabel("RPE \(value)")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 2), spacing: 6) {
+                ForEach(EffortChoice.allCases, id: \.self) { choice in
+                    Button { onChoose(choice.rpe) } label: {
+                        VStack(spacing: 0) {
+                            Text(choice.word).font(.footnote.weight(.semibold))
+                            Text(choice.hint).font(.caption2).foregroundStyle(Palette.secondary)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .accessibilityLabel(choice.spoken)
                 }
-                Button("Skip", action: onSkip)
-                    .frame(minHeight: 44)
             }
+            Button("Skip", action: onSkip)
+                .frame(maxWidth: .infinity, minHeight: 44)
         }
         .padding(.horizontal, 6)
         .background(Palette.canvas)
