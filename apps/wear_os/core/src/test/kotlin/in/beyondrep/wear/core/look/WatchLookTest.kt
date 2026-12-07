@@ -124,4 +124,15 @@ class WatchLookTest {
         assertEquals("Back, light fatigue, 25 percent load", WatchLook.recoverySpoken("Back", 250, false))
         assertEquals("Chest, recovered", WatchLook.recoverySpoken("Chest", 60, true))
     }
+
+    @Test
+    fun effortChoicesAreTheFourWordsInOrder() {
+        assertEquals(listOf("Easy", "Good", "Hard", "Max"), EffortChoice.entries.map { it.word })
+        assertEquals(listOf("4+ left", "2-3 left", "1 left", "0 left"), EffortChoice.entries.map { it.hint })
+        assertEquals(
+            listOf("Easy, 4 or more reps left", "Good, 2 to 3 reps left", "Hard, 1 rep left", "Max, 0 reps left"),
+            EffortChoice.entries.map { it.spoken },
+        )
+        assertEquals(listOf(6.0, 7.5, 9.0, 10.0), EffortChoice.entries.map { it.rpe })
+    }
 }

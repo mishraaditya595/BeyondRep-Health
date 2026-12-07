@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import `in`.beyondrep.wear.core.look.EffortChoice
 import `in`.beyondrep.wear.ui.BrButton
 import `in`.beyondrep.wear.ui.BrText
 import `in`.beyondrep.wear.ui.Palette
@@ -32,16 +33,21 @@ fun RpePicker(onChoose: (Double) -> Unit, onSkip: () -> Unit, timeoutMs: Long = 
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item { BrText("How hard was it?", size = 13, weight = FontWeight.SemiBold, align = TextAlign.Center) }
-        item { BrText("RPE, optional", color = Palette.secondary, size = 11) }
-        for (row in listOf(listOf(6, 7, 8), listOf(9, 10))) {
+        item { BrText("Optional", color = Palette.secondary, size = 11) }
+        for (row in EffortChoice.entries.chunked(2)) {
             item {
                 Row(Modifier.fillMaxWidth(0.85f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (value in row) {
-                        BrButton("$value", { onChoose(value.toDouble()) }, Modifier.weight(1f), description = "RPE $value")
+                    for (choice in row) {
+                        BrButton(
+                            "${choice.word} · ${choice.hint}",
+                            { onChoose(choice.rpe) },
+                            Modifier.weight(1f),
+                            description = choice.spoken,
+                        )
                     }
-                    if (row.size == 2) BrButton("Skip", onSkip, Modifier.weight(1f))
                 }
             }
         }
+        item { BrButton("Skip", onSkip, Modifier.fillMaxWidth(0.85f)) }
     }
 }

@@ -262,6 +262,19 @@ class WorkoutScreensTest {
     }
 
     @Test
+    fun effortWordClosesTheQuestion() {
+        startQuickWorkout()
+        showRoot()
+        waitForText("Log set")
+        compose.onNodeWithText("Log set").performClick()
+        waitForText("How hard was it?")
+        compose.onNodeWithContentDescription("Hard, 1 rep left").assertExists().performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("How hard was it?").fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    @Test
     fun logSetShowsRestPageWithCountdown() {
         startQuickWorkout()
         showRoot()
