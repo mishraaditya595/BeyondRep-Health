@@ -591,6 +591,16 @@ void main() {
       expect(r.groups['Quads'], closeTo(0.5 + 0.3, .01));
     });
 
+    test('a walk adds to a group load without muscle snapshots', () {
+      final r = _recover([
+        _session('legs', Duration.zero, 'Legs', count: 7, rpe: 5),
+        _activity(ActivityKind.walk, 60),
+      ]);
+      expect(r.loadOf(Muscle.quads), closeTo(0.35 + 0.3, .01));
+      expect(r.groups['Quads'], closeTo(0.3, .01));
+      expect(r.groups['Legs'], closeTo(0.35, .01));
+    });
+
     test('swim loads lats and shoulders', () {
       final r = _recover([_activity(ActivityKind.swim, 30)]);
       expect(r.loadOf(Muscle.lats), closeTo(0.3, .001));

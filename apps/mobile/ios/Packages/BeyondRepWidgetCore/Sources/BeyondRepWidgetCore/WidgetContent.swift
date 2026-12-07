@@ -93,13 +93,13 @@ public enum WidgetContent {
             }
             .prefix(maxRecoveryRows)
             .map { $0.element }
-        let rows = top.map {
+        let levels = top.map { fatigueColour(loadMilli: $0.loadMilli, recovered: $0.recovered) }
+        let rows = zip(top, levels).map { item, level in
             RecoveryRow(
-                group: $0.group, loadFraction: Float($0.loadMilli) / 1000, recovered: $0.recovered,
-                colour: fatigueColour(loadMilli: $0.loadMilli, recovered: $0.recovered) ?? .training
+                group: item.group, loadFraction: Float(item.loadMilli) / 1000, recovered: item.recovered,
+                colour: level ?? .training
             )
         }
-        let levels = top.map { fatigueColour(loadMilli: $0.loadMilli, recovered: $0.recovered) }
         var rowDesc: [WidgetText] = []
         if rows.isEmpty {
             rowDesc = [phrase(.noRecovery)]

@@ -287,9 +287,6 @@ class MuscleRecovery {
         );
       }
     }
-    for (final entry in walk.entries) {
-      fine[entry.key] = ((fine[entry.key] ?? 0) + entry.value).clamp(0.0, 1.0);
-    }
     final load = <Muscle, double>{};
     for (final entry in coarse.entries) {
       for (final m in musclesOf(entry.key)) {
@@ -301,6 +298,13 @@ class MuscleRecovery {
       if (entry.value > (load[entry.key] ?? 0)) load[entry.key] = entry.value;
       final name = muscleDisplayName(entry.key.name);
       if (entry.value > (groups[name] ?? 0)) groups[name] = entry.value;
+    }
+    // Walks add on top of the larger of the coarse and fine loads.
+    for (final entry in walk.entries) {
+      if (entry.value <= 0) continue;
+      load[entry.key] = ((load[entry.key] ?? 0) + entry.value).clamp(0.0, 1.0);
+      final name = muscleDisplayName(entry.key.name);
+      groups[name] = ((groups[name] ?? 0) + entry.value).clamp(0.0, 1.0);
     }
     return MuscleRecovery(load, groups: groups);
   }

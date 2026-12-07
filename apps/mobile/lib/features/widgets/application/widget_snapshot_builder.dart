@@ -160,7 +160,7 @@ List<WidgetRecoveryGroup> buildWidgetRecovery(MuscleRecovery recovery) {
     for (final e in loaded.take(8))
       WidgetRecoveryGroup(
         group: _title(e.key, 24)!,
-        loadMilli: _clamp((e.value * 1000).round(), 0, 1000),
+        loadMilli: _clamp((e.value * 1000).floor(), 0, 1000),
         recovered: e.value < recoveredBelow,
       ),
   ];

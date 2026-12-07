@@ -36,7 +36,7 @@ struct RecoveryDetailView: View {
                                     Capsule()
                                         .fill(
                                             FatigueLevel.of(loadMilli: group.loadMilli, recovered: group.recovered)
-                                                .map(Palette.fatigue) ?? Palette.training)
+                                                .map(Palette.fatigue) ?? Palette.secondary)
                                         .frame(width: proxy.size.width * CGFloat(min(1000, max(0, group.loadMilli))) / 1000)
                                 }
                             }

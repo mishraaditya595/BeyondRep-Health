@@ -231,7 +231,7 @@ struct ComplicationView: View {
                         Capsule()
                             .fill(
                                 FatigueLevel.of(loadMilli: group.loadMilli, recovered: group.recovered)
-                                    .map { ComplicationColors.fatigue($0) } ?? kindColour)
+                                    .map { ComplicationColors.fatigue($0) } ?? ComplicationColors.secondary)
                             .frame(width: 40 * min(max(Double(group.loadMilli) / 1000, 0), 1), height: 4)
                             .widgetAccentable()
                     }

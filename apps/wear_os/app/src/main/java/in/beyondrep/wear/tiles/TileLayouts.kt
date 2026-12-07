@@ -125,7 +125,7 @@ object TileLayouts {
         val fill = LayoutElementBuilders.Box.Builder()
             .setWidth(dp(BAR_WIDTH * load / 1000f))
             .setHeight(dp(4f))
-            .setModifiers(background(FatigueLevel.of(group.loadMilli, group.recovered)?.argb?.toInt() ?: TRAINING, 2f))
+            .setModifiers(background(FatigueLevel.of(group.loadMilli, group.recovered)?.argb?.toInt() ?: SECONDARY, 2f))
             .build()
         val track = LayoutElementBuilders.Box.Builder()
             .setWidth(dp(BAR_WIDTH))

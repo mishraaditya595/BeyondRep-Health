@@ -43,7 +43,7 @@ fun RecoveryDetailScreen(groups: List<ComplicationSnapshot.Group>?) {
                 val load = group.loadMilli.coerceIn(0, 1000)
                 val spoken = WatchLook.recoverySpoken(name, group.loadMilli, group.recovered)
                 val barColor = FatigueLevel.of(group.loadMilli, group.recovered)?.let { Palette.fatigue(it) }
-                    ?: Palette.training
+                    ?: Palette.secondary
                 Surface(Modifier.fillMaxWidth(0.9f), description = spoken, radius = 10) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
