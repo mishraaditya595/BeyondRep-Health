@@ -1171,5 +1171,6 @@ UI and watch logic only; no database job. Ship phone and watch from the same com
 - [ ] Log set 1 at 7.5 kg × 10 from the watch, then go to set 2: the watch starts set 2 at 7.5 kg × 10, and Log set saves exactly that.
 - [ ] A timed exercise with no seconds: the watch shows 30 s and Log set saves 30 s.
 - [ ] A set the phone already has values for (a routine target) starts from those values on the watch.
-- [ ] Put the phone out of reach and log two sets: one "Couldn't save" notice shows, not two. Try again sends both; Dismiss clears the notice.
+- [ ] Put the phone out of reach and log two sets: one "Couldn't save" notice shows at a time, not a stack. Try again resends that set; Dismiss shows the next notice, if any.
+- [ ] A previous set of 12 kg (off the watch's 2.5 kg crown step): the watch shows 12.5 kg for the next set and Log set saves 12.5 kg, never a weight other than the one shown.
 - [ ] Repeat the first row with the phone unlocked and BeyondRep open, and again with the phone locked in a pocket for several minutes.

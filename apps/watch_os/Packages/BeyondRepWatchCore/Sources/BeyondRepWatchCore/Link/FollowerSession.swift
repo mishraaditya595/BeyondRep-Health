@@ -152,7 +152,7 @@ public struct PhoneWorkoutState: Equatable {
     /// completed set of the same kind in its exercise, else 10 reps (or 30 s)
     /// and no load, the same defaults the watch's own workouts use. Nil for a
     /// set this state does not hold. `unit` is used only when the phone gave
-    /// the set none.
+    /// the set none. A load is snapped to the crown step of the set's unit.
     public func prefill(setId: String, unit: String) -> SetValues? {
         guard let set = set(setId), let exercise = exercise(ofSet: setId) else { return nil }
         let index = exercise.sets.firstIndex { $0.setId == set.setId } ?? 0
@@ -164,7 +164,10 @@ public struct PhoneWorkoutState: Equatable {
             values.durationSeconds = set.durationSeconds ?? last?.durationSeconds ?? 30
         } else {
             values.reps = set.reps ?? last?.reps ?? 10
-            if let load = set.loadGrams ?? last?.loadGrams, load > 0 { values.loadGrams = load }
+            // Snapped to the crown step, as the box shows it, so the weight
+            // sent is the weight shown.
+            let shown = SetInput.displayWeight(grams: set.loadGrams ?? last?.loadGrams, unit: values.inputUnit)
+            values.loadGrams = SetInput.grams(displayWeight: shown, unit: values.inputUnit)
         }
         return values
     }
@@ -370,21 +373,11 @@ public final class FollowerSession {
         commands.removeAll { $0.id == commandId }
     }
 
-    /// The newest command that failed or was refused: the one notice the
-    /// view shows, however many there are. Nil while none.
+    /// The one notice the view shows, however many commands went wrong: the
+    /// newest that failed (it can be tried again), else the newest refused.
+    /// Dismissing it shows the next. Nil while none.
     public var problem: FollowerCommand? {
-        commands.last { $0.phase != .pending }
-    }
-
-    /// Hides every failed or refused command (the notice's Dismiss).
-    public func dismissProblems() {
-        commands.removeAll { $0.phase != .pending }
-    }
-
-    /// Tries every failed command again with its own id (the notice's Try
-    /// again); the messages to send. Refused ones stay until dismissed.
-    public func retryFailed(now: Date) -> [String] {
-        commands.filter { $0.phase == .failed }.compactMap { retry(commandId: $0.id, now: now) }
+        commands.last { $0.phase == .failed } ?? commands.last { $0.phase != .pending }
     }
 
     /// True while any command about `setId` waits for the phone.

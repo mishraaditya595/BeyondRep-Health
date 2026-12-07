@@ -254,10 +254,10 @@ struct FollowerCommandNotice: View {
                 .multilineTextAlignment(.center)
             HStack {
                 if command.phase == .failed {
-                    Button("Try again") { model.followerRetryFailed() }
+                    Button("Try again") { model.followerRetry(commandId: command.id) }
                         .frame(minHeight: 44)
                 }
-                Button("Dismiss") { model.followerDismissProblems() }
+                Button("Dismiss") { model.followerDismiss(commandId: command.id) }
                     .frame(minHeight: 44)
             }
         }
