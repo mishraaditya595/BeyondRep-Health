@@ -10,13 +10,13 @@ import java.time.Duration
  * `HEART` is its own token and is not the destructive red (`#FF8587`).
  */
 enum class MetricColor(val argb: Long) {
-    TRAINING(0xFFD6FF60),
+    TRAINING(0xFFE49160),
     TIME(0xFFFFD54A),
     DISTANCE(0xFF5CC8FF),
     HEART(0xFFFF6B6B),
     ENERGY(0xFF4EE6B0),
     SLEEP(0xFFC1A9FF),
-    ACTIVITY(0xFFFFA24A),
+    ACTIVITY(0xFF9BD27E),
     BODY(0xFFFF8AC2),
     ;
 
@@ -35,7 +35,7 @@ enum class SleepStageShade(val argb: Long) {
     DEEP(0xFF5B48A8),
     CORE(0xFF8E7AE0),
     REM(0xFFC1A9FF),
-    AWAKE(0xFFA5B0B8),
+    AWAKE(0xFFB5AA9F),
 }
 
 /** The energy band as the phone sends it on the wire. An unknown wire string has no band and no word. */

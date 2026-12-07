@@ -58,7 +58,7 @@ class ComplicationIcons(val logo: Icon, val train: Icon, private val kinds: Map<
  * decision 2026-12-05).
  */
 object ComplicationDataMapper {
-    /** The gauge colour of a kind: energy mint, training lime (Performance V2 dark). */
+    /** The gauge colour of a kind: energy mint, training copper (Performance V2 dark). */
     fun rampColor(kind: WatchWidgetKind): Int =
         (if (kind == WatchWidgetKind.ENERGY) MetricColor.ENERGY else MetricColor.TRAINING).argb.toInt()
 

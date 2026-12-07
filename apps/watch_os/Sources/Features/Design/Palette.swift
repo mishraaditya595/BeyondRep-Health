@@ -7,15 +7,15 @@ import BeyondRepWatchCore
 /// "Metric colours"; dark values only). The metric values come from
 /// `MetricColor` in BeyondRepWatchCore so they are tested once.
 enum Palette {
-    static let canvas = Color(red: 0x0B / 255, green: 0x0F / 255, blue: 0x13 / 255)
-    static let surface = Color(red: 0x17 / 255, green: 0x1E / 255, blue: 0x24 / 255)
-    static let ink = Color(red: 0xF5 / 255, green: 0xF7 / 255, blue: 0xF6 / 255)
-    static let secondary = Color(red: 0xA5 / 255, green: 0xB0 / 255, blue: 0xB8 / 255)
-    static let performance = Color(red: 0xD6 / 255, green: 0xFF / 255, blue: 0x60 / 255)
+    static let canvas = Color(red: 0x17 / 255, green: 0x15 / 255, blue: 0x13 / 255)
+    static let surface = Color(red: 0x23 / 255, green: 0x21 / 255, blue: 0x1F / 255)
+    static let ink = Color(red: 0xF5 / 255, green: 0xF3 / 255, blue: 0xF0 / 255)
+    static let secondary = Color(red: 0xB5 / 255, green: 0xAA / 255, blue: 0x9F / 255)
+    static let performance = Color(red: 0xE4 / 255, green: 0x91 / 255, blue: 0x60 / 255)
     static let caution = Color(red: 0xFF / 255, green: 0xD1 / 255, blue: 0x8B / 255)
     static let destructive = Color(red: 0xFF / 255, green: 0x85 / 255, blue: 0x87 / 255)
 
-    static let accentSoft = Color(rgb: 0x303F26)
+    static let accentSoft = Color(rgb: 0x382C25)
     static let cautionSoft = Color(rgb: 0x473625)
 
     static let training = metric(.training)

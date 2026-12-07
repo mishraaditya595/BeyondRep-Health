@@ -31,9 +31,9 @@ import `in`.beyondrep.wear.core.look.MetricColor
  * through an explicit launch of [WearMainActivity] with [ROUTE_EXTRA]; it never starts a workout.
  */
 object TileLayouts {
-    private val INK = 0xFFF5F7F6.toInt()
-    private val SECONDARY = 0xFFA5B0B8.toInt()
-    private val SURFACE = 0xFF171E24.toInt()
+    private val INK = 0xFFF5F3F0.toInt()
+    private val SECONDARY = 0xFFB5AA9F.toInt()
+    private val SURFACE = 0xFF23211F.toInt()
     private val TRAINING = MetricColor.TRAINING.argb.toInt()
     private val ENERGY = MetricColor.ENERGY.argb.toInt()
     private val SLEEP = MetricColor.SLEEP.argb.toInt()

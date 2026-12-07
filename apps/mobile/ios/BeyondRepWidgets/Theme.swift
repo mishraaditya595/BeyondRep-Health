@@ -20,18 +20,18 @@ enum WidgetColors {
         )
     }
 
-    static let surface = pair(0xFF171E24, 0xFFFFFFFF)
-    static let ink = pair(0xFFF5F7F6, 0xFF172B22)
-    static let inkSecondary = pair(0xFFA5B0B8, 0xFF586E62)
+    static let surface = pair(0xFF23211F, 0xFFFFFFFF)
+    static let ink = pair(0xFFF5F3F0, 0xFF2A1F18)
+    static let inkSecondary = pair(0xFFB5AA9F, 0xFF6F5F54)
 
     /// Unfilled week dots and bar tracks: secondary ink at low alpha.
-    static let track = pair(0x40A5B0B8, 0x40586E62)
+    static let track = pair(0x40B5AA9F, 0x406F5F54)
 
-    private static let training = pair(0xFFD6FF60, 0xFF3D7A12)
+    private static let training = pair(0xFFE49160, 0xFFA05228)
     private static let energy = pair(0xFF4EE6B0, 0xFF0A7A58)
     private static let sleep = pair(0xFFC1A9FF, 0xFF6650AB)
     private static let heart = pair(0xFFFF6B6B, 0xFFC0282D)
-    private static let activity = pair(0xFFFFA24A, 0xFFA84E00)
+    private static let activity = pair(0xFF9BD27E, 0xFF3F7A22)
     private static let body = pair(0xFFFF8AC2, 0xFFA8327A)
     private static let time = pair(0xFFFFD54A, 0xFF8A6400)
 

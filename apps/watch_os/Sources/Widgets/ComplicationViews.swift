@@ -10,11 +10,11 @@ enum ComplicationColors {
     static let energy = rgb(0x4EE6B0)
     static let sleep = rgb(0xC1A9FF)
     static let heart = rgb(0xFF6B6B)
-    static let activity = rgb(0xFFA24A)
-    static let training = rgb(0xD6FF60)
+    static let activity = rgb(0x9BD27E)
+    static let training = rgb(0xE49160)
     static let amber = rgb(0xFFD18B)
-    static let ink = rgb(0xF5F7F6)
-    static let secondary = rgb(0xA5B0B8)
+    static let ink = rgb(0xF5F3F0)
+    static let secondary = rgb(0xB5AA9F)
 
     static func tint(_ kind: WatchWidgetKind, lowBand: Bool) -> Color {
         switch kind {

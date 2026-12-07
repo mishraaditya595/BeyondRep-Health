@@ -33,7 +33,7 @@ struct HomePage: View {
                         page = .train
                     } label: {
                         Image(systemName: "dumbbell.fill")
-                            .foregroundStyle(.black)
+                            .foregroundStyle(Palette.canvas)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(Palette.performance)

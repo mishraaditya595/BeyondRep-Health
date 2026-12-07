@@ -13,13 +13,13 @@ import kotlin.test.assertTrue
 class WatchLookTest {
     @Test
     fun metricColorsAreTheDesignSystemDarkValues() {
-        assertEquals(0xFFD6FF60, MetricColor.TRAINING.argb)
+        assertEquals(0xFFE49160, MetricColor.TRAINING.argb)
         assertEquals(0xFFFFD54A, MetricColor.TIME.argb)
         assertEquals(0xFF5CC8FF, MetricColor.DISTANCE.argb)
         assertEquals(0xFFFF6B6B, MetricColor.HEART.argb)
         assertEquals(0xFF4EE6B0, MetricColor.ENERGY.argb)
         assertEquals(0xFFC1A9FF, MetricColor.SLEEP.argb)
-        assertEquals(0xFFFFA24A, MetricColor.ACTIVITY.argb)
+        assertEquals(0xFF9BD27E, MetricColor.ACTIVITY.argb)
         assertEquals(0xFFFF8AC2, MetricColor.BODY.argb)
         assertEquals(8, MetricColor.entries.size)
     }
@@ -42,7 +42,7 @@ class WatchLookTest {
         assertEquals(0xFF5B48A8, SleepStageShade.DEEP.argb)
         assertEquals(0xFF8E7AE0, SleepStageShade.CORE.argb)
         assertEquals(0xFFC1A9FF, SleepStageShade.REM.argb)
-        assertEquals(0xFFA5B0B8, SleepStageShade.AWAKE.argb)
+        assertEquals(0xFFB5AA9F, SleepStageShade.AWAKE.argb)
         assertEquals(MetricColor.SLEEP.argb, SleepStageShade.REM.argb)
     }
 

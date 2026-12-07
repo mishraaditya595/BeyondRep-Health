@@ -8,13 +8,13 @@ public enum MetricColor: CaseIterable, Equatable {
 
     public var rgb: UInt32 {
         switch self {
-        case .training: return 0xD6FF60
+        case .training: return 0xE49160
         case .time: return 0xFFD54A
         case .distance: return 0x5CC8FF
         case .heart: return 0xFF6B6B
         case .energy: return 0x4EE6B0
         case .sleep: return 0xC1A9FF
-        case .activity: return 0xFFA24A
+        case .activity: return 0x9BD27E
         case .body: return 0xFF8AC2
         }
     }
@@ -46,7 +46,7 @@ public enum SleepStageShade: CaseIterable {
         case .deep: return 0x5B48A8
         case .core: return 0x8E7AE0
         case .rem: return 0xC1A9FF
-        case .awake: return 0xA5B0B8
+        case .awake: return 0xB5AA9F
         }
     }
 }
