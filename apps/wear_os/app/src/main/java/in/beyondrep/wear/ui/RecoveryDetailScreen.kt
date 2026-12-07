@@ -17,6 +17,8 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import `in`.beyondrep.wear.core.complication.ComplicationSnapshot
 import `in`.beyondrep.wear.core.complication.WatchWidgetStrings
 import `in`.beyondrep.wear.core.complication.WatchWidgetText
+import `in`.beyondrep.wear.core.look.FatigueLevel
+import `in`.beyondrep.wear.core.look.WatchLook
 import `in`.beyondrep.wear.tiles.TileLayouts
 
 /**
@@ -39,7 +41,9 @@ fun RecoveryDetailScreen(groups: List<ComplicationSnapshot.Group>?) {
             item {
                 val name = TileLayouts.groupName(group.group)
                 val load = group.loadMilli.coerceIn(0, 1000)
-                val spoken = if (group.recovered) "$name, recovered" else "$name, ${load / 10} percent load"
+                val spoken = WatchLook.recoverySpoken(name, group.loadMilli, group.recovered)
+                val barColor = FatigueLevel.of(group.loadMilli, group.recovered)?.let { Palette.fatigue(it) }
+                    ?: Palette.training
                 Surface(Modifier.fillMaxWidth(0.9f), description = spoken, radius = 10) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -50,7 +54,7 @@ fun RecoveryDetailScreen(groups: List<ComplicationSnapshot.Group>?) {
                             if (load > 0) {
                                 Box(
                                     Modifier.fillMaxWidth(load / 1000f).height(6.dp)
-                                        .background(Palette.training, RoundedCornerShape(3.dp)),
+                                        .background(barColor, RoundedCornerShape(3.dp)),
                                 )
                             }
                         }

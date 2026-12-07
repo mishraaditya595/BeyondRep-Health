@@ -350,7 +350,7 @@ class WatchScreensTest {
             )
         }
         waitForText("Muscle recovery")
-        compose.onNodeWithContentDescription("Chest, 82 percent load").assertExists()
+        compose.onNodeWithContentDescription("Chest, heavy fatigue, 82 percent load").assertExists()
         compose.onNodeWithContentDescription("Upper Back, recovered").assertExists()
         compose.onAllNodes(hasScrollToNodeAction()).onLast()
             .performScrollToNode(hasText("Estimated recovery"))
@@ -370,7 +370,7 @@ class WatchScreensTest {
         viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.RECOVERY)
         showRoot()
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithContentDescription("Chest, 82 percent load").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithContentDescription("Chest, heavy fatigue, 82 percent load").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithContentDescription("Upper Back, recovered").assertExists()
         compose.waitUntil(5_000) { viewModel.pendingLink.value == null }

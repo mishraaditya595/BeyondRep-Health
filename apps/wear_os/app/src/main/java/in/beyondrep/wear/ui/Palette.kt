@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import `in`.beyondrep.wear.core.glance.Metric
 import `in`.beyondrep.wear.core.glance.Tone
 import `in`.beyondrep.wear.core.look.EnergyBand
+import `in`.beyondrep.wear.core.look.FatigueLevel
 import `in`.beyondrep.wear.core.look.MetricColor
 import `in`.beyondrep.wear.core.look.SleepStageShade
 import `in`.beyondrep.wear.core.look.metricColorOf
@@ -44,6 +45,9 @@ object Palette {
 
     /** The colour of a glance metric's value and chart. */
     fun accent(metric: Metric): Color = metric(metricColorOf(metric))
+
+    /** The colour of a recovery bar by fatigue level. */
+    fun fatigue(level: FatigueLevel): Color = Color(level.argb)
 
     fun stage(shade: SleepStageShade): Color = Color(shade.argb)
 

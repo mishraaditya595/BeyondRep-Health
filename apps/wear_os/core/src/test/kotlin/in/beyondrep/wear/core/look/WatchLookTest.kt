@@ -94,4 +94,34 @@ class WatchLookTest {
         assertEquals(2, lines.size)
         assertTrue(lines.none { it.color == MetricColor.HEART })
     }
+
+    @Test
+    fun fatigueLevelColoursAndWords() {
+        assertEquals(0xFFE8C8A0, FatigueLevel.LIGHT.argb)
+        assertEquals(0xFFE49160, FatigueLevel.MODERATE.argb)
+        assertEquals(0xFFDF5A42, FatigueLevel.HEAVY.argb)
+        assertEquals(
+            listOf("light fatigue", "moderate fatigue", "heavy fatigue"),
+            FatigueLevel.entries.map { it.spoken },
+        )
+    }
+
+    @Test
+    fun fatigueLevelCutPoints() {
+        assertNull(FatigueLevel.of(99, true))
+        assertNull(FatigueLevel.of(500, true))
+        assertEquals(FatigueLevel.LIGHT, FatigueLevel.of(100, false))
+        assertEquals(FatigueLevel.LIGHT, FatigueLevel.of(399, false))
+        assertEquals(FatigueLevel.MODERATE, FatigueLevel.of(400, false))
+        assertEquals(FatigueLevel.MODERATE, FatigueLevel.of(699, false))
+        assertEquals(FatigueLevel.HEAVY, FatigueLevel.of(700, false))
+        assertEquals(FatigueLevel.HEAVY, FatigueLevel.of(1000, false))
+    }
+
+    @Test
+    fun recoverySpokenNamesTheLevelAndLoad() {
+        assertEquals("Chest, heavy fatigue, 70 percent load", WatchLook.recoverySpoken("Chest", 700, false))
+        assertEquals("Back, light fatigue, 25 percent load", WatchLook.recoverySpoken("Back", 250, false))
+        assertEquals("Chest, recovered", WatchLook.recoverySpoken("Chest", 60, true))
+    }
 }
