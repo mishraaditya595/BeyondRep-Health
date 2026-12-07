@@ -41,8 +41,12 @@ class PageHeader extends ConsumerWidget {
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: dark ? BeyondRepPalette.lime : const Color(0xFFE5EDDF),
-            border: dark ? null : Border.all(color: const Color(0xFFD2DFD0)),
+            color: dark
+                ? BeyondRepPalette.copper
+                : BeyondRepPalette.accentSoftLight,
+            border: dark
+                ? null
+                : Border.all(color: BeyondRepPalette.lightBorder),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Text(
@@ -50,7 +54,9 @@ class PageHeader extends ConsumerWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w900,
-              color: dark ? BeyondRepPalette.heroDark : const Color(0xFF245137),
+              color: dark
+                  ? BeyondRepPalette.heroDark
+                  : BeyondRepPalette.accentTextLight,
             ),
           ),
         ),
@@ -144,8 +150,8 @@ class NsListCard extends StatelessWidget {
                   height: 42,
                   decoration: BoxDecoration(
                     color: dark
-                        ? BeyondRepPalette.forestSoftDark
-                        : BeyondRepPalette.forestSoftLight,
+                        ? BeyondRepPalette.accentSoftDark
+                        : BeyondRepPalette.accentSoftLight,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(icon, size: 20, color: theme.colorScheme.primary),
@@ -291,8 +297,8 @@ class NsListRow extends StatelessWidget {
                           height: 32,
                           decoration: BoxDecoration(
                             color: dark
-                                ? BeyondRepPalette.forestSoftDark
-                                : BeyondRepPalette.forestSoftLight,
+                                ? BeyondRepPalette.accentSoftDark
+                                : BeyondRepPalette.accentSoftLight,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
@@ -380,8 +386,8 @@ class NsTag extends StatelessWidget {
                   ? BeyondRepPalette.amberSoftDark
                   : BeyondRepPalette.amberSoftLight)
             : (dark
-                  ? BeyondRepPalette.forestSoftDark
-                  : BeyondRepPalette.forestSoftLight),
+                  ? BeyondRepPalette.accentSoftDark
+                  : BeyondRepPalette.accentSoftLight),
         borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
@@ -393,7 +399,9 @@ class NsTag extends StatelessWidget {
               ? (dark
                     ? BeyondRepPalette.amberDark
                     : BeyondRepPalette.amberLight)
-              : (dark ? BeyondRepPalette.lime : const Color(0xFF253F2C)),
+              : (dark
+                    ? BeyondRepPalette.copper
+                    : BeyondRepPalette.accentTextLight),
         ),
       ),
     );

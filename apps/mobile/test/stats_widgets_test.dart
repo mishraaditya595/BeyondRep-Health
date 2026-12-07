@@ -59,7 +59,7 @@ void main() {
       return true;
     });
     expect(first!.text, '500');
-    expect(first!.style!.color, const Color(0xFFD6FF60));
+    expect(first!.style!.color, BeyondRepPalette.copper);
   });
 
   testWidgets('StatTile trend uses NsTrendLabel', (tester) async {

@@ -13,10 +13,10 @@
 ## Global Constraints
 
 - Dark: canvas `#171513`, surface `#23211F`, soft `#2D2A27`, border `#383431`, ink `#F5F3F0`, muted `#B5AA9F`, accent copper `#E49160`, on-accent `#171513`, accent soft `#382C25`.
-- Light: canvas `#F5F0EA`, surface `#FFFFFF`, soft `#F0E8DF`, ink `#2A1F18`, muted `#6F5F54`, border `#E6DACD`, primary `#A4552A`, on-primary white, accent soft `#FAEBDF`, accent text on accent soft `#8F4A24`.
-- Metric colours: training dark `#E49160` / light `#A4552A`; activity dark `#9BD27E` / light `#3F7A22`; time, distance, heart, energy, sleep, body unchanged.
-- Training chart ramp (low, mid, high): dark `#7A533C`, `#A76E4C`, `#E49160`; light `#E9CDB8`, `#C98A63`, `#A4552A`.
-- Pace steady `#E8C8A0`; pace fast, easy, slow unchanged. Route line dark `#E49160`, light `#A4552A`.
+- Light: canvas `#F5F0EA`, surface `#FFFFFF`, soft `#F4EEE7`, ink `#2A1F18`, muted `#6F5F54`, border `#E6DACD`, primary `#A05228`, on-primary white, accent soft `#FAEBDF`, accent text on accent soft `#8F4A24`.
+- Metric colours: training dark `#E49160` / light `#A05228`; activity dark `#9BD27E` / light `#3F7A22`; time, distance, heart, energy, sleep, body unchanged.
+- Training chart ramp (low, mid, high): dark `#7A533C`, `#A76E4C`, `#E49160`; light `#E9CDB8`, `#C98A63`, `#A05228`.
+- Pace steady `#E8C8A0`; pace fast, easy, slow unchanged. Route line dark `#E49160`, light `#A05228`.
 - Semantic colours unchanged: caution amber, destructive red, heart red, energy mint.
 - Every dark neutral is warm: red ≥ green ≥ blue and red > blue.
 - Text pairs pass WCAG AA 4.5:1. Never modify `prototypes/performance-v2/`. No website or app icon change.
@@ -24,7 +24,7 @@
 
 ## Review Focus
 
-- Text on copper buttons in light mode (white on `#A4552A`) and dark mode (`#171513` on `#E49160`): pinned in Task 1.
+- Text on copper buttons in light mode (white on `#A05228`) and dark mode (`#171513` on `#E49160`): pinned in Task 1.
 - The `Next` tag and selected chip text on accent soft in both modes: pinned in Task 1.
 - Training calendar cells: day numbers stay readable on every ramp level (`_ink` picks black or white by brightness): pinned in Task 2.
 - A leftover lime or blue-grey literal somewhere outside the token files: Task 1 adds a guard over `lib/`; Task 4 greps the native trees.
@@ -40,10 +40,10 @@
 - Test: `apps/mobile/test/design/metric_colors_test.dart`, new `apps/mobile/test/design/palette_warmth_test.dart`, `apps/mobile/test/stats_widgets_test.dart:62`, `apps/mobile/test/core/design/charts/trend_label_test.dart:76`, `apps/mobile/test/design/literal_colour_guard_test.dart`
 
 **Interfaces:**
-- Produces: `BeyondRepPalette.copper` (replaces `lime`), all Global Constraints values in `BeyondRepPalette`; `theme.colorScheme.primary` = copper (dark) / `#A4552A` (light).
+- Produces: `BeyondRepPalette.copper` (replaces `lime`), all Global Constraints values in `BeyondRepPalette`; `theme.colorScheme.primary` = copper (dark) / `#A05228` (light).
 
 - [ ] **Step 1: Write failing tests**
-  - `metric_colors_test.dart`: surfaces lists become dark `[#23211F, #171513, #2D2A27]` and light `[#FFFFFF, #F5F0EA, #F0E8DF]`; add `expect(dark.metricColor(NsMetric.training), Color(0xFFE49160))`, light `Color(0xFFA4552A)`, activity `0xFF9BD27E` / `0xFF3F7A22`.
+  - `metric_colors_test.dart`: surfaces lists become dark `[#23211F, #171513, #2D2A27]` and light `[#FFFFFF, #F5F0EA, #F4EEE7]`; add `expect(dark.metricColor(NsMetric.training), Color(0xFFE49160))`, light `Color(0xFFA05228)`, activity `0xFF9BD27E` / `0xFF3F7A22`.
   - `palette_warmth_test.dart`: test `'dark neutrals are warm'` over `darkCanvas, darkSurface, darkSoft, darkBorder, darkMuted, navInactiveDark` asserting `r >= g && g >= b && r > b`; test `'on-accent text passes AA'`: contrast(`colorScheme.onPrimary`, `colorScheme.primary`) ≥ 4.5 in both brightnesses; test `'accent text on accent soft passes AA'`: dark copper on `#382C25`, light `#8F4A24` on `#FAEBDF` ≥ 4.5. Reuse the contrast helper from `metric_colors_test.dart` (move it to `test/support/contrast.dart`).
   - `literal_colour_guard_test.dart`: add a case that fails if any file in `lib/` outside `core/design/beyondrep_theme.dart` and `core/design/charts/sleep_stages.dart` contains `Color(0x`.
   - Update `stats_widgets_test.dart` and `trend_label_test.dart` expectations to the copper token.
@@ -96,7 +96,7 @@
 **Interfaces:**
 - Consumes: Global Constraints values only (watches dark values; widgets dark and light pairs: surface, ink, inkSecondary, track = muted at 0x40, training, activity).
 
-- [ ] **Step 1: Failing tests:** `WatchLookTest.kt` and `WatchLookTests.swift` expect training `E49160`, activity `9BD27E`, awake `B5AA9F`; `test_widget_embedding.py` hex list becomes `("23211F", "FFFFFF", "E49160", "A4552A", "4EE6B0", "0A7A58", "FFD18B", "896123")`.
+- [ ] **Step 1: Failing tests:** `WatchLookTest.kt` and `WatchLookTests.swift` expect training `E49160`, activity `9BD27E`, awake `B5AA9F`; `test_widget_embedding.py` hex list becomes `("23211F", "FFFFFF", "E49160", "A05228", "4EE6B0", "0A7A58", "FFD18B", "896123")`.
 - [ ] **Step 2: Run** `cd apps/wear_os && ./gradlew :core:test -Pbeyondrep.coreOnly=true` and `python3 -m unittest tool.test_widget_embedding` — FAIL. (Swift test runs on CI only.)
 - [ ] **Step 3: Implement** the values in every listed file.
 - [ ] **Step 4: Run** the same commands — PASS. Then `grep -rniE "D6FF60|0B0F13|171E24|A5B0B8|303F26|F5F7F6|172B22|586E62|3D7A12|FFA24A|A84E00" apps/watch_os apps/wear_os apps/mobile/ios apps/mobile/android apps/mobile/lib` returns nothing.

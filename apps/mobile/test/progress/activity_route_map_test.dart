@@ -312,7 +312,7 @@ void main() {
       expect((ring.child! as ClipOval).child, isA<CustomPaint>());
     });
 
-    testWidgets('dark start marker takes the lime core', (tester) async {
+    testWidgets('dark start marker takes the copper core', (tester) async {
       await tester.pumpWidget(_app(null, theme: ThemeData.dark()));
       final start = tester
           .widget<MarkerLayer>(find.byType(MarkerLayer))

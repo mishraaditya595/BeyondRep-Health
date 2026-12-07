@@ -31,10 +31,10 @@ class FloatingNavBar extends StatelessWidget {
         ? BeyondRepPalette.navInactiveDark
         : BeyondRepPalette.lightMuted;
     final activeBackground = dark
-        ? BeyondRepPalette.lime.withValues(alpha: .12)
+        ? BeyondRepPalette.copper.withValues(alpha: .12)
         : BeyondRepPalette.navActiveBackgroundLight;
     final activeColor = dark
-        ? BeyondRepPalette.lime
+        ? BeyondRepPalette.copper
         : BeyondRepPalette.navActiveLight;
 
     return SafeArea(

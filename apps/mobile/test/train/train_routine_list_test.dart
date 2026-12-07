@@ -276,35 +276,36 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('only Next is lime and the page has exactly one FilledButton', (
-      tester,
-    ) async {
-      seedProgram();
-      await open(tester, health: _today(_ready(82)));
-      expect(find.byType(FilledButton), findsOneWidget);
-      final next = find.ancestor(
-        of: find.text('Synthetic push'),
-        matching: find.byType(Card),
-      );
-      expect(
-        find.descendant(of: next, matching: find.byType(FilledButton)),
-        findsOneWidget,
-      );
-      for (final name in ['Synthetic pull', 'Synthetic hidden']) {
-        final card = find.ancestor(
-          of: find.text(name),
+    testWidgets(
+      'only Next is copper and the page has exactly one FilledButton',
+      (tester) async {
+        seedProgram();
+        await open(tester, health: _today(_ready(82)));
+        expect(find.byType(FilledButton), findsOneWidget);
+        final next = find.ancestor(
+          of: find.text('Synthetic push'),
           matching: find.byType(Card),
         );
         expect(
-          find.descendant(of: card, matching: find.byType(OutlinedButton)),
+          find.descendant(of: next, matching: find.byType(FilledButton)),
           findsOneWidget,
         );
-        expect(
-          find.descendant(of: card, matching: find.byTooltip('Start $name')),
-          findsOneWidget,
-        );
-      }
-    });
+        for (final name in ['Synthetic pull', 'Synthetic hidden']) {
+          final card = find.ancestor(
+            of: find.text(name),
+            matching: find.byType(Card),
+          );
+          expect(
+            find.descendant(of: card, matching: find.byType(OutlinedButton)),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: card, matching: find.byTooltip('Start $name')),
+            findsOneWidget,
+          );
+        }
+      },
+    );
 
     testWidgets('Start on a non-Next card starts that workout', (tester) async {
       seedProgram();

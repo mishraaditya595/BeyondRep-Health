@@ -37,4 +37,21 @@ void main() {
     }
     expect(hits, isEmpty, reason: hits.join('\n'));
   });
+
+  test('lib holds colour literals only in the theme and sleep stages', () {
+    const allowed = {
+      'lib/core/design/beyondrep_theme.dart',
+      'lib/core/design/charts/sleep_stages.dart',
+    };
+    final hits = <String>[];
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      if (allowed.contains(entity.path)) continue;
+      final lines = entity.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].contains('Color(0x')) hits.add('${entity.path}:${i + 1}');
+      }
+    }
+    expect(hits, isEmpty, reason: hits.join('\n'));
+  });
 }

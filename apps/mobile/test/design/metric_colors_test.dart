@@ -1,43 +1,35 @@
-import 'dart:math' as math;
-
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-double _luminance(Color c) {
-  double channel(double v) =>
-      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
-  return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
-}
-
-double _contrast(Color a, Color b) {
-  final la = _luminance(a);
-  final lb = _luminance(b);
-  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
-}
+import '../support/contrast.dart';
 
 void main() {
   test('every metric colour passes 4.5:1 on its surfaces', () {
     final dark = BeyondRepTheme.build(Brightness.dark);
     final light = BeyondRepTheme.build(Brightness.light);
-    const darkSurfaces = [Color(0xFF171E24), Color(0xFF0B0F13)];
+    const darkSurfaces = [
+      Color(0xFF23211F),
+      Color(0xFF171513),
+      Color(0xFF2D2A27),
+    ];
     const lightSurfaces = [
       Color(0xFFFFFFFF),
-      Color(0xFFF2F4F2),
-      Color(0xFFEAF0EA),
+      Color(0xFFF5F0EA),
+      Color(0xFFF4EEE7),
     ];
     for (final metric in NsMetric.values) {
       for (final s in darkSurfaces) {
         expect(
-          _contrast(dark.metricColor(metric), s),
+          contrast(dark.metricColor(metric), s),
           greaterThanOrEqualTo(4.5),
           reason: '$metric dark on $s',
         );
       }
       for (final s in lightSurfaces) {
         expect(
-          _contrast(light.metricColor(metric), s),
+          contrast(light.metricColor(metric), s),
           greaterThanOrEqualTo(4.5),
           reason: '$metric light on $s',
         );
@@ -50,6 +42,10 @@ void main() {
     final light = BeyondRepTheme.build(Brightness.light);
     expect(dark.metricColor(NsMetric.time), const Color(0xFFFFD54A));
     expect(light.metricColor(NsMetric.time), const Color(0xFF8A6400));
+    expect(dark.metricColor(NsMetric.training), const Color(0xFFE49160));
+    expect(light.metricColor(NsMetric.training), const Color(0xFFA05228));
+    expect(dark.metricColor(NsMetric.activity), const Color(0xFF9BD27E));
+    expect(light.metricColor(NsMetric.activity), const Color(0xFF3F7A22));
     expect(dark.metricColor(NsMetric.sleep), BeyondRepPalette.sleepDark);
     expect(light.metricColor(NsMetric.sleep), BeyondRepPalette.sleepLight);
   });
@@ -62,7 +58,7 @@ void main() {
   test('light canvas', () {
     expect(
       BeyondRepTheme.build(Brightness.light).scaffoldBackgroundColor,
-      const Color(0xFFF2F4F2),
+      const Color(0xFFF5F0EA),
     );
   });
 }

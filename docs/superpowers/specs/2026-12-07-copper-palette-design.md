@@ -50,10 +50,10 @@ Nav bar, hero and map land take warm equivalents of their current values.
 
 | Token | Now | New |
 | --- | --- | --- |
-| primary | `#316946` | `#A4552A` (white text 5.4:1) |
+| primary | `#316946` | `#A05228` (white text 5.6:1; was #A4552A, darkened so training text passes 4.5:1 on the light soft fill) |
 | canvas | `#F2F4F2` | `#F5F0EA` |
 | surface | `#FFFFFF` | `#FFFFFF` |
-| soft | `#EAF0EA` | `#F0E8DF` |
+| soft | `#EAF0EA` | `#F4EEE7` |
 | ink | `#172B22` | `#2A1F18` |
 | muted | `#586E62` | `#6F5F54` |
 | border | `#D7E2D8` | `#E6DACD` |
@@ -63,7 +63,7 @@ Nav bar, hero and map land take warm equivalents of their current values.
 
 | Metric | Dark | Light |
 | --- | --- | --- |
-| training | `#E49160` (was lime) | `#A4552A` (was `#3D7A12`) |
+| training | `#E49160` (was lime) | `#A05228` (was `#3D7A12`) |
 | activity | `#9BD27E` (was `#FFA24A`) | `#3F7A22` (was `#A84E00`) |
 | time, distance, heart, energy, sleep, body | unchanged | unchanged |
 
@@ -75,7 +75,7 @@ Training charts use the copper ramp instead of bright copper at 25% alpha: dark 
 
 ### Semantic colours (principle 6)
 
-Caution amber, destructive red, heart red, energy mint and the recovery band colours stay as they are. Pace colours on the route map: fast green stays, steady moves from lime to sand `#E8C8A0` (my call: copper next to the orange "slow" would read as one colour), easy yellow and slow orange stay. The route line itself is copper in dark and `#A4552A` in light.
+Caution amber, destructive red, heart red, energy mint and the recovery band colours stay as they are. Pace colours on the route map: fast green stays, steady moves from lime to sand `#E8C8A0` (my call: copper next to the orange "slow" would read as one colour), easy yellow and slow orange stay. The route line itself is copper in dark and `#A05228` in light.
 
 ### Watches and widgets
 

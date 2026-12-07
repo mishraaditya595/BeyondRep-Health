@@ -73,7 +73,7 @@ void main() {
       ),
     );
     Color? colorOf(String t) => tester.widget<Text>(find.text(t)).style!.color;
-    expect(colorOf('▲ a'), BeyondRepPalette.lime);
+    expect(colorOf('▲ a'), BeyondRepPalette.copper);
     expect(colorOf('▲ b'), BeyondRepPalette.amberDark);
     expect(colorOf('▲ c'), BeyondRepPalette.darkMuted);
   });
