@@ -112,7 +112,7 @@ object ComplicationDataMapper {
                 }
             }
             ComplicationType.MONOCHROMATIC_IMAGE -> MonochromaticImageComplicationData.Builder(
-                MonochromaticImage.Builder(icons.train).build(), description,
+                MonochromaticImage.Builder(icons.of(kind)).build(), description,
             ).setTapAction(tap).build()
             else -> null
         }

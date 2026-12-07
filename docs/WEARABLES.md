@@ -82,4 +82,4 @@ Every `watch_link` message now carries the sender's build level (`link_revision`
 
 ## Complication icons
 
-The Wear OS complication icons in `apps/wear_os/app/src/main/res/drawable/ic_complication_*.xml` (energy, sleep, steps, resting heart rate, HRV, active calories, weekly, recovery) are Material Symbols paths, Apache License 2.0, named in each file. The Apple Watch uses the matching SF Symbols from `WatchWidgetKind.symbol`.
+The Wear OS complication icons in `apps/wear_os/app/src/main/res/drawable/ic_complication_*.xml` (energy, sleep, steps, resting heart rate, HRV, active calories, weekly, recovery) are Material Symbols paths, Apache License 2.0, named in each file. The Apple Watch uses SF Symbols of the same meaning from `WatchWidgetKind.symbol` (HRV is a rising line on Wear and an ECG waveform on the Apple Watch).
