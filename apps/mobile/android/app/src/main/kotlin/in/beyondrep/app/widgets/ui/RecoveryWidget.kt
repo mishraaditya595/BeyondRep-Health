@@ -1,7 +1,6 @@
 package `in`.beyondrep.app.widgets.ui
 
 import `in`.beyondrep.app.widgets.Content
-import `in`.beyondrep.app.widgets.MetricColour
 import `in`.beyondrep.app.widgets.RecoveryBody
 import `in`.beyondrep.app.widgets.RecoveryRow
 import `in`.beyondrep.app.widgets.TextRes
@@ -33,11 +32,11 @@ fun RecoveryLayout(content: Content<RecoveryBody>, ui: WidgetUi) {
         } else {
             Row(modifier = GlanceModifier.fillMaxWidth()) {
                 Column(modifier = GlanceModifier.defaultWeight()) {
-                    r.rows.take(3).forEach { RecoveryLine(it, r.colour, ui) }
+                    r.rows.take(3).forEach { RecoveryLine(it, ui) }
                 }
                 Spacer(GlanceModifier.width(12.dp))
                 Column(modifier = GlanceModifier.defaultWeight()) {
-                    r.rows.drop(3).forEach { RecoveryLine(it, r.colour, ui) }
+                    r.rows.drop(3).forEach { RecoveryLine(it, ui) }
                 }
             }
         }
@@ -45,7 +44,7 @@ fun RecoveryLayout(content: Content<RecoveryBody>, ui: WidgetUi) {
 }
 
 @Composable
-private fun RecoveryLine(row: RecoveryRow, colour: MetricColour, ui: WidgetUi) {
+private fun RecoveryLine(row: RecoveryRow, ui: WidgetUi) {
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             row.group,
@@ -56,7 +55,7 @@ private fun RecoveryLine(row: RecoveryRow, colour: MetricColour, ui: WidgetUi) {
         if (row.recovered) {
             Secondary(ui.text(Phrase(TextRes.RECOVERED)), 11.sp)
         } else {
-            LoadBar(row.loadFraction, colour, width = 36)
+            LoadBar(row.loadFraction, row.colour, width = 36)
         }
     }
 }

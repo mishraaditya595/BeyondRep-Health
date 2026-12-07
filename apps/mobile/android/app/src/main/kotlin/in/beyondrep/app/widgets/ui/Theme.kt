@@ -30,6 +30,11 @@ object WidgetColors {
     /** Caution tag (energy Low band): amber, never a red number. */
     private val amber = pair(0xFFFFD18B, 0xFF896123)
 
+    /** Recovery fatigue levels (light, moderate, heavy), the same hues as the app's muscle map. */
+    private val fatigueLight = pair(0xFFE8C8A0, 0xFFE3BE8E)
+    private val fatigueModerate = pair(0xFFE49160, 0xFFC0763F)
+    private val fatigueHeavy = pair(0xFFDF5A42, 0xFFA3361F)
+
     fun of(colour: MetricColour): ColorProvider = when (colour) {
         MetricColour.TRAINING -> training
         MetricColour.ENERGY -> energy
@@ -40,5 +45,8 @@ object WidgetColors {
         MetricColour.TIME -> time
         MetricColour.NEUTRAL -> ink
         MetricColour.AMBER -> amber
+        MetricColour.FATIGUE_LIGHT -> fatigueLight
+        MetricColour.FATIGUE_MODERATE -> fatigueModerate
+        MetricColour.FATIGUE_HEAVY -> fatigueHeavy
     }
 }
