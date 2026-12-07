@@ -13,6 +13,9 @@ public enum TextRes: CaseIterable {
     case daysToLearn
     case dayToLearn
     case loadPercent
+    case fatigueLight
+    case fatigueModerate
+    case fatigueHeavy
     case asOf
     case unitBpm
     case unitMs

@@ -16,6 +16,9 @@ enum ComplicationColors {
     static let ink = rgb(0xF5F3F0)
     static let secondary = rgb(0xB5AA9F)
 
+    /// Recovery bar colour by fatigue level.
+    static func fatigue(_ level: FatigueLevel) -> Color { rgb(level.rgb) }
+
     static func tint(_ kind: WatchWidgetKind, lowBand: Bool) -> Color {
         switch kind {
         case .energy: return lowBand ? amber : energy
@@ -226,7 +229,9 @@ struct ComplicationView: View {
                     ZStack(alignment: .leading) {
                         Capsule().fill(ComplicationColors.secondary.opacity(0.35)).frame(width: 40, height: 4)
                         Capsule()
-                            .fill(kindColour)
+                            .fill(
+                                FatigueLevel.of(loadMilli: group.loadMilli, recovered: group.recovered)
+                                    .map { ComplicationColors.fatigue($0) } ?? ComplicationColors.secondary)
                             .frame(width: 40 * min(max(Double(group.loadMilli) / 1000, 0), 1), height: 4)
                             .widgetAccentable()
                     }

@@ -213,29 +213,8 @@ void main() {
       expect(map.recovery.loadOf(Muscle.lowerBack), closeTo(.5, .001));
       expect(map.recovery.loadOf(Muscle.quads), 0);
     }
-    expect(find.text('Hamstrings · Glutes · Lower back'), findsOneWidget);
-  });
-
-  testWidgets('names recently trained muscles for screen readers', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          muscleRecoveryProvider.overrideWithValue(
-            const MuscleRecovery(
-              {Muscle.quads: 1, Muscle.calves: 1},
-              groups: {'Legs': 1},
-            ),
-          ),
-        ],
-        child: const MaterialApp(home: Scaffold(body: MuscleRecoveryCard())),
-      ),
-    );
-    expect(
-      find.bySemanticsLabel(RegExp('Recently trained: Legs')),
-      findsOneWidget,
-    );
+    expect(find.text('Heavy: Glutes, Hamstrings'), findsOneWidget);
+    expect(find.text('Moderate: Lower back'), findsOneWidget);
   });
 
   testWidgets('figures are labelled front and back', (tester) async {
@@ -262,8 +241,9 @@ void main() {
         child: const MaterialApp(home: Scaffold(body: MuscleRecoveryCard())),
       ),
     );
-    // Most recently trained first; anything inside the window is listed.
-    expect(find.text('Back · Chest · Core'), findsOneWidget);
+    // Grouped by level, heaviest first; anything inside the window is listed.
+    expect(find.text('Heavy: Back, Chest'), findsOneWidget);
+    expect(find.text('Light: Core'), findsOneWidget);
     expect(find.textContaining('Lats'), findsNothing);
   });
 
@@ -295,11 +275,13 @@ void main() {
     await pump(0.09);
     expect(find.text('No muscle group trained recently'), findsOneWidget);
     expect(
-      find.bySemanticsLabel(RegExp('Recently trained: none')),
+      find.bySemanticsLabel(
+        RegExp('Body map. No muscle group trained recently.'),
+      ),
       findsOneWidget,
     );
     await pump(0.11);
-    expect(find.text('Chest'), findsOneWidget);
+    expect(find.text('Light: Chest'), findsOneWidget);
   });
 
   testWidgets('card legend wraps on a phone instead of overflowing', (
@@ -314,7 +296,7 @@ void main() {
         child: MaterialApp(home: Scaffold(body: MuscleRecoveryCard())),
       ),
     );
-    expect(find.text('Recently trained'), findsOneWidget);
+    expect(find.text('Moderate'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -338,63 +320,169 @@ void main() {
   });
 }
 
+Widget _card(MuscleRecovery recovery, {ThemeData? theme}) => ProviderScope(
+  overrides: [muscleRecoveryProvider.overrideWithValue(recovery)],
+  child: MaterialApp(
+    theme: theme,
+    home: const Scaffold(body: MuscleRecoveryCard()),
+  ),
+);
+
+const _levelled = MuscleRecovery(
+  {Muscle.quads: .9, Muscle.glutes: .8, Muscle.chest: .5, Muscle.abs: .2},
+  groups: {'Quads': .9, 'Glutes': .8, 'Chest': .5, 'Abs': .2, 'Neck': .15},
+);
+
 void _workedColourTests() {
   for (final brightness in Brightness.values) {
-    testWidgets('worked muscles use the training colour ($brightness)', (
-      tester,
-    ) async {
-      final theme = BeyondRepTheme.build(brightness);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: theme,
-          home: const Scaffold(
-            body: MuscleMap(
-              side: BodySide.front,
-              recovery: MuscleRecovery({Muscle.shoulders: 1.0}),
+    final theme = BeyondRepTheme.build(brightness);
+    for (final (load, level) in [
+      (.2, FatigueLevel.light),
+      (.5, FatigueLevel.moderate),
+      (.9, FatigueLevel.heavy),
+    ]) {
+      testWidgets(
+        'muscles take their level colour ($brightness, ${level.name})',
+        (tester) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Scaffold(
+                body: MuscleMap(
+                  side: BodySide.front,
+                  recovery: MuscleRecovery({Muscle.shoulders: load}),
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+          expect(
+            find.descendant(
+              of: find.byType(MuscleMap),
+              matching: find.byType(CustomPaint),
+            ),
+            // The torso silhouette, then the first muscle drawn: the shoulder.
+            paints
+              ..path(color: theme.colorScheme.onSurface.withValues(alpha: .09))
+              ..path(color: theme.fatigueColor(level)),
+          );
+        },
       );
-      final training = theme.metricColor(NsMetric.training);
-      expect(
-        find.descendant(
-          of: find.byType(MuscleMap),
-          matching: find.byType(CustomPaint),
-        ),
-        // The torso silhouette, then the first muscle drawn: the shoulder.
-        paints
-          ..path(color: theme.colorScheme.onSurface.withValues(alpha: .09))
-          ..path(color: training),
-      );
-    });
+    }
 
-    testWidgets('the legend swatch is the training colour ($brightness)', (
-      tester,
-    ) async {
-      final theme = BeyondRepTheme.build(brightness);
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            theme: theme,
-            home: const Scaffold(body: MuscleRecoveryCard()),
+    testWidgets(
+      'legend lists Recovered, Light, Moderate and Heavy with their swatches ($brightness)',
+      (tester) async {
+        await tester.pumpWidget(_card(const MuscleRecovery({}), theme: theme));
+        final expected = {
+          'Recovered': theme.colorScheme.onSurface.withValues(alpha: .2),
+          for (final level in FatigueLevel.values)
+            level.label: theme.fatigueColor(level),
+        };
+        for (final entry in expected.entries) {
+          final swatch = tester.widget<Container>(
+            find.descendant(
+              of: find
+                  .ancestor(
+                    of: find.text(entry.key),
+                    matching: find.byType(Row),
+                  )
+                  .first,
+              matching: find.byType(Container),
+            ),
+          );
+          expect(
+            (swatch.decoration! as BoxDecoration).color,
+            entry.value,
+            reason: entry.key,
+          );
+        }
+        expect(find.text('Recently trained'), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('groups the list by level, heaviest first', (tester) async {
+    await tester.pumpWidget(_card(_levelled));
+    expect(find.text('Heavy: Quads, Glutes'), findsOneWidget);
+    expect(find.text('Moderate: Chest'), findsOneWidget);
+    expect(find.text('Light: Abs, Neck'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Heavy: Quads, Glutes')).dy,
+      lessThan(tester.getTopLeft(find.text('Moderate: Chest')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Moderate: Chest')).dy,
+      lessThan(tester.getTopLeft(find.text('Light: Abs, Neck')).dy),
+    );
+  });
+
+  testWidgets('a level with no muscles has no line; ties go by name', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _card(const MuscleRecovery({}, groups: {'Hamstrings': 1, 'Glutes': 1})),
+    );
+    expect(find.text('Heavy: Glutes, Hamstrings'), findsOneWidget);
+    expect(find.textContaining('Moderate:'), findsNothing);
+    expect(find.textContaining('Light:'), findsNothing);
+  });
+
+  testWidgets('a load on a cut point takes the higher level', (tester) async {
+    await tester.pumpWidget(
+      _card(const MuscleRecovery({}, groups: {'Chest': .4, 'Abs': .7})),
+    );
+    expect(find.text('Heavy: Abs'), findsOneWidget);
+    expect(find.text('Moderate: Chest'), findsOneWidget);
+  });
+
+  testWidgets('names levels for screen readers', (tester) async {
+    await tester.pumpWidget(_card(_levelled));
+    expect(
+      // The card's own title is merged into the same node.
+      find.bySemanticsLabel(
+        RegExp(
+          RegExp.escape(
+            'Body map. Heavy fatigue: Quads, Glutes. Moderate fatigue: '
+            'Chest. Light fatigue: Abs, Neck.',
           ),
         ),
-      );
-      final swatch = tester.widget<Container>(
-        find.descendant(
-          of: find
-              .ancestor(
-                of: find.text('Recently trained'),
-                matching: find.byType(Row),
-              )
-              .first,
-          matching: find.byType(Container),
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(_card(const MuscleRecovery({})));
+    expect(
+      find.bySemanticsLabel(
+        RegExp('Body map. No muscle group trained recently.'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('legend and three level lines wrap at 2x text on 320 dp', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [muscleRecoveryProvider.overrideWithValue(_levelled)],
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: const Scaffold(
+            body: SingleChildScrollView(child: MuscleRecoveryCard()),
+          ),
         ),
-      );
-      expect(
-        (swatch.decoration! as BoxDecoration).color,
-        theme.metricColor(NsMetric.training),
-      );
-    });
-  }
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    for (final label in ['Recovered', 'Light', 'Moderate', 'Heavy']) {
+      expect(find.text(label), findsOneWidget);
+    }
+  });
 }

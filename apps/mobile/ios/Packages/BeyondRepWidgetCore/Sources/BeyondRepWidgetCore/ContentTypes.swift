@@ -29,7 +29,11 @@ public enum Metric: String, CaseIterable {
     }
 }
 
-public enum MetricColour { case training, energy, sleep, heart, activity, body, time, neutral, amber }
+public enum MetricColour {
+    case training, energy, sleep, heart, activity, body, time, neutral, amber
+    /// Recovery bar fatigue levels (light, moderate, heavy).
+    case fatigueLight, fatigueModerate, fatigueHeavy
+}
 
 public enum HealthState { case notConnected, expired, stale, fresh }
 
@@ -141,6 +145,8 @@ public struct RecoveryRow: Equatable {
     public let group: String
     public let loadFraction: Float
     public let recovered: Bool
+    /// The fatigue colour of a not yet recovered row; `.training` (unused) when recovered.
+    public let colour: MetricColour
 }
 
 public struct RecoveryBody: Equatable {

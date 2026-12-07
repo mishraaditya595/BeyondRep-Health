@@ -25,7 +25,12 @@ enum class Metric(val key: String) {
     }
 }
 
-enum class MetricColour { TRAINING, ENERGY, SLEEP, HEART, ACTIVITY, BODY, TIME, NEUTRAL, AMBER }
+enum class MetricColour {
+    TRAINING, ENERGY, SLEEP, HEART, ACTIVITY, BODY, TIME, NEUTRAL, AMBER,
+
+    /** Recovery bar fatigue levels (light, moderate, heavy). */
+    FATIGUE_LIGHT, FATIGUE_MODERATE, FATIGUE_HEAVY,
+}
 
 enum class HealthState { NOT_CONNECTED, EXPIRED, STALE, FRESH }
 
@@ -48,6 +53,9 @@ enum class TextRes {
     /** "%1$s days to learn" (2 or more) */ DAYS_TO_LEARN,
     /** "1 day to learn" */ DAY_TO_LEARN,
     /** "Load %1$s" (muscle group load, spoken for a not yet recovered row) */ LOAD_PERCENT,
+    /** "light fatigue" (spoken before the load of a not yet recovered row) */ FATIGUE_LIGHT,
+    /** "moderate fatigue" */ FATIGUE_MODERATE,
+    /** "heavy fatigue" */ FATIGUE_HEAVY,
     /** "As of %1$s" */ AS_OF,
     /** "bpm" */ UNIT_BPM,
     /** "ms" */ UNIT_MS,
@@ -156,7 +164,8 @@ data class WeekBody(
     val contentDescription: List<Text>,
 )
 
-data class RecoveryRow(val group: String, val loadFraction: Float, val recovered: Boolean)
+/** [colour] is the fatigue colour of a not yet recovered row; [MetricColour.TRAINING] (unused) when recovered. */
+data class RecoveryRow(val group: String, val loadFraction: Float, val recovered: Boolean, val colour: MetricColour)
 
 data class RecoveryBody(
     val rows: List<RecoveryRow>,
@@ -255,15 +264,39 @@ object WidgetContent {
         return Content.Ready(c.weekBody(), null, Links.progress())
     }
 
+    /**
+     * Fatigue colour of a recovery bar: null when recovered; light below 400, moderate below 700,
+     * else heavy (the boundary goes to the higher level).
+     */
+    fun fatigueColour(loadMilli: Int, recovered: Boolean): MetricColour? = when {
+        recovered -> null
+        loadMilli < 400 -> MetricColour.FATIGUE_LIGHT
+        loadMilli < 700 -> MetricColour.FATIGUE_MODERATE
+        else -> MetricColour.FATIGUE_HEAVY
+    }
+
+    private fun fatigueText(colour: MetricColour) = when (colour) {
+        MetricColour.FATIGUE_LIGHT -> TextRes.FATIGUE_LIGHT
+        MetricColour.FATIGUE_MODERATE -> TextRes.FATIGUE_MODERATE
+        else -> TextRes.FATIGUE_HEAVY
+    }
+
     fun recovery(i: ContentInputs): Content<RecoveryBody> {
         val c = Ctx(i) ?: return Content.NoSnapshot
-        val rows = c.s.training.recovery.sortedByDescending { it.loadMilli }.take(MAX_RECOVERY_ROWS)
-            .map { RecoveryRow(it.group, it.loadMilli / 1000f, it.recovered) }
+        val top = c.s.training.recovery.sortedByDescending { it.loadMilli }.take(MAX_RECOVERY_ROWS)
+        val levels = top.map { fatigueColour(it.loadMilli, it.recovered) }
+        val rows = top.zip(levels).map { (g, level) ->
+            RecoveryRow(g.group, g.loadMilli / 1000f, g.recovered, level ?: MetricColour.TRAINING)
+        }
         val rowDesc = if (rows.isEmpty()) {
             listOf(t(TextRes.NO_RECOVERY))
         } else {
-            rows.flatMap {
-                listOf(value(it.group), if (it.recovered) t(TextRes.RECOVERED) else t(TextRes.LOAD_PERCENT, percent(it.loadFraction)))
+            rows.zip(levels).flatMap { (r, level) ->
+                if (level == null) {
+                    listOf(value(r.group), t(TextRes.RECOVERED))
+                } else {
+                    listOf(value(r.group), t(fatigueText(level)), t(TextRes.LOAD_PERCENT, percent(r.loadFraction)))
+                }
             }
         }
         val desc = listOf(t(TextRes.LABEL_RECOVERY)) + rowDesc + t(TextRes.ESTIMATED_RECOVERY)
