@@ -1155,6 +1155,17 @@ Play Console: before a Wear OS release, complete the background body sensors dec
 | Wear OS passive permission prompt, and a denial | not run |
 | Battery over a day with passive monitoring | not run |
 
+## Readable watch complications (device checks, none run)
+
+UI only on both watches; no database job and no change to the watch link. Round complications show the kind's symbol with the value (owner chose option A, 2026-12-07), and the Energy ring shows a bolt where the clipped word "Energy" was. Wear OS text and ranged complications carry a per-kind icon.
+
+- [ ] Apple Watch, Modular or Infograph face, circular slots: Energy shows a ring with 66 in the middle and a bolt in the gap, with nothing clipped; Sleep shows a bed over "5h 20m"; Steps, HRV, Resting HR and Active kcal each show their symbol over the number.
+- [ ] Weekly training and Muscle recovery circular: an open ring with "2/4" and a calendar or figure symbol.
+- [ ] 41 mm watch and the largest text size: the value shrinks to fit and the symbol stays visible.
+- [ ] Locked watch: health values are hidden, the symbol still shows which complication is which.
+- [ ] Wear OS: on a face with short-text slots, each BeyondRep complication shows its icon with the value (faces that draw only text still show the number).
+- [ ] Wear OS ranged slots (Energy, Weekly, Recovery): the icon shows inside the ring where the face supports it.
+
 ## Logger Previous column (device checks, none run)
 
 UI only; no database job.

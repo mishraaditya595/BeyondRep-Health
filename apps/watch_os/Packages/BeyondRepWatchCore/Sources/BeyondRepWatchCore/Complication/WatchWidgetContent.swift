@@ -12,6 +12,22 @@ public enum WatchWidgetKind: String, CaseIterable {
     case steps
     case activeKcal = "active_kcal"
     case recovery
+
+    /// The SF Symbol a complication shows with the value, so a face says what the number is
+    /// (Wear OS uses matching icons, `ComplicationIcons`).
+    public var symbol: String {
+        switch self {
+        case .energy: return "bolt.fill"
+        case .nextWorkout, .train: return "dumbbell.fill"
+        case .weekly: return "calendar"
+        case .sleep: return "bed.double.fill"
+        case .restingHr: return "heart.fill"
+        case .hrv: return "waveform.path.ecg"
+        case .steps: return "figure.walk"
+        case .activeKcal: return "flame.fill"
+        case .recovery: return "figure.cooldown"
+        }
+    }
 }
 
 /// What one complication shows, for every family: `short` (circular, corner),

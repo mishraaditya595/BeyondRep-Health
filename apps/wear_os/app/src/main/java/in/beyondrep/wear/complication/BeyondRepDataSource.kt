@@ -44,6 +44,6 @@ abstract class BeyondRepDataSource(private val kind: WatchWidgetKind) : Suspendi
 
     private fun data(content: ComplicationContent, type: ComplicationType) =
         ComplicationDataMapper.toData(
-            content, type, routeIntent(this, content.link), ComplicationIcons.from(this), ComplicationDataMapper.rampColor(kind),
+            kind, content, type, routeIntent(this, content.link), ComplicationIcons.from(this), ComplicationDataMapper.rampColor(kind),
         )
 }
