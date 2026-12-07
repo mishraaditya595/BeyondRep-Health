@@ -99,6 +99,7 @@ All of these live in `apps/mobile/lib/core/design/`. Look comes from `BeyondRepT
 | Text input (forms, sheets, search). With `maxLength` the counter stays hidden until 20 or fewer characters remain; `clearable` (needs a controller) adds a 48 dp Clear button; `tabular` aligns digits (weights, reps) | `NsTextField` | `inputs.dart` |
 | Single choice select | `NsDropdown<T>` + `NsOption` | `inputs.dart` |
 | Selectable pill / filter / unit toggle | `NsChip` | `inputs.dart` |
+| Single-choice pill row with a detail line (effort after a set), each pill a button | `NsChoicePills` / `NsPill` | `inputs.dart` |
 | Menu chip that opens a choice list, shows the chosen value (button and selected semantics) | `NsMenuChip` | `inputs.dart` |
 | Text input pop-up (one field) | `showNsTextInput` | `dialogs.dart` |
 | Text input pop-up (several fields) | `showNsInputSheet` + `NsInputSheet` | `dialogs.dart` |
