@@ -293,6 +293,7 @@ class AccountAuthController extends ChangeNotifier {
     required this._cleanupStore,
     required this._localCleaner,
     this.onAccountDeleted,
+    this.clearLocalCaches,
   }) {
     _authSubscription = _api.cloudIdentityChanges.listen(
       _onIdentityChange,
@@ -312,6 +313,11 @@ class AccountAuthController extends ChangeNotifier {
   /// Called once with the owner after the server confirmed the permanent
   /// deletion, before local erasure. Failures here never affect deletion.
   final void Function(String owner)? onAccountDeleted;
+
+  /// Best-effort clearing of caches that are not account data but still
+  /// describe this account's use of the device, such as the map tiles of the
+  /// areas its routes crossed. Sign-out never fails because of it.
+  final Future<void> Function()? clearLocalCaches;
 
   /// Bound device scope may finish private route cleanup before sign-out.
   /// Not used to authorize access or server deletion.
@@ -825,6 +831,11 @@ class AccountAuthController extends ChangeNotifier {
     _deletionOwner = null;
     _deletionCodeSent = false;
     notifyListeners();
+    // The binding is already gone, so a cache that outlives it would only
+    // describe the previous account to the next person using the device.
+    try {
+      await clearLocalCaches?.call();
+    } catch (_) {}
     try {
       await _api.signOutLocally();
     } catch (_) {

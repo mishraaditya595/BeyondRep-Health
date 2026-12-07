@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import `in`.beyondrep.wear.core.look.MetricColor
 import `in`.beyondrep.wear.core.contracts.SetValues
 import `in`.beyondrep.wear.core.contracts.WatchMessageBody
 import `in`.beyondrep.wear.core.contracts.WatchTimestamp
@@ -67,15 +68,41 @@ fun PhoneFollowerScreen(
     ScalingLazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item { BrTitle(raw.string("name") ?: "Workout") }
-        item { BrTag(if (state.stale) "Phone out of reach" else "On your phone", warning = state.stale) }
-        item { BrText(String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60), color = Palette.time, size = 24) }
+        // Spoken, not a tag: it is the only sign that the controls below do nothing.
+        item {
+            if (state.stale) {
+                BrText("Phone out of reach", color = Palette.caution, align = TextAlign.Center)
+            } else {
+                BrTag("On your phone")
+            }
+        }
+        item {
+            LabelledMetric(
+                "Elapsed", clockText(seconds), null, MetricColor.TIME,
+                "Elapsed ${clockSpoken(seconds)}",
+            )
+        }
         if (state.pending) item { BrText("Waiting for phone", color = Palette.secondary) }
         state.error?.let { error -> item { BrText(error, align = TextAlign.Center, color = Palette.secondary) } }
         if (activity != null) {
-            item { BrText(activity.string("distance_meters")?.toIntOrNull()?.let {
-                String.format(Locale.getDefault(), "%.2f km", it / 1000.0)
-            } ?: "Distance unavailable", align = TextAlign.Center) }
-            activity.string("moving_seconds")?.let { moving -> item { BrText("Moving: $moving s") } }
+            val km = activity.string("distance_meters")?.toIntOrNull()
+                ?.let { String.format(Locale.getDefault(), "%.2f", it / 1000.0) }
+            item {
+                LabelledMetric(
+                    "Distance", km, "km", MetricColor.DISTANCE,
+                    if (km == null) "Distance unavailable" else "Distance $km kilometres",
+                    size = MetricSize.MEDIUM,
+                )
+            }
+            activity.string("moving_seconds")?.toLongOrNull()?.let { moving ->
+                item {
+                    LabelledMetric(
+                        "Moving time", clockText(moving), null, MetricColor.TIME,
+                        "Moving time ${clockSpoken(moving)}",
+                        size = MetricSize.MEDIUM,
+                    )
+                }
+            }
         } else if (exercise != null && set != null) {
             item { BrText(exercise.string("name") ?: "Exercise", align = TextAlign.Center) }
             if (timed) item {

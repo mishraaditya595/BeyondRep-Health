@@ -221,6 +221,7 @@ AccountAuthController controller(
   FakeConfirmedDeletionCleanupStore? cleanup,
   FakeLocalAccountDataCleaner? cleaner,
   void Function(String owner)? onAccountDeleted,
+  Future<void> Function()? clearLocalCaches,
 }) => AccountAuthController(
   api,
   bound,
@@ -228,4 +229,5 @@ AccountAuthController controller(
   cleanupStore: cleanup ?? FakeConfirmedDeletionCleanupStore(),
   localCleaner: cleaner ?? FakeLocalAccountDataCleaner(),
   onAccountDeleted: onAccountDeleted,
+  clearLocalCaches: clearLocalCaches ?? () async {},
 );

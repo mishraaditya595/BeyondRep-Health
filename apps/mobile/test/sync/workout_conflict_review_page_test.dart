@@ -70,6 +70,20 @@ void main() {
     expect(title.style, theme.textTheme.titleMedium);
   });
 
+  testWidgets('the paused card says an older build may be the cause', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      cursor: const WorkoutRestoreCursor(
+        epoch: '00000000-0000-4000-8000-000000006702',
+        nextCursor: 3,
+        blockedCode: 'invalid_activity',
+      ),
+    );
+    expect(find.textContaining('Update BeyondRep'), findsOneWidget);
+  });
+
   testWidgets('the empty card says nothing needs review', (tester) async {
     await pump(tester);
     expect(

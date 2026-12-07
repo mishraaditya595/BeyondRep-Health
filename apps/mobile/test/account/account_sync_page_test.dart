@@ -457,6 +457,9 @@ void main() {
       );
       await tester.scrollUntilVisible(find.text('Cloud restore paused'), 160);
       expect(find.text('Cloud restore paused'), findsOneWidget);
+      // An older build is the likeliest reason a cloud change cannot be read,
+      // so the card says so and points at the retry in Workout review.
+      expect(find.textContaining('Update BeyondRep'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Sync now'), -180);
       await tester.tap(find.text('Sync now'));
       await tester.pump();

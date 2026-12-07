@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/clock.dart';
+import '../../../core/formats.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/dialogs.dart';
 import '../../../core/design/layout.dart';
@@ -378,10 +379,26 @@ class _ActivityMetrics extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.mutedColor;
     final distance = activity.distanceMeters;
     final moving = activity.movingSeconds;
     final pace = activity.paceSecondsPerKm;
     final speed = activity.speedMetersPerSecond;
+    // One screen-reader stop per metric, as on the phone's own live activity.
+    Widget stat(String label, Widget value) => MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(color: muted),
+          ),
+          const SizedBox(height: 2),
+          value,
+        ],
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Card(
@@ -392,18 +409,57 @@ class _ActivityMetrics extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(activity.indoor ? 'Indoor activity' : 'Outdoor activity'),
-              const SizedBox(height: 8),
-              Text(
-                distance == null
-                    ? 'Distance unavailable'
-                    : 'Distance: ${(distance / 1000).toStringAsFixed(2)} km',
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 28,
+                runSpacing: 14,
+                children: [
+                  stat(
+                    'Distance',
+                    NsMetricValue(
+                      distance == null ? null : formatDistanceValue(distance),
+                      unit: distance == null ? null : 'km',
+                      metric: NsMetric.distance,
+                      semanticsLabel: distance == null
+                          ? 'Distance unavailable'
+                          : 'Distance '
+                                '${formatDistanceValue(distance)} kilometres',
+                    ),
+                  ),
+                  if (moving != null)
+                    stat(
+                      'Moving time',
+                      NsMetricValue(
+                        _clock(Duration(seconds: moving)),
+                        metric: NsMetric.time,
+                      ),
+                    ),
+                  if (pace != null)
+                    stat(
+                      'Pace',
+                      NsMetricValue(
+                        _clock(Duration(seconds: pace)),
+                        unit: '/km',
+                        metric: NsMetric.distance,
+                        semanticsLabel:
+                            'Pace ${_clock(Duration(seconds: pace))} '
+                            'per kilometre',
+                      ),
+                    ),
+                  if (speed != null)
+                    stat(
+                      'Speed',
+                      NsMetricValue(
+                        (speed * 3.6).toStringAsFixed(1),
+                        unit: 'km/h',
+                        metric: NsMetric.distance,
+                        semanticsLabel:
+                            'Speed ${(speed * 3.6).toStringAsFixed(1)} '
+                            'kilometres per hour',
+                      ),
+                    ),
+                ],
               ),
-              if (moving != null)
-                Text('Moving: ${_clock(Duration(seconds: moving))}'),
-              if (pace != null)
-                Text('Pace: ${_clock(Duration(seconds: pace))} /km'),
-              if (speed != null)
-                Text('Speed: ${(speed * 3.6).toStringAsFixed(1)} km/h'),
             ],
           ),
         ),
@@ -525,10 +581,13 @@ class _CommandNote extends StatelessWidget {
     switch (command.phase) {
       case LiveCommandPhase.pending:
         return const NsStatusLine('Saving…');
+      // The buttons wrap below the text rather than squeeze it: two 44 dp
+      // targets and large text do not fit one row on a small phone.
       case LiveCommandPhase.failed:
-        return Row(
-          children: [
-            Expanded(child: Text('Not saved on your watch', style: error)),
+        return _NoteRow(
+          text: 'Not saved on your watch',
+          style: error,
+          buttons: [
             TextButton(
               onPressed: () => onRetry(command.id),
               child: const Text('Try again'),
@@ -540,9 +599,10 @@ class _CommandNote extends StatelessWidget {
           ],
         );
       case LiveCommandPhase.rejected:
-        return Row(
-          children: [
-            Expanded(child: Text(_reasonText(command.reason), style: error)),
+        return _NoteRow(
+          text: _reasonText(command.reason),
+          style: error,
+          buttons: [
             TextButton(
               onPressed: () => onDismiss(command.id),
               child: const Text('Dismiss'),
@@ -551,6 +611,28 @@ class _CommandNote extends StatelessWidget {
         );
     }
   }
+}
+
+class _NoteRow extends StatelessWidget {
+  const _NoteRow({
+    required this.text,
+    required this.style,
+    required this.buttons,
+  });
+
+  final String text;
+  final TextStyle style;
+  final List<Widget> buttons;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 4,
+    children: [
+      Text(text, style: style),
+      ...buttons,
+    ],
+  );
 }
 
 class _ExerciseCard extends StatelessWidget {

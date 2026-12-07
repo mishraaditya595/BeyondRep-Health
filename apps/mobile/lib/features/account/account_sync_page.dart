@@ -396,9 +396,12 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                   const NsListCard(
                     icon: Icons.cloud_off_outlined,
                     title: 'Cloud restore paused',
+                    // An out-of-date app is the likeliest reason a cloud
+                    // change cannot be read, so say so before the retry.
                     subtitle:
-                        'The shared restore cursor is blocked. '
-                        'Review the saved position before retrying.',
+                        'A change from another device couldn\'t be read. '
+                        'Update BeyondRep if this one is older, then retry '
+                        'in Review sync issues.',
                   ),
                 ],
                 if (!overview.hasIssues) ...[

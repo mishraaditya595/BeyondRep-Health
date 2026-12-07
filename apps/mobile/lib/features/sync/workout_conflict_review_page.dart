@@ -226,8 +226,10 @@ class _WorkoutConflictReviewPageState
                                       const Text(
                                         'A cloud change couldn\'t be safely '
                                         'reconciled. Local workouts are intact. '
-                                        'Review conflicts below, or explicitly '
-                                        'retry the saved restore position.',
+                                        'Update BeyondRep if this device has an '
+                                        'older version, then review conflicts '
+                                        'below or retry the saved restore '
+                                        'position.',
                                       ),
                                       const SizedBox(height: 8),
                                       OutlinedButton(
