@@ -20,6 +20,7 @@ Principles (Adi's): (1) dark, warm surfaces, no pure grey or blue-tinted darks; 
 ## Decisions
 
 - **Metric colours, option A (Adi, 2026-12-07):** training becomes copper. Time, distance, heart, energy, sleep and body keep their colours. Activity (steps, active kcal) moves off orange, which would sit too close to copper, to a soft green. Screenshots of A and B: `copper-palette/` in the project files.
+- **Card tint (Adi, 2026-12-07):** cards use the softest of three tints, `#23211F`, a near-neutral warm charcoal, instead of the image's `#2A241F`; soft fill, border and accent soft were calmed to match. Screenshots `copper-palette/tint_*.png`.
 - **Light mode (proposed, not objected to):** the app keeps following the system setting. Light mode becomes a warm cream theme with a deeper copper so white text on buttons passes AA.
 - **Scope (proposed):** phone (all screens via tokens), Apple Watch, Wear OS (app, tiles, complications), iOS and Android home screen widgets. Not in this PR: the website and the app icon or logo (a separate logo thread owns that), and the prototype (never modified).
 
@@ -35,12 +36,12 @@ One sensible way: every platform already keeps its colours in one place (phone `
 | --- | --- | --- |
 | accent (`lime`, rename to `copper`) | `#D6FF60` | `#E49160` |
 | canvas | `#0B0F13` | `#171513` |
-| surface | `#171E24` | `#2A241F` |
-| soft (fields, inner boxes) | `#202932` | `#352E28` |
+| surface | `#171E24` | `#23211F` (Adi, softest tint; the image's `#2A241F` felt too brown) |
+| soft (fields, inner boxes) | `#202932` | `#2D2A27` |
 | ink | `#F5F7F6` | `#F5F3F0` |
 | muted | `#A5B0B8` | `#B5AA9F` |
-| border | `#34404A` | `#40372F` |
-| accent soft (tag fill, selected chip, done set) | `#303F26` | `#4A3325` |
+| border | `#34404A` | `#383431` |
+| accent soft (tag fill, selected chip, done set) | `#303F26` | `#382C25` |
 | on accent (text on copper buttons) | canvas | `#171513` (7.4:1) |
 
 Nav bar, hero and map land take warm equivalents of their current values.
@@ -78,7 +79,7 @@ Caution amber, destructive red, heart red, energy mint and the recovery band col
 
 ### Watches and widgets
 
-The watches are dark only and take the phone's dark values: canvas `#171513`, surface `#2A241F`, ink `#F5F3F0`, secondary `#B5AA9F`, accent (`performance`) `#E49160` with dark text, accent soft `#4A3325`, `WatchLook` training `#E49160` and activity `#9BD27E`. Widgets take both the dark and the light pairs.
+The watches are dark only and take the phone's dark values: canvas `#171513`, surface `#23211F`, ink `#F5F3F0`, secondary `#B5AA9F`, accent (`performance`) `#E49160` with dark text, accent soft `#382C25`, `WatchLook` training `#E49160` and activity `#9BD27E`. Widgets take both the dark and the light pairs.
 
 ## Guards and tests (TDD)
 
