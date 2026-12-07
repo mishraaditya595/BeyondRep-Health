@@ -911,4 +911,112 @@ void main() {
       );
     },
   );
+
+  group('quick effort under the ticked set', () {
+    const question = 'How hard was that? (optional)';
+
+    Future<void> tick(WidgetTester tester, int index) async {
+      await tester.enterText(find.byKey(ValueKey('reps-set-$index')), '5');
+      await tester.ensureVisible(find.byTooltip('Save set ${index + 1}'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Save set ${index + 1}'));
+      await tester.pumpAndSettle();
+    }
+
+    WorkoutSetRecord stored(String uuid) =>
+        ObjectBoxWorkoutRepository(store)
+            .getSession('session-restyle')!
+            .sets
+            .firstWhere((s) => s.uuid == uuid);
+
+    testWidgets('ticking a set asks, a tap saves RPE 9 and shows the tag', (
+      tester,
+    ) async {
+      seedLogger();
+      await openLogger(tester);
+      expect(find.text(question), findsNothing);
+      await tick(tester, 0);
+      expect(find.text(question), findsOneWidget);
+      await tester.tap(find.text('Hard'));
+      await tester.pumpAndSettle();
+      expect(stored('set-0').rpe, 9);
+      expect(stored('set-0').reps, 5);
+      expect(find.text(question), findsNothing);
+      expect(find.text('Hard · 1 left'), findsOneWidget);
+    });
+
+    testWidgets('ticking the next set moves the question', (tester) async {
+      seedLogger(kinds: [WorkoutSetKind.working, WorkoutSetKind.working]);
+      await openLogger(tester);
+      await tick(tester, 0);
+      await tick(tester, 1);
+      expect(find.text(question), findsOneWidget);
+      expect(find.text('Easy'), findsOneWidget);
+      final asked = tester.getTopLeft(find.text(question)).dy;
+      expect(
+        asked,
+        greaterThan(tester.getTopLeft(find.byTooltip('Update set 2')).dy),
+      );
+      expect(stored('set-0').rpe, isNull);
+    });
+
+    testWidgets('warm-up sets are never asked', (tester) async {
+      seedLogger(kinds: [WorkoutSetKind.warmup]);
+      await openLogger(tester);
+      await tick(tester, 0);
+      expect(find.text(question), findsNothing);
+    });
+
+    testWidgets('a chip tap commits the saved record, not an unsaved edit', (
+      tester,
+    ) async {
+      seedLogger();
+      await openLogger(tester);
+      await tick(tester, 0);
+      await tester.enterText(find.byKey(const ValueKey('reps-set-0')), '9');
+      await tester.tap(find.text('Hard'));
+      await tester.pumpAndSettle();
+      expect(stored('set-0').reps, 5);
+      expect(stored('set-0').rpe, 9);
+      final field = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const ValueKey('reps-set-0')),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(field.controller!.text, '5');
+    });
+
+    testWidgets('re-ticking a rated set keeps its RPE', (tester) async {
+      seedLogger();
+      await openLogger(tester);
+      await tick(tester, 0);
+      await tester.tap(find.text('Hard'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('reps-set-0')), '6');
+      await tester.tap(find.byTooltip('Update set 1'));
+      await tester.pumpAndSettle();
+      expect(stored('set-0').reps, 6);
+      expect(stored('set-0').rpe, 9);
+    });
+
+    testWidgets('a paused workout disables the chips', (tester) async {
+      seedLogger();
+      await openLogger(tester);
+      await tick(tester, 0);
+      await tester.tap(find.byKey(const Key('logger-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pause'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paused'), findsOneWidget);
+      expect(find.text(question), findsOneWidget);
+      expect(
+        tester
+            .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+            .every((chip) => chip.onSelected == null),
+        isTrue,
+      );
+      expect(stored('set-0').rpe, isNull);
+    });
+  });
 }
