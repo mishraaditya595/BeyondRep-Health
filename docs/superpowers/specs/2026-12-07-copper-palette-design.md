@@ -1,6 +1,6 @@
 # Copper palette design
 
-Date: 2026-12-07. Owner: Adi. Status: draft for approval.
+Date: 2026-12-07. Owner: Adi. Status: approved by Adi 2026-12-07.
 
 ## Why
 
@@ -57,7 +57,7 @@ Nav bar, hero and map land take warm equivalents of their current values.
 | ink | `#172B22` | `#2A1F18` |
 | muted | `#586E62` | `#6F5F54` |
 | border | `#D7E2D8` | `#E6DACD` |
-| accent soft | `#E2EEDC` | `#FAEBDF` (copper text on it 4.6:1) |
+| accent soft | `#E2EEDC` | `#FAEBDF` (`#8F4A24` text on it 5.7:1) |
 
 ### Metric colours
 
@@ -71,7 +71,7 @@ All pass 4.5:1 on the new surfaces; `metric_colors_test.dart` keeps checking it.
 
 ### Charts (principle 3)
 
-Training charts use the copper ramp instead of bright copper at 25% alpha: dark deep terracotta `#7A533C` for low or "not today", muted copper `#A76E4C` for middle, copper `#E49160` for today, the latest or the highest level. Light uses the same three steps tuned for cream (builder picks values that keep bars distinguishable; text never sits in these). This covers the training calendar heat levels, the strength trend bars and the week dots. Other metrics' charts keep the current 25% alpha rule.
+Training charts use the copper ramp instead of bright copper at 25% alpha: dark deep terracotta `#7A533C` for low or "not today", muted copper `#A76E4C` for middle, copper `#E49160` for today, the latest or the highest level. Light uses the same three steps tuned for cream (builder picks values that keep bars distinguishable; text never sits in these). This covers the training calendar heat levels and the strength trend bars; week dots are the single training copper. Other metrics' charts keep the current 25% alpha rule.
 
 ### Semantic colours (principle 6)
 

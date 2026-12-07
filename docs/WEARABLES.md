@@ -58,7 +58,7 @@ Both watches are dark only and use the dark column of [Metric colours](DESIGN_SY
 A number and its smaller unit take the metric colour, labels are ink, and a missing value is a muted "—".
 Energy is mint, with a Good, Fair or Low band word (Low as a warning tag). Sleep stages are shades of the sleep colour.
 There is one ink semibold title style, the Next tag, cards at radius 12 and inner boxes at 10, and a copper fill on the primary workout action of each screen (Log set, Start (on Wear OS the Next card's Start), Save workout, summary Done). A missing live heart rate is a muted "—", never the heart colour.
-Copper palette (2026-12-07): the dark values are canvas `#171513`, surface `#23211F`, soft `#2D2A27`, border `#383431`, ink `#F5F3F0`, muted `#B5AA9F`, copper `#E49160` (text on it `#171513`) and accent soft `#382C25`. `WatchLook` training is `#E49160`, activity `#9BD27E` and sleep awake `#B5AA9F`; other metric colours and the semantic colours are unchanged. Wear OS tiles and complications and the iOS and Android home screen widgets use the same pairs.
+Copper palette (2026-12-07): the dark values are canvas `#171513`, surface `#23211F`, soft `#2D2A27`, border `#383431`, ink `#F5F3F0`, muted `#B5AA9F`, copper `#E49160` (text on it `#171513`) and accent soft `#382C25`. `WatchLook` training is `#E49160`, activity `#9BD27E` and sleep awake `#B5AA9F`; other metric colours and the semantic colours are unchanged. The watch `Palette` defines only the dark values (canvas, surface, ink, muted, copper, accent soft); the soft and border values above are phone tokens. The iOS and Android home screen widgets use dark and light pairs, while Wear OS tiles and complications are dark only.
 Implemented in source; not device-verified.
 
 ## Repository entry points

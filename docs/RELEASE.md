@@ -663,7 +663,7 @@ Owner tasks: enter the store answers from `docs/PRIVACY_POLICY_INPUTS.md` 6.1 an
 
 Implemented in source, **not released or device-verified**. Owner actions on a physical iPhone and an Android phone. Nothing here has run. No backend change and no deploy order.
 
-- [ ] Light mode: the 5 km run card shows the calm Daylight map (soft land, water, parks and roads; street, water, park and neighbourhood names may show, labels start at zoom 13) with the route in green core and white outline, start and finish markers in the right places.
+- [ ] Light mode: the 5 km run card shows the calm Daylight map (soft land, water, parks and roads; street, water, park and neighbourhood names may show, labels start at zoom 13) with the route in a copper (`#A05228`) core and white outline, start and finish markers in the right places.
 - [ ] Dark mode: the dark style with the copper route, its outline and a soft glow; no grey filter look, no light tiles; switching the system theme while the page is open swaps the map without a stale layer.
 - [ ] Offline first open (airplane mode, never opened a map on this phone): the route is drawn on the plain land colour within about 15 s at most, no error shown. Opening it again online afterwards shows the map.
 - [ ] After one online open, airplane mode still shows the map for that area from the cache.
@@ -806,10 +806,10 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 
 Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run.
 
-- [ ] Light and dark mode on iPhone and Android: cards have no border, the light canvas is a soft grey-green and white cards stand out.
+- [ ] Light and dark mode on iPhone and Android: cards have no border, the light canvas is a warm cream (`#F5F0EA`) and white cards stand out.
 - [ ] 200% text on a small phone: numbers with units wrap or scale without clipping.
 - [ ] Tablet (840 dp or more): Today, Health, Progress and workout detail keep their two-column layouts with the same cards.
-- [ ] Numbers are coloured by metric on Today, Health, Progress and the workout detail page (volume and sets in training colour, time yellow, distance blue, heart red, energy mint, sleep purple, steps and active kcal orange, weight pink), with the unit small in the same colour.
+- [ ] Numbers are coloured by metric on Today, Health, Progress and the workout detail page (volume and sets in training colour, time yellow, distance blue, heart red, energy mint, sleep purple, steps and active kcal soft green, weight pink), with the unit small in the same colour.
 - [ ] A missing value shows a muted "—", never 0 and never coloured.
 - [ ] Nothing sits under the floating nav on any scrolling page, including at 200% text and with the home indicator.
 - [ ] Times follow the phone's 12 or 24 hour setting (change it in system settings and reopen); dates read "Tue 24 Nov", "Today" or "Yesterday"; a session reads "47:12" and totals "1h 15m".
@@ -1357,7 +1357,7 @@ Implemented in source, **not released or device-verified**. UI only: no database
 | Check | Evidence |
 | --- | --- |
 | Phone, light and dark: Today, Train, Progress, Health and the logger show warm surfaces and copper actions with no lime or cool blue-grey left; text is readable on cards, tags and the selected tab | not run |
-| Phone, light and dark: training numbers are copper, activity (steps, active kcal) is soft green, and the training calendar, strength trend and week dots use the copper ramp with legible day numbers | not run |
+| Phone, light and dark: training numbers are copper, activity (steps, active kcal) is soft green, and the training calendar, strength trend use the copper ramp with legible day numbers, and week dots are copper | not run |
 | Tablet and iPad, light and dark: same palette in the two-column layout, navigation rail and split screen | not run |
 | Route map, light and dark: copper (dark) or `#A05228` (light) route line, sand steady pace, warm dark map with blue water, readable place labels | not run |
 | Apple Watch: Train, set page, rest, summary and Overview use the warm dark values; Log set, Start, Save workout and Done are copper with dark text | not run |
