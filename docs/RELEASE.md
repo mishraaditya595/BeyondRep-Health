@@ -1376,3 +1376,17 @@ Assets only: no code, migration or Supabase job. The source artwork is in `docs/
 | Android phone launcher on a circle mask and a squircle mask shows the whole runner; with themed icons on (Android 13+), the monochrome runner shows | not run |
 | Wear OS launcher shows the runner icon instead of the default robot; the BeyondRep complication shows the runner mark tinted by the face | not run |
 | beyondrep.in browser tab, home screen bookmark (apple-touch-icon) and the header logo show the copper runner | not run |
+
+## Fatigue levels on muscle recovery (device checks, none run)
+
+Implemented in source, **not released or device-verified**. UI and on-device calculation only: no database change, no `supabase-database` or `supabase-functions` job and no deploy order. No contract changed, so phone and watches do not have to ship from the same commit. Swift and Android `:app` build on CI only.
+
+| Check | Evidence |
+| --- | --- |
+| Phone, light and dark: after a leg day the Progress body map shows heavy muscles in brick, moderate in copper, light in sand and recovered in grey; the legend reads Recovered, Light, Moderate, Heavy | not run |
+| Phone: the muscle list under the map reads one line per level ("Heavy: Quads, Glutes"), heaviest first; at 2x text on a small phone the legend and lines wrap without clipping | not run |
+| VoiceOver and TalkBack read the map as "Body map. Heavy fatigue: …. Moderate fatigue: …. Light fatigue: …." | not run |
+| A 60 minute walk shows the legs as Light at most, and the legs are back to Recovered 12 hours after the walk; two walks in a day stay Light | not run |
+| iOS and Android Muscle recovery widgets, light and dark: each load bar takes its level colour and the spoken row includes "heavy fatigue" (or light, moderate) | not run |
+| Apple Watch Muscle recovery page and complication: bars in level colours, VoiceOver reads "Chest, heavy fatigue, 70 percent load"; tinted faces stay one colour | not run |
+| Wear OS Muscle recovery page and tile: bars in level colours, TalkBack reads the level and load | not run |
