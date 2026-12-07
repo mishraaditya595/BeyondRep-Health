@@ -10,8 +10,10 @@
   --sleep: #c1a9ff;
   --caution: #ffd18b;
   --hero-from: #3a2a20;
-  --hero-to: #1e1915;
+  --hero-to: #1e1713;
   --copper: #e49160;
+  --accent-soft: #382c25;
+  --on-accent-soft: #e49160;
   --radius-card: 24px;
   --radius-hero: 28px;
   --radius-control: 14px;
@@ -26,6 +28,8 @@
     --ink: #2a1f18;
     --ink-2: #6f5f54;
     --border: #e6dacd;
+    --accent-soft: #faebdf;
+    --on-accent-soft: #8f4a24;
     --performance: #a05228;
     --sleep: #6650ab;
     --caution: #896123;
@@ -232,8 +236,15 @@ h3 {
   color: #171513;
 }
 
+/* On the cream page the button takes the deeper light copper with white text,
+   as in the app; inside the always-dark hero it keeps the bright copper. */
+@media (prefers-color-scheme: light) {
+  .button-primary { background: var(--performance); color: #fff; }
+  .hero .button-primary { background: var(--copper); color: #171513; }
+}
+
 .button-secondary {
-  border: 1px solid rgba(245, 247, 246, 0.35);
+  border: 1px solid rgb(245 243 240 / 0.35);
   color: #f5f3f0;
 }
 

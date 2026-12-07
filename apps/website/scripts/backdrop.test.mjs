@@ -80,7 +80,7 @@ function harness({ gl = true, motion = true } = {}) {
       addEventListener: (t, f) => { (docListeners[t] ||= []).push(f); },
       removeEventListener: () => {},
     },
-    getComputedStyle: () => ({ getPropertyValue: n => ({ '--copper': '#e49160', '--performance': '#a05228', '--sleep': '#c1a9ff' }[n] ?? '') }),
+    getComputedStyle: () => ({ getPropertyValue: n => ({ '--copper': '#e49160', '--performance': '#e49160', '--sleep': '#c1a9ff' }[n] ?? '') }),
     matchMedia: q => (q.includes('prefers-color-scheme') ? { matches: false, addEventListener() {}, removeEventListener() {} }
       : q.includes('pointer') ? { matches: false, addEventListener() {}, removeEventListener() {} } : mq),
     requestAnimationFrame: f => { rafCount++; queue.push(f); return rafCount; },

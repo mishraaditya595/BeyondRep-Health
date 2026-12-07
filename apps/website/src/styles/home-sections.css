@@ -132,7 +132,7 @@
 .bars { display: flex; align-items: flex-end; gap: 7px; height: 92px; }
 .bars i { flex: 1; border-radius: 5px 5px 2px 2px; background: var(--performance); opacity: 0.85; transform-origin: bottom; }
 .muscles { display: flex; gap: 6px; margin-top: 12px; }
-.muscles span { font-size: 0.6875rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--performance) 20%, transparent); color: var(--performance); }
+.muscles span { font-size: 0.6875rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--on-accent-soft); }
 
 /* Health demo */
 .demo-health { display: grid; gap: 14px; }
