@@ -1,12 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- BeyondRep mark for complications: monochrome, the face tints it. -->
+<!-- BeyondRep runner mark for complications: monochrome, the face tints it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M12,2A10,10 0,1 1,12 22A10,10 0,1 1,12 2ZM12,4.5A7.5,7.5 0,1 0,12 19.5A7.5,7.5 0,1 0,12 4.5ZM9,7.5H13.2C15,7.5 16,8.4 16,9.7C16,10.6 15.5,11.3 14.7,11.6C15.7,11.9 16.3,12.7 16.3,13.8C16.3,15.4 15.1,16.5 13,16.5H9ZM11,9.2V11H12.9C13.6,11 14,10.6 14,10.1C14,9.6 13.6,9.2 12.9,9.2ZM11,12.6V14.8H13C13.8,14.8 14.2,14.4 14.2,13.7C14.2,13 13.8,12.6 13,12.6Z" />
+    <group
+        android:translateX="0"
+        android:translateY="0.4"
+        android:scaleX="0.24"
+        android:scaleY="0.24">
+        <path
+            android:pathData="M4,98Q52,98 96,64"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="6"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M53.88,22.04L44.64,43.88L58.08,52.28L55.56,70.76 M51.36,26.24L62.28,33.8L70.68,27.08 M51.36,26.24L40.44,31.28L33.72,25.4 M44.64,43.88L37.08,57.32L23.64,59.84"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="8.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M52.62,9.44a7.14,7.14 0,1 1,14.28,0a7.14,7.14 0,1 1,-14.28,0Z" />
+    </group>
 </vector>

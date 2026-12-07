@@ -1364,3 +1364,15 @@ Implemented in source, **not released or device-verified**. UI only: no database
 | Wear OS app: same screens as Apple Watch, with the Next card's Start copper | not run |
 | Wear OS Tiles and complications: warm background and copper accents, readable in ambient mode | not run |
 | iOS widgets and Android widgets, light and dark: warm background, copper accent, readable text | not run |
+
+## App icon: uphill runner on copper (device checks, none run)
+
+Assets only: no code, migration or Supabase job. The source artwork is in `docs/brand/`.
+
+| Check | Evidence |
+| --- | --- |
+| iPhone home screen, Spotlight and Settings show the copper runner icon, not the Flutter placeholder; TestFlight upload accepts the 1024 px icon (no alpha) | not run |
+| Apple Watch app grid and Watch app on the iPhone show the runner inside the circle, with the path ends not cut off | not run |
+| Android phone launcher on a circle mask and a squircle mask shows the whole runner; with themed icons on (Android 13+), the monochrome runner shows | not run |
+| Wear OS launcher shows the runner icon instead of the default robot; the BeyondRep complication shows the runner mark tinted by the face | not run |
+| beyondrep.in browser tab, home screen bookmark (apple-touch-icon) and the header logo show the copper runner | not run |
