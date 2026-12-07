@@ -272,11 +272,14 @@ class WorkoutScreensTest {
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("How hard was it?").fetchSemanticsNodes().isEmpty()
         }
-        // The chosen word is stored: the latest event for the set carries RPE 9.
-        val stored = graph.journal.events(running().controller.sessionId)
+        // The chosen word is stored (the save runs after the sheet closes): the latest event for the set
+        // carries RPE 9.
+        fun storedRpe() = graph.journal.events(running().controller.sessionId)
             .mapNotNull { (it as? `in`.beyondrep.wear.core.contracts.WorkoutEventV2.SetLogged)?.values
                 ?: (it as? `in`.beyondrep.wear.core.contracts.WorkoutEventV2.SetCorrected)?.values }
-        assertEquals(9.0, stored.last().rpe)
+            .lastOrNull()?.rpe
+        compose.waitUntil(10_000) { storedRpe() == 9.0 }
+        assertEquals(9.0, storedRpe())
     }
 
     @Test
