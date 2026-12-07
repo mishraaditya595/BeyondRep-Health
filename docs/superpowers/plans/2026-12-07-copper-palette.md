@@ -99,7 +99,7 @@
 - [ ] **Step 1: Failing tests:** `WatchLookTest.kt` and `WatchLookTests.swift` expect training `E49160`, activity `9BD27E`, awake `B5AA9F`; `test_widget_embedding.py` hex list becomes `("23211F", "FFFFFF", "E49160", "A05228", "4EE6B0", "0A7A58", "FFD18B", "896123")`.
 - [ ] **Step 2: Run** `cd apps/wear_os && ./gradlew :core:test -Pbeyondrep.coreOnly=true` and `python3 -m unittest tool.test_widget_embedding` — FAIL. (Swift test runs on CI only.)
 - [ ] **Step 3: Implement** the values in every listed file.
-- [ ] **Step 4: Run** the same commands — PASS. Then `grep -rniE "D6FF60|0B0F13|171E24|A5B0B8|303F26|F5F7F6|172B22|586E62|3D7A12|FFA24A|A84E00" apps/watch_os apps/wear_os apps/mobile/ios apps/mobile/android apps/mobile/lib` returns nothing.
+- [ ] **Step 4: Run** the same commands — PASS. Then `grep -rniE "D6FF60|0B0F13|171E24|A5B0B8|303F26|F5F7F6|172B22|586E62|3D7A12|FFA24A|A84E00|A4552A|F0E8DF" apps/watch_os apps/wear_os apps/mobile/ios apps/mobile/android apps/mobile/lib` returns nothing.
 - [ ] **Step 5:** commit `feat(watch,widgets): copper palette on watches and widgets`.
 
 ### Task 5: Docs and screenshots
