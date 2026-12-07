@@ -146,6 +146,31 @@ public struct PhoneWorkoutState: Equatable {
     public func exercise(ofSet setId: String) -> PhoneExercise? {
         exercises.first { $0.sets.contains { $0.setId == setId.lowercased() } }
     }
+
+    /// The values the set page starts from, and so what Log set sends unless
+    /// the crown changes them: the set's own values, else those of the last
+    /// completed set of the same kind in its exercise, else 10 reps (or 30 s)
+    /// and no load, the same defaults the watch's own workouts use. Nil for a
+    /// set this state does not hold. `unit` is used only when the phone gave
+    /// the set none. A load is snapped to the crown step of the set's unit.
+    public func prefill(setId: String, unit: String) -> SetValues? {
+        guard let set = set(setId), let exercise = exercise(ofSet: setId) else { return nil }
+        let index = exercise.sets.firstIndex { $0.setId == set.setId } ?? 0
+        let last = exercise.sets[..<index].last { $0.isCompleted && $0.kind == set.kind }
+        var values = SetValues(
+            setId: set.setId, exerciseId: exercise.exerciseId, position: set.position, kind: set.kind,
+            inputUnit: set.inputUnit ?? unit)
+        if exercise.isTimed {
+            values.durationSeconds = set.durationSeconds ?? last?.durationSeconds ?? 30
+        } else {
+            values.reps = set.reps ?? last?.reps ?? 10
+            // Snapped to the crown step, as the box shows it, so the weight
+            // sent is the weight shown.
+            let shown = SetInput.displayWeight(grams: set.loadGrams ?? last?.loadGrams, unit: values.inputUnit)
+            values.loadGrams = SetInput.grams(displayWeight: shown, unit: values.inputUnit)
+        }
+        return values
+    }
 }
 
 /// How a follower ends: the phone finished (the watch saves the one
@@ -346,6 +371,13 @@ public final class FollowerSession {
     /// Hides a refused or failed command.
     public func dismiss(commandId: String) {
         commands.removeAll { $0.id == commandId }
+    }
+
+    /// The one notice the view shows, however many commands went wrong: the
+    /// newest that failed (it can be tried again), else the newest refused.
+    /// Dismissing it shows the next. Nil while none.
+    public var problem: FollowerCommand? {
+        commands.last { $0.phase == .failed } ?? commands.last { $0.phase != .pending }
     }
 
     /// True while any command about `setId` waits for the phone.

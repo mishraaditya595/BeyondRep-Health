@@ -399,4 +399,138 @@ final class FollowerSessionTests: XCTestCase {
         XCTAssertEqual(follower.receive(phoneState(at: 1), now: t0), .ignored)
         XCTAssertNil(follower.pauseTransition)
     }
+
+    // MARK: What the set page shows is what Log set sends
+
+    func testAnEmptyPlannedSetIsPrefilledFromTheLastCompletedSetOfItsExercise() throws {
+        let follower = session()
+        _ = follower.receive(phoneState(at: 1, set1Status: "completed"), now: t0)
+        let state = try XCTUnwrap(follower.state)
+        let values = try XCTUnwrap(state.prefill(setId: set2, unit: "kg"))
+        XCTAssertEqual(values.reps, 8)
+        // The set keeps the unit the phone entered it in; 60 kg is 132.3 lb,
+        // shown as 130 lb on the 5 lb crown step, so 130 lb is sent.
+        XCTAssertEqual(values.inputUnit, "lb")
+        XCTAssertEqual(SetInput.value(of: .weight, in: values), 130)
+        XCTAssertEqual(values.loadGrams, SetInput.grams(displayWeight: 130, unit: "lb"))
+        XCTAssertNil(values.durationSeconds)
+    }
+
+    func testAnEmptyPlannedSetWithNothingBeforeItGetsTheDefaultReps() throws {
+        let follower = session()
+        _ = follower.receive(phoneState(at: 1), now: t0)
+        let state = try XCTUnwrap(follower.state)
+        let values = try XCTUnwrap(state.prefill(setId: set2, unit: "kg"))
+        // The set page shows 10 reps, so 10 reps is what goes to the phone.
+        XCTAssertEqual(values.reps, 10)
+        XCTAssertEqual(SetInput.value(of: .reps, in: values), 10)
+        XCTAssertNil(values.loadGrams)
+    }
+
+    func testAPlannedSetKeepsItsOwnTargets() throws {
+        let follower = session()
+        _ = follower.receive(phoneState(at: 1), now: t0)
+        let state = try XCTUnwrap(follower.state)
+        let values = try XCTUnwrap(state.prefill(setId: set1, unit: "lb"))
+        XCTAssertEqual(values.reps, 8)
+        XCTAssertEqual(values.loadGrams, 60000)
+        XCTAssertEqual(values.inputUnit, "kg")
+    }
+
+    func testATimedSetIsPrefilledWithSeconds() throws {
+        let follower = session()
+        _ = follower.receive(phoneState(at: 1), now: t0)
+        let state = try XCTUnwrap(follower.state)
+        let values = try XCTUnwrap(state.prefill(setId: "dddddddd-dddd-4ddd-8ddd-dddddddddd03", unit: "kg"))
+        XCTAssertEqual(values.durationSeconds, 30)
+        XCTAssertNil(values.reps)
+    }
+
+    func testAnUnknownSetHasNoPrefill() throws {
+        let follower = session()
+        _ = follower.receive(phoneState(at: 1), now: t0)
+        XCTAssertNil(try XCTUnwrap(follower.state).prefill(setId: "dddddddd-dddd-4ddd-8ddd-dddddddddd99", unit: "kg"))
+    }
+
+    func testLoggingThePrefilledValuesSendsReps() throws {
+        let follower = session()
+        _ = follower.receive(phoneState(at: 1, set1Status: "completed"), now: t0)
+        let values = try XCTUnwrap(follower.state?.prefill(setId: set2, unit: "kg"))
+        let command = try XCTUnwrap(
+            follower.logSet(
+                setId: values.setId, reps: values.reps, durationSeconds: values.durationSeconds,
+                loadGrams: values.loadGrams, inputUnit: values.inputUnit, now: t0))
+        let message = try WatchMessage(json: Data(command.json.utf8))
+        guard case .sessionCommand(let sent) = message.body else { return XCTFail("not a command") }
+        XCTAssertEqual(sent.set?.reps, 8)
+        XCTAssertEqual(sent.set?.loadGrams, values.loadGrams)
+    }
+
+    func testTheShownWeightIsTheSentWeightOffTheCrownStep() throws {
+        // A 12 kg set on the phone: the 2.5 kg crown shows 12.5, so 12.5 is sent.
+        let follower = session()
+        let raw = try phoneState(at: 1, set1Status: "completed").jsonData()
+        let text = String(decoding: raw, as: UTF8.self).replacingOccurrences(of: "60000", with: "12000")
+        XCTAssertEqual(follower.receive(try WatchMessage(json: Data(text.utf8)), now: t0), .accepted)
+        let values = try XCTUnwrap(follower.state?.prefill(setId: set2, unit: "kg"))
+        let shown = SetInput.value(of: .weight, in: values)
+        XCTAssertEqual(values.loadGrams, SetInput.grams(displayWeight: shown, unit: values.inputUnit))
+    }
+
+    func testAWorkingSetDoesNotTakeAWarmUpsValues() throws {
+        let follower = session()
+        let warm = "dddddddd-dddd-4ddd-8ddd-dddddddddd04"
+        let work = "dddddddd-dddd-4ddd-8ddd-dddddddddd05"
+        let body: [String: Any] = [
+            "session_id": sessionId, "owner": "phone", "status": "active", "name": "Synthetic",
+            "started_at_utc": iso(t0), "last_sequence": 3, "current_set_id": work,
+            "exercises": [[
+                "exercise_id": "ex-press", "name": "Synthetic press", "kind": "reps",
+                "sets": [
+                    ["set_id": warm, "position": 0, "kind": "warmup", "status": "completed", "input_unit": "kg",
+                     "reps": 12, "load_grams": 20000] as [String: Any],
+                    ["set_id": work, "position": 1, "kind": "working", "status": "planned", "input_unit": "kg"],
+                ],
+            ] as [String: Any]],
+        ]
+        _ = follower.receive(
+            WatchMessage(
+                messageId: "99999999-3333-4333-8333-000000000001", sentAtUtc: iso(t0), accountKey: keyA,
+                body: .sessionState(sessionId: sessionId, raw: body)), now: t0)
+        let values = try XCTUnwrap(follower.state?.prefill(setId: work, unit: "kg"))
+        XCTAssertEqual(values.reps, 10)
+        XCTAssertNil(values.loadGrams)
+    }
+
+    // MARK: One notice for the commands that did not go through
+
+    func testOneNoticeAtATimeAndAFailureComesBeforeARefusal() throws {
+        let follower = session()
+        _ = follower.receive(phoneState(at: 1), now: t0)
+        let failed = try XCTUnwrap(follower.logSet(setId: set1, reps: 8, now: t0))
+        _ = follower.receive(phoneState(at: 20), now: t0.addingTimeInterval(20))
+        _ = follower.dueResends(now: t0.addingTimeInterval(31))
+        let refused = try XCTUnwrap(follower.skipSet(setId: set2, now: t0.addingTimeInterval(32)))
+        _ = follower.receive(
+            phoneState(at: 33, rejected: [["command_id": refused.id, "reason": "not_allowed"]]),
+            now: t0.addingTimeInterval(33))
+        // The newer refusal does not hide the failure that can be tried again.
+        XCTAssertEqual(follower.problem?.id, failed.id)
+        XCTAssertEqual(follower.problem?.phase, .failed)
+        follower.dismiss(commandId: failed.id)
+        XCTAssertEqual(follower.problem?.id, refused.id)
+        follower.dismiss(commandId: refused.id)
+        XCTAssertNil(follower.problem)
+    }
+
+    func testAPendingCommandIsNotAProblemAndARefusalIs() throws {
+        let follower = session()
+        _ = follower.receive(phoneState(at: 1), now: t0)
+        let command = try XCTUnwrap(follower.logSet(setId: set1, reps: 8, now: t0))
+        XCTAssertNil(follower.problem)
+        _ = follower.receive(
+            phoneState(at: 2, rejected: [["command_id": command.id, "reason": "invalid_values"]]),
+            now: t0.addingTimeInterval(2))
+        XCTAssertEqual(follower.problem?.phase, .rejected("invalid_values"))
+    }
 }

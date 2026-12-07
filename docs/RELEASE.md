@@ -1162,3 +1162,15 @@ UI only; no database job.
 - [ ] On an iPhone, log 45 kg × 12 in a workout, then start the same workout again: Previous shows "45 × 12" in full, with no "…".
 - [ ] A heavier value such as 102.5 × 12 shrinks slightly to fit instead of being cut; at 200% text it is still whole.
 - [ ] A previous set logged in lb while this set is in kg shows its unit ("100lb × 12"); tapping it still copies the values.
+
+## Apple Watch follows a phone workout: set values and one notice (device checks, none run)
+
+UI and watch logic only; no database job. Ship phone and watch from the same commit as usual.
+
+- [ ] Start a quick workout on the phone with an exercise that has no previous values, let the watch join, and lock the phone. The watch shows 10 reps; tap Log set without turning the crown: the set is ticked on the phone with 10 reps (before, the watch said "Your iPhone didn't take that").
+- [ ] Log set 1 at 7.5 kg × 10 from the watch, then go to set 2: the watch starts set 2 at 7.5 kg × 10, and Log set saves exactly that.
+- [ ] A timed exercise with no seconds: the watch shows 30 s and Log set saves 30 s.
+- [ ] A set the phone already has values for (a routine target) starts from those values on the watch.
+- [ ] Put the phone out of reach and log two sets: one "Couldn't save" notice shows at a time, not a stack. Try again resends that set; Dismiss shows the next notice, if any.
+- [ ] A previous set of 12 kg (off the watch's 2.5 kg crown step): the watch shows 12.5 kg for the next set and Log set saves 12.5 kg, never a weight other than the one shown.
+- [ ] Repeat the first row with the phone unlocked and BeyondRep open, and again with the phone locked in a pocket for several minutes.
