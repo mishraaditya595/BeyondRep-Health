@@ -55,6 +55,93 @@ void main() {
     },
   );
 
+  group('custom exercise muscles', () {
+    ExerciseRecord save({
+      List<String> primary = const ['quads'],
+      List<String> secondary = const [],
+      String equipment = 'Barbell',
+      String uuid = 'custom-m',
+      String name = 'Synthetic squat',
+      int? expectedUpdatedAtMs,
+    }) => library.saveCustomExercise(
+      uuid: uuid,
+      name: name,
+      primaryMuscles: primary,
+      secondaryMuscles: secondary,
+      equipment: equipment,
+      expectedUpdatedAtMs: expectedUpdatedAtMs,
+    );
+
+    test('stores both lists and derives the group from the first primary', () {
+      final saved = save(
+        primary: ['glutes', 'quads'],
+        secondary: ['lowerBack'],
+      );
+      expect(saved.primaryMuscles, ['glutes', 'quads']);
+      expect(saved.secondaryMuscles, ['lowerBack']);
+      expect(saved.muscleGroup, 'Legs');
+      expect(saved.equipment, 'Barbell');
+      final reread = library.listExercises().singleWhere(
+        (e) => e.uuid == 'custom-m',
+      );
+      expect(reread.primaryMuscles, ['glutes', 'quads']);
+      expect(reread.secondaryMuscles, ['lowerBack']);
+    });
+
+    test('an update rewrites muscles and keeps the compare-and-set', () {
+      final created = save();
+      final updated = save(
+        primary: ['chest'],
+        secondary: ['triceps'],
+        expectedUpdatedAtMs: created.updatedAtMs,
+      );
+      expect(updated.muscleGroup, 'Chest');
+      expect(updated.primaryMuscles, ['chest']);
+      expect(updated.updatedAtMs, greaterThan(created.updatedAtMs));
+      expect(
+        () => save(primary: ['lats'], expectedUpdatedAtMs: created.updatedAtMs),
+        throwsStateError,
+      );
+    });
+
+    test('invalid muscle input is rejected and writes nothing', () {
+      final bad = <List<List<String>>>[
+        [<String>[], <String>[]], // no primary
+        [
+          ['chest', 'lats', 'traps', 'quads'],
+          <String>[],
+        ], // 4 primary
+        [
+          ['chest'],
+          ['lats', 'traps', 'quads', 'abs'],
+        ], // 4 secondary
+        [
+          ['neck'],
+          <String>[],
+        ], // unknown
+        [
+          ['chest', 'chest'],
+          <String>[],
+        ], // duplicate
+        [
+          ['chest'],
+          ['chest'],
+        ], // overlap
+      ];
+      for (final pair in bad) {
+        expect(
+          () => save(primary: pair[0], secondary: pair[1]),
+          throwsArgumentError,
+          reason: '$pair',
+        );
+      }
+      expect(
+        library.listExercises().where((e) => e.uuid == 'custom-m'),
+        isEmpty,
+      );
+    });
+  });
+
   test(
     'custom definition persists after edit/reopen and archive is soft only',
     () {
@@ -62,7 +149,7 @@ void main() {
       final created = library.saveCustomExercise(
         uuid: 'custom-1',
         name: 'Machine chest press',
-        muscleGroup: 'Chest',
+        primaryMuscles: ['chest'],
         equipment: 'Machine',
       );
       expect(created.isBuiltIn, isFalse);
@@ -70,7 +157,7 @@ void main() {
         () => library.saveCustomExercise(
           uuid: 'custom-2',
           name: 'machine CHEST press',
-          muscleGroup: 'Chest',
+          primaryMuscles: ['chest'],
           equipment: 'Machine',
         ),
         throwsStateError,
@@ -78,7 +165,7 @@ void main() {
       final updated = library.saveCustomExercise(
         uuid: 'custom-1',
         name: 'Machine incline press',
-        muscleGroup: 'Chest',
+        primaryMuscles: ['chest'],
         equipment: 'Machine',
         expectedUpdatedAtMs: created.updatedAtMs,
       );
@@ -87,7 +174,7 @@ void main() {
         () => library.saveCustomExercise(
           uuid: 'custom-1',
           name: 'Older update',
-          muscleGroup: 'Chest',
+          primaryMuscles: ['chest'],
           equipment: 'Machine',
           expectedUpdatedAtMs: created.updatedAtMs,
         ),
@@ -229,7 +316,7 @@ void main() {
       library.saveCustomExercise(
         uuid: 'custom-1',
         name: 'My home cable row',
-        muscleGroup: 'Back',
+        primaryMuscles: ['lats'],
         equipment: 'Cable',
       );
       library.savePlan(
@@ -312,7 +399,7 @@ void main() {
     library.saveCustomExercise(
       uuid: 'custom-row',
       name: 'Cable row custom',
-      muscleGroup: 'Back',
+      primaryMuscles: ['lats'],
       equipment: 'Cable',
     );
     final existing = library.savePlan(

@@ -8,11 +8,15 @@ abstract interface class WorkoutLibraryRepository {
   /// historical plan references to remain intelligible.
   List<ExerciseRecord> listExercises({bool includeArchived = false});
 
-  /// Only custom exercises can be created, renamed or archived.
+  /// Only custom exercises can be created, renamed or archived. The coarse
+  /// muscle group is derived from the first of [primaryMuscles]. Throws
+  /// [ArgumentError] unless there are 1 to 3 primary and at most 3 secondary
+  /// muscles, all in the vocabulary, without duplicates or overlap.
   ExerciseRecord saveCustomExercise({
     required String uuid,
     required String name,
-    required String muscleGroup,
+    required List<String> primaryMuscles,
+    List<String> secondaryMuscles = const [],
     required String equipment,
     int? expectedUpdatedAtMs,
   });

@@ -343,11 +343,12 @@ void main() {
       expect(row.secondaryMusclesSnapshot, isEmpty);
     });
 
-    test('a custom exercise snapshots empty lists', () {
+    test('a custom exercise snapshots its specific muscles', () {
       final custom = library.saveCustomExercise(
         uuid: 'custom-legs',
         name: 'Sled push',
-        muscleGroup: 'Legs',
+        primaryMuscles: ['quads', 'glutes'],
+        secondaryMuscles: ['calves'],
         equipment: 'Other',
       );
       library.savePlan(
@@ -369,8 +370,8 @@ void main() {
         startedAtUtc: started,
         originalOffsetMinutes: 330,
       );
-      expect(s.exercises.single.primaryMusclesSnapshot, isEmpty);
-      expect(s.exercises.single.secondaryMusclesSnapshot, isEmpty);
+      expect(s.exercises.single.primaryMusclesSnapshot, ['quads', 'glutes']);
+      expect(s.exercises.single.secondaryMusclesSnapshot, ['calves']);
     });
 
     test('editing the definition later does not change the snapshot', () {
@@ -647,7 +648,7 @@ void main() {
       library.saveCustomExercise(
         uuid: 'custom-row',
         name: 'Home cable row',
-        muscleGroup: 'Back',
+        primaryMuscles: ['lats'],
         equipment: 'Cable',
       );
       library.savePlan(
@@ -675,7 +676,7 @@ void main() {
       library.saveCustomExercise(
         uuid: custom.uuid,
         name: 'Renamed cable row',
-        muscleGroup: 'Upper back',
+        primaryMuscles: ['lats'],
         equipment: 'Resistance band',
         expectedUpdatedAtMs: custom.updatedAtMs,
       );
