@@ -197,8 +197,7 @@
     "id": "builtin.v1.kb-snatch",
     "name": "Kettlebell snatch",
     "aliases": [
-      "One-arm kettlebell snatch",
-      "One-arm kettlebell split snatch"
+      "One-arm kettlebell snatch"
     ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
@@ -316,9 +315,7 @@
     "id": "builtin.v1.kb-floor-press",
     "name": "Kettlebell floor press",
     "aliases": [
-      "Alternating kettlebell floor press",
-      "Extended-range one-arm kettlebell floor press",
-      "One-arm kettlebell floor press"
+      "Alternating kettlebell floor press"
     ],
     "muscleGroup": "Chest",
     "primaryMuscles": [
@@ -993,8 +990,7 @@
     "id": "builtin.v1.kettlebell-jerk",
     "name": "Kettlebell jerk",
     "aliases": [
-      "One-arm kettlebell jerk",
-      "One-arm kettlebell split jerk"
+      "One-arm kettlebell jerk"
     ],
     "muscleGroup": "Shoulders",
     "primaryMuscles": [

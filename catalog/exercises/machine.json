@@ -1023,11 +1023,11 @@
     ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
-      "quads",
-      "glutes"
+      "glutes",
+      "hamstrings",
+      "quads"
     ],
     "secondaryMuscles": [
-      "hamstrings",
       "forearms"
     ],
     "equipment": [
@@ -1197,7 +1197,7 @@
   },
   {
     "id": "builtin.v1.single-leg-leg-extension",
-    "name": "Single-leg leg extension",
+    "name": "Machine single-leg leg extension",
     "aliases": [],
     "muscleGroup": "Legs",
     "primaryMuscles": [

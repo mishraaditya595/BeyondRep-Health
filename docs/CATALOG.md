@@ -136,7 +136,7 @@ Release 6 makes every Free Exercise DB strength, powerlifting, Olympic weightlif
 
 Rules added by release 6:
 
-- **Plyometrics are `conditioning`.** Jumps, hops, bounds and throws use category `conditioning` with mode `reps_load` and `bodyweight` equipment (or the implement they use). They do load the legs and arms, so they count on the recovery map. A plyometric source row that only holds a position for time is `stage2`, never a `duration` conditioning exercise.
+- **Plyometrics are `conditioning`.** Jumps, hops, bounds and throws use category `conditioning` with mode `reps_load` and `bodyweight` equipment (or the implement they use). They do load the legs and arms, so they count on the recovery map. Plyometric sets count as full working sets on the recovery map, and swap suggestions for squats may now list jumps after the squats. A plyometric source row that only holds a position for time is `stage2`, never a `duration` conditioning exercise.
 - **Olympic lifts use the closest existing category.** Cleans, snatches, high pulls, pulls, shrugs and deadlifts from the platform are `hinge`; jerks and push presses are `push_vertical`; overhead squats, snatch balance and front-rack squats are `squat`.
 - **Accommodating resistance.** Bands and chains on a bench press, squat or deadlift are their own exercises (the load curve changes the lift). On a box squat, sumo deadlift, floor press or rack pull they are `covered` by the plain lift and flagged borderline.
 - **Implements outside the vocabulary** (medicine ball, exercise ball, chains, blocks, boards, landmine, rack) add `other`, and the first cue names the implement, as for landmines in release 2.

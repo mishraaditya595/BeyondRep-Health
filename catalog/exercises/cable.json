@@ -319,8 +319,7 @@
     "name": "Cable biceps curl",
     "aliases": [
       "Cable curl",
-      "One-arm cable curl",
-      "Standing one-arm cable curl"
+      "One-arm cable curl"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -574,8 +573,7 @@
     "id": "builtin.v1.cable-side-bend",
     "name": "Cable side bend",
     "aliases": [
-      "One-arm cable side bend",
-      "One-arm high-pulley cable side bends"
+      "One-arm cable side bend"
     ],
     "muscleGroup": "Core",
     "primaryMuscles": [
@@ -1131,8 +1129,7 @@
     "name": "Cable kneeling high-pulley row",
     "aliases": [
       "Kneeling high pulley row",
-      "Single-arm kneeling high-pulley row",
-      "Kneeling single-arm high pulley row"
+      "Single-arm kneeling high-pulley row"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -1214,8 +1211,7 @@
     "name": "Cable low-pulley triceps extension",
     "aliases": [
       "Low cable triceps extension",
-      "One-arm low-pulley triceps extension",
-      "Standing low-pulley one-arm triceps extension"
+      "One-arm low-pulley triceps extension"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -1338,7 +1334,7 @@
   },
   {
     "id": "builtin.v1.cable-pallof-press-with-rotation",
-    "name": "Pallof press with rotation",
+    "name": "Cable Pallof press with rotation",
     "aliases": [],
     "muscleGroup": "Core",
     "primaryMuscles": [
@@ -1438,33 +1434,6 @@
       "Sit at a pulldown station and hold a close or V-bar handle",
       "Lean back slightly and keep your chest up",
       "Pull the handle to your upper chest",
-      "Return to straight arms with control"
-    ],
-    "status": "active"
-  },
-  {
-    "id": "builtin.v1.cable-wide-grip-pulldown",
-    "name": "Cable wide-grip pulldown",
-    "aliases": [
-      "Wide-grip lat pulldown"
-    ],
-    "muscleGroup": "Back",
-    "primaryMuscles": [
-      "lats"
-    ],
-    "secondaryMuscles": [
-      "biceps",
-      "traps"
-    ],
-    "equipment": [
-      "cable"
-    ],
-    "category": "pull_vertical",
-    "mode": "reps_load",
-    "cues": [
-      "Sit at a pulldown station and hold the bar wider than your shoulders",
-      "Lean back slightly and keep your chest up",
-      "Pull the bar to your upper chest",
       "Return to straight arms with control"
     ],
     "status": "active"

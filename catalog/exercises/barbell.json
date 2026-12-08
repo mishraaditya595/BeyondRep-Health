@@ -1098,8 +1098,6 @@
     "id": "builtin.v1.barbell-incline-shoulder-raise",
     "name": "Barbell incline shoulder raise",
     "aliases": [
-      "Dumbbell incline shoulder raise",
-      "Smith machine incline shoulder raise",
       "Straight raises on incline bench"
     ],
     "muscleGroup": "Shoulders",
@@ -1180,9 +1178,7 @@
   {
     "id": "builtin.v1.barbell-behind-the-back-shrug",
     "name": "Barbell behind-the-back shrug",
-    "aliases": [
-      "Smith machine behind the back shrug"
-    ],
+    "aliases": [],
     "muscleGroup": "Back",
     "primaryMuscles": [
       "traps"
@@ -1642,7 +1638,7 @@
     "id": "builtin.v1.barbell-clean-shrug",
     "name": "Barbell clean shrug",
     "aliases": [],
-    "muscleGroup": "Legs",
+    "muscleGroup": "Back",
     "primaryMuscles": [
       "traps"
     ],
@@ -2013,7 +2009,7 @@
     "id": "builtin.v1.barbell-snatch-shrug",
     "name": "Barbell snatch shrug",
     "aliases": [],
-    "muscleGroup": "Legs",
+    "muscleGroup": "Back",
     "primaryMuscles": [
       "traps"
     ],
@@ -2227,7 +2223,7 @@
     "id": "builtin.v1.barbell-rack-delivery",
     "name": "Barbell rack delivery",
     "aliases": [],
-    "muscleGroup": "Legs",
+    "muscleGroup": "Shoulders",
     "primaryMuscles": [
       "shoulders",
       "traps"
@@ -2307,8 +2303,7 @@
     "id": "builtin.v1.barbell-behind-neck-press",
     "name": "Barbell behind-the-neck press",
     "aliases": [
-      "Standing barbell press behind neck",
-      "Push press behind the neck"
+      "Standing barbell press behind neck"
     ],
     "muscleGroup": "Shoulders",
     "primaryMuscles": [
@@ -2417,8 +2412,7 @@
     "name": "Barbell skull crusher",
     "aliases": [
       "Close-grip barbell skull crusher",
-      "Lying close-grip barbell triceps extension behind the head",
-      "Lying close-grip triceps press to chin"
+      "Lying close-grip barbell triceps extension behind the head"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -2441,7 +2435,7 @@
   },
   {
     "id": "builtin.v1.barbell-decline-close-grip-bench-to-skull-crusher",
-    "name": "Decline close-grip bench to skull crusher",
+    "name": "Barbell decline close-grip bench to skull crusher",
     "aliases": [],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -2518,8 +2512,7 @@
     "aliases": [
       "Spider curl",
       "Prone incline barbell curl",
-      "Lying high bench barbell curl",
-      "Barbell curls lying against an incline"
+      "Lying high bench barbell curl"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -2570,9 +2563,7 @@
     "id": "builtin.v1.ez-bar-close-grip-curl",
     "name": "EZ bar close-grip curl",
     "aliases": [
-      "Close-grip EZ-bar curl",
-      "Close-grip EZ-bar curl with band",
-      "Close-grip standing barbell curl"
+      "Close-grip EZ-bar curl"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -3279,7 +3270,6 @@
     "id": "builtin.v1.landmine-linear-jammer",
     "name": "Landmine linear jammer",
     "aliases": [
-      "Single-arm linear jammer",
       "Single-arm landmine jammer"
     ],
     "muscleGroup": "Shoulders",

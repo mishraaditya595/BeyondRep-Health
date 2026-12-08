@@ -152,7 +152,6 @@
     "aliases": [
       "Triceps push-up",
       "Close-grip push-up",
-      "Close-grip push-up off a dumbbell",
       "Push-ups, close triceps position"
     ],
     "muscleGroup": "Arms",
@@ -342,8 +341,7 @@
     "id": "builtin.v1.pistol-squat",
     "name": "Pistol squat",
     "aliases": [
-      "Single-leg squat",
-      "Smith machine pistol squat"
+      "Single-leg squat"
     ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
@@ -616,7 +614,6 @@
       "Bent-knee hip raise",
       "Bottoms up",
       "Cocoons",
-      "Smith machine hip raise",
       "Suspended reverse crunch"
     ],
     "muscleGroup": "Core",
@@ -2416,7 +2413,7 @@
     "mode": "reps_load",
     "cues": [
       "Hold a sturdy support and stand tall",
-      "Lift one leg out to the side or back with a straight knee",
+      "Lift one leg straight back with a straight knee",
       "Keep your hips level and your torso still",
       "Lower with control and finish one side first"
     ],
@@ -2878,11 +2875,11 @@
     "muscleGroup": "Legs",
     "primaryMuscles": [
       "quads",
-      "glutes",
-      "shoulders"
+      "calves"
     ],
     "secondaryMuscles": [
-      "calves"
+      "shoulders",
+      "glutes"
     ],
     "equipment": [
       "bodyweight"

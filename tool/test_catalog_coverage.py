@@ -20,7 +20,8 @@ EXPECTED_COUNTS = {
 QUALIFIER = re.compile(
     r"wide[- ]grip|close[- ]grip|reverse[- ]grip|one[- ]arm|single[- ]arm|"
     r"one[- ]leg|single[- ]leg|incline|decline|deficit|from blocks|with bands|"
-    r"with chains",
+    r"with chains|neutral|hammer|palms[- ]in|pronated|supinated|smith|"
+    r"behind[- ]the[- ]neck|push press",
     re.I,
 )
 IGNORED_WORDS = {"standing", "seated", "the", "a", "with"}
@@ -49,6 +50,46 @@ def exercises():
 def legacy_ids():
     path = ROOT / "catalog/exercises/legacy.json"
     return {e["id"] for e in json.loads(path.read_text(encoding="utf-8"))}
+
+
+EQUIPMENT_LABELS = {
+    "barbell": "Barbell", "dumbbell": "Dumbbell", "kettlebell": "Kettlebell",
+    "machine": "Machine", "cable": "Cable", "band": "Band",
+    "bodyweight": "Bodyweight", "bench": "Bench", "pull_up_bar": "Pull-up bar",
+    "ez_bar": "EZ bar", "trap_bar": "Trap bar", "plate": "Plate", "box": "Box",
+    "rings": "Rings", "other": "Other",
+}
+MUSCLE_NAMES = {
+    "chest": "Chest", "shoulders": "Shoulders", "biceps": "Biceps",
+    "forearms": "Forearms", "abs": "Abs", "obliques": "Obliques",
+    "quads": "Quads", "calves": "Calves", "traps": "Traps", "lats": "Lats",
+    "lowerBack": "Lower back", "triceps": "Triceps", "glutes": "Glutes",
+    "hamstrings": "Hamstrings",
+}
+_NON_WORD = re.compile(r"[\W_]+", re.UNICODE)
+
+
+def compact(text):
+    return _NON_WORD.sub("", text.lower())
+
+
+def matches_exercise_query(ex, query):
+    """Port of `matchesExerciseQuery` in exercise_choices.dart: every word of
+    the query is contained in the name, an alias, the muscle group, the
+    equipment label or a primary muscle name."""
+    words = [compact(w) for w in _NON_WORD.split(query)]
+    words = [w for w in words if w]
+    if not words:
+        return True
+    fields = [
+        ex["name"],
+        *ex["aliases"],
+        ex["muscleGroup"],
+        ", ".join(EQUIPMENT_LABELS[e] for e in ex["equipment"]),
+        *(MUSCLE_NAMES[m] for m in ex["primaryMuscles"]),
+    ]
+    fields = [compact(f) for f in fields]
+    return all(any(w in f for f in fields) for w in words)
 
 
 def normalize(text):
@@ -106,14 +147,21 @@ class CoverageMapTest(unittest.TestCase):
             qualifiers = {normalize(m.group(0)) for m in QUALIFIER.finditer(row["source"])}
             if not qualifiers:
                 continue
-            target = by_id[row["target"]]
-            others = [
-                a for a in target["aliases"] if a.casefold() != row["alias"].casefold()
-            ]
-            text = normalize(" | ".join([target["name"], *others]))
+            text = normalize(by_id[row["target"]]["name"])
             for qualifier in qualifiers:
                 with self.subTest(row["source"], qualifier=qualifier):
                     self.assertIn(qualifier, text)
+
+    def test_every_new_and_alias_source_is_findable(self):
+        by_id = exercises()
+        for row in coverage_rows():
+            if row["outcome"] not in ("new", "alias"):
+                continue
+            with self.subTest(row["source"]):
+                self.assertTrue(
+                    matches_exercise_query(by_id[row["target"]], row["source"]),
+                    f"{row['source']} does not find {row['target']}",
+                )
 
     def test_no_two_exercises_share_a_movement_key(self):
         groups = {}

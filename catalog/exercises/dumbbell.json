@@ -3,8 +3,7 @@
     "id": "builtin.v1.db-bench-press",
     "name": "Dumbbell bench press",
     "aliases": [
-      "DB bench press",
-      "Dumbbell bench press with neutral grip"
+      "DB bench press"
     ],
     "muscleGroup": "Chest",
     "primaryMuscles": [
@@ -33,7 +32,6 @@
     "name": "Incline dumbbell press",
     "aliases": [
       "Incline DB press",
-      "Hammer-grip incline dumbbell press",
       "Incline dumbbell press with palms facing in"
     ],
     "muscleGroup": "Chest",
@@ -483,8 +481,7 @@
     "id": "builtin.v1.db-bent-over-row",
     "name": "Dumbbell bent-over row",
     "aliases": [
-      "Two-arm dumbbell row",
-      "Bent over two-dumbbell row with palms in"
+      "Two-arm dumbbell row"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -1043,9 +1040,7 @@
     "aliases": [
       "Triceps kickback",
       "One-arm dumbbell triceps kickback",
-      "Seated bent-over one-arm dumbbell triceps extension",
       "Seated bent-over two-arm dumbbell triceps extension",
-      "Standing bent-over one-arm dumbbell triceps extension",
       "Standing bent-over two-arm dumbbell triceps extension"
     ],
     "muscleGroup": "Arms",
@@ -1071,8 +1066,7 @@
     "id": "builtin.v1.db-skull-crusher",
     "name": "Dumbbell skull crusher",
     "aliases": [
-      "Lying dumbbell triceps extension",
-      "Pronated-grip dumbbell triceps extension"
+      "Lying dumbbell triceps extension"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -1144,9 +1138,7 @@
   {
     "id": "builtin.v1.db-side-bend",
     "name": "Dumbbell side bend",
-    "aliases": [
-      "Weighted ball side bend"
-    ],
+    "aliases": [],
     "muscleGroup": "Core",
     "primaryMuscles": [
       "obliques"
@@ -1387,9 +1379,7 @@
     "aliases": [
       "Dumbbell lying rear lateral raise",
       "Lying rear delt raise",
-      "One-arm prone rear delt raise",
-      "Dumbbell lying one-arm rear lateral raise",
-      "Lying one-arm lateral raise"
+      "One-arm prone rear delt raise"
     ],
     "muscleGroup": "Shoulders",
     "primaryMuscles": [
@@ -1416,8 +1406,7 @@
     "id": "builtin.v1.dumbbell-forearm-pronation",
     "name": "Dumbbell forearm pronation",
     "aliases": [
-      "Dumbbell lying pronation",
-      "Wrist rotations with straight bar"
+      "Dumbbell lying pronation"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -1468,8 +1457,6 @@
     "name": "Dumbbell one-arm triceps extension",
     "aliases": [
       "Standing one-arm dumbbell triceps extension",
-      "One-arm pronated dumbbell triceps extension",
-      "One-arm supinated dumbbell triceps extension",
       "Standing one-arm triceps extension"
     ],
     "muscleGroup": "Arms",
@@ -1486,6 +1473,32 @@
       "Hold one dumbbell overhead with your elbow pointing up",
       "Keep your upper arm still beside your head",
       "Bend your elbow to lower the dumbbell behind your head",
+      "Extend your arm to return"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-one-arm-lying-triceps-extension",
+    "name": "Dumbbell one-arm lying triceps extension",
+    "aliases": [
+      "One-arm pronated dumbbell triceps extension",
+      "One-arm supinated dumbbell triceps extension"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a bench and hold one dumbbell above your shoulder",
+      "Keep your upper arm still and angled slightly back",
+      "Bend your elbow to lower the dumbbell toward your head",
       "Extend your arm to return"
     ],
     "status": "active"
