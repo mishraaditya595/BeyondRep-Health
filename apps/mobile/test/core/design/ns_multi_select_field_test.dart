@@ -172,6 +172,19 @@ void main() {
     expect(find.text('Pick one'), findsOneWidget);
   });
 
+  testWidgets('screen readers hear the error text', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_host(_field(errorText: 'Pick one')));
+    expect(
+      tester
+          .getSemantics(find.byType(NsMultiSelectField<String>))
+          .getSemanticsData()
+          .label,
+      'Primary muscles, none selected. Pick one',
+    );
+    handle.dispose();
+  });
+
   for (final brightness in Brightness.values) {
     for (final scale in [1.0, 2.0]) {
       testWidgets('renders ${brightness.name} at text scale $scale without '

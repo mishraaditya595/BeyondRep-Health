@@ -297,11 +297,13 @@ class NsMultiSelectField<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final labels = _labels;
     final text = labels.join(', ');
+    final summary = labels.isEmpty
+        ? '$label, none selected'
+        : '$label, ${labels.length} selected: $text';
     return Semantics(
       button: true,
-      label: labels.isEmpty
-          ? '$label, none selected'
-          : '$label, ${labels.length} selected: ${labels.join(', ')}',
+      // The children are excluded, so the error line is read from here.
+      label: errorText == null ? summary : '$summary. $errorText',
       excludeSemantics: true,
       onTap: () => _open(context),
       child: InkWell(
