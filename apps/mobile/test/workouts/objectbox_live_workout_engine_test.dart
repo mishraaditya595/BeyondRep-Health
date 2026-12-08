@@ -676,7 +676,7 @@ void main() {
       library.saveCustomExercise(
         uuid: custom.uuid,
         name: 'Renamed cable row',
-        primaryMuscles: ['lats'],
+        primaryMuscles: ['chest'],
         equipment: 'Resistance band',
         expectedUpdatedAtMs: custom.updatedAtMs,
       );
@@ -699,7 +699,7 @@ void main() {
           .listExercises(includeArchived: true)
           .singleWhere((exercise) => exercise.uuid == 'custom-row');
       expect(renamed.name, 'Renamed cable row');
-      expect(renamed.muscleGroup, 'Upper back');
+      expect(renamed.muscleGroup, 'Chest');
       expect(renamed.equipment, 'Resistance band');
       expect(renamed.archivedAtMs, isNotNull);
     },
