@@ -1,0 +1,6464 @@
+[
+ {
+  "source": "3/4 Sit-Up",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.sit-up",
+  "alias": "3/4 sit-up",
+  "note": "Three-quarter range; only the range differs",
+  "borderline": true
+ },
+ {
+  "source": "Ab Crunch Machine",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.ab-crunch-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Ab Roller",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.ab-wheel-rollout",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Advanced Kettlebell Windmill",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-windmill",
+  "alias": "Advanced kettlebell windmill",
+  "note": "Possibly a loaded variation; same movement",
+  "borderline": true
+ },
+ {
+  "source": "Air Bike",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.bicycle-crunch",
+  "alias": "Air bike",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Alternate Hammer Curl",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-hammer-curl",
+  "alias": "Alternate hammer curl",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Alternate Heel Touchers",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.heel-touch-crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Alternate Incline Dumbbell Curl",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-incline-curl",
+  "alias": "Alternate incline dumbbell curl",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Alternate Leg Diagonal Bound",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.alternating-bound",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Alternating Cable Shoulder Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-shoulder-press",
+  "alias": "Alternating cable shoulder press",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Alternating Deltoid Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-front-raise",
+  "alias": "Alternating deltoid raise",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Alternating Floor Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-floor-press",
+  "alias": "Alternating kettlebell floor press",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Alternating Hang Clean",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-clean",
+  "alias": "Alternating kettlebell hang clean",
+  "note": "Hang start and alternating arms treated as setup details",
+  "borderline": true
+ },
+ {
+  "source": "Alternating Kettlebell Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-press",
+  "alias": "Alternating kettlebell press",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Alternating Kettlebell Row",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-row",
+  "alias": "Alternating kettlebell row",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Alternating Renegade Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-alternating-renegade-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Anti-Gravity Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-anti-gravity-press",
+  "alias": null,
+  "note": "Unusual prone-incline press; low demand, owner may drop",
+  "borderline": true
+ },
+ {
+  "source": "Arnold Dumbbell Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.arnold-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Around The Worlds",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-around-the-world",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Back Flyes - With Bands",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.band-reverse-fly",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Backward Medicine Ball Throw",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.medicine-ball-backward-overhead-throw",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Balance Board",
+  "category": "strength",
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Balance drill on a board; stability work, not strength training",
+  "borderline": false
+ },
+ {
+  "source": "Ball Leg Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.exercise-ball-leg-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Band Assisted Pull-Up",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.band-assisted-pull-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Band Good Morning",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.band-good-morning",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Band Good Morning (Pull Through)",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.band-pull-through",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Band Hip Adductions",
+  "category": "strength",
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Hip adduction: adductors are not in the muscle vocabulary",
+  "borderline": false
+ },
+ {
+  "source": "Band Pull Apart",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.band-pull-apart",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Band Skull Crusher",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.band-skull-crusher",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Ab Rollout",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-rollout",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Ab Rollout - On Knees",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-rollout",
+  "alias": "Barbell ab rollout on knees",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Bench Press - Medium Grip",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.bench-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Curls Lying Against An Incline",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-spider-curl",
+  "alias": "Barbell curls lying against an incline",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Deadlift",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Full Squat",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Glute Bridge",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-glute-bridge",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Guillotine Bench Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-guillotine-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Hack Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-hack-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Hip Thrust",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-hip-thrust",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Incline Bench Press - Medium Grip",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.incline-bench-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Incline Shoulder Raise",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-incline-shoulder-raise",
+  "alias": null,
+  "note": "Rare shoulder-blade protraction move; three source rows share it",
+  "borderline": true
+ },
+ {
+  "source": "Barbell Lunge",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-forward-lunge",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Rear Delt Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-rear-delt-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Rollout from Bench",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-rollout",
+  "alias": "Barbell rollout from bench",
+  "note": "Kneeling on a bench is a setup change",
+  "borderline": true
+ },
+ {
+  "source": "Barbell Seated Calf Raise",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-seated-calf-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Shoulder Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.overhead-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Shrug",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-shrug",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Shrug Behind The Back",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-behind-the-back-shrug",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Side Bend",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-side-bend",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Side Split Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-side-split-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Squat",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Squat To A Bench",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-box-squat",
+  "alias": "Barbell squat to a bench",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Step Ups",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-step-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Barbell Walking Lunge",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-walking-lunge",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Battling Ropes",
+  "category": "strength",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Battling ropes are conditioning with an anchored rope",
+  "borderline": false
+ },
+ {
+  "source": "Bench Dips",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.bench-dip",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bench Jump",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.bench-jump",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bench Press - Powerlifting",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.bench-press",
+  "alias": null,
+  "note": "Powerlifting-style bench; same lift as the bench press",
+  "borderline": true
+ },
+ {
+  "source": "Bench Press - With Bands",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-bench-press-with-bands",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bench Press with Chains",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-bench-press-with-chains",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bench Sprint",
+  "category": "plyometrics",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Sprint: needs distance or time logging",
+  "borderline": false
+ },
+ {
+  "source": "Bent-Arm Barbell Pullover",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-pullover",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bent-Arm Dumbbell Pullover",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-pullover",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bent-Knee Hip Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.reverse-crunch",
+  "alias": "Bent-knee hip raise",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bent Over Barbell Row",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.bent-over-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bent Over Dumbbell Rear Delt Raise With Head On Bench",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-rear-delt-raise",
+  "alias": "Bent over dumbbell rear delt raise with head on bench",
+  "note": "Head on the bench is a support change",
+  "borderline": true
+ },
+ {
+  "source": "Bent Over Low-Pulley Side Lateral",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-rear-delt-fly",
+  "alias": "Bent over low-pulley side lateral",
+  "note": "Reads like a cable rear delt raise",
+  "borderline": true
+ },
+ {
+  "source": "Bent Over One-Arm Long Bar Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-landmine-one-arm-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bent Over Two-Arm Long Bar Row",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.t-bar-row",
+  "alias": "Bent-over two-arm long bar row",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bent Over Two-Dumbbell Row",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-bent-over-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bent Over Two-Dumbbell Row With Palms In",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-bent-over-row",
+  "alias": "Bent over two-dumbbell row with palms in",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bent Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-bent-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Board Press",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-board-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Body-Up",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.bodyweight-triceps-extension",
+  "alias": null,
+  "note": "Three source rows (body-up, body press, towel extension) merged; they differ in setup",
+  "borderline": true
+ },
+ {
+  "source": "Body Tricep Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.bodyweight-triceps-extension",
+  "alias": "Body tricep press",
+  "note": "Bar in a rack instead of forearms on the floor",
+  "borderline": true
+ },
+ {
+  "source": "Bodyweight Flyes",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.ez-bar-push-up-fly",
+  "alias": null,
+  "note": "Needs two rolling EZ bars; rare",
+  "borderline": true
+ },
+ {
+  "source": "Bodyweight Mid Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.hanging-bodyweight-row",
+  "alias": null,
+  "note": "Hanging from a bar with legs forward; unclear whether it differs from an inverted row",
+  "borderline": true
+ },
+ {
+  "source": "Bodyweight Squat",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.bodyweight-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bodyweight Walking Lunge",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.walking-lunge",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bosu Ball Cable Crunch With Side Bends",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-kneeling-twisting-crunch",
+  "alias": "Bosu ball cable crunch with side bends",
+  "note": "Unstable surface dropped",
+  "borderline": true
+ },
+ {
+  "source": "Bottoms-Up Clean From The Hang Position",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-bottoms-up-clean",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Bottoms Up",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.reverse-crunch",
+  "alias": "Bottoms up",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Box Jump (Multiple Response)",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.box-jump",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Box Skip",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.box-skip",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Box Squat",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-box-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Box Squat with Bands",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-box-squat",
+  "alias": null,
+  "note": "Bands on a box squat treated as a setup detail of the box squat",
+  "borderline": true
+ },
+ {
+  "source": "Box Squat with Chains",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-box-squat",
+  "alias": null,
+  "note": "Chains on a box squat treated as a setup detail of the box squat",
+  "borderline": true
+ },
+ {
+  "source": "Bradford/Rocky Presses",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-bradford-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Butt-Ups",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.elbow-plank-pike",
+  "alias": null,
+  "note": "Unclear movement in the source; owner may drop",
+  "borderline": true
+ },
+ {
+  "source": "Butt Lift (Bridge)",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.glute-bridge",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Butterfly",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.pec-deck",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Chest Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-chest-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Crossover",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-crossover",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Crunch",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Deadlifts",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Hammer Curls - Rope Attachment",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-hammer-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Hip Adduction",
+  "category": "strength",
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Hip adduction: adductors are not in the muscle vocabulary",
+  "borderline": false
+ },
+ {
+  "source": "Cable Incline Pushdown",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-incline-pullover",
+  "alias": null,
+  "note": "Source describes a pushdown-style pullover from an incline bench",
+  "borderline": true
+ },
+ {
+  "source": "Cable Incline Triceps Extension",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-overhead-triceps-extension",
+  "alias": null,
+  "note": "Incline bench is a setup change of the cable overhead triceps extension",
+  "borderline": true
+ },
+ {
+  "source": "Cable Internal Rotation",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-internal-rotation",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Iron Cross",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-iron-cross",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Judo Flip",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-judo-flip",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Lying Triceps Extension",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-lying-triceps-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable One Arm Tricep Extension",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.single-arm-cable-pushdown",
+  "alias": "One-arm cable triceps extension",
+  "note": "Unclear whether this is a pushdown or an extension",
+  "borderline": true
+ },
+ {
+  "source": "Cable Preacher Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-preacher-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Rear Delt Fly",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-rear-delt-fly",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Reverse Crunch",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-reverse-crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Rope Overhead Triceps Extension",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-overhead-triceps-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Rope Rear-Delt Rows",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-rope-rear-delt-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Russian Twists",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-russian-twist",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Seated Crunch",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-crunch",
+  "alias": "Seated cable crunch",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Seated Lateral Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-lateral-raise",
+  "alias": "Seated cable lateral raise",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Shoulder Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-shoulder-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Shrugs",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-shrug",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cable Wrist Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Calf-Machine Shoulder Shrug",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.machine-shrug",
+  "alias": "Calf-machine shoulder shrug",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Calf Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.leg-press-calf-raise",
+  "alias": "Calf press machine",
+  "note": "Assumed to be the same machine movement",
+  "borderline": true
+ },
+ {
+  "source": "Calf Press On The Leg Press Machine",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.leg-press-calf-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Calf Raise On A Dumbbell",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.calf-raise",
+  "alias": null,
+  "note": "Standing on a dumbbell handle is a balance variation of the calf raise",
+  "borderline": true
+ },
+ {
+  "source": "Calf Raises - With Bands",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.band-calf-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Car Drivers",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.plate-car-driver",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Carioca Quick Step",
+  "category": "plyometrics",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Agility footwork drill; no sets, reps or load",
+  "borderline": false
+ },
+ {
+  "source": "Catch and Overhead Throw",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.medicine-ball-overhead-throw",
+  "alias": "Catch and overhead throw",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Chain Handle Extension",
+  "category": "powerlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-lying-triceps-extension",
+  "alias": "Chain handle extension",
+  "note": "Chains attached to handles; closest to a lying cable extension",
+  "borderline": true
+ },
+ {
+  "source": "Chain Press",
+  "category": "powerlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-bench-press-with-chains",
+  "alias": "Chain press",
+  "note": "Assumed to mean a bench press with chains",
+  "borderline": true
+ },
+ {
+  "source": "Chair Squat",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-box-squat",
+  "alias": "Chair squat",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Chest Push from 3 point stance",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.medicine-ball-chest-pass",
+  "alias": "Chest push from 3 point stance",
+  "note": "Stance differs, throw is the same",
+  "borderline": true
+ },
+ {
+  "source": "Chest Push (multiple response)",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.medicine-ball-chest-pass",
+  "alias": "Chest push (multiple response)",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Chest Push (single response)",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.medicine-ball-chest-pass",
+  "alias": "Chest push (single response)",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Chest Push with Run Release",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.medicine-ball-chest-pass",
+  "alias": "Chest push with run release",
+  "note": "Adds a run before the throw",
+  "borderline": true
+ },
+ {
+  "source": "Chin-Up",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.chin-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Clean",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-clean",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Clean Deadlift",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-clean-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Clean Pull",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-clean-pull",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Clean Shrug",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-clean-shrug",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Clean and Jerk",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-clean-and-jerk",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Clean and Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-clean-and-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Clean from Blocks",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-clean-from-blocks",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Clock Push-Up",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.clock-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Close-Grip Barbell Bench Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.close-grip-bench-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Close-Grip Dumbbell Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-squeeze-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Close-Grip EZ-Bar Curl with Band",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.ez-bar-close-grip-curl",
+  "alias": "Close-grip EZ-bar curl with band",
+  "note": "Band resistance treated as a setup detail",
+  "borderline": true
+ },
+ {
+  "source": "Close-Grip EZ-Bar Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.ez-bar-close-grip-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Close-Grip EZ Bar Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.ez-bar-close-grip-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Close-Grip Front Lat Pulldown",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-close-grip-pulldown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Close-Grip Push-Up off of a Dumbbell",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.diamond-push-up",
+  "alias": "Close-grip push-up off a dumbbell",
+  "note": "Hands on a dumbbell instead of the floor",
+  "borderline": true
+ },
+ {
+  "source": "Close-Grip Standing Barbell Curl",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.ez-bar-close-grip-curl",
+  "alias": "Close-grip standing barbell curl",
+  "note": "Straight bar instead of an EZ bar",
+  "borderline": true
+ },
+ {
+  "source": "Cocoons",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.reverse-crunch",
+  "alias": "Cocoons",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Concentration Curls",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-concentration-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cross-Body Crunch",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cross-body-crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cross Body Hammer Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-cross-body-hammer-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cross Over - With Bands",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.band-chest-fly",
+  "alias": null,
+  "note": "Band crossover is the same movement as the band chest fly",
+  "borderline": true
+ },
+ {
+  "source": "Crunch - Hands Overhead",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.crunch",
+  "alias": "Crunch with hands overhead",
+  "note": "Arm position only",
+  "borderline": true
+ },
+ {
+  "source": "Crunch - Legs On Exercise Ball",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.crunch",
+  "alias": "Crunch with legs on exercise ball",
+  "note": "Exercise ball under the legs only",
+  "borderline": true
+ },
+ {
+  "source": "Crunches",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Cuban Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-cuban-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dead Bug",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.dead-bug",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Deadlift with Bands",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-deadlift-with-bands",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Deadlift with Chains",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-deadlift-with-chains",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Decline Barbell Bench Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.decline-bench-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Decline Close-Grip Bench To Skull Crusher",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-decline-close-grip-bench-to-skull-crusher",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Decline Crunch",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.decline-crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Decline Dumbbell Bench Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-decline-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Decline Dumbbell Flyes",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-decline-fly",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Decline Dumbbell Triceps Extension",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-decline-triceps-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Decline EZ Bar Triceps Extension",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.ez-bar-skull-crusher",
+  "alias": null,
+  "note": "Decline bench treated as a setup change of the EZ bar skull crusher",
+  "borderline": true
+ },
+ {
+  "source": "Decline Oblique Crunch",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.decline-oblique-crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Decline Push-Up",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.decline-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Decline Reverse Crunch",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.reverse-crunch",
+  "alias": null,
+  "note": "Decline bench treated as a setup change of the reverse crunch",
+  "borderline": true
+ },
+ {
+  "source": "Decline Smith Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.smith-machine-decline-press",
+  "alias": "Decline Smith press",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Deficit Deadlift",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-deficit-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Depth Jump Leap",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.depth-jump",
+  "alias": "Depth jump leap",
+  "note": "Forward leap after the drop, same drop-landing jump",
+  "borderline": true
+ },
+ {
+  "source": "Dip Machine",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.dip-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dips - Chest Version",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.parallel-bar-dip",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dips - Triceps Version",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.parallel-bar-dip",
+  "alias": "Dips, triceps version",
+  "note": "Upright torso version of the dip",
+  "borderline": true
+ },
+ {
+  "source": "Donkey Calf Raises",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.donkey-calf-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Double Kettlebell Alternating Hang Clean",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kettlebell-double-clean",
+  "alias": "Double kettlebell alternating hang clean",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Double Kettlebell Jerk",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-double-jerk",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Double Kettlebell Push Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-double-push-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Double Kettlebell Snatch",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-double-snatch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Double Kettlebell Windmill",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-double-windmill",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Double Leg Butt Kick",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.butt-kick",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Downward Facing Balance",
+  "category": "strength",
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Balance hold on an exercise ball, not strength training",
+  "borderline": false
+ },
+ {
+  "source": "Drag Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-drag-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Drop Push",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.drop-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Alternate Bicep Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.bicep-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Bench Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-bench-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Bench Press with Neutral Grip",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-bench-press",
+  "alias": "Dumbbell bench press with neutral grip",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Bicep Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.bicep-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Clean",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-clean",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Floor Press",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.db-floor-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Flyes",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-fly",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Incline Row",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.chest-supported-db-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Incline Shoulder Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-incline-shoulder-raise",
+  "alias": "Dumbbell incline shoulder raise",
+  "note": "Dumbbells instead of a bar",
+  "borderline": true
+ },
+ {
+  "source": "Dumbbell Lunges",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-forward-lunge",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Lying One-Arm Rear Lateral Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.dumbbell-prone-rear-delt-raise",
+  "alias": "Dumbbell lying one-arm rear lateral raise",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Lying Pronation",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-forearm-pronation",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Lying Rear Lateral Raise",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-prone-rear-delt-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Lying Supination",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-forearm-supination",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell One-Arm Shoulder Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-single-arm-shoulder-press",
+  "alias": "One-arm dumbbell shoulder press",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell One-Arm Triceps Extension",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-one-arm-triceps-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell One-Arm Upright Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-one-arm-upright-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Prone Incline Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-spider-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-front-raise",
+  "alias": "Dumbbell raise",
+  "note": "Plain \"raise\" assumed to mean a front raise",
+  "borderline": true
+ },
+ {
+  "source": "Dumbbell Rear Lunge",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-reverse-lunge",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Scaption",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-scaption",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Seated Box Jump",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-seated-box-jump",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Seated One-Leg Calf Raise",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-seated-single-leg-calf-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Shoulder Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-shoulder-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Shrug",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-shrug",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Side Bend",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-side-bend",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Squat To A Bench",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.dumbbell-squat",
+  "alias": "Dumbbell squat to a bench",
+  "note": "Bench target is a setup detail",
+  "borderline": true
+ },
+ {
+  "source": "Dumbbell Step Ups",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-step-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Dumbbell Tricep Extension -Pronated Grip",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-overhead-triceps-extension",
+  "alias": "Pronated-grip dumbbell triceps extension",
+  "note": "Grip only",
+  "borderline": true
+ },
+ {
+  "source": "EZ-Bar Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.ez-bar-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "EZ-Bar Skullcrusher",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.ez-bar-skull-crusher",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Elbow to Knee",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cross-body-crunch",
+  "alias": "Elbow to knee",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Elevated Back Lunge",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-reverse-lunge",
+  "alias": "Elevated back lunge",
+  "note": "Front foot or back foot elevated is a setup change",
+  "borderline": true
+ },
+ {
+  "source": "Elevated Cable Rows",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.seated-row",
+  "alias": null,
+  "note": "Feet on a platform is a setup change of the seated cable row",
+  "borderline": true
+ },
+ {
+  "source": "Exercise Ball Crunch",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.exercise-ball-crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Exercise Ball Pull-In",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.exercise-ball-pull-in",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Extended Range One-Arm Kettlebell Floor Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-floor-press",
+  "alias": "Extended-range one-arm kettlebell floor press",
+  "note": "Longer range only",
+  "borderline": true
+ },
+ {
+  "source": "External Rotation",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-external-rotation",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "External Rotation with Band",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.band-external-rotation",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "External Rotation with Cable",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-external-rotation",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Face Pull",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.face-pull",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Fast Skipping",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.fast-skipping",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Finger Curls",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-finger-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Flat Bench Cable Flyes",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-flat-bench-fly",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Flat Bench Leg Pull-In",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.leg-pull-in",
+  "alias": "Flat bench leg pull-in",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Flat Bench Lying Leg Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.lying-leg-raise",
+  "alias": "Flat bench lying leg raise",
+  "note": "On a bench instead of the floor",
+  "borderline": true
+ },
+ {
+  "source": "Flexor Incline Dumbbell Curls",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-incline-curl",
+  "alias": "Flexor incline dumbbell curl",
+  "note": "Assumed to be an incline curl variation",
+  "borderline": true
+ },
+ {
+  "source": "Floor Glute-Ham Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.nordic-hamstring-curl",
+  "alias": "Floor glute-ham raise",
+  "note": "Closest bodyweight hamstring raise",
+  "borderline": true
+ },
+ {
+  "source": "Floor Press",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-floor-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Floor Press with Chains",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-floor-press",
+  "alias": null,
+  "note": "Chains on a floor press treated as a setup detail",
+  "borderline": true
+ },
+ {
+  "source": "Flutter Kicks",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.bench-flutter-kick",
+  "alias": null,
+  "note": "Source describes kicks over a bench edge; unusual",
+  "borderline": true
+ },
+ {
+  "source": "Frankenstein Squat",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-frankenstein-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Freehand Jump Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.jump-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Frog Sit-Ups",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.frog-sit-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Front Barbell Squat",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.front-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Front Barbell Squat To A Bench",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.front-squat",
+  "alias": "Front squat to a bench",
+  "note": "Bench target is a setup detail",
+  "borderline": true
+ },
+ {
+  "source": "Front Box Jump",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.box-jump",
+  "alias": "Front box jump",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Front Cable Raise",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-front-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Front Cone Hops (or hurdle hops)",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.hurdle-hop",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Front Dumbbell Raise",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-front-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Front Incline Dumbbell Raise",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-incline-front-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Front Plate Raise",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.plate-front-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Front Raise And Pullover",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-front-raise-and-pullover",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Front Squat (Clean Grip)",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.front-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Front Squats With Two Kettlebells",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.kb-front-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Front Two-Dumbbell Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-front-raise",
+  "alias": "Front two-dumbbell raise",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Full Range-Of-Motion Lat Pulldown",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.lat-pulldown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Gironda Sternum Chins",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.sternum-chin-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Glute Ham Raise",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.glute-ham-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Glute Kickback",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.donkey-kick",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Goblet Squat",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.kb-goblet-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Good Morning",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.good-morning",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Good Morning off Pins",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-good-morning-off-pins",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Gorilla Chin/Crunch",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.hanging-knee-raise",
+  "alias": "Gorilla chin crunch",
+  "note": "Hanging crunch with an underhand grip",
+  "borderline": true
+ },
+ {
+  "source": "Hack Squat",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.hack-squat-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hammer Curls",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-hammer-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hammer Grip Incline DB Bench Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-incline-press",
+  "alias": "Hammer-grip incline dumbbell press",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Handstand Push-Ups",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.handstand-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hang Clean",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-hang-clean",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hang Clean - Below the Knees",
+  "category": "olympic weightlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-hang-clean",
+  "alias": "Hang clean below the knees",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hang Snatch",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-hang-snatch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hang Snatch - Below Knees",
+  "category": "olympic weightlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-hang-snatch",
+  "alias": "Hang snatch below the knees",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hanging Bar Good Morning",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.good-morning",
+  "alias": null,
+  "note": "Hanging the bar from straps is a setup change of the good morning",
+  "borderline": true
+ },
+ {
+  "source": "Hanging Leg Raise",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.hanging-leg-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hanging Pike",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.hanging-pike",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Heaving Snatch Balance",
+  "category": "olympic weightlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-snatch-balance",
+  "alias": "Heaving snatch balance",
+  "note": "Heaving version of the snatch balance",
+  "borderline": true
+ },
+ {
+  "source": "Heavy Bag Thrust",
+  "category": "plyometrics",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Heavy bag implement, not a loadable lift",
+  "borderline": false
+ },
+ {
+  "source": "High Cable Curls",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.overhead-cable-curl",
+  "alias": "High cable curl",
+  "note": "Both-arm cable curl with arms raised",
+  "borderline": true
+ },
+ {
+  "source": "Hip Extension with Bands",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.band-hip-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hip Flexion with Band",
+  "category": "strength",
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Hip flexion: hip flexors are not in the muscle vocabulary",
+  "borderline": false
+ },
+ {
+  "source": "Hip Lift with Band",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.band-hip-thrust",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hurdle Hops",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.hurdle-hop",
+  "alias": "Hurdle hops",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hyperextensions (Back Extensions)",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.back-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Hyperextensions With No Hyperextension Bench",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.prone-back-extension",
+  "alias": "Hyperextensions with no hyperextension bench",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Barbell Triceps Extension",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-skull-crusher",
+  "alias": null,
+  "note": "Incline bench treated as a setup change of the barbell skull crusher",
+  "borderline": true
+ },
+ {
+  "source": "Incline Bench Pull",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-chest-supported-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Cable Chest Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-incline-chest-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Cable Flye",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-incline-fly",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Dumbbell Bench With Palms Facing In",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-incline-press",
+  "alias": "Incline dumbbell press with palms facing in",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Dumbbell Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-incline-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Dumbbell Flyes",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-incline-fly",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Dumbbell Flyes - With A Twist",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-incline-fly",
+  "alias": "Incline dumbbell fly with a twist",
+  "note": "Wrist twist only",
+  "borderline": true
+ },
+ {
+  "source": "Incline Dumbbell Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-incline-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Hammer Curls",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-incline-hammer-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Inner Biceps Curl",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.dumbbell-incline-hammer-curl",
+  "alias": "Incline inner biceps curl",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Push-Up",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.incline-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Push-Up Close-Grip",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.incline-push-up",
+  "alias": null,
+  "note": "Close hands on an incline push-up treated as a hand-position detail",
+  "borderline": true
+ },
+ {
+  "source": "Incline Push-Up Depth Jump",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.push-up-depth-jump",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Push-Up Medium",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.incline-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Incline Push-Up Reverse Grip",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.incline-push-up",
+  "alias": null,
+  "note": "Reverse hands on an incline push-up treated as a hand-position detail",
+  "borderline": true
+ },
+ {
+  "source": "Incline Push-Up Wide",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.incline-push-up",
+  "alias": null,
+  "note": "Wide hands on an incline push-up treated as a hand-position detail",
+  "borderline": true
+ },
+ {
+  "source": "Internal Rotation with Band",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.band-internal-rotation",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Inverted Row",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.inverted-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Inverted Row with Straps",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.ring-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Iron Cross",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.lateral-raise",
+  "alias": null,
+  "note": "Source gives no description; assumed to be a lateral raise variation",
+  "borderline": true
+ },
+ {
+  "source": "Isometric Chest Squeezes",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.isometric-chest-squeeze",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Isometric Neck Exercise - Front And Back",
+  "category": "strength",
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Neck exercise: neck is not in the muscle vocabulary",
+  "borderline": false
+ },
+ {
+  "source": "Isometric Neck Exercise - Sides",
+  "category": "strength",
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Neck exercise: neck is not in the muscle vocabulary",
+  "borderline": false
+ },
+ {
+  "source": "Isometric Wipers",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.push-up-weight-shift",
+  "alias": null,
+  "note": "Source describes an isometric hold with side shifts; unusual",
+  "borderline": true
+ },
+ {
+  "source": "JM Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-jm-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Jackknife Sit-Up",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.jackknife-sit-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Janda Sit-Up",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.sit-up",
+  "alias": "Janda sit-up",
+  "note": "Adds a hamstring contraction",
+  "borderline": true
+ },
+ {
+  "source": "Jefferson Squats",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-jefferson-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Jerk Balance",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-jerk-balance",
+  "alias": null,
+  "note": "Olympic drill; low demand",
+  "borderline": true
+ },
+ {
+  "source": "Jerk Dip Squat",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-jerk-dip-squat",
+  "alias": null,
+  "note": "Olympic drill; low demand",
+  "borderline": true
+ },
+ {
+  "source": "Kettlebell Arnold Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-arnold-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Dead Clean",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-clean",
+  "alias": "Kettlebell dead clean",
+  "note": "Clean from the floor rather than a swing",
+  "borderline": true
+ },
+ {
+  "source": "Kettlebell Figure 8",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-figure-8",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Halo",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.kb-halo",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Halo with Overhead Extension",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-halo-overhead-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Hang Clean",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-clean",
+  "alias": "Kettlebell hang clean",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell One-Legged Deadlift",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.kb-single-leg-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Overhead Triceps Extension",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.kb-overhead-triceps-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Pass Between The Legs",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-pass-between-legs",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Pirate Ships",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-pirate-ship",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Pistol Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-pistol-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Seated Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-seated-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Seesaw Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-press",
+  "alias": "Kettlebell seesaw press",
+  "note": "Alternating press with two kettlebells",
+  "borderline": true
+ },
+ {
+  "source": "Kettlebell Sumo High Pull",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-sumo-high-pull",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Thruster",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-thruster",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Turkish Get-Up (Lunge style)",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-turkish-get-up",
+  "alias": "Kettlebell Turkish get-up (lunge style)",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Turkish Get-Up (Squat style)",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-turkish-get-up",
+  "alias": "Kettlebell Turkish get-up (squat style)",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kettlebell Windmill",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.kb-windmill",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kipping Muscle Up",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.muscle-up",
+  "alias": "Kipping muscle up",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Knee/Hip Raise On Parallel Bars",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.hanging-knee-raise",
+  "alias": "Knee/hip raise on parallel bars",
+  "note": "Parallel bars instead of a pull-up bar",
+  "borderline": true
+ },
+ {
+  "source": "Knee Tuck Jump",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.tuck-jump",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kneeling Arm Drill",
+  "category": "plyometrics",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Running-form drill, no sets or load",
+  "borderline": false
+ },
+ {
+  "source": "Kneeling Cable Crunch With Alternating Oblique Twists",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-kneeling-twisting-crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kneeling Cable Triceps Extension",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-kneeling-triceps-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kneeling High Pulley Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-kneeling-high-pulley-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kneeling Jump Squat",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-kneeling-jump-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kneeling Single-Arm High Pulley Row",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-kneeling-high-pulley-row",
+  "alias": "Kneeling single-arm high pulley row",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Kneeling Squat",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-kneeling-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Landmine 180's",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.landmine-180",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Landmine Linear Jammer",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.landmine-linear-jammer",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lateral Bound",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.lateral-bound",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lateral Box Jump",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.lateral-box-jump",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lateral Cone Hops",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.lateral-cone-hop",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lateral Raise - With Bands",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.band-lateral-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leg-Over Floor Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-leg-over-floor-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leg Extensions",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.leg-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leg Lift",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.standing-leg-lift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leg Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.leg-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leg Pull-In",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.leg-pull-in",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leverage Chest Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.chest-press-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leverage Deadlift",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.lever-deadlift-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leverage Decline Chest Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.decline-chest-press-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leverage High Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.high-row-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leverage Incline Chest Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.incline-chest-press-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leverage Iso Row",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.chest-supported-row-machine",
+  "alias": null,
+  "note": "Iso row machine assumed to be a seated machine row",
+  "borderline": true
+ },
+ {
+  "source": "Leverage Shoulder Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.machine-shoulder-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Leverage Shrug",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.machine-shrug",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Linear 3-Part Start Technique",
+  "category": "plyometrics",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Sprint start drill, no sets or load",
+  "borderline": false
+ },
+ {
+  "source": "Linear Acceleration Wall Drill",
+  "category": "plyometrics",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Sprint drill, no sets or load",
+  "borderline": false
+ },
+ {
+  "source": "Linear Depth Jump",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.depth-jump",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "London Bridges",
+  "category": "strength",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Rope pull-up setup needing an anchored rope; unclear movement",
+  "borderline": true
+ },
+ {
+  "source": "Low Cable Crossover",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.low-to-high-cable-fly",
+  "alias": "Low cable crossover",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Low Cable Triceps Extension",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-low-pulley-triceps-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Low Pulley Row To Neck",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-low-pulley-row-to-neck",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lunge Pass Through",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-lunge-pass-through",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lunge Sprint",
+  "category": "strength",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Sprint: needs distance or time logging",
+  "borderline": false
+ },
+ {
+  "source": "Lying Cable Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-lying-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying Cambered Barbell Row",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-chest-supported-row",
+  "alias": "Lying cambered barbell row",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying Close-Grip Bar Curl On High Pulley",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-high-pulley-lying-bar-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying Close-Grip Barbell Triceps Extension Behind The Head",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-skull-crusher",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying Close-Grip Barbell Triceps Press To Chin",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-skull-crusher",
+  "alias": "Lying close-grip triceps press to chin",
+  "note": "EZ bar and press to the chin instead of the forehead",
+  "borderline": true
+ },
+ {
+  "source": "Lying Dumbbell Tricep Extension",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-skull-crusher",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying Face Down Plate Neck Resistance",
+  "category": "strength",
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Neck exercise: neck is not in the muscle vocabulary",
+  "borderline": false
+ },
+ {
+  "source": "Lying Face Up Plate Neck Resistance",
+  "category": "strength",
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Neck exercise: neck is not in the muscle vocabulary",
+  "borderline": false
+ },
+ {
+  "source": "Lying High Bench Barbell Curl",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-spider-curl",
+  "alias": "Lying high bench barbell curl",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying Leg Curls",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.leg-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying Machine Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.lying-machine-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying One-Arm Lateral Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.dumbbell-prone-rear-delt-raise",
+  "alias": "Lying one-arm lateral raise",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying Rear Delt Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.dumbbell-prone-rear-delt-raise",
+  "alias": "Lying rear delt raise",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying Supine Dumbbell Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-lying-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying T-Bar Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.lying-t-bar-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Lying Triceps Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.ez-bar-skull-crusher",
+  "alias": "Lying triceps press",
+  "note": "Assumed to match the skull crusher",
+  "borderline": true
+ },
+ {
+  "source": "Machine Bench Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.chest-press-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Machine Bicep Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.biceps-curl-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Machine Preacher Curls",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.preacher-curl-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Machine Shoulder (Military) Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.machine-shoulder-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Machine Triceps Extension",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.triceps-extension-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Medicine Ball Chest Pass",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.medicine-ball-chest-pass",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Medicine Ball Full Twist",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.medicine-ball-rotational-pass",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Medicine Ball Scoop Throw",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.medicine-ball-scoop-throw",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Middle Back Shrug",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-prone-incline-shrug",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Mixed Grip Chin",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.chin-up",
+  "alias": "Mixed-grip chin-up",
+  "note": "One hand overhand, one underhand",
+  "borderline": true
+ },
+ {
+  "source": "Monster Walk",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.band-lateral-walk",
+  "alias": "Monster walk",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Mountain Climbers",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.mountain-climber",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Moving Claw Series",
+  "category": "plyometrics",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Running-form drill, no sets or load",
+  "borderline": false
+ },
+ {
+  "source": "Muscle Snatch",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-muscle-snatch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Muscle Up",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.muscle-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Narrow Stance Hack Squats",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.hack-squat-machine",
+  "alias": "Narrow-stance hack squat",
+  "note": "Stance only",
+  "borderline": true
+ },
+ {
+  "source": "Narrow Stance Leg Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.leg-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Narrow Stance Squats",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.squat",
+  "alias": null,
+  "note": "Narrow stance treated as a stance detail of the back squat",
+  "borderline": true
+ },
+ {
+  "source": "Natural Glute Ham Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.nordic-hamstring-curl",
+  "alias": "Natural glute-ham raise",
+  "note": "Closest bodyweight hamstring raise",
+  "borderline": true
+ },
+ {
+  "source": "Neck Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-guillotine-press",
+  "alias": "Neck press",
+  "note": "Same bar path as the guillotine press",
+  "borderline": true
+ },
+ {
+  "source": "Oblique Crunches",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.oblique-crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Oblique Crunches - On The Floor",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.oblique-crunch",
+  "alias": "Oblique crunches - on the floor",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Olympic Squat",
+  "category": "olympic weightlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.squat",
+  "alias": null,
+  "note": "Olympic squat is a high-bar back squat",
+  "borderline": true
+ },
+ {
+  "source": "One-Arm Dumbbell Row",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Flat Bench Dumbbell Flye",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-one-arm-fly",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm High-Pulley Cable Side Bends",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-side-bend",
+  "alias": "One-arm high-pulley cable side bend",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Incline Lateral Raise",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.lateral-raise",
+  "alias": null,
+  "note": "One-arm incline lateral raise treated as a support change of the lateral raise",
+  "borderline": true
+ },
+ {
+  "source": "One-Arm Kettlebell Clean",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.kb-clean",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Kettlebell Clean and Jerk",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-clean-and-jerk",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Kettlebell Floor Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-floor-press",
+  "alias": "One-arm kettlebell floor press",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Kettlebell Jerk",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-jerk",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Kettlebell Military Press To The Side",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-side-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Kettlebell Para Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.kb-press",
+  "alias": null,
+  "note": "Para press treated as a stance variation of the kettlebell press",
+  "borderline": true
+ },
+ {
+  "source": "One-Arm Kettlebell Push Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.kb-push-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Kettlebell Row",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.kb-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Kettlebell Snatch",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.kb-snatch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Kettlebell Split Jerk",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kettlebell-jerk",
+  "alias": "One-arm kettlebell split jerk",
+  "note": "Split foot position treated as a technique detail",
+  "borderline": true
+ },
+ {
+  "source": "One-Arm Kettlebell Split Snatch",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kb-snatch",
+  "alias": "One-arm kettlebell split snatch",
+  "note": "Split foot position treated as a technique detail",
+  "borderline": true
+ },
+ {
+  "source": "One-Arm Kettlebell Swings",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-one-arm-swing",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Long Bar Row",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-landmine-one-arm-row",
+  "alias": "One-arm long bar row",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Medicine Ball Slam",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.medicine-ball-overhead-slam",
+  "alias": "One-arm medicine ball slam",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Open Palm Kettlebell Clean",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kettlebell-open-palm-clean",
+  "alias": "One-arm open palm kettlebell clean",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Overhead Kettlebell Squats",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-one-arm-overhead-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Side Deadlift",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-one-arm-side-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Arm Side Laterals",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.lateral-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One-Legged Cable Kickback",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-glute-kickback",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One Arm Chin-Up",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.one-arm-chin-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One Arm Dumbbell Bench Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-one-arm-bench-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One Arm Dumbbell Preacher Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-preacher-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One Arm Floor Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-one-arm-floor-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One Arm Lat Pulldown",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.single-arm-pulldown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One Arm Pronated Dumbbell Triceps Extension",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.dumbbell-one-arm-triceps-extension",
+  "alias": "One-arm pronated dumbbell triceps extension",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One Arm Supinated Dumbbell Triceps Extension",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.dumbbell-one-arm-triceps-extension",
+  "alias": "One-arm supinated dumbbell triceps extension",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "One Leg Barbell Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-single-leg-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Open Palm Kettlebell Clean",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-open-palm-clean",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Otis-Up",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.weighted-sit-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Overhead Cable Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.overhead-cable-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Overhead Slam",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.medicine-ball-overhead-slam",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Overhead Squat",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-overhead-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Pallof Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.pallof-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Pallof Press With Rotation",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-pallof-press-with-rotation",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Palms-Down Dumbbell Wrist Curl Over A Bench",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-reverse-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Palms-Down Wrist Curl Over A Bench",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-reverse-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Palms-Up Barbell Wrist Curl Over A Bench",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Palms-Up Dumbbell Wrist Curl Over A Bench",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Parallel Bar Dip",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.parallel-bar-dip",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Physioball Hip Bridge",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.glute-bridge",
+  "alias": null,
+  "note": "Exercise ball bridge treated as a surface change of the glute bridge",
+  "borderline": true
+ },
+ {
+  "source": "Pin Presses",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-pin-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Plank",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.plank",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Plate Pinch",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.plate-pinch-hold",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Plate Twist",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.plate-russian-twist",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Platform Hamstring Slides",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.hamstring-slide",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Plie Dumbbell Squat",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-sumo-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Plyo Kettlebell Pushups",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-plyo-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Plyo Push-up",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.plyo-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Power Clean",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.power-clean",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Power Clean from Blocks",
+  "category": "olympic weightlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-clean-from-blocks",
+  "alias": "Power clean from blocks",
+  "note": "Catch depth only",
+  "borderline": true
+ },
+ {
+  "source": "Power Jerk",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-power-jerk",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Power Partials",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.lateral-raise",
+  "alias": null,
+  "note": "Power partials are partial-range lateral raises",
+  "borderline": true
+ },
+ {
+  "source": "Power Snatch",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-power-snatch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Power Snatch from Blocks",
+  "category": "olympic weightlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-snatch-from-blocks",
+  "alias": "Power snatch from blocks",
+  "note": "Catch depth only",
+  "borderline": true
+ },
+ {
+  "source": "Preacher Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.ez-bar-preacher-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Preacher Hammer Dumbbell Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-preacher-hammer-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Press Sit-Up",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-press-sit-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Prone Manual Hamstring",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.partner-hamstring-curl",
+  "alias": null,
+  "note": "Needs a partner; rare",
+  "borderline": true
+ },
+ {
+  "source": "Pull Through",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-pull-through",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Pullups",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.pull-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Push-Up Wide",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.wide-grip-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Push-Ups - Close Triceps Position",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.diamond-push-up",
+  "alias": "Push-ups, close triceps position",
+  "note": "Hands closer than shoulder width, not touching",
+  "borderline": true
+ },
+ {
+  "source": "Push-Ups With Feet Elevated",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.decline-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Push-Ups With Feet On An Exercise Ball",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.feet-on-ball-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Push Press",
+  "category": "olympic weightlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-push-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Push Press - Behind the Neck",
+  "category": "olympic weightlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-behind-neck-press",
+  "alias": "Push press behind the neck",
+  "note": "Adds a leg drive to the behind-the-neck press",
+  "borderline": true
+ },
+ {
+  "source": "Push Up to Side Plank",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.push-up-to-side-plank",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Pushups",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Pushups (Close and Wide Hand Positions)",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Quick Leap",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.box-jump",
+  "alias": "Quick leap",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Rack Delivery",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-rack-delivery",
+  "alias": null,
+  "note": "Olympic drill; low demand",
+  "borderline": true
+ },
+ {
+  "source": "Rack Pull with Bands",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.rack-pull",
+  "alias": null,
+  "note": "Bands on a rack pull treated as a setup detail",
+  "borderline": true
+ },
+ {
+  "source": "Rack Pulls",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.rack-pull",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Return Push from Stance",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.medicine-ball-chest-pass",
+  "alias": "Return push from stance",
+  "note": "Stance and a catch-and-return",
+  "borderline": true
+ },
+ {
+  "source": "Reverse Band Bench Press",
+  "category": "powerlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-bench-press-with-bands",
+  "alias": "Reverse-band bench press",
+  "note": "Reverse bands assist the bottom; similar overload to bands",
+  "borderline": true
+ },
+ {
+  "source": "Reverse Band Box Squat",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-box-squat",
+  "alias": null,
+  "note": "Reverse bands on a box squat treated as a setup detail",
+  "borderline": true
+ },
+ {
+  "source": "Reverse Band Deadlift",
+  "category": "powerlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-deadlift-with-bands",
+  "alias": "Reverse-band deadlift",
+  "note": "Reverse bands assist the start; similar to bands",
+  "borderline": true
+ },
+ {
+  "source": "Reverse Band Power Squat",
+  "category": "powerlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-squat-with-bands",
+  "alias": "Reverse band power squat",
+  "note": "Reverse bands assist the bottom; similar to bands",
+  "borderline": true
+ },
+ {
+  "source": "Reverse Band Sumo Deadlift",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.sumo-deadlift",
+  "alias": null,
+  "note": "Reverse bands on a sumo deadlift treated as a setup detail",
+  "borderline": true
+ },
+ {
+  "source": "Reverse Barbell Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.reverse-barbell-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Reverse Barbell Preacher Curls",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.ez-bar-reverse-preacher-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Reverse Cable Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-reverse-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Reverse Crunch",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.reverse-crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Reverse Flyes",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-rear-delt-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Reverse Flyes With External Rotation",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-reverse-fly-external-rotation",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Reverse Grip Bent-Over Rows",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.reverse-grip-barbell-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Reverse Grip Triceps Pushdown",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-reverse-grip-pushdown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Reverse Hyperextension",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.reverse-hyperextension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Reverse Machine Flyes",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.reverse-pec-deck",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Reverse Plate Curls",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.plate-reverse-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Reverse Triceps Bench Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-reverse-grip-bench-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Ring Dips",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.ring-dip",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Rocket Jump",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.jump-squat",
+  "alias": "Rocket jump",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Rocking Standing Calf Raise",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.calf-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Rocky Pull-Ups/Pulldowns",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.rocky-pull-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Romanian Deadlift",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.rdl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Romanian Deadlift from Deficit",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-deficit-romanian-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Rope Climb",
+  "category": "strength",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Rope climb needs an anchored rope and a different log",
+  "borderline": false
+ },
+ {
+  "source": "Rope Crunch",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-crunch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Rope Straight-Arm Pulldown",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.straight-arm-pulldown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Russian Twist",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.russian-twist",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Scapular Pull-Up",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.scapular-pull-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Scissors Jump",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.split-jump",
+  "alias": "Scissors jump",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Band Hamstring Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.band-seated-leg-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Barbell Military Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-seated-overhead-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Barbell Twist",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-seated-twist",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Bent-Over One-Arm Dumbbell Triceps Extension",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-triceps-kickback",
+  "alias": "Seated bent-over one-arm dumbbell triceps extension",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Bent-Over Rear Delt Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-rear-delt-raise",
+  "alias": "Seated bent-over rear delt raise",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Bent-Over Two-Arm Dumbbell Triceps Extension",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-triceps-kickback",
+  "alias": "Seated bent-over two-arm dumbbell triceps extension",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Cable Rows",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.seated-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Cable Shoulder Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-shoulder-press",
+  "alias": "Seated cable shoulder press",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Calf Raise",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.seated-calf-raise-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Close-Grip Concentration Barbell Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-concentration-curl",
+  "alias": null,
+  "note": "Barbell concentration curl treated as the same movement with another implement",
+  "borderline": true
+ },
+ {
+  "source": "Seated Dumbbell Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.bicep-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Dumbbell Inner Biceps Curl",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-hammer-curl",
+  "alias": "Seated dumbbell inner biceps curl",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Dumbbell Palms-Down Wrist Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-reverse-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Dumbbell Palms-Up Wrist Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Dumbbell Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-shoulder-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Flat Bench Leg Pull-In",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.seated-knee-tuck",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Good Mornings",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-seated-good-morning",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Head Harness Neck Resistance",
+  "category": "strength",
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Neck exercise: neck is not in the muscle vocabulary",
+  "borderline": false
+ },
+ {
+  "source": "Seated Leg Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.seated-leg-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Leg Tucks",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.seated-knee-tuck",
+  "alias": "Seated leg tucks",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated One-Arm Dumbbell Palms-Down Wrist Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-reverse-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated One-Arm Dumbbell Palms-Up Wrist Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated One-arm Cable Pulley Rows",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.single-arm-cable-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Palm-Up Barbell Wrist Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Palms-Down Barbell Wrist Curl",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-reverse-wrist-curl",
+  "alias": "Seated palms-down barbell wrist curl",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Side Lateral Raise",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.lateral-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Triceps Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-overhead-triceps-extension",
+  "alias": "Seated triceps press",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Seated Two-Arm Palms-Up Low-Pulley Wrist Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "See-Saw Press (Alternating Side Press)",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-see-saw-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Shotgun Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-shotgun-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Shoulder Press - With Bands",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.band-overhead-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Side Bridge",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.side-plank",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Side Hop-Sprint",
+  "category": "plyometrics",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Sprint drill, no sets or load",
+  "borderline": false
+ },
+ {
+  "source": "Side Jackknife",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.side-jackknife",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Side Lateral Raise",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.lateral-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Side Laterals to Front Raise",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-lateral-to-front-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Side Standing Long Jump",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.standing-long-jump",
+  "alias": "Side standing long jump",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Side To Side Chins",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.chin-up",
+  "alias": "Side to side chins",
+  "note": "Moves side to side at the top",
+  "borderline": true
+ },
+ {
+  "source": "Side to Side Box Shuffle",
+  "category": "plyometrics",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Footwork drill, no sets or load",
+  "borderline": false
+ },
+ {
+  "source": "Single-Arm Cable Crossover",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-single-arm-crossover",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Single-Arm Linear Jammer",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.landmine-linear-jammer",
+  "alias": "Single-arm linear jammer",
+  "note": "One arm versus two",
+  "borderline": true
+ },
+ {
+  "source": "Single-Arm Push-Up",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.one-arm-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Single-Cone Sprint Drill",
+  "category": "plyometrics",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Sprint drill, no sets or load",
+  "borderline": false
+ },
+ {
+  "source": "Single-Leg High Box Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.single-leg-box-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Single-Leg Hop Progression",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.single-leg-hop",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Single-Leg Lateral Hop",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.lateral-cone-hop",
+  "alias": "Single-leg lateral hop",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Single-Leg Leg Extension",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.single-leg-leg-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Single-Leg Stride Jump",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.single-leg-stride-jump",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Single Dumbbell Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-front-raise",
+  "alias": "Single dumbbell raise",
+  "note": "Held in both hands",
+  "borderline": true
+ },
+ {
+  "source": "Single Leg Butt Kick",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.butt-kick",
+  "alias": "Single leg butt kick",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Single Leg Glute Bridge",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.single-leg-glute-bridge",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Single Leg Push-off",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.single-leg-stride-jump",
+  "alias": "Single leg push-off",
+  "note": "Push-off from a box without the stride",
+  "borderline": true
+ },
+ {
+  "source": "Sit-Up",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.sit-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Sled Overhead Backward Walk",
+  "category": "strength",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Sled work needs distance and load logging",
+  "borderline": false
+ },
+ {
+  "source": "Sled Overhead Triceps Extension",
+  "category": "strength",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Sled work needs distance and load logging",
+  "borderline": false
+ },
+ {
+  "source": "Sled Reverse Flye",
+  "category": "strength",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Sled work needs distance and load logging",
+  "borderline": false
+ },
+ {
+  "source": "Sled Row",
+  "category": "strength",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Sled work needs distance and load logging",
+  "borderline": false
+ },
+ {
+  "source": "Sledgehammer Swings",
+  "category": "plyometrics",
+  "outcome": "stage3",
+  "target": null,
+  "alias": null,
+  "note": "Sledgehammer is a strongman-style implement",
+  "borderline": false
+ },
+ {
+  "source": "Smith Incline Shoulder Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-incline-shoulder-raise",
+  "alias": "Smith machine incline shoulder raise",
+  "note": "Smith bar instead of a free bar",
+  "borderline": true
+ },
+ {
+  "source": "Smith Machine Behind the Back Shrug",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-behind-the-back-shrug",
+  "alias": "Smith machine behind the back shrug",
+  "note": "Smith bar instead of a free bar",
+  "borderline": true
+ },
+ {
+  "source": "Smith Machine Bench Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.smith-machine-bench-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Smith Machine Bent Over Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.smith-machine-bent-over-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Smith Machine Calf Raise",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.smith-machine-calf-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Smith Machine Close-Grip Bench Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.smith-machine-close-grip-bench-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Smith Machine Decline Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.smith-machine-decline-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Smith Machine Hang Power Clean",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.power-clean",
+  "alias": null,
+  "note": "Smith machine hang power clean is a machine version of the power clean",
+  "borderline": true
+ },
+ {
+  "source": "Smith Machine Hip Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.reverse-crunch",
+  "alias": "Smith machine hip raise",
+  "note": "Hip raise using the Smith bar for support",
+  "borderline": true
+ },
+ {
+  "source": "Smith Machine Incline Bench Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.smith-machine-incline-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Smith Machine Leg Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.leg-press",
+  "alias": null,
+  "note": "Smith machine leg press is a lying leg press variation",
+  "borderline": true
+ },
+ {
+  "source": "Smith Machine One-Arm Upright Row",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.smith-machine-upright-row",
+  "alias": "Smith machine one-arm upright row",
+  "note": "One arm versus two",
+  "borderline": true
+ },
+ {
+  "source": "Smith Machine Overhead Shoulder Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.smith-machine-shoulder-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Smith Machine Pistol Squat",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.pistol-squat",
+  "alias": "Smith machine pistol squat",
+  "note": "Smith bar for balance",
+  "borderline": true
+ },
+ {
+  "source": "Smith Machine Reverse Calf Raises",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.smith-machine-calf-raise",
+  "alias": "Smith machine reverse calf raises",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Smith Machine Squat",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.smith-machine-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Smith Machine Stiff-Legged Deadlift",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.smith-machine-stiff-leg-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Smith Machine Upright Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.smith-machine-upright-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Smith Single-Leg Split Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.smith-machine-single-leg-split-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Snatch",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-snatch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Snatch Balance",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-snatch-balance",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Snatch Deadlift",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-snatch-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Snatch Pull",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-snatch-pull",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Snatch Shrug",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-snatch-shrug",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Snatch from Blocks",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-snatch-from-blocks",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Speed Band Overhead Triceps",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.band-overhead-triceps-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Speed Box Squat",
+  "category": "powerlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-box-squat",
+  "alias": "Speed box squat",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Speed Squats",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.squat",
+  "alias": null,
+  "note": "Speed squats are the back squat done fast",
+  "borderline": true
+ },
+ {
+  "source": "Spell Caster",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-spell-caster",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Spider Crawl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.spider-crawl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Spider Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-spider-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Split Clean",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-split-clean",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Split Jerk",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-split-jerk",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Split Jump",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.split-jump",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Split Snatch",
+  "category": "olympic weightlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-split-snatch",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Split Squat with Dumbbells",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-split-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Squat Jerk",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-squat-jerk",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Squat with Bands",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-squat-with-bands",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Squat with Chains",
+  "category": "powerlifting",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-squat-with-chains",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Squat with Plate Movers",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.squat",
+  "alias": null,
+  "note": "Plate movers are a setup detail of the back squat",
+  "borderline": true
+ },
+ {
+  "source": "Squats - With Bands",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.band-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Alternating Dumbbell Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-shoulder-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Barbell Calf Raise",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-calf-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Barbell Press Behind Neck",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-behind-neck-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Bent-Over One-Arm Dumbbell Triceps Extension",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-triceps-kickback",
+  "alias": "Standing bent-over one-arm dumbbell triceps extension",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Bent-Over Two-Arm Dumbbell Triceps Extension",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-triceps-kickback",
+  "alias": "Standing bent-over two-arm dumbbell triceps extension",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Biceps Cable Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-biceps-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Bradford Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-bradford-press",
+  "alias": "Standing Bradford press",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Cable Chest Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-chest-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Cable Lift",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-lift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Cable Wood Chop",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-woodchop",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Calf Raises",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.calf-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Concentration Curl",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-concentration-curl",
+  "alias": "Standing concentration curl",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Dumbbell Calf Raise",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-calf-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Dumbbell Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-shoulder-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Dumbbell Reverse Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-reverse-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Dumbbell Straight-Arm Front Delt Raise Above Head",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-front-raise",
+  "alias": "Standing dumbbell straight-arm front delt raise above head",
+  "note": "Raised to overhead rather than shoulder height",
+  "borderline": true
+ },
+ {
+  "source": "Standing Dumbbell Triceps Extension",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-overhead-triceps-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Dumbbell Upright Row",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-upright-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Front Barbell Raise Over Head",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-front-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Inner-Biceps Curl",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-hammer-curl",
+  "alias": "Standing inner-biceps curl",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Leg Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.standing-leg-curl-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Long Jump",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.standing-long-jump",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Low-Pulley Deltoid Raise",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-lateral-raise",
+  "alias": "Standing low-pulley deltoid raise",
+  "note": "Across the body from a low pulley",
+  "borderline": true
+ },
+ {
+  "source": "Standing Low-Pulley One-Arm Triceps Extension",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-low-pulley-triceps-extension",
+  "alias": "Standing low-pulley one-arm triceps extension",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Military Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.overhead-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Olympic Plate Hand Squeeze",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.plate-pinch-hold",
+  "alias": "Standing Olympic plate hand squeeze",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing One-Arm Cable Curl",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-biceps-curl",
+  "alias": "Standing one-arm cable curl",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing One-Arm Dumbbell Curl Over Incline Bench",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-preacher-curl",
+  "alias": "Standing one-arm dumbbell curl over incline bench",
+  "note": "Standing with the arm braced on an incline bench",
+  "borderline": true
+ },
+ {
+  "source": "Standing One-Arm Dumbbell Triceps Extension",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.dumbbell-one-arm-triceps-extension",
+  "alias": "Standing one-arm dumbbell triceps extension",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Overhead Barbell Triceps Extension",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-overhead-triceps-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Palm-In One-Arm Dumbbell Press",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-single-arm-shoulder-press",
+  "alias": "Standing palm-in one-arm dumbbell press",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Palms-In Dumbbell Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-shoulder-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Palms-Up Barbell Behind The Back Wrist Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-behind-the-back-wrist-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Standing Rope Crunch",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-crunch",
+  "alias": null,
+  "note": "Standing rope crunch treated as a position change of the cable crunch",
+  "borderline": true
+ },
+ {
+  "source": "Standing Towel Triceps Extension",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.bodyweight-triceps-extension",
+  "alias": "Standing towel triceps extension",
+  "note": "Towel anchor instead of a bar",
+  "borderline": true
+ },
+ {
+  "source": "Standing Two-Arm Overhead Throw",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.medicine-ball-overhead-throw",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Star Jump",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.star-jump",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Step-up with Knee Raise",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.step-up-with-knee-raise",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Stiff-Legged Barbell Deadlift",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-stiff-leg-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Stiff-Legged Dumbbell Deadlift",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-stiff-leg-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Stiff Leg Barbell Good Morning",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.good-morning",
+  "alias": null,
+  "note": "Stiff-leg good morning treated as a knee-angle detail of the good morning",
+  "borderline": true
+ },
+ {
+  "source": "Straight-Arm Dumbbell Pullover",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-pullover",
+  "alias": "Straight-arm dumbbell pullover",
+  "note": "Straight arms instead of bent",
+  "borderline": true
+ },
+ {
+  "source": "Straight-Arm Pulldown",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.straight-arm-pulldown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Straight Bar Bench Mid Rows",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-chest-supported-row",
+  "alias": "Straight bar bench mid rows",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Straight Raises on Incline Bench",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-incline-shoulder-raise",
+  "alias": "Straight raises on incline bench",
+  "note": "Prone on the bench instead of lying back",
+  "borderline": true
+ },
+ {
+  "source": "Stride Jump Crossover",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.single-leg-stride-jump",
+  "alias": "Stride jump crossover",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Sumo Deadlift",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.sumo-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Sumo Deadlift with Bands",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.sumo-deadlift",
+  "alias": null,
+  "note": "Bands on a sumo deadlift treated as a setup detail",
+  "borderline": true
+ },
+ {
+  "source": "Sumo Deadlift with Chains",
+  "category": "powerlifting",
+  "outcome": "covered",
+  "target": "builtin.v1.sumo-deadlift",
+  "alias": null,
+  "note": "Chains on a sumo deadlift treated as a setup detail",
+  "borderline": true
+ },
+ {
+  "source": "Supine Chest Throw",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.medicine-ball-supine-chest-throw",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Supine One-Arm Overhead Throw",
+  "category": "plyometrics",
+  "outcome": "alias",
+  "target": "builtin.v1.medicine-ball-supine-overhead-throw",
+  "alias": "Supine one-arm overhead throw",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Supine Two-Arm Overhead Throw",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.medicine-ball-supine-overhead-throw",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Suspended Fallout",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.ring-fallout",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Suspended Push-Up",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.ring-push-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Suspended Reverse Crunch",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.reverse-crunch",
+  "alias": "Suspended reverse crunch",
+  "note": "Feet in straps instead of the floor",
+  "borderline": true
+ },
+ {
+  "source": "Suspended Row",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.ring-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Suspended Split Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.suspended-split-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Svend Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.svend-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "T-Bar Row with Handle",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.t-bar-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Tate Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-tate-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Thigh Abductor",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.hip-abduction-machine",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Thigh Adductor",
+  "category": "strength",
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Hip adduction: adductors are not in the muscle vocabulary",
+  "borderline": false
+ },
+ {
+  "source": "Trap Bar Deadlift",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.trap-bar-deadlift",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Tricep Dumbbell Kickback",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.db-triceps-kickback",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Triceps Overhead Extension with Rope",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-overhead-triceps-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Triceps Pushdown",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.triceps-pushdown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Triceps Pushdown - Rope Attachment",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.triceps-pushdown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Triceps Pushdown - V-Bar Attachment",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.triceps-pushdown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Tuck Crunch",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.crunch",
+  "alias": "Tuck crunch",
+  "note": "Knees pulled in as you crunch",
+  "borderline": true
+ },
+ {
+  "source": "Two-Arm Dumbbell Preacher Curl",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-preacher-curl",
+  "alias": "Two-arm dumbbell preacher curl",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Two-Arm Kettlebell Clean",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-double-clean",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Two-Arm Kettlebell Jerk",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.kettlebell-double-jerk",
+  "alias": "Two-arm kettlebell jerk",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Two-Arm Kettlebell Military Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-double-overhead-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Two-Arm Kettlebell Row",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.kettlebell-two-arm-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Underhand Cable Pulldowns",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-underhand-pulldown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Upright Barbell Row",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-upright-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Upright Cable Row",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.cable-upright-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Upright Row - With Bands",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.band-upright-row",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "V-Bar Pulldown",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.cable-close-grip-pulldown",
+  "alias": "V-bar pulldown",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "V-Bar Pullup",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.neutral-grip-pull-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Vertical Swing",
+  "category": "plyometrics",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-swing",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Weighted Ball Hyperextension",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.exercise-ball-back-extension",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Weighted Ball Side Bend",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.db-side-bend",
+  "alias": "Weighted ball side bend",
+  "note": "Exercise ball support instead of standing",
+  "borderline": true
+ },
+ {
+  "source": "Weighted Bench Dip",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.bench-dip",
+  "alias": "Weighted bench dip",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Weighted Crunches",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.crunch",
+  "alias": "Weighted crunches",
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Weighted Jump Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-jump-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Weighted Pull Ups",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.pull-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Weighted Sissy Squat",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.sissy-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Weighted Sit-Ups - With Bands",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.weighted-sit-up",
+  "alias": null,
+  "note": "Bands on a weighted sit-up treated as a setup detail",
+  "borderline": true
+ },
+ {
+  "source": "Weighted Squat",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.squat",
+  "alias": null,
+  "note": "Weighted squat is a generic loaded squat",
+  "borderline": true
+ },
+ {
+  "source": "Wide-Grip Barbell Bench Press",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-wide-grip-bench-press",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Wide-Grip Decline Barbell Bench Press",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.decline-bench-press",
+  "alias": null,
+  "note": "Wide grip on a decline bench treated as a grip detail",
+  "borderline": true
+ },
+ {
+  "source": "Wide-Grip Decline Barbell Pullover",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.barbell-pullover",
+  "alias": null,
+  "note": "Wide grip on a decline bench treated as a setup detail of the barbell pullover",
+  "borderline": true
+ },
+ {
+  "source": "Wide-Grip Lat Pulldown",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-wide-grip-pulldown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Wide-Grip Pulldown Behind The Neck",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.cable-behind-the-neck-pulldown",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Wide-Grip Rear Pull-Up",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.wide-grip-pull-up",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Wide-Grip Standing Barbell Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.barbell-wide-grip-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Wide Stance Barbell Squat",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.squat",
+  "alias": null,
+  "note": "Wide stance treated as a stance detail of the back squat",
+  "borderline": true
+ },
+ {
+  "source": "Wide Stance Stiff Legs",
+  "category": "olympic weightlifting",
+  "outcome": "alias",
+  "target": "builtin.v1.barbell-stiff-leg-deadlift",
+  "alias": "Wide stance stiff legs",
+  "note": "Wide stance only",
+  "borderline": true
+ },
+ {
+  "source": "Wind Sprints",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.hanging-knee-raise",
+  "alias": "Wind sprints",
+  "note": "Alternating hanging knee drives",
+  "borderline": true
+ },
+ {
+  "source": "Wrist Roller",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.wrist-roller",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Wrist Rotations with Straight Bar",
+  "category": "strength",
+  "outcome": "alias",
+  "target": "builtin.v1.dumbbell-forearm-pronation",
+  "alias": "Wrist rotations with straight bar",
+  "note": "Straight bar instead of a dumbbell",
+  "borderline": true
+ },
+ {
+  "source": "Zercher Squats",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.zercher-squat",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Zottman Curl",
+  "category": "strength",
+  "outcome": "covered",
+  "target": "builtin.v1.zottman-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ },
+ {
+  "source": "Zottman Preacher Curl",
+  "category": "strength",
+  "outcome": "new",
+  "target": "builtin.v1.dumbbell-zottman-preacher-curl",
+  "alias": null,
+  "note": null,
+  "borderline": false
+ }
+]
