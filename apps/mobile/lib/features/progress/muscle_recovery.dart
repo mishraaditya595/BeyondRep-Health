@@ -93,12 +93,19 @@ class MuscleRecovery {
 
   /// Catalog muscle groups (see built_in_exercises.dart) and the drawn
   /// muscles they cover. A custom group named after a drawn muscle, such as
-  /// "Glutes", maps to that muscle; any other group is not drawn.
+  /// "Glutes", maps to that muscle; any other group is not drawn. Legs
+  /// includes the adductors so a coarse set still shades the whole thigh.
   static const _groups = {
     'chest': [Muscle.chest],
     'shoulders': [Muscle.shoulders],
     'back': [Muscle.lats, Muscle.traps, Muscle.lowerBack],
-    'legs': [Muscle.quads, Muscle.hamstrings, Muscle.glutes, Muscle.calves],
+    'legs': [
+      Muscle.quads,
+      Muscle.hamstrings,
+      Muscle.glutes,
+      Muscle.calves,
+      Muscle.adductors,
+    ],
     'arms': [Muscle.biceps, Muscle.triceps, Muscle.forearms],
     'core': [Muscle.abs, Muscle.obliques],
   };

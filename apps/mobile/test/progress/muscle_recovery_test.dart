@@ -153,12 +153,16 @@ void main() {
   });
 
   group('window by group', () {
-    test('legs: full now, half at 36 h, gone at 72 h, calves included', () {
+    // Adductors are included because the quads shape no longer covers the
+    // inner thigh: a coarse Legs set must still shade the whole thigh.
+    test('legs: full now, half at 36 h, gone at 72 h, calves and adductors '
+        'included', () {
       const legs = [
         Muscle.quads,
         Muscle.hamstrings,
         Muscle.glutes,
         Muscle.calves,
+        Muscle.adductors,
       ];
       for (final (hours, expected) in [(0, 1.0), (36, .5), (72, 0.0)]) {
         final r = _recover([_session('l', Duration(hours: hours), 'Legs')]);
@@ -361,6 +365,7 @@ void main() {
       Muscle.hamstrings,
       Muscle.glutes,
       Muscle.calves,
+      Muscle.adductors,
     ]);
     expect(MuscleRecovery.musclesOf(' glutes '), [Muscle.glutes]);
     expect(MuscleRecovery.musclesOf('Grip'), isEmpty);
