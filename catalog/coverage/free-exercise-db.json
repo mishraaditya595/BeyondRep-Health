@@ -93,9 +93,9 @@
   "source": "Alternating Deltoid Raise",
   "category": "strength",
   "outcome": "alias",
-  "target": "builtin.v1.db-front-raise",
+  "target": "builtin.v1.dumbbell-lateral-to-front-raise",
   "alias": "Alternating deltoid raise",
-  "note": null,
+  "note": "Alternates front and side raises",
   "borderline": false
  },
  {
@@ -1137,10 +1137,10 @@
   "source": "Chair Squat",
   "category": "strength",
   "outcome": "alias",
-  "target": "builtin.v1.barbell-box-squat",
+  "target": "builtin.v1.smith-machine-squat",
   "alias": "Chair squat",
-  "note": null,
-  "borderline": false
+  "note": "Smith machine squat with the feet set forward",
+  "borderline": true
  },
  {
   "source": "Chest Push from 3 point stance",
@@ -1938,9 +1938,9 @@
   "source": "Dumbbell Tricep Extension -Pronated Grip",
   "category": "strength",
   "outcome": "alias",
-  "target": "builtin.v1.db-overhead-triceps-extension",
+  "target": "builtin.v1.db-skull-crusher",
   "alias": "Pronated-grip dumbbell triceps extension",
-  "note": "Grip only",
+  "note": "Lying on a flat bench; grip only",
   "borderline": true
  },
  {
@@ -2622,10 +2622,10 @@
   "source": "Incline Inner Biceps Curl",
   "category": "strength",
   "outcome": "alias",
-  "target": "builtin.v1.dumbbell-incline-hammer-curl",
+  "target": "builtin.v1.db-incline-curl",
   "alias": "Incline inner biceps curl",
-  "note": null,
-  "borderline": false
+  "note": "Palms face out with the elbows turned out; an incline curl, not a hammer curl",
+  "borderline": true
  },
  {
   "source": "Incline Push-Up",
@@ -4727,11 +4727,11 @@
  {
   "source": "Seated Dumbbell Inner Biceps Curl",
   "category": "strength",
-  "outcome": "alias",
-  "target": "builtin.v1.db-hammer-curl",
-  "alias": "Seated dumbbell inner biceps curl",
-  "note": null,
-  "borderline": false
+  "outcome": "covered",
+  "target": "builtin.v1.bicep-curl",
+  "alias": null,
+  "note": "Starts neutral and turns the palms up and out; a supinated dumbbell curl, not a hammer curl",
+  "borderline": true
  },
  {
   "source": "Seated Dumbbell Palms-Down Wrist Curl",
@@ -4962,9 +4962,9 @@
   "source": "Side To Side Chins",
   "category": "strength",
   "outcome": "alias",
-  "target": "builtin.v1.chin-up",
+  "target": "builtin.v1.wide-grip-pull-up",
   "alias": "Side to side chins",
-  "note": "Moves side to side at the top",
+  "note": "Wide overhand pull-up leaning toward one hand, then the other",
   "borderline": true
  },
  {
@@ -5276,11 +5276,11 @@
  {
   "source": "Smith Machine Reverse Calf Raises",
   "category": "strength",
-  "outcome": "alias",
-  "target": "builtin.v1.smith-machine-calf-raise",
-  "alias": "Smith machine reverse calf raises",
-  "note": null,
-  "borderline": false
+  "outcome": "stage2",
+  "target": null,
+  "alias": null,
+  "note": "Heels on the platform and the toes lifted: a shin raise, outside the 14-muscle vocabulary",
+  "borderline": true
  },
  {
   "source": "Smith Machine Squat",
@@ -5690,11 +5690,11 @@
  {
   "source": "Standing Inner-Biceps Curl",
   "category": "strength",
-  "outcome": "alias",
-  "target": "builtin.v1.db-hammer-curl",
-  "alias": "Standing inner-biceps curl",
-  "note": null,
-  "borderline": false
+  "outcome": "covered",
+  "target": "builtin.v1.bicep-curl",
+  "alias": null,
+  "note": "Starts neutral and turns the palms up and out; a supinated dumbbell curl, not a hammer curl",
+  "borderline": true
  },
  {
   "source": "Standing Leg Curl",

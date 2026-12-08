@@ -4,8 +4,7 @@
     "name": "Chin-up",
     "aliases": [
       "Underhand pull-up",
-      "Mixed-grip chin-up",
-      "Side to side chins"
+      "Mixed-grip chin-up"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -1674,7 +1673,8 @@
     "id": "builtin.v1.wide-grip-pull-up",
     "name": "Wide-grip pull-up",
     "aliases": [
-      "Wide-grip rear pull-up"
+      "Wide-grip rear pull-up",
+      "Side to side chins"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [

@@ -291,7 +291,9 @@
   {
     "id": "builtin.v1.smith-machine-squat",
     "name": "Smith machine squat",
-    "aliases": [],
+    "aliases": [
+      "Chair squat"
+    ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
       "quads",
@@ -856,9 +858,7 @@
   {
     "id": "builtin.v1.smith-machine-calf-raise",
     "name": "Smith machine calf raise",
-    "aliases": [
-      "Smith machine reverse calf raises"
-    ],
+    "aliases": [],
     "muscleGroup": "Legs",
     "primaryMuscles": [
       "calves"

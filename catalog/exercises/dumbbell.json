@@ -316,7 +316,6 @@
     "name": "Dumbbell front raise",
     "aliases": [
       "Front raise",
-      "Alternating deltoid raise",
       "Dumbbell raise",
       "Front two-dumbbell raise",
       "Single dumbbell raise",
@@ -860,9 +859,7 @@
     "name": "Dumbbell hammer curl",
     "aliases": [
       "Hammer curl",
-      "Alternate hammer curl",
-      "Seated dumbbell inner biceps curl",
-      "Standing inner-biceps curl"
+      "Alternate hammer curl"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -888,7 +885,8 @@
     "name": "Incline dumbbell curl",
     "aliases": [
       "Alternate incline dumbbell curl",
-      "Flexor incline dumbbell curls"
+      "Flexor incline dumbbell curls",
+      "Incline inner biceps curl"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -1019,7 +1017,6 @@
     "name": "Dumbbell overhead triceps extension",
     "aliases": [
       "Overhead triceps extension",
-      "Pronated-grip dumbbell triceps extension",
       "Seated triceps press"
     ],
     "muscleGroup": "Arms",
@@ -1074,7 +1071,8 @@
     "id": "builtin.v1.db-skull-crusher",
     "name": "Dumbbell skull crusher",
     "aliases": [
-      "Lying dumbbell triceps extension"
+      "Lying dumbbell triceps extension",
+      "Pronated-grip dumbbell triceps extension"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -1699,7 +1697,6 @@
     "id": "builtin.v1.dumbbell-incline-hammer-curl",
     "name": "Dumbbell incline hammer curl",
     "aliases": [
-      "Incline inner biceps curl",
       "Incline hammer curls"
     ],
     "muscleGroup": "Arms",
@@ -1780,7 +1777,8 @@
     "id": "builtin.v1.dumbbell-lateral-to-front-raise",
     "name": "Dumbbell lateral-to-front raise",
     "aliases": [
-      "Side laterals to front raise"
+      "Side laterals to front raise",
+      "Alternating deltoid raise"
     ],
     "muscleGroup": "Shoulders",
     "primaryMuscles": [
