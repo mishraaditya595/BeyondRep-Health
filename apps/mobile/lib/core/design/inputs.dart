@@ -322,17 +322,22 @@ class NsMultiSelectField<T> extends StatelessWidget {
     );
   }
 
-  Future<void> _open(BuildContext context) => showNsSheet<void>(
-    context,
-    builder: (_) => _MultiSelectSheet<T>(
-      title: label,
-      options: options,
-      initial: selected,
-      maxSelected: maxSelected,
-      disabled: disabled,
-      onChanged: onChanged,
-    ),
-  );
+  Future<void> _open(BuildContext context) {
+    // Otherwise a focused text field takes focus back when the sheet closes
+    // and the keyboard pops up after every pick.
+    FocusManager.instance.primaryFocus?.unfocus();
+    return showNsSheet<void>(
+      context,
+      builder: (_) => _MultiSelectSheet<T>(
+        title: label,
+        options: options,
+        initial: selected,
+        maxSelected: maxSelected,
+        disabled: disabled,
+        onChanged: onChanged,
+      ),
+    );
+  }
 }
 
 class _MultiSelectSheet<T> extends StatefulWidget {
