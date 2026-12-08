@@ -294,6 +294,34 @@ void main() {
     expect(find.text('Cable'), findsOneWidget);
   });
 
+  testWidgets('a stored exercise with more than 3 muscles asks for up to 3', (
+    tester,
+  ) async {
+    // A restored program can carry a custom exercise with longer lists.
+    const restored = ExerciseRecord(
+      uuid: 'custom-restored',
+      name: 'Synthetic complex',
+      muscleGroup: 'Legs',
+      equipment: '',
+      movementCategory: '',
+      inputMode: 'reps_load',
+      isBuiltIn: false,
+      updatedAtMs: 1,
+      primaryMuscles: ['quads', 'glutes', 'hamstrings', 'calves'],
+      secondaryMuscles: ['abs', 'obliques', 'lowerBack', 'traps'],
+    );
+    await open(tester, existing: restored);
+    await tapSave(tester);
+    expect(saved, isEmpty);
+    expect(find.text('Up to 3'), findsNWidgets(2));
+    await pick(tester, 'Primary muscles *', ['Calves']);
+    await pick(tester, 'Secondary muscles', ['Traps']);
+    expect(find.text('Up to 3'), findsNothing);
+    await tapSave(tester);
+    expect(saved.single.primary, ['quads', 'glutes', 'hamstrings']);
+    expect(saved.single.secondary, ['abs', 'obliques', 'lowerBack']);
+  });
+
   testWidgets('Save stays reachable at text scale 2.0 with the keyboard up', (
     tester,
   ) async {

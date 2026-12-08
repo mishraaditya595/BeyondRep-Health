@@ -46,6 +46,7 @@ class _CustomExerciseSheetState extends State<CustomExerciseSheet> {
       ? widget.existing!.equipment
       : '';
   String? _primaryError;
+  String? _secondaryError;
   String? _error;
 
   static List<String> _known(List<String>? names) => [
@@ -60,8 +61,20 @@ class _CustomExerciseSheetState extends State<CustomExerciseSheet> {
   }
 
   void _save() {
-    if (_primary.isEmpty) {
-      setState(() => _primaryError = 'Pick at least one primary muscle');
+    // The checklist caps new picks; a restored exercise can hold more.
+    final primaryError = _primary.isEmpty
+        ? 'Pick at least one primary muscle'
+        : _primary.length > _maxMuscles
+        ? 'Up to $_maxMuscles'
+        : null;
+    final secondaryError = _secondary.length > _maxMuscles
+        ? 'Up to $_maxMuscles'
+        : null;
+    if (primaryError != null || secondaryError != null) {
+      setState(() {
+        _primaryError = primaryError;
+        _secondaryError = secondaryError;
+      });
       return;
     }
     try {
@@ -112,7 +125,11 @@ class _CustomExerciseSheetState extends State<CustomExerciseSheet> {
         selected: _secondary,
         maxSelected: _maxMuscles,
         disabled: _primary.toSet(),
-        onChanged: (next) => setState(() => _secondary = next),
+        errorText: _secondaryError,
+        onChanged: (next) => setState(() {
+          _secondary = next;
+          _secondaryError = null;
+        }),
       ),
       const SizedBox(height: 8),
       NsDropdown<String>(
