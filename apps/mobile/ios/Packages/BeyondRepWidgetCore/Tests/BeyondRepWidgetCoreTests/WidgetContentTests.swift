@@ -146,6 +146,34 @@ final class WidgetContentTests: XCTestCase {
         XCTAssertEqual(.estimate, try ready(WidgetContent.recovery(i(s, s.expiresAt))).footer)
     }
 
+    func testRecoveryRowsGetFatigueColours() throws {
+        let groups = [
+            RecoveryGroup(group: "A", loadMilli: 150, recovered: false),
+            RecoveryGroup(group: "B", loadMilli: 400, recovered: false),
+            RecoveryGroup(group: "C", loadMilli: 699, recovered: false),
+            RecoveryGroup(group: "D", loadMilli: 700, recovered: false),
+            RecoveryGroup(group: "E", loadMilli: 50, recovered: true),
+        ]
+        let s = T.replacing(full, training: T.replacing(full.training, recovery: groups))
+        let rows = try ready(WidgetContent.recovery(i(s))).body.rows
+        let byGroup = Dictionary(uniqueKeysWithValues: rows.map { ($0.group, $0.colour) })
+        XCTAssertEqual(.fatigueLight, byGroup["A"])
+        XCTAssertEqual(.fatigueModerate, byGroup["B"])
+        XCTAssertEqual(.fatigueModerate, byGroup["C"])
+        XCTAssertEqual(.fatigueHeavy, byGroup["D"])
+        XCTAssertEqual(.training, byGroup["E"])
+        XCTAssertNil(WidgetContent.fatigueColour(loadMilli: 50, recovered: true))
+        XCTAssertEqual(.fatigueHeavy, WidgetContent.fatigueColour(loadMilli: 700, recovered: false))
+    }
+
+    func testRecoveryDescriptionSpeaksLevelBeforeLoad() throws {
+        let groups = [RecoveryGroup(group: "Chest", loadMilli: 640, recovered: false)]
+        let s = T.replacing(full, training: T.replacing(full.training, recovery: groups))
+        let d = try ready(WidgetContent.recovery(i(s))).body.contentDescription
+        let load = try XCTUnwrap(d.firstIndex(of: WidgetText(res: .loadPercent, args: ["64%"])))
+        XCTAssertEqual(WidgetText(res: .fatigueModerate), d[load - 1])
+    }
+
     func testMetricHealthWithoutConnection() throws {
         let r = try ready(WidgetContent.metric(i(try T.load("training_only")), .steps))
         XCTAssertEqual(WidgetText(res: .connectHealth), r.body.stats[0].message)

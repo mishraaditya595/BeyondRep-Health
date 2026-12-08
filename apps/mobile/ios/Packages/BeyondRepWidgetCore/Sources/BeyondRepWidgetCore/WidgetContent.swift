@@ -93,14 +93,25 @@ public enum WidgetContent {
             }
             .prefix(maxRecoveryRows)
             .map { $0.element }
-        let rows = top.map { RecoveryRow(group: $0.group, loadFraction: Float($0.loadMilli) / 1000, recovered: $0.recovered) }
+        let levels = top.map { fatigueColour(loadMilli: $0.loadMilli, recovered: $0.recovered) }
+        let rows = zip(top, levels).map { item, level in
+            RecoveryRow(
+                group: item.group, loadFraction: Float(item.loadMilli) / 1000, recovered: item.recovered,
+                colour: level ?? .training
+            )
+        }
         var rowDesc: [WidgetText] = []
         if rows.isEmpty {
             rowDesc = [phrase(.noRecovery)]
         } else {
-            for r in rows {
+            for (r, level) in zip(rows, levels) {
                 rowDesc.append(valueText(r.group))
-                rowDesc.append(r.recovered ? phrase(.recovered) : phrase(.loadPercent, percent(r.loadFraction)))
+                if let level {
+                    rowDesc.append(phrase(fatigueText(level)))
+                    rowDesc.append(phrase(.loadPercent, percent(r.loadFraction)))
+                } else {
+                    rowDesc.append(phrase(.recovered))
+                }
             }
         }
         let desc = [phrase(.labelRecovery)] + rowDesc + [phrase(.estimatedRecovery)]
@@ -108,6 +119,23 @@ public enum WidgetContent {
             rows: rows, empty: rows.isEmpty ? phrase(.noRecovery) : nil, colour: .training, contentDescription: desc
         )
         return .ready(body: body, footer: .estimate, link: Links.recovery())
+    }
+
+    /// Fatigue colour of a recovery bar: nil when recovered; light below 400, moderate below 700,
+    /// else heavy (the boundary goes to the higher level).
+    public static func fatigueColour(loadMilli: Int, recovered: Bool) -> MetricColour? {
+        if recovered { return nil }
+        if loadMilli < 400 { return .fatigueLight }
+        if loadMilli < 700 { return .fatigueModerate }
+        return .fatigueHeavy
+    }
+
+    static func fatigueText(_ colour: MetricColour) -> TextRes {
+        switch colour {
+        case .fatigueLight: return .fatigueLight
+        case .fatigueModerate: return .fatigueModerate
+        default: return .fatigueHeavy
+        }
     }
 
     public static func sleep(_ i: ContentInputs) -> Content<SleepBody> {

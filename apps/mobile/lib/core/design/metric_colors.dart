@@ -9,6 +9,18 @@ enum NsMetric { training, time, distance, heart, energy, sleep, activity, body }
 /// Steps of the training copper ramp used by calendars and trend bars.
 enum NsTrainingShade { low, mid, high }
 
+/// How fatigued a muscle is, from its 0..1 recovery load (Light, Moderate,
+/// Heavy). A recovered muscle has no level.
+enum FatigueLevel {
+  light('Light'),
+  moderate('Moderate'),
+  heavy('Heavy');
+
+  const FatigueLevel(this.label);
+
+  final String label;
+}
+
 extension NsMetricColors on ThemeData {
   /// Foreground colour for [metric] in the current brightness.
   Color metricColor(NsMetric metric) {
@@ -47,6 +59,25 @@ extension NsMetricColors on ThemeData {
             : BeyondRepPalette.trainingMidLight,
       NsTrainingShade.high =>
         dark ? BeyondRepPalette.trainingDark : BeyondRepPalette.trainingLight,
+    };
+  }
+
+  /// Flat fill of a muscle at fatigue [level] in the current brightness.
+  Color fatigueColor(FatigueLevel level) {
+    final dark = brightness == Brightness.dark;
+    return switch (level) {
+      FatigueLevel.light =>
+        dark
+            ? BeyondRepPalette.fatigueLightDark
+            : BeyondRepPalette.fatigueLightLight,
+      FatigueLevel.moderate =>
+        dark
+            ? BeyondRepPalette.fatigueModerateDark
+            : BeyondRepPalette.fatigueModerateLight,
+      FatigueLevel.heavy =>
+        dark
+            ? BeyondRepPalette.fatigueHeavyDark
+            : BeyondRepPalette.fatigueHeavyLight,
     };
   }
 }

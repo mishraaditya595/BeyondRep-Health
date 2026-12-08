@@ -34,7 +34,9 @@ struct RecoveryDetailView: View {
                                 ZStack(alignment: .leading) {
                                     Capsule().fill(Palette.canvas)
                                     Capsule()
-                                        .fill(Palette.training)
+                                        .fill(
+                                            FatigueLevel.of(loadMilli: group.loadMilli, recovered: group.recovered)
+                                                .map(Palette.fatigue) ?? Palette.secondary)
                                         .frame(width: proxy.size.width * CGFloat(min(1000, max(0, group.loadMilli))) / 1000)
                                 }
                             }
@@ -44,9 +46,8 @@ struct RecoveryDetailView: View {
                         .background(Palette.surface, in: RoundedRectangle(cornerRadius: 10))
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(
-                            group.recovered
-                                ? "\(name(group.group)), recovered"
-                                : "\(name(group.group)), \(min(100, max(0, group.loadMilli / 10))) percent load")
+                            WatchLook.recoverySpoken(
+                                group: name(group.group), loadMilli: group.loadMilli, recovered: group.recovered))
                     }
                     Text("Estimated recovery")
                         .font(.caption2)

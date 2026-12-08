@@ -27,6 +27,9 @@ enum Palette {
     static let activity = metric(.activity)
     static let body = metric(.body)
 
+    /// The colour of a recovery bar by fatigue level.
+    static func fatigue(_ l: FatigueLevel) -> Color { Color(rgb: l.rgb) }
+
     static func metric(_ c: MetricColor) -> Color { Color(rgb: c.rgb) }
 
     /// The colour a status line is drawn in.

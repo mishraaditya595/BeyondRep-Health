@@ -12,6 +12,9 @@
     <string name="widget_days_to_learn">%1$s days to learn</string>
     <string name="widget_day_to_learn">1 day to learn</string>
     <string name="widget_load_percent">Load %1$s</string>
+    <string name="widget_fatigue_light">light fatigue</string>
+    <string name="widget_fatigue_moderate">moderate fatigue</string>
+    <string name="widget_fatigue_heavy">heavy fatigue</string>
     <string name="widget_as_of">As of %1$s</string>
     <string name="widget_unit_bpm">bpm</string>
     <string name="widget_unit_ms">ms</string>

@@ -15,6 +15,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/units/load_units.dart';
 import '../workouts/domain/durations.dart';
+import '../workouts/domain/effort_choice.dart';
 import '../workouts/domain/workout_library_models.dart';
 import '../workouts/domain/live_workout_engine.dart';
 import '../workouts/domain/workout_models.dart';
@@ -493,6 +494,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
           session.sets.where((s) => s.exerciseUuid == exercise.uuid).toList()
             ..sort((a, b) => a.position.compareTo(b.position));
     }
+    final askEffortSetUuid = _askEffortSetUuid(session.sets);
     final restActive =
         checkpoint.restStatus == RestTimerStatus.running ||
         checkpoint.restStatus == RestTimerStatus.paused;
@@ -534,6 +536,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
             exercise: exercise,
             sets: byExercise[exercise.uuid]!,
             enabled: !_busy && !paused,
+            askEffortSetUuid: askEffortSetUuid,
             onSave: (updated, rest) =>
                 _perform((a) => a.saveSet(session, updated, restSeconds: rest)),
             onRemove: (set) => _removeSet(session, set),
@@ -576,6 +579,27 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
   }
 }
 
+/// The set to ask "How hard was that?" about: the most recently completed
+/// working set (ties: higher position), when it has no effort yet.
+String? _askEffortSetUuid(List<WorkoutSetRecord> sets) {
+  WorkoutSetRecord? latest;
+  for (final set in sets) {
+    final at = set.completedAtUtc;
+    if (set.status != WorkoutSetStatus.completed ||
+        set.kind == WorkoutSetKind.warmup ||
+        at == null) {
+      continue;
+    }
+    final best = latest?.completedAtUtc;
+    if (best == null ||
+        at.isAfter(best) ||
+        (at == best && set.position > latest!.position)) {
+      latest = set;
+    }
+  }
+  return latest != null && latest.rpe == null ? latest.uuid : null;
+}
+
 /// One exercise: header, rest choice, a SET / PREVIOUS / load / reps table and
 /// an Add set action.
 class _ExerciseCard extends ConsumerStatefulWidget {
@@ -583,6 +607,7 @@ class _ExerciseCard extends ConsumerStatefulWidget {
     required this.exercise,
     required this.sets,
     required this.enabled,
+    required this.askEffortSetUuid,
     required this.onSave,
     required this.onRemove,
     required this.onAddSet,
@@ -594,6 +619,9 @@ class _ExerciseCard extends ConsumerStatefulWidget {
   final WorkoutExerciseRecord exercise;
   final List<WorkoutSetRecord> sets;
   final bool enabled;
+
+  /// The one set in the session that is asked about effort, if any.
+  final String? askEffortSetUuid;
   final void Function(WorkoutSetRecord set, int? restSeconds) onSave;
   final Future<bool> Function(WorkoutSetRecord set) onRemove;
   final VoidCallback onAddSet;
@@ -796,6 +824,8 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                 number: numbers[widget.sets[index].uuid]!,
                 previous: index < previous.length ? previous[index] : null,
                 enabled: widget.enabled,
+                askEffort: widget.sets[index].uuid == widget.askEffortSetUuid,
+                effortEditable: true,
                 timed: timed,
                 now: clock,
                 restSeconds: rest,
@@ -842,6 +872,8 @@ class SetEditorTile extends StatefulWidget {
     this.previous,
     this.restSeconds = 90,
     this.timed = false,
+    this.askEffort = false,
+    this.effortEditable = false,
     this.now = DateTime.now,
     super.key,
   });
@@ -872,6 +904,14 @@ class SetEditorTile extends StatefulWidget {
   /// A timed exercise logs seconds with a stopwatch instead of reps and load.
   final bool timed;
 
+  /// Show the optional effort question under this set. Only the logger page
+  /// sets it; the watch mirror never asks.
+  final bool askEffort;
+
+  /// The effort pills may show and save, and the tag reopens them. Only the
+  /// logger page sets it; elsewhere the tag is read-only and nothing asks.
+  final bool effortEditable;
+
   /// Wall-clock source for the stopwatch.
   final DateTime Function() now;
 
@@ -887,6 +927,9 @@ class _SetEditorTileState extends State<SetEditorTile> {
   late LoadUnit unit;
   late WorkoutSetKind kind;
   String? error;
+
+  /// The tag was tapped: show the effort chips again.
+  bool _effortOpen = false;
 
   /// A running stopwatch is a draft, like typed values: it is never saved
   /// until the set is recorded.
@@ -920,6 +963,9 @@ class _SetEditorTileState extends State<SetEditorTile> {
         before.status == after.status &&
         before.inputUnit == after.inputUnit &&
         before.completedAtUtc == after.completedAtUtc;
+    if (widget.askEffort != oldWidget.askEffort || before.rpe != after.rpe) {
+      _effortOpen = false;
+    }
     if (sameValues && before.kind == after.kind) {
       return;
     }
@@ -1097,6 +1143,116 @@ class _SetEditorTileState extends State<SetEditorTile> {
     } catch (_) {
       setState(() => error = 'Check that the values are in the valid range.');
     }
+  }
+
+  /// Saves the committed set with the chosen effort. Unsaved edits in the
+  /// fields are not part of it; the committed values replace them.
+  void _chooseEffort(EffortChoice choice) {
+    final s = widget.record;
+    setState(() => _effortOpen = false);
+    widget.onSave(
+      WorkoutSetRecord(
+        uuid: s.uuid,
+        exerciseUuid: s.exerciseUuid,
+        position: s.position,
+        kind: s.kind == WorkoutSetKind.unknown
+            ? WorkoutSetKind.working
+            : s.kind,
+        status: s.status,
+        reps: s.reps,
+        durationSeconds: s.durationSeconds,
+        loadGrams: s.loadGrams,
+        inputUnit: s.inputUnit == LoadUnit.unknown ? LoadUnit.kg : s.inputUnit,
+        rpe: choice.rpe,
+        completedAtUtc: s.completedAtUtc,
+      ),
+      null,
+    );
+  }
+
+  Widget _effort(ThemeData theme) {
+    final s = widget.record;
+    final label = 'Set ${widget.number ?? s.position + 1} effort';
+    final current = EffortChoice.fromRpe(s.rpe);
+    final open = widget.effortEditable && (widget.askEffort || _effortOpen);
+    if (open) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              onTap: _effortOpen && !widget.askEffort
+                  ? () => setState(() => _effortOpen = false)
+                  : null,
+              child: Text(
+                'How hard was that? (optional)',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.mutedColor,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            NsChoicePills<EffortChoice>(
+              selected: current,
+              onSelected: widget.enabled ? _chooseEffort : null,
+              options: [
+                for (final choice in EffortChoice.values)
+                  NsPill(
+                    choice,
+                    choice.word,
+                    detail: widget.timed ? null : choice.hint,
+                    semanticsLabel: widget.timed
+                        ? '$label: ${choice.word}'
+                        : '$label: ${choice.word}, ${choice.spokenHint}',
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+    final rpeValue = s.rpe;
+    if (rpeValue == null) return const SizedBox.shrink();
+    final text = widget.timed && current != null
+        ? current.word
+        : effortTagText(rpeValue);
+    final spoken = current == null ? text : current.word;
+    if (!widget.effortEditable) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: NsTag(text),
+        ),
+      );
+    }
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Semantics(
+        button: true,
+        label: '$label $spoken, change',
+        excludeSemantics: true,
+        onTap: widget.enabled ? () => setState(() => _effortOpen = true) : null,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(99),
+          onTap: widget.enabled
+              ? () => setState(() => _effortOpen = true)
+              : null,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: 1,
+                child: NsTag(text),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   String _previousText(WorkoutSetRecord p) {
@@ -1427,6 +1583,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             ),
+          if (done && !warm) _effort(theme),
         ],
       ),
     );

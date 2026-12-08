@@ -1,3 +1,4 @@
+import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/features/progress/muscle_recovery.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
@@ -131,6 +132,26 @@ MuscleRecovery _recover(Iterable<WorkoutSessionRecord> s) =>
     MuscleRecovery.fromWorkouts(s, _now);
 
 void main() {
+  group('fatigue level', () {
+    test('cut points go to the higher level', () {
+      expect(fatigueLevelOf(0.09), isNull);
+      expect(fatigueLevelOf(0.1), FatigueLevel.light);
+      expect(fatigueLevelOf(0.39), FatigueLevel.light);
+      expect(fatigueLevelOf(0.4), FatigueLevel.moderate);
+      expect(fatigueLevelOf(0.69), FatigueLevel.moderate);
+      expect(fatigueLevelOf(0.7), FatigueLevel.heavy);
+      expect(fatigueLevelOf(1.0), FatigueLevel.heavy);
+    });
+
+    test('levels have labels', () {
+      expect(FatigueLevel.values.map((l) => l.label), [
+        'Light',
+        'Moderate',
+        'Heavy',
+      ]);
+    });
+  });
+
   group('window by group', () {
     test('legs: full now, half at 36 h, gone at 72 h, calves included', () {
       const legs = [
@@ -530,11 +551,54 @@ void main() {
       expect(r.loadOf(Muscle.abs), closeTo(0.15, .001));
     });
 
-    test('long walk is capped at 120 minutes', () {
+    test('a long walk is capped at the walk cap', () {
       final long = _recover([_activity(ActivityKind.walk, 300)]);
       final capped = _recover([_activity(ActivityKind.walk, 120)]);
-      expect(long.loadOf(Muscle.quads), closeTo(0.6, .001));
-      expect(long.loadOf(Muscle.quads), capped.loadOf(Muscle.quads));
+      expect(long.loadOf(Muscle.quads), closeTo(walkLoadCap, .001));
+      expect(capped.loadOf(Muscle.quads), closeTo(walkLoadCap, .001));
+    });
+
+    test('walk is recovered after 12 hours', () {
+      final r = _recover([
+        _activity(ActivityKind.walk, 60, ago: MuscleRecovery.walkWindow),
+      ]);
+      expect(r.loadOf(Muscle.quads), 0);
+      expect(r.groups['Quads'] ?? 0, 0);
+    });
+
+    test('a walk fades over 12 hours', () {
+      final r = _recover([
+        _activity(ActivityKind.walk, 60, ago: const Duration(hours: 6)),
+      ]);
+      expect(r.loadOf(Muscle.quads), closeTo(0.15, .001));
+    });
+
+    test('two walks never pass the walk cap', () {
+      final r = _recover([
+        _activity(ActivityKind.walk, 120),
+        _activity(ActivityKind.walk, 120, ago: const Duration(hours: 1)),
+      ]);
+      expect(r.loadOf(Muscle.quads), lessThanOrEqualTo(walkLoadCap));
+      expect(r.groups['Quads'], lessThanOrEqualTo(walkLoadCap));
+    });
+
+    test('a walk adds to strength load', () {
+      final r = _recover([
+        _fine('legs', const Duration(hours: 36), ['quads']),
+        _activity(ActivityKind.walk, 60),
+      ]);
+      expect(r.loadOf(Muscle.quads), closeTo(0.5 + 0.3, .01));
+      expect(r.groups['Quads'], closeTo(0.5 + 0.3, .01));
+    });
+
+    test('a walk adds to a group load without muscle snapshots', () {
+      final r = _recover([
+        _session('legs', Duration.zero, 'Legs', count: 7, rpe: 5),
+        _activity(ActivityKind.walk, 60),
+      ]);
+      expect(r.loadOf(Muscle.quads), closeTo(0.35 + 0.3, .01));
+      expect(r.groups['Quads'], closeTo(0.3, .01));
+      expect(r.groups['Legs'], closeTo(0.35, .01));
     });
 
     test('swim loads lats and shoulders', () {

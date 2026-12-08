@@ -284,6 +284,83 @@ class NsChip extends StatelessWidget {
   );
 }
 
+/// One option of [NsChoicePills]: a [label] over an optional smaller
+/// [detail]. [semanticsLabel] overrides what screen readers announce.
+class NsPill<T> {
+  const NsPill(this.value, this.label, {this.detail, this.semanticsLabel});
+
+  final T value;
+  final String label;
+  final String? detail;
+  final String? semanticsLabel;
+}
+
+/// A wrapping row of single-choice pills, each its own button. Look comes
+/// from the theme's `chipTheme` (selected = accent fill); a null [onSelected]
+/// disables every pill.
+class NsChoicePills<T> extends StatelessWidget {
+  const NsChoicePills({
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+    super.key,
+  });
+
+  final List<NsPill<T>> options;
+  final T? selected;
+  final ValueChanged<T>? onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted =
+        theme.extension<BeyondRepColors>()?.muted ??
+        theme.colorScheme.onSurfaceVariant;
+    final callback = onSelected;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final option in options)
+          Semantics(
+            button: true,
+            selected: option.value == selected,
+            enabled: callback != null,
+            label:
+                option.semanticsLabel ??
+                (option.detail == null
+                    ? option.label
+                    : '${option.label} ${option.detail}'),
+            excludeSemantics: true,
+            onTap: callback == null ? null : () => callback(option.value),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: ChoiceChip(
+                label: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(option.label),
+                    if (option.detail != null)
+                      Text(
+                        option.detail!,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: option.value == selected ? null : muted,
+                        ),
+                      ),
+                  ],
+                ),
+                selected: option.value == selected,
+                onSelected: callback == null
+                    ? null
+                    : (_) => callback(option.value),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// Pill that opens a menu or sheet: [label] plus a down arrow. [active] uses
 /// the selected chip colours so a chosen filter reads like a selected [NsChip].
 class NsMenuChip extends StatelessWidget {

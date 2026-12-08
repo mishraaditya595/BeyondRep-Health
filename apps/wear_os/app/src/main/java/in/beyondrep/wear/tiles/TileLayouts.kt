@@ -23,7 +23,9 @@ import `in`.beyondrep.wear.core.complication.WatchLink
 import `in`.beyondrep.wear.core.complication.WatchWidgetContent
 import `in`.beyondrep.wear.core.complication.WatchWidgetStrings
 import `in`.beyondrep.wear.core.complication.WatchWidgetText
+import `in`.beyondrep.wear.core.look.FatigueLevel
 import `in`.beyondrep.wear.core.look.MetricColor
+import `in`.beyondrep.wear.core.look.WatchLook
 
 /**
  * ProtoLayout layouts of the four Tiles from the core's `TileContent`. Plain elements only (no
@@ -86,7 +88,7 @@ object TileLayouts {
         } else {
             for (group in tile.groups) {
                 children += groupRow(group)
-                spoken += groupName(group.group)
+                spoken += WatchLook.recoverySpoken(groupName(group.group), group.loadMilli, group.recovered)
             }
             children += text(tile.footer, 10f, SECONDARY)
             spoken += tile.footer
@@ -123,7 +125,7 @@ object TileLayouts {
         val fill = LayoutElementBuilders.Box.Builder()
             .setWidth(dp(BAR_WIDTH * load / 1000f))
             .setHeight(dp(4f))
-            .setModifiers(background(TRAINING, 2f))
+            .setModifiers(background(FatigueLevel.of(group.loadMilli, group.recovered)?.argb?.toInt() ?: SECONDARY, 2f))
             .build()
         val track = LayoutElementBuilders.Box.Builder()
             .setWidth(dp(BAR_WIDTH))

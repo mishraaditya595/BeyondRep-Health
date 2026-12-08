@@ -370,7 +370,23 @@ void main() {
         _build(recovery: const MuscleRecovery({}, groups: {'Arms': 0.0999})),
       );
       expect(s.training.recovery!.single.recovered, isTrue);
-      expect(s.training.recovery!.single.loadMilli, 100);
+      expect(s.training.recovery!.single.loadMilli, 99);
+    });
+
+    test('load milli rounds down so a level never rises', () {
+      final s = _valid(
+        _build(
+          recovery: const MuscleRecovery(
+            {},
+            groups: {'Legs': 0.3996, 'Back': 0.7},
+          ),
+        ),
+      );
+      final byGroup = {
+        for (final g in s.training.recovery!) g.group: g.loadMilli,
+      };
+      expect(byGroup['Legs'], 399);
+      expect(byGroup['Back'], 700);
     });
 
     test('no loaded groups gives no recovery key', () {

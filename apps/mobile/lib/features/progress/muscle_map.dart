@@ -122,7 +122,9 @@ class MuscleMap extends StatelessWidget {
           recovery: recovery,
           silhouette: scheme.onSurface.withValues(alpha: .09),
           idle: scheme.onSurface.withValues(alpha: .2),
-          worked: theme.metricColor(NsMetric.training),
+          light: theme.fatigueColor(FatigueLevel.light),
+          moderate: theme.fatigueColor(FatigueLevel.moderate),
+          heavy: theme.fatigueColor(FatigueLevel.heavy),
           outline: scheme.surface,
           detail: scheme.onSurface.withValues(alpha: .22),
         ),
@@ -137,7 +139,9 @@ class _BodyPainter extends CustomPainter {
     required this.recovery,
     required this.silhouette,
     required this.idle,
-    required this.worked,
+    required this.light,
+    required this.moderate,
+    required this.heavy,
     required this.outline,
     required this.detail,
   });
@@ -146,7 +150,9 @@ class _BodyPainter extends CustomPainter {
   final MuscleRecovery recovery;
   final Color silhouette;
   final Color idle;
-  final Color worked;
+  final Color light;
+  final Color moderate;
+  final Color heavy;
   final Color outline;
   final Color detail;
 
@@ -204,9 +210,12 @@ class _BodyPainter extends CustomPainter {
   void _muscle(Canvas canvas, Muscle muscle, List<Path> paths) {
     final load = recovery.loadOf(muscle);
     final fill = Paint()
-      ..color = load < recoveredBelow
-          ? idle
-          : Color.lerp(worked.withValues(alpha: .4), worked, load)!;
+      ..color = switch (fatigueLevelOf(load)) {
+        null => idle,
+        FatigueLevel.light => light,
+        FatigueLevel.moderate => moderate,
+        FatigueLevel.heavy => heavy,
+      };
     final edge = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = .9
@@ -250,7 +259,9 @@ class _BodyPainter extends CustomPainter {
       old.recovery != recovery ||
       old.silhouette != silhouette ||
       old.idle != idle ||
-      old.worked != worked ||
+      old.light != light ||
+      old.moderate != moderate ||
+      old.heavy != heavy ||
       old.outline != outline ||
       old.detail != detail;
 }
@@ -264,10 +275,28 @@ class MuscleRecoveryCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final recovery = ref.watch(muscleRecoveryProvider);
     final theme = Theme.of(context);
-    final worked =
-        recovery.groups.entries.where((e) => e.value >= recoveredBelow).toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
-    final workedText = worked.map((e) => e.key).join(' · ');
+    // Per level, the groups at that level: the largest load first, then by
+    // name.
+    final byLevel = {
+      for (final level in FatigueLevel.values.reversed)
+        level:
+            <MapEntry<String, double>>[
+              for (final e in recovery.groups.entries)
+                if (fatigueLevelOf(e.value) == level) e,
+            ]..sort((a, b) {
+              final byLoad = b.value.compareTo(a.value);
+              return byLoad != 0 ? byLoad : a.key.compareTo(b.key);
+            }),
+    }..removeWhere((_, groups) => groups.isEmpty);
+    final spoken = byLevel.isEmpty
+        ? 'No muscle group trained recently.'
+        : byLevel.entries
+              .map(
+                (e) =>
+                    '${e.key.label} fatigue: '
+                    '${e.value.map((g) => g.key).join(', ')}.',
+              )
+              .join(' ');
     Widget figure(BodySide side, String label) => Flexible(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 170),
@@ -295,10 +324,7 @@ class MuscleRecoveryCard extends ConsumerWidget {
             const NsCardTitle('Muscle recovery'),
             const SizedBox(height: 14),
             Semantics(
-              label:
-                  'Body map. '
-                  'Recently trained: '
-                  '${worked.isEmpty ? 'none' : worked.map((e) => e.key).join(', ')}.',
+              label: 'Body map. $spoken',
               excludeSemantics: true,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -322,23 +348,32 @@ class MuscleRecoveryCard extends ConsumerWidget {
                     color: theme.colorScheme.onSurface.withValues(alpha: .2),
                     label: 'Recovered',
                   ),
-                  _Legend(
-                    color: theme.metricColor(NsMetric.training),
-                    label: 'Recently trained',
-                  ),
+                  for (final level in FatigueLevel.values)
+                    _Legend(
+                      color: theme.fatigueColor(level),
+                      label: level.label,
+                    ),
                 ],
               ),
             ),
             const SizedBox(height: 10),
-            Center(
-              child: Text(
-                worked.isEmpty
-                    ? 'No muscle group trained recently'
-                    : workedText,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall,
-              ),
-            ),
+            if (byLevel.isEmpty)
+              Center(
+                child: Text(
+                  'No muscle group trained recently',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleSmall,
+                ),
+              )
+            else
+              for (final e in byLevel.entries)
+                Center(
+                  child: Text(
+                    '${e.key.label}: ${e.value.map((g) => g.key).join(', ')}',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
             const SizedBox(height: 8),
             Text(
               'Shaded by sets, reps and effort; fades over 48 to 72 hours.',

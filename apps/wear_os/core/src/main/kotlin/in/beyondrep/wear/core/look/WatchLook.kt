@@ -38,6 +38,32 @@ enum class SleepStageShade(val argb: Long) {
     AWAKE(0xFFB5AA9F),
 }
 
+/** How tired a muscle group is, from its load on the wire. Dark values only. A recovered group has no level. */
+enum class FatigueLevel(val argb: Long, val spoken: String) {
+    LIGHT(0xFFE8C8A0, "light fatigue"),
+    MODERATE(0xFFE49160, "moderate fatigue"),
+    HEAVY(0xFFDF5A42, "heavy fatigue"),
+    ;
+
+    companion object {
+        /** Null when recovered; light below 400, moderate below 700, else heavy (a boundary goes to the higher level). */
+        fun of(loadMilli: Int, recovered: Boolean): FatigueLevel? = when {
+            recovered -> null
+            loadMilli < 400 -> LIGHT
+            loadMilli < 700 -> MODERATE
+            else -> HEAVY
+        }
+    }
+}
+
+/** The four words asked after a set. The RPE sent is unchanged. */
+enum class EffortChoice(val word: String, val hint: String, val spoken: String, val rpe: Double) {
+    EASY("Easy", "4+ left", "Easy, 4 or more reps left", 6.0),
+    GOOD("Good", "2-3 left", "Good, 2 to 3 reps left", 7.5),
+    HARD("Hard", "1 left", "Hard, 1 rep left", 9.0),
+    MAX("Max", "0 left", "Max, 0 reps left", 10.0),
+}
+
 /** The energy band as the phone sends it on the wire. An unknown wire string has no band and no word. */
 enum class EnergyBand(val wire: String, val word: String, val isWarning: Boolean) {
     GOOD("good", "Good", false),
@@ -61,6 +87,12 @@ data class StatLine(
 )
 
 object WatchLook {
+    /** "Chest, recovered" or "Chest, heavy fatigue, 70 percent load". */
+    fun recoverySpoken(group: String, loadMilli: Int, recovered: Boolean): String {
+        val level = FatigueLevel.of(loadMilli, recovered) ?: return "$group, recovered"
+        return "$group, ${level.spoken}, ${loadMilli.coerceIn(0, 1000) / 10} percent load"
+    }
+
     /** `m:ss`, or `h:mm:ss` from an hour on; a negative duration reads "0:00". */
     fun clock(duration: Duration): String {
         val total = maxOf(0L, duration.seconds)

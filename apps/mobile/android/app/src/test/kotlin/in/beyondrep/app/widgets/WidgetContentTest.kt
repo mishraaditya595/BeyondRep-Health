@@ -171,6 +171,35 @@ class WidgetContentTest {
     }
 
     @Test
+    fun recoveryRowsGetFatigueColours() {
+        val groups = listOf(
+            RecoveryGroup("A", 150, false),
+            RecoveryGroup("B", 400, false),
+            RecoveryGroup("C", 699, false),
+            RecoveryGroup("D", 700, false),
+            RecoveryGroup("E", 50, true),
+        )
+        val s = full.copy(training = full.training.copy(recovery = groups))
+        val byGroup = ready(WidgetContent.recovery(inputs(s))).body.rows.associate { it.group to it.colour }
+        assertEquals(MetricColour.FATIGUE_LIGHT, byGroup["A"])
+        assertEquals(MetricColour.FATIGUE_MODERATE, byGroup["B"])
+        assertEquals(MetricColour.FATIGUE_MODERATE, byGroup["C"])
+        assertEquals(MetricColour.FATIGUE_HEAVY, byGroup["D"])
+        assertEquals(MetricColour.TRAINING, byGroup["E"])
+        assertNull(WidgetContent.fatigueColour(50, true))
+        assertEquals(MetricColour.FATIGUE_HEAVY, WidgetContent.fatigueColour(700, false))
+    }
+
+    @Test
+    fun recoveryDescriptionSpeaksLevelBeforeLoad() {
+        val s = full.copy(training = full.training.copy(recovery = listOf(RecoveryGroup("Chest", 640, false))))
+        val d = ready(WidgetContent.recovery(inputs(s))).body.contentDescription
+        val load = d.indexOf(Text(TextRes.LOAD_PERCENT, listOf("64%")))
+        assertTrue(load > 0)
+        assertEquals(Text(TextRes.FATIGUE_MODERATE), d[load - 1])
+    }
+
+    @Test
     fun metricHealthWithoutConnection() {
         val r = ready(WidgetContent.metric(inputs(load("training_only")), Metric.STEPS))
         assertEquals(Text(TextRes.CONNECT_HEALTH), r.body.stats[0].message)

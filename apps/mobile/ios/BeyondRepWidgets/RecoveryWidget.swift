@@ -26,13 +26,13 @@ struct RecoveryView: View {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(0..<min(3, recovery.rows.count), id: \.self) { index in
-                            RecoveryLine(row: recovery.rows[index], colour: recovery.colour)
+                            RecoveryLine(row: recovery.rows[index])
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(3..<max(3, recovery.rows.count), id: \.self) { index in
-                            RecoveryLine(row: recovery.rows[index], colour: recovery.colour)
+                            RecoveryLine(row: recovery.rows[index])
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -44,7 +44,6 @@ struct RecoveryView: View {
 
 struct RecoveryLine: View {
     let row: RecoveryRow
-    let colour: MetricColour
 
     var body: some View {
         HStack(spacing: 4) {
@@ -57,7 +56,7 @@ struct RecoveryLine: View {
             if row.recovered {
                 SecondaryLine(WidgetUI.text(WidgetText(res: .recovered)))
             } else {
-                LoadBar(fraction: row.loadFraction, colour: colour, width: 36)
+                LoadBar(fraction: row.loadFraction, colour: row.colour, width: 36)
             }
         }
     }

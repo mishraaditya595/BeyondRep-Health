@@ -252,6 +252,23 @@ void main() {
     await h.close();
   });
 
+  testWidgets('the mirror never asks effort and its tag does not reopen', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    await h.pump();
+    await h.receive(_state());
+    const question = 'How hard was that? (optional)';
+    expect(find.text(question), findsNothing);
+    expect(find.text('RPE 8'), findsOneWidget);
+    await tester.tap(find.text('RPE 8'));
+    await tester.pumpAndSettle();
+    expect(find.text(question), findsNothing);
+    expect(find.text('Easy'), findsNothing);
+    expect(h.commands, isEmpty);
+    await h.close();
+  });
+
   testWidgets('logging a set shows Saving until the watch applied it', (
     tester,
   ) async {

@@ -51,6 +51,80 @@ public enum SleepStageShade: CaseIterable {
     }
 }
 
+/// How tired a muscle group is, from its load on the wire. Dark values only.
+/// A recovered group has no level.
+public enum FatigueLevel: CaseIterable, Equatable {
+    case light, moderate, heavy
+
+    public var rgb: UInt32 {
+        switch self {
+        case .light: return 0xE8C8A0
+        case .moderate: return 0xE49160
+        case .heavy: return 0xDF5A42
+        }
+    }
+
+    /// The level word for VoiceOver, lower case.
+    public var spoken: String {
+        switch self {
+        case .light: return "light fatigue"
+        case .moderate: return "moderate fatigue"
+        case .heavy: return "heavy fatigue"
+        }
+    }
+
+    /// nil when recovered; light below 400, moderate below 700, else heavy
+    /// (a boundary goes to the higher level).
+    public static func of(loadMilli: Int, recovered: Bool) -> FatigueLevel? {
+        if recovered { return nil }
+        if loadMilli < 400 { return .light }
+        if loadMilli < 700 { return .moderate }
+        return .heavy
+    }
+}
+
+/// The four words asked after a set. The RPE sent is unchanged.
+public enum EffortChoice: CaseIterable, Equatable {
+    case easy, good, hard, max
+
+    public var word: String {
+        switch self {
+        case .easy: return "Easy"
+        case .good: return "Good"
+        case .hard: return "Hard"
+        case .max: return "Max"
+        }
+    }
+
+    public var hint: String {
+        switch self {
+        case .easy: return "4+ left"
+        case .good: return "2-3 left"
+        case .hard: return "1 left"
+        case .max: return "0 left"
+        }
+    }
+
+    /// For VoiceOver, e.g. "Hard, 1 rep left".
+    public var spoken: String {
+        switch self {
+        case .easy: return "Easy, 4 or more reps left"
+        case .good: return "Good, 2 to 3 reps left"
+        case .hard: return "Hard, 1 rep left"
+        case .max: return "Max, 0 reps left"
+        }
+    }
+
+    public var rpe: Double {
+        switch self {
+        case .easy: return 6
+        case .good: return 7.5
+        case .hard: return 9
+        case .max: return 10
+        }
+    }
+}
+
 /// The energy band as the phone sends it on the wire. An unknown wire string
 /// has no band and no word.
 public enum EnergyBand: String {
@@ -89,6 +163,14 @@ public struct StatLine: Equatable {
 }
 
 public enum WatchLook {
+    /// "Chest, recovered" or "Chest, heavy fatigue, 70 percent load".
+    public static func recoverySpoken(group: String, loadMilli: Int, recovered: Bool) -> String {
+        guard let level = FatigueLevel.of(loadMilli: loadMilli, recovered: recovered) else {
+            return "\(group), recovered"
+        }
+        return "\(group), \(level.spoken), \(min(100, max(0, loadMilli / 10))) percent load"
+    }
+
     /// `m:ss`, or `h:mm:ss` from an hour on; a negative time reads "0:00".
     public static func clock(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds))
