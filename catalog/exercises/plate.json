@@ -97,5 +97,105 @@
       "Keep your back long"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.plate-car-driver",
+    "name": "Plate car driver",
+    "aliases": [
+      "Car drivers"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "forearms",
+      "abs"
+    ],
+    "equipment": [
+      "plate"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a plate at the 3 and 9 o'clock positions with your arms straight out",
+      "Rotate the plate left and right like a steering wheel",
+      "Keep your arms level and your torso still",
+      "Use a light plate"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.plate-pinch-hold",
+    "name": "Plate pinch hold",
+    "aliases": [
+      "Plate pinch",
+      "Standing Olympic plate hand squeeze"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "plate",
+      "other"
+    ],
+    "category": "isolation",
+    "mode": "duration",
+    "cues": [
+      "Pinch a plate or two smooth plates together between your fingers and thumb",
+      "Stand tall and let your arm hang at your side",
+      "Hold for the target time",
+      "Set it down before your grip fails completely"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.plate-reverse-curl",
+    "name": "Plate reverse curl",
+    "aliases": [
+      "Reverse plate curls"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms",
+      "biceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "plate"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a plate with an overhand grip at your thighs",
+      "Keep your elbows beside your torso",
+      "Curl the plate toward your chest",
+      "Lower until your arms are straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.wrist-roller",
+    "name": "Wrist roller",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "other"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the roller with your arms straight out in front of you",
+      "Roll the rope up by turning your wrists",
+      "Reverse and lower the weight slowly",
+      "Use a light load and stop when your forearms tire"
+    ],
+    "status": "active"
   }
 ]

@@ -264,7 +264,8 @@
     "id": "builtin.v1.hack-squat-machine",
     "name": "Hack squat machine",
     "aliases": [
-      "Hack squat"
+      "Hack squat",
+      "Narrow stance hack squats"
     ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
@@ -290,7 +291,9 @@
   {
     "id": "builtin.v1.smith-machine-squat",
     "name": "Smith machine squat",
-    "aliases": [],
+    "aliases": [
+      "Chair squat"
+    ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
       "quads",
@@ -516,7 +519,9 @@
   {
     "id": "builtin.v1.leg-press-calf-raise",
     "name": "Leg press calf raise",
-    "aliases": [],
+    "aliases": [
+      "Calf press machine"
+    ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
       "calves"
@@ -772,7 +777,9 @@
   {
     "id": "builtin.v1.machine-shrug",
     "name": "Machine shrug",
-    "aliases": [],
+    "aliases": [
+      "Calf-machine shoulder shrug"
+    ],
     "muscleGroup": "Back",
     "primaryMuscles": [
       "traps"
@@ -817,6 +824,396 @@
       "Extend backward by straightening your lower back",
       "Stop when your torso is upright without leaning back further",
       "Return forward with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.smith-machine-bent-over-row",
+    "name": "Smith machine bent-over row",
+    "aliases": [
+      "Smith machine bent over row"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "lowerBack"
+    ],
+    "equipment": [
+      "machine"
+    ],
+    "category": "pull_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the Smith bar with an overhand grip and hinge forward with a flat back",
+      "Keep your knees soft and your arms straight",
+      "Pull the bar toward your lower ribs",
+      "Lower until your arms are straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.smith-machine-calf-raise",
+    "name": "Smith machine calf raise",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "calves"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "machine",
+      "other"
+    ],
+    "category": "calf",
+    "mode": "reps_load",
+    "cues": [
+      "Set a low block under the balls of your feet and the bar across your upper back",
+      "Lower your heels as far as you control",
+      "Rise as high as you can on your toes",
+      "Pause briefly at the top"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.smith-machine-close-grip-bench-press",
+    "name": "Smith machine close-grip bench press",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "triceps",
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "machine",
+      "bench"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a bench under the Smith bar and hold it with a grip inside your shoulders",
+      "Unrack and lower the bar to your lower chest with your elbows close",
+      "Press back up to lockout",
+      "Rack the bar by turning your wrists"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.smith-machine-decline-press",
+    "name": "Smith machine decline press",
+    "aliases": [
+      "Decline Smith press"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "machine",
+      "bench"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Set a decline bench under the Smith bar",
+      "Unrack and lower the bar to your lower chest",
+      "Press back up to lockout",
+      "Rack the bar by turning your wrists"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.smith-machine-stiff-leg-deadlift",
+    "name": "Smith machine stiff-leg deadlift",
+    "aliases": [
+      "Smith machine stiff-legged deadlift"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "lowerBack",
+      "forearms"
+    ],
+    "equipment": [
+      "machine"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the Smith bar at your thighs with your knees nearly straight",
+      "Hinge at the hips and slide the bar down your legs",
+      "Stop when your back would round",
+      "Stand tall by driving your hips forward"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.smith-machine-upright-row",
+    "name": "Smith machine upright row",
+    "aliases": [
+      "Smith machine one-arm upright row"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "biceps"
+    ],
+    "equipment": [
+      "machine"
+    ],
+    "category": "pull_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the Smith bar with a grip about shoulder width",
+      "Lead with your elbows and pull the bar up toward your chest",
+      "Stop at about chest height",
+      "Lower with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.smith-machine-single-leg-split-squat",
+    "name": "Smith machine single-leg split squat",
+    "aliases": [
+      "Smith single-leg split squat"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "equipment": [
+      "machine",
+      "bench"
+    ],
+    "category": "lunge",
+    "mode": "reps_load",
+    "cues": [
+      "Place your rear foot on a bench behind you and the bar across your upper back",
+      "Step your front foot forward and brace",
+      "Lower straight down until your back knee nearly touches the floor",
+      "Press through your front foot to stand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.lever-deadlift-machine",
+    "name": "Lever deadlift machine",
+    "aliases": [
+      "Leverage deadlift"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "machine"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Stand on the platform and hold the handles at your sides",
+      "Set your back flat and your chest up",
+      "Push through your feet and stand tall",
+      "Lower the handles with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.decline-chest-press-machine",
+    "name": "Decline chest press machine",
+    "aliases": [
+      "Leverage decline chest press"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "machine"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Sit with your back against the pad and the handles beside your lower chest",
+      "Press the handles forward until your arms are straight",
+      "Keep your shoulders back and down",
+      "Return with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.high-row-machine",
+    "name": "High row machine",
+    "aliases": [
+      "Leverage high row"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "machine"
+    ],
+    "category": "pull_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Sit tall with your chest against the pad and take the handles",
+      "Pull the handles toward your upper ribs",
+      "Squeeze your shoulder blades together",
+      "Return to straight arms with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.preacher-curl-machine",
+    "name": "Preacher curl machine",
+    "aliases": [
+      "Machine preacher curls"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "machine"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Adjust the seat so your upper arms rest flat on the pad",
+      "Curl the handles toward your shoulders",
+      "Keep your shoulders down",
+      "Lower until your arms are nearly straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.standing-leg-curl-machine",
+    "name": "Standing leg curl machine",
+    "aliases": [
+      "Standing leg curl"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "machine"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Stand facing the machine with the pad behind one ankle",
+      "Brace on the handles and keep your hips square",
+      "Curl your heel toward your glutes",
+      "Lower with control and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.lying-machine-squat",
+    "name": "Lying machine squat",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "machine"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Lie back on the machine with your shoulders under the pads",
+      "Release the safeties and lower your knees toward your chest",
+      "Keep your lower back against the pad",
+      "Press through your feet to extend your legs"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.lying-t-bar-row",
+    "name": "Lying T-bar row",
+    "aliases": [],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "machine"
+    ],
+    "category": "pull_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Lie chest down on the pad and take the handles",
+      "Pull your elbows back and up toward your hips",
+      "Squeeze your shoulder blades together",
+      "Lower until your arms are straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.single-leg-leg-extension",
+    "name": "Machine single-leg leg extension",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "machine"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Sit with the pad on one ankle and your back against the seat",
+      "Extend your knee until your leg is straight",
+      "Pause briefly at the top",
+      "Lower slowly and finish one side first"
     ],
     "status": "active"
   }

@@ -78,7 +78,7 @@ Release 2 grows the library from 18 to 240 exercises in `catalog/exercises/` (on
 
 - **Modes are permanent per ID.** `catalog_validate.py` (run in CI and by `publish`) rejects a release that changes the mode recorded for an ID in `releases.lock.json`, the server keeps every published release row immutable, and the phone never changes the mode of a stored exercise. The server does not compare modes across releases itself: the CI check and the generated-migration workflow are the guard. A wrong mode is fixed by retiring the ID and publishing a new one.
 - **Loggable modes only.** Rep exercises use `reps_load` (bodyweight ones too, where load is optional added weight) and holds use `duration`. No `reps` or `duration_load` exercise is added, because a mode is fixed per ID forever and the app cannot log those modes yet. Carries and bodyweight `reps` come with the stage that makes them loggable.
-- **Categories.** `mobility` and `conditioning` are left out: their reps or seconds are not meaningful training data for recovery.
+- **Categories.** `mobility` and `conditioning` are left out of release 2: their reps or seconds are not meaningful training data for recovery. Release 6 changes this for `conditioning` only: plyometric jumps and throws use it (see "Coverage expansion (release 6)"). `mobility` stays unused.
 - **Writing.** 2 to 4 cues in plain imperative English with no trailing full stop; each covers setup, the movement or a safety point. No outcome or medical claims. Aliases are only other names for the same movement (a chin-up is not an alias of a pull-up). Names follow "Equipment + movement" and are unique ignoring case; no alias equals another exercise's name.
 - **Muscles.** 1 to 3 primary muscles (main movers only); secondary muscles are only real assisting muscles. The 14-muscle vocabulary has no rhomboids or adductors, so rows use `traps` for the mid-back and there is no hip adduction exercise. Each muscle is primary in at least 5 exercises. Primary means a main muscle the described execution trains, not every force contributor or stabiliser: hinges done with a neutral spine (good mornings, 45-degree back extensions, reverse hypers) list the lower back as secondary, and the lower back is primary only where the spine itself extends or holds the load. These are heuristics for the recovery model, not measured fatigue. Adductors, hip flexors, rhomboids and serratus anterior are future vocabulary candidates; adding a muscle needs an app update and a server migration first.
 - **Unilateral exercises.** Reps or seconds are per side, and one logged set covers both sides.
@@ -119,9 +119,34 @@ Release 4 is `supabase/migrations/20261126050000_catalog_release_4.sql`, publish
 
 Release 5 is `supabase/migrations/20261130110000_catalog_release_5.sql` (schema 2, `minAppCatalogSchema` 2): the same 240 exercises, 38 templates and 17 programs, with every program converted mechanically from its week to an ordered `workouts` list (a template repeated within the week appears once) and descriptions that no longer describe a fixed week. Not published to any Supabase project and not released. Publish with `python3 scripts/catalog_build.py publish --timestamp <ts> --published-at <iso> --schema-version 2 --min-app-schema 2`; without the flags a release keeps the previous lock entry's versions, and the lock now records both. Deployed only by the manual `supabase-database` job; a build from before stage 4 keeps its cached release 4 and shows "update the app".
 
+## Coverage expansion (release 6)
+
+Release 6 makes every Free Exercise DB strength, powerlifting, Olympic weightlifting and plyometrics movement (718 rows) findable, either as its own exercise or as a search name (alias) of the same movement. It is **implemented in source only**: the migration is generated but not published to any Supabase project, and nothing is released. Design: [spec](superpowers/specs/2026-12-07-catalogue-expansion-design.md) (stage 1), plan: [plan](superpowers/plans/2026-12-08-catalogue-release-6.md).
+
+`catalog/coverage/free-exercise-db.json` records every source row once, and `tool/test_catalog_coverage.py` checks it against `catalog/exercises/`. The release build ignores that folder. Outcomes:
+
+- **covered:** the same movement as an exercise that already exists, so nothing is added. Variants of a legacy exercise are always `covered`, because `legacy.json` never changes.
+- **alias:** the same movement as a non-legacy exercise (existing or new), added as a search name of that exercise. An alias never changes a grip, stance, angle, side or implement (`test_alias_outcomes_do_not_change_grip_or_implement`).
+- **new:** a different movement. It becomes an exercise that follows every rule in "Content rules (release 2, stage 5)" plus the rules below.
+- **stage2:** the main mover is outside the 14-muscle vocabulary (adductors, neck, hip flexors) or the move is a timed non-training move. Waits for stage 2 of the spec.
+- **stage3:** carries, sleds, strongman implements, sprints and drills that need distance or weight-for-time logging. Waits for stage 3.
+- **duplicate:** another row already lands on the same outcome. Release 6 has none, because a second name for the same movement is kept as an alias so it can still be searched.
+
+`borderline: true` marks a row where a lifter could reasonably disagree. The owner reads these first in the review sheet.
+
+Rules added by release 6:
+
+- **Plyometrics are `conditioning`.** Jumps, hops, bounds and throws use category `conditioning` with mode `reps_load` and `bodyweight` equipment (or the implement they use). They do load the legs and arms, so they count on the recovery map. Plyometric sets count as full working sets on the recovery map, and swap suggestions for squats may now list jumps after the squats. A plyometric source row that only holds a position for time is `stage2`, never a `duration` conditioning exercise.
+- **Olympic lifts use the closest existing category.** Cleans, snatches, high pulls, pulls, shrugs and deadlifts from the platform are `hinge`; jerks and push presses are `push_vertical`; overhead squats, snatch balance and front-rack squats are `squat`.
+- **Accommodating resistance.** Bands and chains on a bench press, squat or deadlift are their own exercises (the load curve changes the lift). On a box squat, sumo deadlift, floor press or rack pull they are `covered` by the plain lift and flagged borderline.
+- **Implements outside the vocabulary** (medicine ball, exercise ball, chains, blocks, boards, landmine, rack) add `other`, and the first cue names the implement, as for landmines in release 2.
+- **Movement keys.** No two active exercises may share the same name once `standing`, `seated`, `the`, `a` and `with` are removed and the words sorted, except the pairs that are different lifts (seated and standing calf raises, seated and standard good morning), which the test lists by id.
+- **Findability.** Search matches every word of a query against the name, an alias, the muscle group, the equipment or a primary muscle (`matchesExerciseQuery`), and a plural does not match a singular. Every `new` and `alias` row can be found by its full source name. A `covered` row may need the main words only.
+- The snapshot stays schema 2 with `minAppCatalogSchema` 2, and templates and programs do not change.
+
 ## Provenance and licence
 
-All text is original BeyondRep writing under MPL-2.0 (`catalog/PROVENANCE.md`). No third-party text or media. A checklist source may be used for coverage only after its licence is recorded there. Release 2 used the public-domain Free Exercise DB (github.com/yuhonas/free-exercise-db, Unlicense) only as a checklist of which movements exist; no text, wording or muscle tags were copied.
+All text is original BeyondRep writing under MPL-2.0 (`catalog/PROVENANCE.md`). No third-party text or media. A checklist source may be used for coverage only after its licence is recorded there. Release 2 used the public-domain Free Exercise DB (github.com/yuhonas/free-exercise-db, Unlicense) only as a checklist of which movements exist; no text, wording or muscle tags were copied. Release 6 used it again, only as a coverage checklist (`catalog/coverage/free-exercise-db.json` records source movement names next to where each landed); every new name, alias, cue and muscle tag is original BeyondRep writing.
 
 ## Release gate
 

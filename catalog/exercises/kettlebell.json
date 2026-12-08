@@ -164,7 +164,10 @@
     "id": "builtin.v1.kb-clean",
     "name": "Kettlebell clean",
     "aliases": [
-      "One-arm kettlebell clean"
+      "One-arm kettlebell clean",
+      "Alternating kettlebell hang clean",
+      "Kettlebell dead clean",
+      "Kettlebell hang clean"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -225,7 +228,9 @@
     "name": "Kettlebell overhead press",
     "aliases": [
       "One-arm kettlebell press",
-      "Kettlebell military press"
+      "Kettlebell military press",
+      "Alternating kettlebell press",
+      "Kettlebell seesaw press"
     ],
     "muscleGroup": "Shoulders",
     "primaryMuscles": [
@@ -280,7 +285,8 @@
     "id": "builtin.v1.kb-row",
     "name": "One-arm kettlebell row",
     "aliases": [
-      "Single-arm kettlebell row"
+      "Single-arm kettlebell row",
+      "Alternating kettlebell row"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -308,7 +314,9 @@
   {
     "id": "builtin.v1.kb-floor-press",
     "name": "Kettlebell floor press",
-    "aliases": [],
+    "aliases": [
+      "Alternating kettlebell floor press"
+    ],
     "muscleGroup": "Chest",
     "primaryMuscles": [
       "chest",
@@ -334,7 +342,8 @@
     "id": "builtin.v1.kb-windmill",
     "name": "Kettlebell windmill",
     "aliases": [
-      "Windmill"
+      "Windmill",
+      "Advanced kettlebell windmill"
     ],
     "muscleGroup": "Core",
     "primaryMuscles": [
@@ -364,7 +373,9 @@
     "name": "Kettlebell Turkish get-up",
     "aliases": [
       "Turkish get-up",
-      "TGU"
+      "TGU",
+      "Kettlebell Turkish get-up (lunge style)",
+      "Kettlebell Turkish get-up (squat style)"
     ],
     "muscleGroup": "Core",
     "primaryMuscles": [
@@ -439,6 +450,765 @@
       "Keep your elbows pointing forward",
       "Lower behind your head under control",
       "Extend back to straight arms"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-alternating-renegade-row",
+    "name": "Kettlebell alternating renegade row",
+    "aliases": [
+      "Alternating renegade row"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "shoulders",
+      "obliques"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "pull_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Set up in a push-up position with a hand on each kettlebell and your feet wide",
+      "Brace your core and keep your hips level",
+      "Row one kettlebell toward your hip without twisting",
+      "Lower it and alternate sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-bent-press",
+    "name": "Kettlebell bent press",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "glutes"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Clean a kettlebell to your shoulder and keep your eyes on it",
+      "Push your hips out to the side and lean away",
+      "Press the weight up as your torso lowers",
+      "Stand tall with the kettlebell overhead, then reverse"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-bottoms-up-clean",
+    "name": "Kettlebell bottoms-up clean",
+    "aliases": [
+      "Bottoms-up clean from the hang position"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "forearms",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "shoulders"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hang a kettlebell in one hand and hinge back",
+      "Drive your hips forward and pull the bell up close to your body",
+      "Catch it upside down at your shoulder with a tight grip",
+      "Lower it back to the hang with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-double-clean",
+    "name": "Double kettlebell clean",
+    "aliases": [
+      "Two-arm kettlebell clean",
+      "Double kettlebell alternating hang clean"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "traps",
+      "shoulders",
+      "forearms"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a kettlebell in each hand and hinge back",
+      "Drive your hips forward and pull both bells close to your body",
+      "Catch them in the front rack at your shoulders",
+      "Lower back to the hang with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-double-jerk",
+    "name": "Double kettlebell jerk",
+    "aliases": [
+      "Two-arm kettlebell jerk"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "quads",
+      "glutes"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Start with both kettlebells in the front rack",
+      "Dip and drive with your legs to send the bells overhead",
+      "Lock your arms and stand tall",
+      "Lower the bells back to the rack with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-double-push-press",
+    "name": "Double kettlebell push press",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "quads"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Start with both kettlebells in the front rack",
+      "Dip a little and drive with your legs",
+      "Press the bells to straight arms overhead",
+      "Lower back to the rack"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-double-snatch",
+    "name": "Double kettlebell snatch",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "traps",
+      "quads"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a kettlebell in each hand and hinge back",
+      "Drive your hips forward and pull both bells up close to your body",
+      "Punch your hands through to lock the bells overhead",
+      "Lower back to the hang with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-double-windmill",
+    "name": "Double kettlebell windmill",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "hamstrings",
+      "glutes"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Hold one kettlebell overhead and one at your shoulder or in the other hand",
+      "Turn your feet slightly out and push your hip to the side",
+      "Hinge down while looking at the overhead bell",
+      "Stand back up by driving your hips forward"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-double-overhead-press",
+    "name": "Double kettlebell overhead press",
+    "aliases": [
+      "Two-arm kettlebell military press"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "traps"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Start with both kettlebells in the front rack",
+      "Brace and press both bells overhead",
+      "Keep your ribs down and your wrists straight",
+      "Lower back to the rack with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-two-arm-row",
+    "name": "Kettlebell two-arm row",
+    "aliases": [
+      "Two-arm kettlebell row"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "lowerBack"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "pull_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Hinge forward with a flat back and a kettlebell in each hand",
+      "Row both bells toward your hips",
+      "Squeeze your shoulder blades at the top",
+      "Lower until your arms are straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-arnold-press",
+    "name": "Kettlebell Arnold press",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the kettlebells at chest height with your palms facing you",
+      "Rotate your palms away as you press overhead",
+      "Lock your arms at the top",
+      "Reverse the rotation as you lower"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-figure-8",
+    "name": "Kettlebell figure 8",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs",
+      "obliques"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "forearms"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Stand with a wide stance and hinge slightly",
+      "Pass the kettlebell around one leg and between your legs",
+      "Take it with the other hand and circle the other leg",
+      "Keep your back flat and your core braced"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-halo-overhead-extension",
+    "name": "Kettlebell halo with overhead extension",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the kettlebell upside down by the horns at chest height",
+      "Circle it around your head in a halo",
+      "Extend your arms overhead to straighten the elbows",
+      "Lower it back to your chest and repeat"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-pass-between-legs",
+    "name": "Kettlebell pass between the legs",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Stand with a wide stance and a kettlebell in one hand",
+      "Hinge slightly and pass it between your legs to your other hand",
+      "Keep your back flat and your core braced",
+      "Bring it back around and repeat in the other direction"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-pirate-ship",
+    "name": "Kettlebell pirate ship",
+    "aliases": [
+      "Kettlebell pirate ships"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "obliques",
+      "abs"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a kettlebell by the horns at chest height",
+      "Move it in a circle in front of you with straight arms",
+      "Brace your core and keep your hips still",
+      "Reverse the direction after half the reps"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-pistol-squat",
+    "name": "Kettlebell pistol squat",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a kettlebell at your chest and stand on one leg",
+      "Extend your free leg forward and sit back and down",
+      "Keep your heel flat and your torso upright",
+      "Drive through your foot to stand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-seated-press",
+    "name": "Kettlebell seated press",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "abs"
+    ],
+    "equipment": [
+      "kettlebell",
+      "bench"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Sit tall with a kettlebell in the rack position",
+      "Brace your core and press it overhead",
+      "Keep your wrist straight and your ribs down",
+      "Lower back to your shoulder and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-sumo-high-pull",
+    "name": "Kettlebell sumo high pull",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "hamstrings",
+      "shoulders"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Stand with a wide stance holding a kettlebell between your feet",
+      "Stand up fast and pull the bell to chest height with your elbows high",
+      "Keep the bell close to your body",
+      "Lower with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-thruster",
+    "name": "Kettlebell thruster",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "triceps"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a kettlebell or two in the front rack and squat down",
+      "Drive up and press the weight overhead in one motion",
+      "Lock out at the top",
+      "Lower back to the rack and into the next squat"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-clean-and-jerk",
+    "name": "Kettlebell clean and jerk",
+    "aliases": [
+      "One-arm kettlebell clean and jerk"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "quads",
+      "triceps"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Clean the kettlebell to your shoulder and stand tall",
+      "Dip and drive with your legs to send it overhead",
+      "Lock your arm and stand tall",
+      "Lower it to your shoulder, then to the hang"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-jerk",
+    "name": "Kettlebell jerk",
+    "aliases": [
+      "One-arm kettlebell jerk"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "quads",
+      "glutes"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Start with the kettlebell in the rack position",
+      "Dip and drive with your legs to send it overhead",
+      "Lock your arm and stand tall",
+      "Lower it back to the rack with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-side-press",
+    "name": "Kettlebell side press",
+    "aliases": [
+      "One-arm kettlebell military press to the side"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "obliques",
+      "triceps"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the kettlebell in the rack with your feet wider than your hips",
+      "Lean away from the bell and press it overhead",
+      "Push your hip toward the pressing side",
+      "Lower back to the rack"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-one-arm-swing",
+    "name": "Kettlebell one-arm swing",
+    "aliases": [
+      "One-arm kettlebell swings"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "shoulders",
+      "forearms"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hinge back with the kettlebell in one hand",
+      "Drive your hips forward to swing the bell to chest height",
+      "Keep your back flat and your arm relaxed",
+      "Let it fall back between your legs and hinge again"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-open-palm-clean",
+    "name": "Kettlebell open-palm clean",
+    "aliases": [
+      "One-arm open palm kettlebell clean",
+      "Open palm kettlebell clean"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "forearms",
+      "shoulders"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hinge back with the kettlebell in one hand",
+      "Drive your hips forward and let the bell flip onto your open palm",
+      "Catch it softly at your shoulder",
+      "Lower back to the hang with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-one-arm-overhead-squat",
+    "name": "Kettlebell one-arm overhead squat",
+    "aliases": [
+      "One-arm overhead kettlebell squats"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "abs"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Clean and press a kettlebell overhead with one arm",
+      "Lock your elbow and brace your core",
+      "Squat down while keeping the bell over your mid foot",
+      "Stand up and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-leg-over-floor-press",
+    "name": "Kettlebell leg-over floor press",
+    "aliases": [
+      "Leg-over floor press"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest",
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "obliques"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on the floor with a kettlebell in one hand",
+      "Cross the leg on the same side over your body",
+      "Press the bell up from the floor to straight arm",
+      "Lower until your upper arm touches the floor"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-lunge-pass-through",
+    "name": "Kettlebell lunge pass-through",
+    "aliases": [
+      "Lunge pass through"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "lunge",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a kettlebell and step into a lunge",
+      "Pass the bell under your front thigh from one hand to the other",
+      "Keep your torso tall and your front foot flat",
+      "Push back to standing and repeat on the other leg"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-plyo-push-up",
+    "name": "Kettlebell plyo push-up",
+    "aliases": [
+      "Plyo kettlebell pushups"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest",
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "abs"
+    ],
+    "equipment": [
+      "kettlebell",
+      "bodyweight"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Set a kettlebell on the floor and start in a push-up position with one hand on it",
+      "Lower your chest under control",
+      "Push up fast and move your hands across to the other side of the bell",
+      "Keep your body straight and repeat back and forth"
     ],
     "status": "active"
   }
