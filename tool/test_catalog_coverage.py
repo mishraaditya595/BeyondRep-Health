@@ -24,11 +24,13 @@ QUALIFIER = re.compile(
     re.I,
 )
 IGNORED_WORDS = {"standing", "seated", "the", "a", "with"}
-# Seated and standing calf raises are different lifts (soleus versus
-# gastrocnemius), so the two pairs below are the only allowed collisions.
+# Seated and standing versions that are different lifts (soleus versus
+# gastrocnemius for calf raises, a seated hinge that cannot use the legs for
+# the good morning), so the pairs below are the only allowed collisions.
 SEATED_AND_STANDING = {
     frozenset({"builtin.v1.db-calf-raise", "builtin.v1.db-seated-calf-raise"}),
     frozenset({"builtin.v1.barbell-calf-raise", "builtin.v1.barbell-seated-calf-raise"}),
+    frozenset({"builtin.v1.good-morning", "builtin.v1.barbell-seated-good-morning"}),
 }
 
 

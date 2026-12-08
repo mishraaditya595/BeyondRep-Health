@@ -3,7 +3,9 @@
     "id": "builtin.v1.chin-up",
     "name": "Chin-up",
     "aliases": [
-      "Underhand pull-up"
+      "Underhand pull-up",
+      "Mixed-grip chin-up",
+      "Side to side chins"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -34,7 +36,8 @@
     "name": "Parallel bar dip",
     "aliases": [
       "Dip",
-      "Chest dip"
+      "Chest dip",
+      "Dips, triceps version"
     ],
     "muscleGroup": "Chest",
     "primaryMuscles": [
@@ -61,7 +64,9 @@
   {
     "id": "builtin.v1.bench-dip",
     "name": "Bench dip",
-    "aliases": [],
+    "aliases": [
+      "Weighted bench dip"
+    ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
       "triceps"
@@ -146,7 +151,10 @@
     "id": "builtin.v1.diamond-push-up",
     "name": "Diamond push-up",
     "aliases": [
-      "Triceps push-up"
+      "Triceps push-up",
+      "Close-grip push-up",
+      "Close-grip push-up off a dumbbell",
+      "Push-ups, close triceps position"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -335,7 +343,8 @@
     "id": "builtin.v1.pistol-squat",
     "name": "Pistol squat",
     "aliases": [
-      "Single-leg squat"
+      "Single-leg squat",
+      "Smith machine pistol squat"
     ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
@@ -438,7 +447,9 @@
     "id": "builtin.v1.nordic-hamstring-curl",
     "name": "Nordic hamstring curl",
     "aliases": [
-      "Nordic curl"
+      "Nordic curl",
+      "Floor glute-ham raise",
+      "Natural glute-ham raise"
     ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
@@ -521,7 +532,11 @@
   {
     "id": "builtin.v1.hanging-knee-raise",
     "name": "Hanging knee raise",
-    "aliases": [],
+    "aliases": [
+      "Gorilla chin crunch",
+      "Knee/hip raise on parallel bars",
+      "Wind sprints"
+    ],
     "muscleGroup": "Core",
     "primaryMuscles": [
       "abs"
@@ -546,7 +561,10 @@
   {
     "id": "builtin.v1.sit-up",
     "name": "Sit-up",
-    "aliases": [],
+    "aliases": [
+      "3/4 sit-up",
+      "Janda sit-up"
+    ],
     "muscleGroup": "Core",
     "primaryMuscles": [
       "abs"
@@ -568,7 +586,12 @@
   {
     "id": "builtin.v1.crunch",
     "name": "Crunch",
-    "aliases": [],
+    "aliases": [
+      "Crunch with hands overhead",
+      "Crunch with legs on exercise ball",
+      "Tuck crunch",
+      "Weighted crunches"
+    ],
     "muscleGroup": "Core",
     "primaryMuscles": [
       "abs"
@@ -590,7 +613,13 @@
   {
     "id": "builtin.v1.reverse-crunch",
     "name": "Reverse crunch",
-    "aliases": [],
+    "aliases": [
+      "Bent-knee hip raise",
+      "Bottoms up",
+      "Cocoons",
+      "Smith machine hip raise",
+      "Suspended reverse crunch"
+    ],
     "muscleGroup": "Core",
     "primaryMuscles": [
       "abs"
@@ -612,7 +641,9 @@
   {
     "id": "builtin.v1.bicycle-crunch",
     "name": "Bicycle crunch",
-    "aliases": [],
+    "aliases": [
+      "Air bike"
+    ],
     "muscleGroup": "Core",
     "primaryMuscles": [
       "abs",
@@ -738,7 +769,8 @@
     "id": "builtin.v1.lying-leg-raise",
     "name": "Lying leg raise",
     "aliases": [
-      "Leg raise"
+      "Leg raise",
+      "Flat bench lying leg raise"
     ],
     "muscleGroup": "Core",
     "primaryMuscles": [
@@ -1205,7 +1237,8 @@
     "id": "builtin.v1.prone-back-extension",
     "name": "Prone back extension",
     "aliases": [
-      "Floor back extension"
+      "Floor back extension",
+      "Hyperextensions with no hyperextension bench"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -1224,6 +1257,1974 @@
       "Lift your chest a few inches off the floor",
       "Keep your neck in line and your feet down",
       "Lower with control and pause before the next rep"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.heel-touch-crunch",
+    "name": "Heel touch crunch",
+    "aliases": [
+      "Alternate heel touchers"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques",
+      "abs"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with your knees bent and your feet flat",
+      "Lift your shoulders slightly off the floor",
+      "Reach one hand toward the same-side heel, then the other",
+      "Keep your lower back on the floor"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.alternating-bound",
+    "name": "Alternating bound",
+    "aliases": [
+      "Alternate leg diagonal bound"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Start with one foot slightly ahead and push off the front leg",
+      "Drive the opposite knee forward and up as you leap",
+      "Land softly on the opposite foot and keep going",
+      "Swing your arms opposite to your legs"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.clock-push-up",
+    "name": "Clock push-up",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "shoulders",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Start in a push-up position with your hands under your shoulders",
+      "Lower into a push-up and press back up",
+      "Step your hands a short way around in a circle after each rep",
+      "Keep your body in a straight line"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.wide-grip-push-up",
+    "name": "Wide-grip push-up",
+    "aliases": [
+      "Push-up wide"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Place your hands on the floor wider than your shoulders",
+      "Keep your body in a straight line",
+      "Lower your chest to the floor",
+      "Press back up to straight arms"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.one-arm-push-up",
+    "name": "One-arm push-up",
+    "aliases": [
+      "Single-arm push-up"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "shoulders",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Place one hand under your shoulder and the other behind your back with your feet wide",
+      "Brace your core and keep your hips level",
+      "Lower your chest toward the floor",
+      "Press back up and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.push-up-to-side-plank",
+    "name": "Push-up to side plank",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "obliques",
+      "triceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Start in a push-up position and do one push-up",
+      "Rotate onto one hand and stack your feet into a side plank",
+      "Reach your top arm toward the ceiling",
+      "Return to the push-up position and alternate sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.feet-on-ball-push-up",
+    "name": "Feet-on-ball push-up",
+    "aliases": [
+      "Push-ups with feet on an exercise ball"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "triceps",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Place your feet on an exercise ball with your hands under your shoulders",
+      "Keep your body in a straight line",
+      "Lower your chest to the floor",
+      "Press back up without letting your hips sag"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.plyo-push-up",
+    "name": "Plyometric push-up",
+    "aliases": [
+      "Plyo push-up"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest",
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Start in a push-up position with your hands under your shoulders",
+      "Lower your chest under control",
+      "Push up hard enough for your hands to leave the floor",
+      "Land softly with bent elbows and repeat"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.drop-push-up",
+    "name": "Drop push-up",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest",
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight",
+      "box"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Set two low boxes a little wider than your shoulders and start in a push-up with your hands on them",
+      "Push up and move your hands down to the floor between the boxes",
+      "Absorb the landing with bent elbows",
+      "Push back up onto the boxes"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.push-up-depth-jump",
+    "name": "Incline push-up depth jump",
+    "aliases": [
+      "Push-up depth jump"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest",
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight",
+      "box"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Start in an incline push-up with your hands on a low box",
+      "Push up and move your hands to the floor",
+      "Absorb the landing and push straight back onto the box",
+      "Keep your body straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.push-up-weight-shift",
+    "name": "Push-up side-to-side shift",
+    "aliases": [
+      "Isometric wipers"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a push-up position with your hands just outside shoulder width",
+      "Shift your weight toward one hand and bend that elbow slightly",
+      "Shift back across to the other side",
+      "Keep your hips level and your body straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.handstand-push-up",
+    "name": "Handstand push-up",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "traps"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Kick up into a handstand against a wall with your hands shoulder width apart",
+      "Lower your head toward the floor under control",
+      "Press back up to straight arms",
+      "Use a mat and stop if you cannot control the descent"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.muscle-up",
+    "name": "Muscle-up",
+    "aliases": [
+      "Kipping muscle up"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "biceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "pull_up_bar",
+      "rings"
+    ],
+    "category": "pull_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hang from the bar or rings with a false grip",
+      "Pull explosively so your chest rises above the bar",
+      "Turn over the bar and press out to straight arms",
+      "Lower with control to a hang"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.one-arm-chin-up",
+    "name": "One-arm chin-up",
+    "aliases": [
+      "One arm chin-up"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "forearms"
+    ],
+    "equipment": [
+      "pull_up_bar"
+    ],
+    "category": "pull_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hang from the bar with an underhand grip in one hand",
+      "Brace your core and keep your legs together",
+      "Pull until your chin passes the bar",
+      "Lower slowly to a full hang"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.neutral-grip-pull-up",
+    "name": "Neutral-grip pull-up",
+    "aliases": [
+      "V-bar pullup",
+      "V-bar pull-up"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "forearms"
+    ],
+    "equipment": [
+      "pull_up_bar"
+    ],
+    "category": "pull_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hang from parallel handles with your palms facing each other",
+      "Pull your chest toward the handles",
+      "Keep your shoulders down and your core tight",
+      "Lower to a full hang"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.wide-grip-pull-up",
+    "name": "Wide-grip pull-up",
+    "aliases": [
+      "Wide-grip rear pull-up"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "traps"
+    ],
+    "equipment": [
+      "pull_up_bar"
+    ],
+    "category": "pull_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hang from the bar with an overhand grip wider than your shoulders",
+      "Pull your chest toward the bar",
+      "Keep your shoulders down and your core tight",
+      "Lower to a full hang"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.sternum-chin-up",
+    "name": "Sternum chin-up",
+    "aliases": [
+      "Gironda sternum chins"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "traps",
+      "forearms"
+    ],
+    "equipment": [
+      "pull_up_bar"
+    ],
+    "category": "pull_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hang with an underhand grip about shoulder width",
+      "Lean back and pull your chest toward the bar",
+      "Drive your elbows down and back",
+      "Lower to a full hang"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.rocky-pull-up",
+    "name": "Rocky pull-up",
+    "aliases": [
+      "Rocky pull-ups/pulldowns"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "traps"
+    ],
+    "equipment": [
+      "pull_up_bar"
+    ],
+    "category": "pull_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hang from the bar with a wide overhand grip",
+      "Pull up so the bar passes in front of your face",
+      "Lower, then pull up again so the bar passes behind your head",
+      "Alternate the front and back reps"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.scapular-pull-up",
+    "name": "Scapular pull-up",
+    "aliases": [],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "traps",
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "pull_up_bar"
+    ],
+    "category": "pull_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hang from the bar with straight arms",
+      "Pull your shoulder blades down without bending your elbows",
+      "Lift your body a few centimetres",
+      "Lower slowly back to a full hang"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.hanging-pike",
+    "name": "Hanging pike",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "pull_up_bar"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Hang from the bar with your legs together",
+      "Raise your straight legs up toward the bar",
+      "Keep your arms straight and avoid swinging",
+      "Lower slowly to hanging"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.hanging-bodyweight-row",
+    "name": "Hanging bodyweight row",
+    "aliases": [
+      "Bodyweight mid row"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "abs"
+    ],
+    "equipment": [
+      "pull_up_bar"
+    ],
+    "category": "pull_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Hang from the bar with a wide overhand grip",
+      "Lean back and bring your legs forward",
+      "Pull your chest toward the bar",
+      "Return to the hang without swinging"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.bodyweight-triceps-extension",
+    "name": "Bodyweight triceps extension",
+    "aliases": [
+      "Body-up",
+      "Body tricep press",
+      "Standing towel triceps extension"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Set a bar at chest height in a rack or use a sturdy surface and lean on it",
+      "Keep your body in a straight line",
+      "Bend your elbows to lower your head toward the bar",
+      "Extend your elbows to push back up"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.frog-sit-up",
+    "name": "Frog sit-up",
+    "aliases": [
+      "Frog sit-ups"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "obliques"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with the soles of your feet together and your knees out",
+      "Sit up with your hands reaching toward your feet",
+      "Keep your feet together",
+      "Lower slowly back down"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.jackknife-sit-up",
+    "name": "Jackknife sit-up",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with your arms overhead and your legs straight",
+      "Raise your arms and legs at the same time",
+      "Reach your hands toward your toes",
+      "Lower back to the floor with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.decline-crunch",
+    "name": "Decline crunch",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight",
+      "bench"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a decline bench with your feet secured",
+      "Place your hands beside your head",
+      "Curl your shoulders up toward your knees",
+      "Lower with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.decline-oblique-crunch",
+    "name": "Decline oblique crunch",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques"
+    ],
+    "secondaryMuscles": [
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight",
+      "bench"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a decline bench with your feet secured",
+      "Place your hands beside your head",
+      "Curl up and twist one shoulder toward the opposite knee",
+      "Lower and alternate sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.oblique-crunch",
+    "name": "Oblique crunch",
+    "aliases": [
+      "Oblique crunches",
+      "Oblique crunches - on the floor"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques"
+    ],
+    "secondaryMuscles": [
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with your knees bent and your hands beside your head",
+      "Curl your shoulders up while twisting toward one knee",
+      "Lower and repeat on the same side or alternate",
+      "Keep your lower back on the floor"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.cross-body-crunch",
+    "name": "Cross-body crunch",
+    "aliases": [
+      "Elbow to knee"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques",
+      "abs"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with your hands beside your head",
+      "Bring one knee up while you curl up and rotate toward it",
+      "Touch your elbow toward the opposite knee",
+      "Lower and alternate sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.leg-pull-in",
+    "name": "Leg pull-in",
+    "aliases": [
+      "Flat bench leg pull-in"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight",
+      "bench"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a mat or bench with your legs extended and your hands beside you",
+      "Bend your knees and pull them toward your chest",
+      "Extend your legs again without touching the floor",
+      "Keep your lower back pressed down"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.seated-knee-tuck",
+    "name": "Seated knee tuck",
+    "aliases": [
+      "Seated flat bench leg pull-in",
+      "Seated leg tucks"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight",
+      "bench"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Sit on the edge of a bench and hold it beside your hips",
+      "Lean back slightly and extend your legs",
+      "Pull your knees toward your chest",
+      "Extend your legs again without touching the floor"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.side-jackknife",
+    "name": "Side jackknife",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques"
+    ],
+    "secondaryMuscles": [
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your side with your legs together and your top hand behind your head",
+      "Lift your legs and upper body toward each other",
+      "Squeeze your side at the top",
+      "Lower back down and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.spider-crawl",
+    "name": "Spider crawl",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs",
+      "obliques"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "quads"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Start in a push-up position with your body straight",
+      "Crawl forward by bringing one knee toward the same-side elbow",
+      "Alternate sides as you crawl",
+      "Keep your hips low and your core tight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.mountain-climber",
+    "name": "Mountain climber",
+    "aliases": [
+      "Mountain climbers"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "glutes"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Start in a high plank with your hands under your shoulders",
+      "Drive one knee toward your chest",
+      "Switch legs quickly while keeping your hips level",
+      "Keep your core tight and your back flat"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.elbow-plank-pike",
+    "name": "Elbow plank pike",
+    "aliases": [
+      "Butt-ups"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Start in a forearm plank with your body straight",
+      "Lift your hips up toward the ceiling by pressing into your forearms",
+      "Keep your legs straight",
+      "Lower back to a straight plank"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.bench-flutter-kick",
+    "name": "Bench flutter kick",
+    "aliases": [
+      "Flutter kicks"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "lowerBack"
+    ],
+    "equipment": [
+      "bodyweight",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie face down on a bench with your hips at the edge and your hands holding the front",
+      "Keep your legs straight and lift them slightly",
+      "Kick them up and down in small alternating beats",
+      "Keep your lower back relaxed and your movement small"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.exercise-ball-crunch",
+    "name": "Exercise ball crunch",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Sit on an exercise ball and walk your feet out until your lower back is supported",
+      "Place your hands beside your head",
+      "Curl your shoulders up",
+      "Lower back over the ball with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.exercise-ball-pull-in",
+    "name": "Exercise ball pull-in",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Start in a push-up position with your shins on an exercise ball",
+      "Pull your knees toward your chest so the ball rolls forward",
+      "Keep your arms straight and your hips lifted",
+      "Roll back to the start"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.exercise-ball-leg-curl",
+    "name": "Exercise ball leg curl",
+    "aliases": [
+      "Ball leg curl"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with your heels on an exercise ball and your hips lifted",
+      "Bend your knees and roll the ball toward your glutes",
+      "Keep your hips up the whole time",
+      "Roll the ball back out with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.exercise-ball-back-extension",
+    "name": "Exercise ball back extension",
+    "aliases": [
+      "Weighted ball hyperextension"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "lowerBack"
+    ],
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie face down over an exercise ball with your feet braced on the floor",
+      "Fold forward over the ball with your hands across your chest",
+      "Lift your torso until your body is in a straight line",
+      "Lower back over the ball with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.sissy-squat",
+    "name": "Sissy squat",
+    "aliases": [
+      "Weighted sissy squat"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a support and stand with your feet shoulder width apart",
+      "Rise onto your toes and push your knees forward as you lean back",
+      "Lower until you feel a strong stretch on the front of your thighs",
+      "Rise back up using your quads"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.single-leg-box-squat",
+    "name": "Single-leg box squat",
+    "aliases": [
+      "Single-leg high box squat"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight",
+      "box"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Stand on one leg in front of a box with your free leg out front",
+      "Sit back until you touch the box lightly",
+      "Keep your heel flat and your torso upright",
+      "Stand up without pushing off the box"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.suspended-split-squat",
+    "name": "Suspended split squat",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight",
+      "rings",
+      "other"
+    ],
+    "category": "lunge",
+    "mode": "reps_load",
+    "cues": [
+      "Place your rear foot in a strap or ring and stand facing away from the anchor",
+      "Lower straight down until your back knee nearly touches the floor",
+      "Keep your front foot flat",
+      "Press through your front foot to stand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.step-up-with-knee-raise",
+    "name": "Step-up with knee raise",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight",
+      "box"
+    ],
+    "category": "lunge",
+    "mode": "reps_load",
+    "cues": [
+      "Stand facing a box and step one foot onto it",
+      "Drive up until you are standing on it",
+      "Lift your other knee up toward your chest",
+      "Step down and repeat on the same leg"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.standing-leg-lift",
+    "name": "Standing leg lift",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a sturdy support and stand tall",
+      "Lift one leg out to the side or back with a straight knee",
+      "Keep your hips level and your torso still",
+      "Lower with control and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.hamstring-slide",
+    "name": "Hamstring slide",
+    "aliases": [
+      "Platform hamstring slides"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with your heels on sliders or towels and your hips lifted",
+      "Slide your heels away until your legs are nearly straight",
+      "Keep your hips up",
+      "Pull your heels back in"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.partner-hamstring-curl",
+    "name": "Partner-resisted hamstring curl",
+    "aliases": [
+      "Prone manual hamstring"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie face down while a partner holds your ankle",
+      "Curl your heel toward your glutes against their resistance",
+      "Ask them to give steady resistance",
+      "Lower slowly and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.jump-squat",
+    "name": "Jump squat",
+    "aliases": [
+      "Freehand jump squat",
+      "Rocket jump"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand with your feet shoulder width apart",
+      "Squat down to a quarter or half depth",
+      "Jump up quickly with your arms swinging",
+      "Land softly and reset before the next rep"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.box-jump",
+    "name": "Box jump",
+    "aliases": [
+      "Box jump (multiple response)",
+      "Front box jump",
+      "Quick leap"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight",
+      "box"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand facing a box at a distance that feels comfortable",
+      "Swing your arms and jump up onto it with both feet",
+      "Land softly with bent knees",
+      "Step down rather than jumping down"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.bench-jump",
+    "name": "Bench jump",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight",
+      "bench"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand beside a bench with your feet shoulder width apart",
+      "Jump sideways over it and land softly on both feet",
+      "Jump back the other way right away",
+      "Keep your landings quiet and controlled"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.box-skip",
+    "name": "Box skip",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight",
+      "box"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand facing a low box",
+      "Skip one foot up onto it and drive the other knee up",
+      "Land softly and step down",
+      "Alternate legs each rep"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.butt-kick",
+    "name": "Butt kick",
+    "aliases": [
+      "Double leg butt kick"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand tall and jump lightly off the floor",
+      "Kick both heels up toward your glutes",
+      "Land softly on the balls of your feet",
+      "Keep your torso upright"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.depth-jump",
+    "name": "Depth jump",
+    "aliases": [
+      "Linear depth jump",
+      "Depth jump leap"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "hamstrings"
+    ],
+    "equipment": [
+      "bodyweight",
+      "box"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand on a low box with your toes near the edge",
+      "Step off and land on both feet with bent knees",
+      "Jump up or forward right away",
+      "Keep ground contact as short as you can"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.hurdle-hop",
+    "name": "Hurdle hop",
+    "aliases": [
+      "Front cone hops (or hurdle hops)",
+      "Hurdle hops"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "hamstrings"
+    ],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Line up small cones or hurdles a few feet apart",
+      "Hop over the first one with both feet and land softly",
+      "Hop over the next right away",
+      "Keep your hops quick and low"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.lateral-cone-hop",
+    "name": "Lateral cone hop",
+    "aliases": [
+      "Lateral cone hops"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand beside a small cone or hurdle",
+      "Hop sideways over it with both feet",
+      "Land softly and hop back the other way",
+      "Keep your landings quiet"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.single-leg-hop",
+    "name": "Single-leg hop",
+    "aliases": [
+      "Single-leg hop progression"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand on one leg with your knee slightly bent",
+      "Hop forward or in place and land on the same foot",
+      "Keep your hips level and your landings quiet",
+      "Finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.single-leg-stride-jump",
+    "name": "Single-leg stride jump",
+    "aliases": [
+      "Stride jump crossover",
+      "Single leg push-off",
+      "Single leg stride jump"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "hamstrings"
+    ],
+    "equipment": [
+      "bodyweight",
+      "box"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand beside a box with your inside foot on top near the edge",
+      "Swing your arms and push through that leg to jump up",
+      "Drive your opposite knee up and land softly on the same foot",
+      "Finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.lateral-bound",
+    "name": "Lateral bound",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand on one leg with your knee slightly bent",
+      "Push off sideways and land on the other leg",
+      "Hold the landing briefly before the next bound",
+      "Keep your torso upright and your landings quiet"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.lateral-box-jump",
+    "name": "Lateral box jump",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "hamstrings"
+    ],
+    "equipment": [
+      "bodyweight",
+      "box"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand beside a box with your feet shoulder width apart",
+      "Swing your arms and jump sideways onto it with both feet",
+      "Land softly with bent knees",
+      "Step down and repeat"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.tuck-jump",
+    "name": "Tuck jump",
+    "aliases": [
+      "Knee tuck jump"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand with your feet shoulder width apart",
+      "Jump up and pull your knees toward your chest",
+      "Land softly with bent knees",
+      "Reset before the next jump"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.split-jump",
+    "name": "Split jump",
+    "aliases": [
+      "Scissor jump",
+      "Scissors jump"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Start in a lunge with your feet front and back",
+      "Jump up and switch your legs in the air",
+      "Land softly in a lunge on the other side",
+      "Keep your torso upright"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.star-jump",
+    "name": "Star jump",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand with your feet together and your arms down",
+      "Jump up and spread your arms and legs wide",
+      "Land softly with bent knees",
+      "Jump back to the start position"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.fast-skipping",
+    "name": "Fast skipping",
+    "aliases": [
+      "Fast skip"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "calves"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Skip forward on the balls of your feet",
+      "Drive each knee up quickly with an opposite arm swing",
+      "Stay tall and relaxed",
+      "Keep your steps quick and light"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.standing-long-jump",
+    "name": "Standing long jump",
+    "aliases": [
+      "Side standing long jump"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand with your feet shoulder width apart",
+      "Swing your arms back and jump forward as far as you can",
+      "Land softly with bent knees",
+      "Walk back and reset"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.donkey-calf-raise",
+    "name": "Donkey calf raise",
+    "aliases": [
+      "Donkey calf raises"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "calves"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "calf",
+    "mode": "reps_load",
+    "cues": [
+      "Stand with the balls of your feet on a block and hinge at the hips with your hands on a support",
+      "Lower your heels as far as you control",
+      "Rise as high as you can on your toes",
+      "Pause briefly at the top"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.medicine-ball-backward-overhead-throw",
+    "name": "Medicine ball backward overhead throw",
+    "aliases": [
+      "Backward medicine ball throw"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "shoulders",
+      "lowerBack"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a medicine ball low between your legs and hinge with a flat back",
+      "Drive your hips and swing the ball up and back over your head",
+      "Release it behind you and let it land",
+      "Walk back and reset"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.medicine-ball-overhead-throw",
+    "name": "Medicine ball overhead throw",
+    "aliases": [
+      "Standing two-arm overhead throw",
+      "Catch and overhead throw"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "lats",
+      "triceps"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a medicine ball overhead and lean back slightly",
+      "Throw it forward hard to a partner or a wall",
+      "Follow through with your arms and torso",
+      "Catch it softly and reset"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.medicine-ball-overhead-slam",
+    "name": "Medicine ball overhead slam",
+    "aliases": [
+      "Overhead slam"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a medicine ball overhead with straight arms",
+      "Slam it down hard in front of your feet using your whole body",
+      "Hinge slightly as you release",
+      "Pick it up and reset"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.medicine-ball-chest-pass",
+    "name": "Medicine ball chest pass",
+    "aliases": [
+      "Chest push (multiple response)",
+      "Chest push (single response)",
+      "Chest push from 3 point stance",
+      "Chest push with run release",
+      "Return push from stance"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest",
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a medicine ball at your chest with both hands",
+      "Push it forward hard to a partner or a wall",
+      "Extend your arms fully on release",
+      "Catch it and bring it straight back to your chest"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.medicine-ball-supine-chest-throw",
+    "name": "Medicine ball supine chest throw",
+    "aliases": [
+      "Supine chest throw"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "triceps",
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with a medicine ball held over your chest",
+      "Throw it straight up as high as you can",
+      "Catch it softly with bent elbows",
+      "Keep your lower back on the floor"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.medicine-ball-supine-overhead-throw",
+    "name": "Medicine ball supine overhead throw",
+    "aliases": [
+      "Supine two-arm overhead throw"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs",
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with your knees bent and a medicine ball overhead",
+      "Sit up as you throw the ball forward to a partner or a wall",
+      "Catch it and lower it back overhead",
+      "Lower your torso with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.medicine-ball-scoop-throw",
+    "name": "Medicine ball scoop throw",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "hamstrings",
+      "abs"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a medicine ball low in front of you and squat slightly",
+      "Drive up and heave it forward and up in one motion",
+      "Follow through with your arms",
+      "Walk to the ball and reset"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.medicine-ball-rotational-pass",
+    "name": "Medicine ball rotational pass",
+    "aliases": [
+      "Medicine ball full twist"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques",
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand back to back with a partner holding a medicine ball in front of your body",
+      "Rotate your torso to hand the ball to your partner",
+      "Take it back and rotate the other way",
+      "Keep your hips turning with your shoulders"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.weighted-sit-up",
+    "name": "Weighted sit-up",
+    "aliases": [
+      "Otis-up"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "obliques"
+    ],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with your knees bent and your feet anchored",
+      "Hold a weight plate or dumbbell against your chest",
+      "Sit all the way up without pulling on the weight",
+      "Lower back down with control"
     ],
     "status": "active"
   }

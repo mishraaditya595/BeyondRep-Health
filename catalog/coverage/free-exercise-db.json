@@ -2720,10 +2720,10 @@
  {
   "source": "Isometric Chest Squeezes",
   "category": "plyometrics",
-  "outcome": "new",
-  "target": "builtin.v1.isometric-chest-squeeze",
+  "outcome": "stage2",
+  "target": null,
   "alias": null,
-  "note": null,
+  "note": "Isometric palm press held for time; timed non-training move, so it waits for the non-training exercise type",
   "borderline": false
  },
  {
@@ -3818,20 +3818,20 @@
  {
   "source": "One-Arm Medicine Ball Slam",
   "category": "strength",
-  "outcome": "alias",
+  "outcome": "covered",
   "target": "builtin.v1.medicine-ball-overhead-slam",
-  "alias": "One-arm medicine ball slam",
-  "note": null,
-  "borderline": false
+  "alias": null,
+  "note": "One arm versus two on the medicine ball slam treated as a technique detail",
+  "borderline": true
  },
  {
   "source": "One-Arm Open Palm Kettlebell Clean",
   "category": "strength",
-  "outcome": "alias",
+  "outcome": "covered",
   "target": "builtin.v1.kettlebell-open-palm-clean",
-  "alias": "One-arm open palm kettlebell clean",
-  "note": null,
-  "borderline": false
+  "alias": null,
+  "note": "One arm versus two on the open-palm clean treated as a technique detail",
+  "borderline": true
  },
  {
   "source": "One-Arm Overhead Kettlebell Squats",
@@ -5033,11 +5033,11 @@
  {
   "source": "Single-Leg Lateral Hop",
   "category": "plyometrics",
-  "outcome": "alias",
+  "outcome": "covered",
   "target": "builtin.v1.lateral-cone-hop",
-  "alias": "Single-leg lateral hop",
-  "note": null,
-  "borderline": false
+  "alias": null,
+  "note": "Single-leg version of the lateral hop treated as a progression of the same hop",
+  "borderline": true
  },
  {
   "source": "Single-Leg Leg Extension",
@@ -5069,11 +5069,11 @@
  {
   "source": "Single Leg Butt Kick",
   "category": "plyometrics",
-  "outcome": "alias",
+  "outcome": "covered",
   "target": "builtin.v1.butt-kick",
-  "alias": "Single leg butt kick",
-  "note": null,
-  "borderline": false
+  "alias": null,
+  "note": "Single-leg version of the butt kick treated as a progression of the same drill",
+  "borderline": true
  },
  {
   "source": "Single Leg Glute Bridge",
@@ -5249,10 +5249,10 @@
  {
   "source": "Smith Machine One-Arm Upright Row",
   "category": "strength",
-  "outcome": "alias",
+  "outcome": "covered",
   "target": "builtin.v1.smith-machine-upright-row",
-  "alias": "Smith machine one-arm upright row",
-  "note": "One arm versus two",
+  "alias": null,
+  "note": "One arm versus two on the Smith upright row treated as a technique detail",
   "borderline": true
  },
  {
@@ -5762,10 +5762,10 @@
  {
   "source": "Standing One-Arm Dumbbell Curl Over Incline Bench",
   "category": "strength",
-  "outcome": "alias",
+  "outcome": "covered",
   "target": "builtin.v1.db-preacher-curl",
-  "alias": "Standing one-arm dumbbell curl over incline bench",
-  "note": "Standing with the arm braced on an incline bench",
+  "alias": null,
+  "note": "Incline bench support treated as a setup detail of the dumbbell preacher curl",
   "borderline": true
  },
  {
@@ -5969,11 +5969,11 @@
  {
   "source": "Supine One-Arm Overhead Throw",
   "category": "plyometrics",
-  "outcome": "alias",
+  "outcome": "covered",
   "target": "builtin.v1.medicine-ball-supine-overhead-throw",
-  "alias": "Supine one-arm overhead throw",
-  "note": null,
-  "borderline": false
+  "alias": null,
+  "note": "One arm versus two on the supine overhead throw treated as a technique detail",
+  "borderline": true
  },
  {
   "source": "Supine Two-Arm Overhead Throw",

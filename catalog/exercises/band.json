@@ -351,7 +351,8 @@
     "id": "builtin.v1.band-lateral-walk",
     "name": "Band lateral walk",
     "aliases": [
-      "Banded side step"
+      "Banded side step",
+      "Monster walk"
     ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
@@ -417,6 +418,232 @@
       "Hold your hands at your chest and brace",
       "Press straight out without twisting",
       "Hold briefly and return"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-skull-crusher",
+    "name": "Band skull crusher",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "band",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Anchor a band behind your head and lie on a bench",
+      "Hold the handles over your chest with your elbows bent slightly",
+      "Bend only at the elbows to lower your hands toward your forehead",
+      "Extend your elbows against the band"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-internal-rotation",
+    "name": "Band internal rotation",
+    "aliases": [
+      "Internal rotation with band"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "band"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Anchor a band at elbow height and stand sideways to it",
+      "Keep your elbow at your waist and bend it to 90 degrees",
+      "Rotate your forearm across your stomach",
+      "Return slowly without moving your elbow"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-hip-extension",
+    "name": "Band hip extension",
+    "aliases": [
+      "Hip extension with bands"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Loop a band around one ankle and anchor it low in front of you",
+      "Hold a support and stand tall",
+      "Kick your leg straight back without arching your lower back",
+      "Return slowly and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-hip-thrust",
+    "name": "Band hip thrust",
+    "aliases": [
+      "Hip lift with band",
+      "Banded hip thrust"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "equipment": [
+      "band",
+      "bench"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Sit with your upper back on a bench and a band over your hips anchored low",
+      "Plant your feet and drive your hips up",
+      "Squeeze your glutes at the top",
+      "Lower your hips with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-calf-raise",
+    "name": "Band calf raise",
+    "aliases": [
+      "Calf raises - with bands"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "calves"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "band"
+    ],
+    "category": "calf",
+    "mode": "reps_load",
+    "cues": [
+      "Sit or stand with a band looped over the balls of your feet or under them",
+      "Press your toes down against the band",
+      "Rise as high as you can",
+      "Ease back to the start without bouncing"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-overhead-triceps-extension",
+    "name": "Band overhead triceps extension",
+    "aliases": [
+      "Speed band overhead triceps"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "band"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Anchor a band low behind you and hold the handle overhead",
+      "Keep your upper arms near your head",
+      "Extend your elbows to straighten your arms",
+      "Return slowly behind your head"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-upright-row",
+    "name": "Band upright row",
+    "aliases": [
+      "Upright row with bands"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "biceps"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "category": "pull_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Stand on a band and hold the handles at your thighs",
+      "Lead with your elbows and pull up to chest height",
+      "Keep the band close to your body",
+      "Lower with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-seated-leg-curl",
+    "name": "Band seated leg curl",
+    "aliases": [
+      "Seated band hamstring curl"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "band",
+      "other"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Sit on a bench with a band anchored in front of you and looped around your ankle",
+      "Pull your heel back toward the seat",
+      "Squeeze your hamstring at the end",
+      "Return slowly and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-reverse-fly",
+    "name": "Band reverse fly",
+    "aliases": [
+      "Back flyes - with bands"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "traps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "band"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Anchor a band at chest height and hold the handles with straight arms in front of you",
+      "Pull your arms out to the sides to shoulder height",
+      "Squeeze your shoulder blades together",
+      "Return slowly with control"
     ],
     "status": "active"
   }

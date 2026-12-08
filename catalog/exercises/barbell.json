@@ -3,7 +3,8 @@
     "id": "builtin.v1.front-squat",
     "name": "Barbell front squat",
     "aliases": [
-      "Front squat"
+      "Front squat",
+      "Front squat to a bench"
     ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
@@ -87,7 +88,9 @@
   {
     "id": "builtin.v1.barbell-reverse-lunge",
     "name": "Barbell reverse lunge",
-    "aliases": [],
+    "aliases": [
+      "Elevated back lunge"
+    ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
       "quads",
@@ -405,7 +408,8 @@
     "id": "builtin.v1.t-bar-row",
     "name": "T-bar row",
     "aliases": [
-      "Landmine row"
+      "Landmine row",
+      "Bent-over two-arm long bar row"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -743,7 +747,8 @@
     "name": "EZ bar skull crusher",
     "aliases": [
       "Lying triceps extension",
-      "Skullcrusher"
+      "Skullcrusher",
+      "Lying triceps press"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -900,7 +905,9 @@
     "id": "builtin.v1.barbell-rollout",
     "name": "Barbell rollout",
     "aliases": [
-      "Barbell ab rollout"
+      "Barbell ab rollout",
+      "Barbell ab rollout on knees",
+      "Barbell rollout from bench"
     ],
     "muscleGroup": "Core",
     "primaryMuscles": [
@@ -975,6 +982,2343 @@
       "Pull to your thighs then extend your hips fast",
       "Shrug and pull yourself under the bar",
       "Catch it on your front shoulders with elbows forward"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-guillotine-press",
+    "name": "Barbell guillotine bench press",
+    "aliases": [
+      "Guillotine press",
+      "Neck press"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Use a light load with a spotter or safeties",
+      "Lower the bar to your upper chest near the collarbones",
+      "Keep your wrists stacked over your elbows",
+      "Press back up along the same path"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-hack-squat",
+    "name": "Barbell hack squat",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar behind your legs with straight arms",
+      "Keep your chest up and the bar close to your calves",
+      "Squat down until your thighs are about parallel",
+      "Drive through your whole foot to stand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-forward-lunge",
+    "name": "Barbell forward lunge",
+    "aliases": [
+      "Barbell lunge"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "lunge",
+    "mode": "reps_load",
+    "cues": [
+      "Set the bar on your upper back and brace",
+      "Step forward and lower your back knee toward the floor",
+      "Keep your front foot flat",
+      "Push back to standing and repeat on the other leg"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-rear-delt-row",
+    "name": "Barbell rear delt row",
+    "aliases": [],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "shoulders",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "lats",
+      "biceps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "pull_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Hinge forward with a flat back and a wide overhand grip",
+      "Pull the bar toward your upper stomach with elbows flared",
+      "Squeeze your upper back at the top",
+      "Lower the bar without letting your torso rise"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-incline-shoulder-raise",
+    "name": "Barbell incline shoulder raise",
+    "aliases": [
+      "Dumbbell incline shoulder raise",
+      "Smith machine incline shoulder raise",
+      "Straight raises on incline bench"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "traps"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie back on an incline bench and hold the bar over your chest with straight arms",
+      "Push your shoulder blades forward to lift the bar a little higher",
+      "Keep your elbows locked and use a light load",
+      "Lower back to the start without bending your arms"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-seated-calf-raise",
+    "name": "Barbell seated calf raise",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "calves"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "barbell",
+      "bench",
+      "other"
+    ],
+    "category": "calf",
+    "mode": "reps_load",
+    "cues": [
+      "Set a low block under the balls of your feet and pad the bar across your thighs",
+      "Lower your heels as far as is comfortable",
+      "Rise as high as you can on your toes",
+      "Pause briefly at the top"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-seated-overhead-press",
+    "name": "Barbell seated overhead press",
+    "aliases": [
+      "Seated barbell military press"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "chest",
+      "traps"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Set the bench upright and take the bar at shoulder height",
+      "Brace your core and press the bar straight overhead",
+      "Keep your ribs down and avoid leaning back",
+      "Lower the bar to your upper chest"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-behind-the-back-shrug",
+    "name": "Barbell behind-the-back shrug",
+    "aliases": [
+      "Smith machine behind the back shrug"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar behind your thighs with an overhand grip",
+      "Stand tall with your arms straight",
+      "Lift your shoulders straight up toward your ears",
+      "Pause briefly, then lower with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-side-split-squat",
+    "name": "Barbell side split squat",
+    "aliases": [
+      "Barbell side lunge"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "lunge",
+    "mode": "reps_load",
+    "cues": [
+      "Set the bar on your upper back and take a wide stance",
+      "Shift your weight over one leg and sit back and down",
+      "Keep the other leg straight with that foot flat",
+      "Push through the bent leg to return to the middle"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-pullover",
+    "name": "Barbell bent-arm pullover",
+    "aliases": [
+      "Barbell pullover"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a bench and hold the bar over your chest with soft elbows",
+      "Lower the bar back over your head in an arc",
+      "Keep your ribs down and your lower back on the bench",
+      "Pull the bar back over your chest"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-landmine-one-arm-row",
+    "name": "Landmine one-arm row",
+    "aliases": [
+      "One-arm long bar row",
+      "Bent over one-arm long bar row"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "lowerBack"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "pull_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Anchor one end of the bar in a landmine or a corner",
+      "Hinge forward with a flat back and hold the bar end with one hand",
+      "Row the bar end toward your hip",
+      "Lower until your arm is straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-board-press",
+    "name": "Barbell board press",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "triceps",
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell",
+      "bench",
+      "other"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Stack boards on your chest as a stop for the bar",
+      "Lower the bar until it touches the boards",
+      "Pause without relaxing your shoulders",
+      "Press to lockout with your triceps"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-bench-press-with-bands",
+    "name": "Barbell bench press with bands",
+    "aliases": [
+      "Reverse-band bench press"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell",
+      "bench",
+      "band"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Anchor bands to the rack so tension builds near the top",
+      "Set your shoulder blades and lower the bar to mid chest",
+      "Press up against the rising band tension",
+      "Use a spotter or safeties"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-bench-press-with-chains",
+    "name": "Barbell bench press with chains",
+    "aliases": [
+      "Chain press"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell",
+      "bench",
+      "other"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Hang chains from the bar ends so some links rest on the floor at the bottom",
+      "Set your shoulder blades and lower the bar to mid chest",
+      "Press up as more chain lifts off the floor",
+      "Use a spotter or safeties"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-box-squat",
+    "name": "Barbell box squat",
+    "aliases": [
+      "Box squat",
+      "Barbell squat to a bench",
+      "Chair squat",
+      "Speed box squat"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "lowerBack",
+      "abs"
+    ],
+    "equipment": [
+      "barbell",
+      "box"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Set a box so your thighs end about parallel",
+      "Sit back until you touch the box with control",
+      "Keep your torso braced and do not rock back",
+      "Drive up through your whole foot"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-squat-with-bands",
+    "name": "Barbell squat with bands",
+    "aliases": [
+      "Reverse band power squat"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "lowerBack",
+      "abs"
+    ],
+    "equipment": [
+      "barbell",
+      "band"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Anchor bands to the rack so tension builds as you stand",
+      "Brace and squat to a depth you control",
+      "Drive up against the band tension",
+      "Use safeties set below your bottom position"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-squat-with-chains",
+    "name": "Barbell squat with chains",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "lowerBack",
+      "abs"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Hang chains from the bar ends so some links rest on the floor at the bottom",
+      "Brace and squat to a depth you control",
+      "Drive up as more chain lifts off the floor",
+      "Use safeties set below your bottom position"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-deadlift-with-bands",
+    "name": "Barbell deadlift with bands",
+    "aliases": [
+      "Reverse-band deadlift"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "lowerBack",
+      "quads",
+      "traps",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell",
+      "band"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Loop bands over the bar and anchor them to the floor or a rack",
+      "Set a flat back with the bar over mid foot",
+      "Push the floor away and stand tall",
+      "Keep the bar close as the band tension rises"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-deadlift-with-chains",
+    "name": "Barbell deadlift with chains",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "lowerBack",
+      "quads",
+      "traps",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Drape chains over the bar ends so more links lift as you stand",
+      "Set a flat back with the bar over mid foot",
+      "Push the floor away and stand tall",
+      "Keep the bar close to your legs throughout"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-pin-press",
+    "name": "Barbell pin press",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "triceps",
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell",
+      "bench",
+      "other"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Set the rack pins at a height just above the bottom of your press",
+      "Press the bar from the pins to lockout",
+      "Keep your shoulder blades set and feet planted",
+      "Lower back onto the pins and reset each rep"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-clean",
+    "name": "Barbell clean",
+    "aliases": [
+      "Full clean"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "forearms",
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Set the bar over mid foot with a flat back",
+      "Push the floor away and extend your hips and knees",
+      "Pull your elbows high, then drop under the bar",
+      "Catch it on your front shoulders and stand tall"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-clean-deadlift",
+    "name": "Barbell clean deadlift",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "lowerBack",
+      "traps",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Take a clean-width grip with the bar over mid foot",
+      "Keep your back flat and your arms straight",
+      "Stand by pushing the floor away without jerking",
+      "Lower the bar under control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-clean-pull",
+    "name": "Barbell clean pull",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Set up as for a clean with the bar over mid foot",
+      "Extend your hips and knees fast and shrug",
+      "Keep your arms straight until your hips are fully open",
+      "Let the bar settle back down with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-clean-shrug",
+    "name": "Barbell clean shrug",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar at your upper thighs with a clean-width grip",
+      "Extend your hips and rise onto your toes",
+      "Shrug your shoulders up with straight arms",
+      "Lower the bar back to your thighs"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-clean-and-jerk",
+    "name": "Barbell clean and jerk",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "traps",
+      "triceps",
+      "hamstrings"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Clean the bar to your front shoulders and stand tall",
+      "Dip and drive the bar overhead, splitting your feet",
+      "Lock your arms and bring your feet back in line",
+      "Lower the bar to your shoulders and then to the floor with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-clean-and-press",
+    "name": "Barbell clean and press",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "shoulders",
+      "glutes",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "traps",
+      "triceps",
+      "hamstrings"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Clean the bar to your front shoulders and stand tall",
+      "Brace and press the bar straight overhead",
+      "Lock your arms with your head through",
+      "Lower the bar to your shoulders and then to the floor"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-clean-from-blocks",
+    "name": "Barbell clean from blocks",
+    "aliases": [
+      "Power clean from blocks"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "forearms",
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Set the bar on blocks at about knee height",
+      "Take your grip with a flat back and your shoulders over the bar",
+      "Extend your hips and knees fast, then drop under the bar",
+      "Catch the bar on your front shoulders and stand tall"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-hang-clean",
+    "name": "Barbell hang clean",
+    "aliases": [
+      "Hang clean below the knees"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "forearms",
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Stand holding the bar at your thighs with a flat back",
+      "Push your hips back until the bar is at your knees",
+      "Extend your hips fast and pull your elbows high",
+      "Catch the bar on your front shoulders"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-snatch",
+    "name": "Barbell snatch",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "traps",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Take a wide grip with the bar over mid foot and a flat back",
+      "Extend your hips and knees fast and pull the bar close",
+      "Drop under the bar and lock your arms overhead",
+      "Stand tall with the bar over your mid foot"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-hang-snatch",
+    "name": "Barbell hang snatch",
+    "aliases": [
+      "Hang snatch below the knees"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "traps",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Stand holding the bar at your thighs with a wide grip",
+      "Push your hips back until the bar is at your knees",
+      "Extend fast and drop under the bar with locked arms",
+      "Stand tall with the bar overhead"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-power-snatch",
+    "name": "Barbell power snatch",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "traps",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Take a wide grip with the bar over mid foot and a flat back",
+      "Extend your hips and knees fast and pull the bar close",
+      "Catch the bar overhead in a quarter squat",
+      "Stand tall with your arms locked"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-snatch-from-blocks",
+    "name": "Barbell snatch from blocks",
+    "aliases": [
+      "Power snatch from blocks"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "traps",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Set the bar on blocks at about knee height with a wide grip",
+      "Keep a flat back and your shoulders over the bar",
+      "Extend fast and drop under the bar with locked arms",
+      "Stand tall with the bar overhead"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-muscle-snatch",
+    "name": "Barbell muscle snatch",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "traps",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Take a wide grip and hold the bar at your upper thighs",
+      "Extend your hips and pull the bar up close to your body",
+      "Turn the bar over and press to straight arms overhead without dipping",
+      "Lower the bar back to your thighs with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-snatch-balance",
+    "name": "Barbell snatch balance",
+    "aliases": [
+      "Heaving snatch balance"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "abs",
+      "traps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Rest the bar on your upper back with a wide snatch grip",
+      "Dip slightly and drive up, pressing yourself under the bar",
+      "Catch the bar overhead in a deep squat with locked arms",
+      "Stand up while keeping the bar overhead"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-snatch-deadlift",
+    "name": "Barbell snatch deadlift",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "lowerBack",
+      "traps",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Take a wide snatch grip with the bar over mid foot",
+      "Keep your back flat and your arms straight",
+      "Stand by pushing the floor away at a steady pace",
+      "Lower the bar under control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-snatch-pull",
+    "name": "Barbell snatch pull",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Take a wide snatch grip with the bar over mid foot",
+      "Extend your hips and knees fast and shrug",
+      "Keep your arms straight until your hips are fully open",
+      "Let the bar settle back down with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-snatch-shrug",
+    "name": "Barbell snatch shrug",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar at your upper thighs with a wide snatch grip",
+      "Extend your hips and rise onto your toes",
+      "Shrug your shoulders up with straight arms",
+      "Lower the bar back to your thighs"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-split-clean",
+    "name": "Barbell split clean",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "forearms",
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Set the bar over mid foot with a flat back",
+      "Extend your hips and knees fast and pull your elbows high",
+      "Split your feet front and back as you catch the bar on your shoulders",
+      "Bring your feet back in line and stand tall"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-split-snatch",
+    "name": "Barbell split snatch",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "traps",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Take a wide grip with the bar over mid foot and a flat back",
+      "Extend your hips and knees fast and pull the bar close",
+      "Split your feet front and back as you lock your arms overhead",
+      "Bring your feet back in line and stand tall"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-split-jerk",
+    "name": "Barbell split jerk",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "glutes",
+      "traps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Rack the bar on your front shoulders and brace",
+      "Dip a little and drive the bar overhead, splitting your feet",
+      "Lock your arms with your head through",
+      "Bring your feet back in line before lowering the bar"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-power-jerk",
+    "name": "Barbell power jerk",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "glutes",
+      "traps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Rack the bar on your front shoulders and brace",
+      "Dip a little and drive the bar overhead with your legs",
+      "Catch it with locked arms and slightly bent knees",
+      "Stand tall before lowering the bar"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-squat-jerk",
+    "name": "Barbell squat jerk",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "glutes",
+      "abs"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Rack the bar on your front shoulders and brace",
+      "Dip and drive the bar overhead, then drop into a squat",
+      "Lock your arms and catch the bar over your mid foot",
+      "Stand tall with the bar overhead"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-jerk-balance",
+    "name": "Barbell jerk balance",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "quads",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "abs"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Rack the bar on your front shoulders and brace",
+      "Dip and drive, dropping low in a short split without moving backward",
+      "Keep your torso upright and your weight over your feet",
+      "Recover to standing before racking the bar"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-jerk-dip-squat",
+    "name": "Barbell jerk dip squat",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "abs"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Rack the bar on your front shoulders with the bar lightly at your throat",
+      "Dip straight down with your torso upright",
+      "Keep your heels down and your knees over your toes",
+      "Drive back up to standing"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-rack-delivery",
+    "name": "Barbell rack delivery",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "shoulders",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "forearms",
+      "glutes"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar low with your upper arms parallel to the floor",
+      "Drive your elbows forward and around the bar",
+      "Land the bar on your front shoulders with a quick wrist turn",
+      "Lower the bar and repeat"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-overhead-squat",
+    "name": "Barbell overhead squat",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "abs",
+      "traps",
+      "lowerBack"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar overhead with a wide grip and locked arms",
+      "Brace and sit down between your hips",
+      "Keep the bar over your mid foot throughout",
+      "Stand up while pressing the bar toward the ceiling"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-frankenstein-squat",
+    "name": "Barbell Frankenstein squat",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "abs",
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Rest the bar on your front shoulders with your arms straight out in front",
+      "Keep your elbows up and your chest tall",
+      "Squat down until your thighs are about parallel",
+      "Drive up through your whole foot"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-behind-neck-press",
+    "name": "Barbell behind-the-neck press",
+    "aliases": [
+      "Standing barbell press behind neck",
+      "Push press behind the neck"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "traps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Use a light load and a grip wider than shoulder width",
+      "Lower the bar behind your head only as far as your shoulders allow",
+      "Keep your head forward and your ribs down",
+      "Press the bar straight up to lockout"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-bradford-press",
+    "name": "Barbell Bradford press",
+    "aliases": [
+      "Rocky press",
+      "Standing Bradford press"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "traps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Use a light load and a grip slightly wider than your shoulders",
+      "Press the bar up and lower it behind your head",
+      "Press it up again and lower it in front",
+      "Keep your ribs down and your head moving out of the way"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-jm-press",
+    "name": "Barbell JM press",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a bench and hold the bar over your chest with a close grip",
+      "Lower the bar toward your chin and upper chest, bending at the elbows",
+      "Keep your elbows pointing forward rather than flaring",
+      "Press back up and lock out"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-reverse-grip-bench-press",
+    "name": "Barbell reverse-grip bench press",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "triceps",
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a bench and take an underhand grip about shoulder width",
+      "Use a spotter and lower the bar to your lower chest",
+      "Keep your elbows close to your sides",
+      "Press the bar back up to lockout"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-skull-crusher",
+    "name": "Barbell skull crusher",
+    "aliases": [
+      "Close-grip barbell skull crusher",
+      "Lying close-grip barbell triceps extension behind the head",
+      "Lying close-grip triceps press to chin"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a bench and hold the bar over your chest with a close grip",
+      "Bend only at the elbows to lower the bar toward your forehead",
+      "Keep your upper arms still",
+      "Extend your elbows to return"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-decline-close-grip-bench-to-skull-crusher",
+    "name": "Decline close-grip bench to skull crusher",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a decline bench and hold the bar over your chest with a close grip",
+      "Lower the bar to your upper chest, then press back up",
+      "Bend your elbows to lower the bar toward your forehead",
+      "Extend and repeat with a light load"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-overhead-triceps-extension",
+    "name": "Barbell standing overhead triceps extension",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar overhead with a close grip and brace your core",
+      "Bend only at the elbows to lower the bar behind your head",
+      "Keep your elbows pointing forward",
+      "Extend your arms to return"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-drag-curl",
+    "name": "Barbell drag curl",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms",
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar with an underhand grip and your elbows behind your torso",
+      "Curl by pulling your elbows back and keeping the bar against your body",
+      "Stop when the bar reaches your chest",
+      "Lower along the same path"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-spider-curl",
+    "name": "Barbell spider curl",
+    "aliases": [
+      "Spider curl",
+      "Prone incline barbell curl",
+      "Lying high bench barbell curl",
+      "Barbell curls lying against an incline"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie chest down on a high or inclined bench with your arms hanging",
+      "Curl the bar toward your shoulders without lifting your chest",
+      "Squeeze your biceps at the top",
+      "Lower until your arms are straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-wide-grip-curl",
+    "name": "Barbell wide-grip curl",
+    "aliases": [
+      "Wide-grip standing barbell curl"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar with an underhand grip wider than your shoulders",
+      "Keep your elbows beside your torso",
+      "Curl the bar to your shoulders without swinging",
+      "Lower until your arms are straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.ez-bar-close-grip-curl",
+    "name": "EZ bar close-grip curl",
+    "aliases": [
+      "Close-grip EZ-bar curl",
+      "Close-grip EZ-bar curl with band",
+      "Close-grip standing barbell curl"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "ez_bar"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the inner part of the bar with an underhand grip",
+      "Keep your elbows beside your torso",
+      "Curl the bar to your shoulders without swinging",
+      "Lower until your arms are straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.ez-bar-close-grip-press",
+    "name": "EZ bar close-grip press",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "equipment": [
+      "ez_bar",
+      "bench"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a bench and hold the inner part of the bar",
+      "Lower the bar to your lower chest with your elbows close",
+      "Press the bar back up to lockout",
+      "Keep your wrists stacked over your elbows"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.ez-bar-reverse-preacher-curl",
+    "name": "EZ bar reverse preacher curl",
+    "aliases": [
+      "Reverse barbell preacher curl"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms",
+      "biceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "ez_bar",
+      "other"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Set a preacher bench and take an overhand grip on the bar",
+      "Keep your upper arms flat on the pad",
+      "Curl the bar up while keeping your wrists straight",
+      "Lower until your arms are nearly straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-finger-curl",
+    "name": "Barbell finger curl",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar with an underhand grip and your forearms resting on a bench or your thighs",
+      "Let the bar roll down to your fingertips",
+      "Curl your fingers closed, then flex your wrists up",
+      "Use a light load and a steady pace"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-reverse-wrist-curl",
+    "name": "Barbell reverse wrist curl",
+    "aliases": [
+      "Palms-down barbell wrist curl",
+      "Palms-down wrist curl over a bench",
+      "Seated palms-down barbell wrist curl"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Rest your forearms on a bench with your palms facing down",
+      "Let the bar lower by bending your wrists",
+      "Raise the bar by lifting the back of your hands",
+      "Keep your forearms still on the bench"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-behind-the-back-wrist-curl",
+    "name": "Barbell behind-the-back wrist curl",
+    "aliases": [
+      "Standing palms-up barbell behind the back wrist curl"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar behind your thighs with an underhand grip",
+      "Let the bar roll down by opening your hands slightly",
+      "Curl the bar up by bending your wrists",
+      "Keep your arms straight and still"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-wide-grip-bench-press",
+    "name": "Barbell wide-grip bench press",
+    "aliases": [
+      "Wide-grip bench press"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a bench and take a grip wider than your shoulders",
+      "Set your shoulder blades and lower the bar to mid chest",
+      "Keep your wrists stacked over your elbows",
+      "Press the bar back up to lockout"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-front-raise",
+    "name": "Barbell front raise",
+    "aliases": [
+      "Standing front barbell raise over head"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "traps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar with an overhand grip at your thighs",
+      "Raise the bar in front of you with straight arms",
+      "Stop at about eye level without leaning back",
+      "Let the weight settle back down with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-front-raise-and-pullover",
+    "name": "Barbell front raise and pullover",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "lats",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a bench and hold the bar at your thighs with straight arms",
+      "Raise the bar up and over your head in one arc",
+      "Keep your ribs down and your elbows soft",
+      "Bring the bar back to your thighs"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-anti-gravity-press",
+    "name": "Barbell anti-gravity press",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "traps"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Lie chest down on an incline bench and curl the bar to your chest with an overhand grip",
+      "Press the bar forward until your arms are straight",
+      "Keep your arms parallel to the floor",
+      "Bring the bar back to your chest and use a light load"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-chest-supported-row",
+    "name": "Barbell chest-supported row",
+    "aliases": [
+      "Incline bench pull",
+      "Straight bar bench mid row",
+      "Lying cambered barbell row",
+      "Straight bar bench mid rows"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "pull_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Lie chest down on a bench with the bar on the floor under you",
+      "Pull the bar up toward your chest with your elbows out",
+      "Squeeze your shoulder blades together at the top",
+      "Lower until your arms are straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-deficit-deadlift",
+    "name": "Barbell deficit deadlift",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "lowerBack",
+      "traps",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Stand on a low platform with the bar over mid foot",
+      "Keep your back flat and your shoulders over the bar",
+      "Push the floor away and stand tall",
+      "Lower the bar with the same flat back"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-deficit-romanian-deadlift",
+    "name": "Barbell deficit Romanian deadlift",
+    "aliases": [
+      "Romanian deadlift from deficit"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "lowerBack",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Stand on a low platform holding the bar at your thighs",
+      "Push your hips back with soft knees and a flat back",
+      "Lower the bar below the platform edge as far as you control",
+      "Drive your hips forward to stand tall"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-stiff-leg-deadlift",
+    "name": "Barbell stiff-leg deadlift",
+    "aliases": [
+      "Stiff-legged barbell deadlift",
+      "Wide stance stiff legs"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "lowerBack",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the bar at your thighs with your knees nearly straight",
+      "Hinge at the hips and slide the bar down your legs",
+      "Stop when your back would round",
+      "Stand tall by driving your hips forward"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-good-morning-off-pins",
+    "name": "Barbell good morning off pins",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "lowerBack"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Set safety pins at a height that lets you start from the bottom",
+      "Rest the bar on your upper back and brace",
+      "Hinge forward with a flat back until you reach the pins",
+      "Reset, then stand tall by driving your hips forward"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-seated-good-morning",
+    "name": "Barbell seated good morning",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "lowerBack",
+      "hamstrings"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Sit on a bench with the bar across your upper back",
+      "Brace and hinge forward with a flat back",
+      "Go only as far as your back stays neutral",
+      "Return to upright by driving your hips forward"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-jefferson-squat",
+    "name": "Barbell Jefferson squat",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Straddle the bar and grip it with one hand in front and one behind",
+      "Keep your chest up and your feet turned slightly out",
+      "Squat down and stand up while the bar stays over your mid foot",
+      "Switch your grip halfway through the set"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-kneeling-squat",
+    "name": "Barbell kneeling squat",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "abs",
+      "lowerBack"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Set safeties in a rack and kneel on a mat with the bar across your upper back",
+      "Brace your core and keep your hips under your shoulders",
+      "Sit back toward your heels",
+      "Drive your hips forward to rise tall"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-kneeling-jump-squat",
+    "name": "Barbell kneeling jump squat",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "hamstrings",
+      "abs"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Kneel on a mat with a light bar on your upper back",
+      "Sit back toward your heels, then explode up onto your feet",
+      "Land softly in a quarter squat",
+      "Use a light load and set up safeties"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-jump-squat",
+    "name": "Barbell jump squat",
+    "aliases": [
+      "Weighted jump squat"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "hamstrings"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Set a very light bar across your upper back",
+      "Squat to a quarter or half depth",
+      "Jump up quickly and land softly on your whole foot",
+      "Reset your stance before the next rep"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-single-leg-squat",
+    "name": "Barbell single-leg squat",
+    "aliases": [
+      "One leg barbell squat"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Set the bar across your upper back and stand on one leg",
+      "Brace and sit back and down with your free leg forward",
+      "Keep your knee over your toes",
+      "Push through your whole foot to stand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-one-arm-side-deadlift",
+    "name": "Barbell one-arm side deadlift",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "forearms",
+      "obliques"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Stand beside the middle of the bar and grip it like a briefcase",
+      "Keep your torso upright and your back flat",
+      "Stand tall by pushing the floor away",
+      "Lower the bar with control and switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-one-arm-floor-press",
+    "name": "Barbell one-arm floor press",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest",
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "abs"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on the floor with your knees bent and the bar in one hand",
+      "Keep the bar level and your free arm out to the side",
+      "Lower until your upper arm touches the floor",
+      "Press to lockout and switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-seated-twist",
+    "name": "Barbell seated twist",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques"
+    ],
+    "secondaryMuscles": [
+      "abs"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Sit on a bench with a light bar across your shoulders",
+      "Sit tall and brace your core",
+      "Rotate your torso to one side, then the other",
+      "Keep your hips facing forward"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-press-sit-up",
+    "name": "Barbell press sit-up",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "chest",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a sit-up bench with a light bar held over your chest",
+      "Curl up into a sit-up while keeping the bar in place",
+      "Press the bar overhead at the top",
+      "Lower the bar to your chest before lowering your torso"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.landmine-180",
+    "name": "Landmine 180",
+    "aliases": [
+      "Landmine 180's"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques",
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Anchor one end of the bar in a landmine or a corner",
+      "Hold the bar end at your shoulder with both hands",
+      "Rotate the bar in an arc from one side to the other while you pivot your feet",
+      "Keep your arms mostly straight and your hips steady"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.landmine-linear-jammer",
+    "name": "Landmine linear jammer",
+    "aliases": [
+      "Single-arm linear jammer",
+      "Single-arm landmine jammer"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "triceps",
+      "quads"
+    ],
+    "equipment": [
+      "barbell",
+      "other"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Anchor one end of the bar in a landmine or a corner",
+      "Hold the bar end at your shoulder",
+      "Press it up and forward by driving through your legs",
+      "Lower back to your shoulder with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.ez-bar-push-up-fly",
+    "name": "EZ bar push-up fly",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "abs"
+    ],
+    "equipment": [
+      "ez_bar",
+      "bodyweight"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Place two loaded EZ bars on the floor in a push-up setup",
+      "Rest your hands on the bars and keep your body straight",
+      "Let the bars roll apart while you lower your chest",
+      "Pull them back together to return"
     ],
     "status": "active"
   }

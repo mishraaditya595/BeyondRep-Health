@@ -3,7 +3,8 @@
     "id": "builtin.v1.db-bench-press",
     "name": "Dumbbell bench press",
     "aliases": [
-      "DB bench press"
+      "DB bench press",
+      "Dumbbell bench press with neutral grip"
     ],
     "muscleGroup": "Chest",
     "primaryMuscles": [
@@ -31,7 +32,9 @@
     "id": "builtin.v1.db-incline-press",
     "name": "Incline dumbbell press",
     "aliases": [
-      "Incline DB press"
+      "Incline DB press",
+      "Hammer-grip incline dumbbell press",
+      "Incline dumbbell press with palms facing in"
     ],
     "muscleGroup": "Chest",
     "primaryMuscles": [
@@ -171,7 +174,8 @@
     "id": "builtin.v1.db-incline-fly",
     "name": "Incline dumbbell fly",
     "aliases": [
-      "Incline fly"
+      "Incline fly",
+      "Incline dumbbell fly with a twist"
     ],
     "muscleGroup": "Chest",
     "primaryMuscles": [
@@ -199,7 +203,8 @@
     "id": "builtin.v1.db-pullover",
     "name": "Dumbbell pullover",
     "aliases": [
-      "Pullover"
+      "Pullover",
+      "Straight-arm dumbbell pullover"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -253,7 +258,9 @@
     "id": "builtin.v1.db-single-arm-shoulder-press",
     "name": "Single-arm dumbbell shoulder press",
     "aliases": [
-      "One-arm dumbbell press"
+      "One-arm dumbbell press",
+      "One-arm dumbbell shoulder press",
+      "Standing palm-in one-arm dumbbell press"
     ],
     "muscleGroup": "Shoulders",
     "primaryMuscles": [
@@ -308,7 +315,12 @@
     "id": "builtin.v1.db-front-raise",
     "name": "Dumbbell front raise",
     "aliases": [
-      "Front raise"
+      "Front raise",
+      "Alternating deltoid raise",
+      "Dumbbell raise",
+      "Front two-dumbbell raise",
+      "Single dumbbell raise",
+      "Standing dumbbell straight-arm front delt raise above head"
     ],
     "muscleGroup": "Shoulders",
     "primaryMuscles": [
@@ -335,7 +347,9 @@
     "name": "Dumbbell rear delt raise",
     "aliases": [
       "Bent-over reverse fly",
-      "Rear delt fly"
+      "Rear delt fly",
+      "Bent over dumbbell rear delt raise with head on bench",
+      "Seated bent-over rear delt raise"
     ],
     "muscleGroup": "Shoulders",
     "primaryMuscles": [
@@ -470,7 +484,8 @@
     "id": "builtin.v1.db-bent-over-row",
     "name": "Dumbbell bent-over row",
     "aliases": [
-      "Two-arm dumbbell row"
+      "Two-arm dumbbell row",
+      "Bent over two-dumbbell row with palms in"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -844,7 +859,10 @@
     "id": "builtin.v1.db-hammer-curl",
     "name": "Dumbbell hammer curl",
     "aliases": [
-      "Hammer curl"
+      "Hammer curl",
+      "Alternate hammer curl",
+      "Seated dumbbell inner biceps curl",
+      "Standing inner-biceps curl"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -868,7 +886,10 @@
   {
     "id": "builtin.v1.db-incline-curl",
     "name": "Incline dumbbell curl",
-    "aliases": [],
+    "aliases": [
+      "Alternate incline dumbbell curl",
+      "Flexor incline dumbbell curl"
+    ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
       "biceps"
@@ -894,7 +915,8 @@
     "id": "builtin.v1.db-concentration-curl",
     "name": "Concentration curl",
     "aliases": [
-      "Seated concentration curl"
+      "Seated concentration curl",
+      "Standing concentration curl"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -921,7 +943,8 @@
     "id": "builtin.v1.db-preacher-curl",
     "name": "One-arm dumbbell preacher curl",
     "aliases": [
-      "Dumbbell preacher curl"
+      "Dumbbell preacher curl",
+      "Two-arm dumbbell preacher curl"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -995,7 +1018,9 @@
     "id": "builtin.v1.db-overhead-triceps-extension",
     "name": "Dumbbell overhead triceps extension",
     "aliases": [
-      "Overhead triceps extension"
+      "Overhead triceps extension",
+      "Pronated-grip dumbbell triceps extension",
+      "Seated triceps press"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -1019,7 +1044,12 @@
     "id": "builtin.v1.db-triceps-kickback",
     "name": "Dumbbell triceps kickback",
     "aliases": [
-      "Triceps kickback"
+      "Triceps kickback",
+      "One-arm dumbbell triceps kickback",
+      "Seated bent-over one-arm dumbbell triceps extension",
+      "Seated bent-over two-arm dumbbell triceps extension",
+      "Standing bent-over one-arm dumbbell triceps extension",
+      "Standing bent-over two-arm dumbbell triceps extension"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -1116,7 +1146,9 @@
   {
     "id": "builtin.v1.db-side-bend",
     "name": "Dumbbell side bend",
-    "aliases": [],
+    "aliases": [
+      "Weighted ball side bend"
+    ],
     "muscleGroup": "Core",
     "primaryMuscles": [
       "obliques"
@@ -1134,6 +1166,869 @@
       "Bend sideways without twisting",
       "Return to upright with your side muscles",
       "Keep the movement slow"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-around-the-world",
+    "name": "Dumbbell around-the-world",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a flat bench with a dumbbell in each hand and your arms over your chest",
+      "Sweep both arms out to the sides and down toward your hips in a wide arc",
+      "Keep your elbows slightly bent",
+      "Reverse the arc to return over your chest"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-cuban-press",
+    "name": "Dumbbell Cuban press",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "traps",
+      "triceps"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the dumbbells in front of your thighs and pull them up to chest height with elbows high",
+      "Rotate your forearms up so the dumbbells point to the ceiling",
+      "Press overhead to straight arms",
+      "Reverse the path and use light weights"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-clean",
+    "name": "Dumbbell clean",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "shoulders",
+      "forearms"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hold the dumbbells at your thighs and hinge with a flat back",
+      "Drive your hips forward and shrug the weights up",
+      "Turn your elbows under and catch them at your shoulders",
+      "Lower back to your thighs with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-forward-lunge",
+    "name": "Dumbbell forward lunge",
+    "aliases": [
+      "Dumbbell lunge"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "lunge",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a dumbbell in each hand at your sides",
+      "Step forward and lower your back knee toward the floor",
+      "Keep your front foot flat and your torso tall",
+      "Push back to standing and repeat on the other leg"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-scaption",
+    "name": "Dumbbell scaption",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "traps"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold light dumbbells at your sides with your thumbs up",
+      "Raise your arms to shoulder height about 30 degrees in front of your sides",
+      "Keep your elbows straight and your shoulders down",
+      "Bring the weights down at the same pace you lifted them"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-seated-box-jump",
+    "name": "Dumbbell seated box jump",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "dumbbell",
+      "box"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Sit on a box with light dumbbells held at your sides",
+      "Lean forward and drive up and forward onto a second box or platform",
+      "Land softly with bent knees",
+      "Step down and reset between reps"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-seated-single-leg-calf-raise",
+    "name": "Dumbbell seated single-leg calf raise",
+    "aliases": [
+      "Dumbbell seated one-leg calf raise"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "calves"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "calf",
+    "mode": "reps_load",
+    "cues": [
+      "Sit on a bench with a dumbbell resting on one thigh",
+      "Place the ball of that foot on a low block",
+      "Lower your heel, then rise as high as you can",
+      "Pause at the top and finish all reps before switching"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-squat",
+    "name": "Dumbbell squat",
+    "aliases": [
+      "Dumbbell squat to a bench"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "abs",
+      "forearms"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "squat",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a dumbbell in each hand at your sides",
+      "Brace your core and sit down and back",
+      "Keep your chest up and your knees over your toes",
+      "Drive through your whole foot to stand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-prone-rear-delt-raise",
+    "name": "Dumbbell prone rear delt raise",
+    "aliases": [
+      "Dumbbell lying rear lateral raise",
+      "Lying rear delt raise",
+      "One-arm prone rear delt raise",
+      "Dumbbell lying one-arm rear lateral raise",
+      "Lying one-arm lateral raise"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "traps"
+    ],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie chest down on a bench with a dumbbell in each hand",
+      "Raise your arms out to the sides with a slight bend in your elbows",
+      "Squeeze your shoulder blades together at the top",
+      "Lower with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-forearm-pronation",
+    "name": "Dumbbell forearm pronation",
+    "aliases": [
+      "Dumbbell lying pronation",
+      "Wrist rotations with straight bar"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Rest your forearm on a bench or your thigh holding one end of a light dumbbell",
+      "Start with your palm facing up",
+      "Rotate your forearm until your palm faces down",
+      "Keep your elbow still and use a light load"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-forearm-supination",
+    "name": "Dumbbell forearm supination",
+    "aliases": [
+      "Dumbbell lying supination"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Rest your forearm on a bench or your thigh holding one end of a light dumbbell",
+      "Start with your palm facing down",
+      "Rotate your forearm until your palm faces up",
+      "Keep your elbow still and use a light load"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-one-arm-triceps-extension",
+    "name": "Dumbbell one-arm triceps extension",
+    "aliases": [
+      "Standing one-arm dumbbell triceps extension",
+      "One-arm pronated dumbbell triceps extension",
+      "One-arm supinated dumbbell triceps extension",
+      "Standing one-arm triceps extension"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold one dumbbell overhead with your elbow pointing up",
+      "Keep your upper arm still beside your head",
+      "Bend your elbow to lower the dumbbell behind your head",
+      "Extend your arm to return"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-one-arm-upright-row",
+    "name": "Dumbbell one-arm upright row",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "biceps"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "pull_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a dumbbell in one hand in front of your thigh",
+      "Lead with your elbow and pull the dumbbell up toward your chest",
+      "Stop at about chest height",
+      "Lower with control and switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-spider-curl",
+    "name": "Dumbbell spider curl",
+    "aliases": [
+      "Dumbbell prone incline curl"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie chest down on an incline bench with a dumbbell in each hand",
+      "Let your arms hang straight down",
+      "Curl the weights toward your shoulders without lifting your chest",
+      "Lower until your arms are straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-incline-front-raise",
+    "name": "Dumbbell incline front raise",
+    "aliases": [
+      "Front incline dumbbell raise"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "chest"
+    ],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie chest down on an incline bench with a dumbbell in each hand",
+      "Let your arms hang straight down",
+      "Raise both arms forward to about eye level",
+      "Lower with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-external-rotation",
+    "name": "Dumbbell external rotation",
+    "aliases": [
+      "External rotation"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your side with a light dumbbell in your top hand and your elbow tucked at your waist",
+      "Bend your elbow to 90 degrees",
+      "Rotate your forearm upward without moving your elbow",
+      "Lower back with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-reverse-fly-external-rotation",
+    "name": "Dumbbell reverse fly with external rotation",
+    "aliases": [
+      "Reverse flyes with external rotation"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "traps"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hinge forward with a dumbbell in each hand and your arms hanging",
+      "Raise your arms out to the sides to shoulder height",
+      "Rotate your hands up so your thumbs point back at the top",
+      "Reverse the rotation and lower with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-decline-fly",
+    "name": "Dumbbell decline fly",
+    "aliases": [
+      "Decline dumbbell flyes"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a decline bench with dumbbells over your chest and slightly bent elbows",
+      "Open your arms out to the sides in a wide arc",
+      "Stop when you feel a stretch across your chest",
+      "Bring the dumbbells back together over your chest"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-decline-triceps-extension",
+    "name": "Dumbbell decline triceps extension",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a decline bench and hold dumbbells over your chest",
+      "Bend only at the elbows to lower the weights beside your head",
+      "Keep your upper arms still",
+      "Extend your elbows to return"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-cross-body-hammer-curl",
+    "name": "Dumbbell cross-body hammer curl",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "biceps",
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold dumbbells at your sides with your palms facing in",
+      "Curl one dumbbell across your body toward the opposite shoulder",
+      "Keep your elbow beside your torso",
+      "Lower and alternate arms"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-incline-hammer-curl",
+    "name": "Dumbbell incline hammer curl",
+    "aliases": [
+      "Incline inner biceps curl",
+      "Incline hammer curls"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "biceps",
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Sit back on an incline bench with your palms facing in",
+      "Let your arms hang straight down",
+      "Curl the dumbbells up without swinging your elbows forward",
+      "Lower until your arms are straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-one-arm-fly",
+    "name": "Dumbbell one-arm fly",
+    "aliases": [
+      "One-arm flat bench dumbbell flye"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a flat bench with a dumbbell over your chest in one hand",
+      "Lower the dumbbell out to the side with a slight bend in your elbow",
+      "Stop when you feel a stretch across your chest",
+      "Bring it back over your chest and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-one-arm-bench-press",
+    "name": "Dumbbell one-arm bench press",
+    "aliases": [],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "shoulders",
+      "abs"
+    ],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "push_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a bench with one dumbbell over your chest",
+      "Keep your core braced so you do not twist",
+      "Lower the dumbbell to the side of your chest",
+      "Press back up and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-lateral-to-front-raise",
+    "name": "Dumbbell lateral-to-front raise",
+    "aliases": [
+      "Side laterals to front raise"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Hold light dumbbells at your sides",
+      "Raise your arms out to the sides to shoulder height",
+      "Lower them, then raise them forward to shoulder height",
+      "Lower and repeat the pair as one rep"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-see-saw-press",
+    "name": "Dumbbell see-saw press",
+    "aliases": [
+      "Alternating side press",
+      "See-saw press (alternating side press)"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "obliques"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a dumbbell at each shoulder with your palms facing you",
+      "Press one dumbbell overhead while lowering the other",
+      "Keep your ribs down and your core braced",
+      "Alternate sides at a steady pace"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-spell-caster",
+    "name": "Dumbbell spell caster",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques",
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Stand with a wide stance holding a dumbbell in each hand",
+      "Pull both dumbbells up and across your body toward one shoulder",
+      "Rotate your torso as you pull",
+      "Return and repeat to the other side"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-tate-press",
+    "name": "Dumbbell Tate press",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on a bench with dumbbells over your chest and your palms facing your feet",
+      "Bend your elbows to lower the weights toward your chest with your elbows flared",
+      "Extend your arms back to straight",
+      "Use a light load"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-zottman-preacher-curl",
+    "name": "Dumbbell Zottman preacher curl",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "biceps",
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell",
+      "other"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Set your upper arm flat on a preacher bench with an underhand grip",
+      "Curl the dumbbell up",
+      "Rotate your palm down at the top and lower it with an overhand grip",
+      "Rotate back to underhand at the bottom"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-preacher-hammer-curl",
+    "name": "Dumbbell preacher hammer curl",
+    "aliases": [
+      "Preacher hammer dumbbell curl"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "biceps",
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell",
+      "other"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Set your upper arms flat on a preacher bench with your palms facing in",
+      "Curl the dumbbells up without lifting your elbows",
+      "Pause briefly at the top",
+      "Lower until your arms are nearly straight"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-stiff-leg-deadlift",
+    "name": "Dumbbell stiff-leg deadlift",
+    "aliases": [
+      "Stiff-legged dumbbell deadlift"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "lowerBack",
+      "forearms"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Hold a dumbbell in each hand at your thighs with your knees nearly straight",
+      "Hinge at the hips and slide the weights down your legs",
+      "Stop when your back would round",
+      "Stand tall by driving your hips forward"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-swing",
+    "name": "Dumbbell swing",
+    "aliases": [
+      "Vertical swing"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "shoulders",
+      "forearms"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Hold one dumbbell with both hands and hinge with a flat back",
+      "Swing it back between your legs",
+      "Drive your hips forward to swing it to chest height",
+      "Let it fall back and hinge again"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-prone-incline-shrug",
+    "name": "Dumbbell prone incline shrug",
+    "aliases": [
+      "Middle back shrug"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "lats"
+    ],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie chest down on an incline bench with a dumbbell in each hand",
+      "Let your arms hang straight down",
+      "Pull your shoulder blades together and up without bending your elbows",
+      "Lower with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-lying-curl",
+    "name": "Dumbbell lying curl",
+    "aliases": [
+      "Lying supine dumbbell curl"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back on a bench with a dumbbell in each hand",
+      "Keep your upper arms still and curl the weights toward your shoulders",
+      "Squeeze at the top",
+      "Lower until your arms are straight"
     ],
     "status": "active"
   }
