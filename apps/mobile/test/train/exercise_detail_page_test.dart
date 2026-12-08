@@ -199,7 +199,7 @@ void main() {
     await open(tester, 'custom-1');
     expect(find.text('Sled push'), findsWidgets);
     expect(
-      find.text("Custom exercise. Muscles aren't mapped yet."),
+      find.text('Custom exercise. Edit it to choose its muscles.'),
       findsOneWidget,
     );
     expect(find.text('Legs'), findsOneWidget);

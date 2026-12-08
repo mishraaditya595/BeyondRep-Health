@@ -200,7 +200,7 @@ class _Detail extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 14),
             child: Text(
               choice.isCustom
-                  ? "Custom exercise. Muscles aren't mapped yet."
+                  ? 'Custom exercise. Edit it to choose its muscles.'
                   : "Muscles aren't mapped yet.",
               style: TextStyle(color: muted),
             ),

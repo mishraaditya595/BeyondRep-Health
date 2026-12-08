@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'beyondrep_theme.dart';
+import 'dialogs.dart';
 
 /// The only text input for BeyondRep screens, dialogs and sheets. Look comes
 /// from `BeyondRepTheme` (filled, rounded, accent focus ring); do not restyle
@@ -258,6 +259,177 @@ class NsDropdown<T> extends StatelessWidget {
           : (next) {
               if (next != null) onChanged!(next);
             },
+    );
+  }
+}
+
+/// Multi-choice select that looks like [NsDropdown] and opens a checklist
+/// sheet with a Done button. Picks at most [maxSelected] options; [disabled]
+/// options cannot be newly checked (a disabled option that is already
+/// selected can still be unchecked). [onChanged] gets the selection in
+/// [options] order after every toggle; the caller owns [selected].
+class NsMultiSelectField<T> extends StatelessWidget {
+  const NsMultiSelectField({
+    required this.label,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+    this.maxSelected = 3,
+    this.disabled = const {},
+    this.errorText,
+    super.key,
+  });
+
+  final String label;
+  final List<NsOption<T>> options;
+  final List<T> selected;
+  final ValueChanged<List<T>> onChanged;
+  final int maxSelected;
+  final Set<T> disabled;
+  final String? errorText;
+
+  List<String> get _labels => [
+    for (final option in options)
+      if (selected.contains(option.value)) option.label,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = _labels;
+    final text = labels.join(', ');
+    final summary = labels.isEmpty
+        ? '$label, none selected'
+        : '$label, ${labels.length} selected: $text';
+    return Semantics(
+      button: true,
+      // The children are excluded, so the error line is read from here.
+      label: errorText == null ? summary : '$summary. $errorText',
+      excludeSemantics: true,
+      onTap: () => _open(context),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _open(context),
+        child: InputDecorator(
+          isEmpty: text.isEmpty,
+          decoration: InputDecoration(
+            labelText: label,
+            errorText: errorText,
+            suffixIcon: const Icon(Icons.expand_more),
+          ),
+          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _open(BuildContext context) {
+    // Otherwise a focused text field takes focus back when the sheet closes
+    // and the keyboard pops up after every pick.
+    FocusManager.instance.primaryFocus?.unfocus();
+    return showNsSheet<void>(
+      context,
+      builder: (_) => _MultiSelectSheet<T>(
+        title: label,
+        options: options,
+        initial: selected,
+        maxSelected: maxSelected,
+        disabled: disabled,
+        onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+class _MultiSelectSheet<T> extends StatefulWidget {
+  const _MultiSelectSheet({
+    required this.title,
+    required this.options,
+    required this.initial,
+    required this.maxSelected,
+    required this.disabled,
+    required this.onChanged,
+  });
+
+  final String title;
+  final List<NsOption<T>> options;
+  final List<T> initial;
+  final int maxSelected;
+  final Set<T> disabled;
+  final ValueChanged<List<T>> onChanged;
+
+  @override
+  State<_MultiSelectSheet<T>> createState() => _MultiSelectSheetState<T>();
+}
+
+class _MultiSelectSheetState<T> extends State<_MultiSelectSheet<T>> {
+  late final Set<T> _chosen = {...widget.initial};
+
+  void _toggle(T value, bool on) {
+    setState(() => on ? _chosen.add(value) : _chosen.remove(value));
+    widget.onChanged([
+      for (final option in widget.options)
+        if (_chosen.contains(option.value)) option.value,
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final full = _chosen.length >= widget.maxSelected;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.title,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              'Choose up to ${widget.maxSelected}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color:
+                    theme.extension<BeyondRepColors>()?.muted ??
+                    theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final option in widget.options)
+                    Builder(
+                      builder: (context) {
+                        final checked = _chosen.contains(option.value);
+                        final canChange =
+                            checked ||
+                            (!full && !widget.disabled.contains(option.value));
+                        return CheckboxListTile(
+                          value: checked,
+                          onChanged: canChange
+                              ? (on) => _toggle(option.value, on ?? false)
+                              : null,
+                          title: Text(option.label),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.zero,
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -20,6 +20,12 @@ const _equipmentLabels = {
   'other': 'Other',
 };
 
+/// Equipment labels in catalogue order, for the custom exercise equipment
+/// choice.
+final equipmentLabelOptions = List<String>.unmodifiable(
+  _equipmentLabels.values,
+);
+
 const _categoryLabels = {
   'squat': 'Squat',
   'hinge': 'Hinge',

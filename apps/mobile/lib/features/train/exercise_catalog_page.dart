@@ -9,7 +9,6 @@ import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
 import '../../core/ids/uuid_factory.dart';
-import '../../core/ui/dispose_after_dialog.dart';
 import '../catalog/application/catalog_providers.dart';
 import '../catalog/application/exercise_choices_provider.dart';
 import '../catalog/data/catalog_repository.dart';
@@ -17,6 +16,7 @@ import '../catalog/domain/exercise_choices.dart';
 import '../catalog/domain/exercise_filter.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/domain/workout_library_models.dart';
+import 'custom_exercise_sheet.dart';
 import 'data/training_preferences.dart';
 import 'exercise_filter_bar.dart';
 import 'favourite_star.dart';
@@ -69,66 +69,25 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
     super.dispose();
   }
 
-  Future<void> _edit(ExerciseRecord? existing) async {
-    final name = TextEditingController(text: existing?.name ?? '');
-    final muscle = TextEditingController(text: existing?.muscleGroup ?? '');
-    final equipment = TextEditingController(text: existing?.equipment ?? '');
-    String? error;
-    try {
-      await showNsInputSheet<void>(
-        context,
-        builder: (sheetContext) => StatefulBuilder(
-          builder: (context, setSheetState) => NsInputSheet(
-            title: existing == null ? 'New exercise' : 'Edit exercise',
-            confirmLabel: 'Save',
-            error: error,
-            children: [
-              NsTextField(
-                controller: name,
-                autofocus: true,
-                maxLength: 80,
-                textCapitalization: TextCapitalization.sentences,
-                label: 'Exercise name *',
-              ),
-              const SizedBox(height: 8),
-              NsTextField(
-                controller: muscle,
-                maxLength: 60,
-                label: 'Muscle group',
-              ),
-              const SizedBox(height: 8),
-              NsTextField(
-                controller: equipment,
-                maxLength: 60,
-                label: 'Equipment',
-              ),
-            ],
-            onConfirm: () {
-              try {
-                ref
-                    .read(workoutLibraryRepositoryProvider)
-                    .saveCustomExercise(
-                      uuid: existing?.uuid ?? SecureUuidFactory().newId(),
-                      name: name.text,
-                      muscleGroup: muscle.text,
-                      equipment: equipment.text,
-                      expectedUpdatedAtMs: existing?.updatedAtMs,
-                    );
-                ref.invalidate(trainLibraryProvider);
-                Navigator.pop(sheetContext);
-              } catch (_) {
-                setSheetState(
-                  () => error = "Couldn't save. Check the name, duplicates or an older edit.",
-                );
-              }
-            },
-          ),
-        ),
-      );
-    } finally {
-      disposeAfterDialog([name, muscle, equipment]);
-    }
-  }
+  Future<void> _edit(ExerciseRecord? existing) => showNsInputSheet<void>(
+    context,
+    builder: (_) => CustomExerciseSheet(
+      existing: existing,
+      onSave: (name, primaryMuscles, secondaryMuscles, equipment) {
+        ref
+            .read(workoutLibraryRepositoryProvider)
+            .saveCustomExercise(
+              uuid: existing?.uuid ?? SecureUuidFactory().newId(),
+              name: name,
+              primaryMuscles: primaryMuscles,
+              secondaryMuscles: secondaryMuscles,
+              equipment: equipment,
+              expectedUpdatedAtMs: existing?.updatedAtMs,
+            );
+        ref.invalidate(trainLibraryProvider);
+      },
+    ),
+  );
 
   Future<void> _archive(ExerciseRecord exercise) async {
     final confirm = await showNsConfirm(

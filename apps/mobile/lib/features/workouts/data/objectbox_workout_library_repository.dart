@@ -4,6 +4,7 @@ import '../../../core/ids/uuid_factory.dart';
 import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../objectbox.g.dart';
 import '../../programs/data/objectbox_program_outbox.dart';
+import '../domain/muscle_groups.dart';
 import '../domain/muscles.dart';
 import '../domain/workout_library_models.dart';
 import '../domain/workout_library_repository.dart';
@@ -112,7 +113,8 @@ class ObjectBoxWorkoutLibraryRepository implements WorkoutLibraryRepository {
   ExerciseRecord saveCustomExercise({
     required String uuid,
     required String name,
-    required String muscleGroup,
+    required List<String> primaryMuscles,
+    List<String> secondaryMuscles = const [],
     required String equipment,
     int? expectedUpdatedAtMs,
   }) {
@@ -121,9 +123,16 @@ class ObjectBoxWorkoutLibraryRepository implements WorkoutLibraryRepository {
         uuid.startsWith('builtin.') ||
         label.isEmpty ||
         label.length > 80 ||
-        muscleGroup.trim().length > 60 ||
         equipment.trim().length > 60) {
       throw ArgumentError('Provide a valid custom exercise name');
+    }
+    if (primaryMuscles.isEmpty ||
+        primaryMuscles.length > 3 ||
+        secondaryMuscles.length > 3 ||
+        validMuscles(primaryMuscles, secondaryMuscles) == null) {
+      throw ArgumentError(
+        'Provide 1 to 3 primary and up to 3 secondary muscles',
+      );
     }
     return _store.runInTransaction(TxMode.write, () {
       final previous = _byUuid(_catalog, ExerciseDefinitionEntity_.uuid, uuid);
@@ -152,7 +161,9 @@ class ObjectBoxWorkoutLibraryRepository implements WorkoutLibraryRepository {
             updatedAtMs: now,
           );
       next.name = label;
-      next.muscleGroup = muscleGroup.trim();
+      next.muscleGroup = muscleGroupForMuscle(primaryMuscles.first);
+      next.primaryMuscles = List.of(primaryMuscles);
+      next.secondaryMuscles = List.of(secondaryMuscles);
       next.equipment = equipment.trim();
       next.updatedAtMs = previous == null
           ? now

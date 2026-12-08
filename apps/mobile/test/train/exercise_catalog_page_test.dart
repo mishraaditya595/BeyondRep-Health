@@ -304,12 +304,19 @@ void main() {
       matching: find.text(text),
     );
     expect(inSheet('Exercise name *'), findsOneWidget);
-    expect(inSheet('Muscle group'), findsOneWidget);
+    expect(inSheet('Primary muscles *'), findsOneWidget);
+    expect(inSheet('Secondary muscles'), findsOneWidget);
     expect(inSheet('Equipment'), findsOneWidget);
     await tester.enterText(
       find.widgetWithText(TextField, 'Exercise name *'),
       'Synthetic curl',
     );
+    await tester.tap(find.text('Primary muscles *'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Biceps'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     expect(find.byType(NsInputSheet), findsNothing);
@@ -317,6 +324,11 @@ void main() {
       store.box<ExerciseDefinitionEntity>().getAll().map((e) => e.name),
       contains('Synthetic curl'),
     );
+    final saved = store.box<ExerciseDefinitionEntity>().getAll().singleWhere(
+      (e) => e.name == 'Synthetic curl',
+    );
+    expect(saved.primaryMuscles, ['biceps']);
+    expect(saved.muscleGroup, 'Arms');
     // The full list is long; the custom filter brings the new one into view.
     await tester.tap(find.text('Custom only'));
     await tester.pumpAndSettle();
@@ -328,6 +340,12 @@ void main() {
   ) async {
     await open(tester, ready(), size: const Size(800, 2000));
     await tester.tap(find.text('Custom exercise'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Primary muscles *'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Biceps'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();

@@ -46,7 +46,7 @@ void main() {
   ExerciseRecord custom(String uuid) => library.saveCustomExercise(
     uuid: uuid,
     name: 'Custom $uuid',
-    muscleGroup: 'Chest',
+    primaryMuscles: ['chest'],
     equipment: 'Barbell',
   );
 

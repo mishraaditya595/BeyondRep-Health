@@ -4,6 +4,26 @@ import 'package:beyondrep/features/progress/muscle_recovery.dart';
 import 'package:beyondrep/features/workouts/domain/muscles.dart';
 
 void main() {
+  test('muscleDisplayOrder groups the vocabulary by body area', () {
+    expect(muscleDisplayOrder.map(muscleDisplayName).toList(), [
+      'Chest',
+      'Shoulders',
+      'Traps',
+      'Lats',
+      'Lower back',
+      'Biceps',
+      'Triceps',
+      'Forearms',
+      'Abs',
+      'Obliques',
+      'Glutes',
+      'Quads',
+      'Hamstrings',
+      'Calves',
+    ]);
+    expect(muscleDisplayOrder.toSet(), muscleVocabulary);
+  });
+
   group('validMuscles', () {
     test('accepts a valid pair and keeps the given order', () {
       final result = validMuscles(['hamstrings', 'glutes'], ['lowerBack']);
