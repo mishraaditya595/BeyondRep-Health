@@ -1560,7 +1560,9 @@
   {
     "id": "builtin.v1.handstand-push-up",
     "name": "Handstand push-up",
-    "aliases": [],
+    "aliases": [
+      "Handstand push-ups"
+    ],
     "muscleGroup": "Shoulders",
     "primaryMuscles": [
       "shoulders"

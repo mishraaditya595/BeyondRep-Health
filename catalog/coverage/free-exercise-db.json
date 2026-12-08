@@ -2101,7 +2101,7 @@
   "category": "strength",
   "outcome": "alias",
   "target": "builtin.v1.db-incline-curl",
-  "alias": "Flexor incline dumbbell curl",
+  "alias": "Flexor incline dumbbell curls",
   "note": "Assumed to be an incline curl variation",
   "borderline": true
  },
@@ -2470,7 +2470,7 @@
   "category": "strength",
   "outcome": "alias",
   "target": "builtin.v1.overhead-cable-curl",
-  "alias": "High cable curl",
+  "alias": "High cable curls",
   "note": "Both-arm cable curl with arms raised",
   "borderline": true
  },
@@ -2596,7 +2596,7 @@
   "category": "strength",
   "outcome": "alias",
   "target": "builtin.v1.db-incline-fly",
-  "alias": "Incline dumbbell fly with a twist",
+  "alias": "Incline dumbbell flyes with a twist",
   "note": "Wrist twist only",
   "borderline": true
  },
@@ -3595,7 +3595,7 @@
   "category": "strength",
   "outcome": "alias",
   "target": "builtin.v1.hack-squat-machine",
-  "alias": "Narrow-stance hack squat",
+  "alias": "Narrow stance hack squats",
   "note": "Stance only",
   "borderline": true
  },
@@ -3685,7 +3685,7 @@
   "category": "strength",
   "outcome": "alias",
   "target": "builtin.v1.cable-side-bend",
-  "alias": "One-arm high-pulley cable side bend",
+  "alias": "One-arm high-pulley cable side bends",
   "note": null,
   "borderline": false
  },

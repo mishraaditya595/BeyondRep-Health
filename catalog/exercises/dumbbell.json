@@ -175,7 +175,7 @@
     "name": "Incline dumbbell fly",
     "aliases": [
       "Incline fly",
-      "Incline dumbbell fly with a twist"
+      "Incline dumbbell flyes with a twist"
     ],
     "muscleGroup": "Chest",
     "primaryMuscles": [
@@ -888,7 +888,7 @@
     "name": "Incline dumbbell curl",
     "aliases": [
       "Alternate incline dumbbell curl",
-      "Flexor incline dumbbell curl"
+      "Flexor incline dumbbell curls"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -1172,7 +1172,9 @@
   {
     "id": "builtin.v1.dumbbell-around-the-world",
     "name": "Dumbbell around-the-world",
-    "aliases": [],
+    "aliases": [
+      "Around the worlds"
+    ],
     "muscleGroup": "Chest",
     "primaryMuscles": [
       "chest"
@@ -1251,7 +1253,8 @@
     "id": "builtin.v1.dumbbell-forward-lunge",
     "name": "Dumbbell forward lunge",
     "aliases": [
-      "Dumbbell lunge"
+      "Dumbbell lunge",
+      "Dumbbell lunges"
     ],
     "muscleGroup": "Legs",
     "primaryMuscles": [

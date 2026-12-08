@@ -371,7 +371,7 @@
     "id": "builtin.v1.overhead-cable-curl",
     "name": "Overhead cable curl",
     "aliases": [
-      "High cable curl"
+      "High cable curls"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -575,7 +575,7 @@
     "name": "Cable side bend",
     "aliases": [
       "One-arm cable side bend",
-      "One-arm high-pulley cable side bend"
+      "One-arm high-pulley cable side bends"
     ],
     "muscleGroup": "Core",
     "primaryMuscles": [

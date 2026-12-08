@@ -13,3 +13,13 @@
   a coverage checklist; no text copied. Only the idea of which movements exist
   was taken from it. Every name, alias, cue and muscle assignment is original
   BeyondRep writing.
+
+## Coverage checklist (release 6)
+
+- Free Exercise DB, github.com/yuhonas/free-exercise-db, Unlicense, used again
+  only as a coverage checklist of which movements exist. The source file was
+  read as data and never committed. Its movement names appear in
+  `catalog/coverage/free-exercise-db.json` so a reviewer can see where each
+  one landed; no instructions, muscle tags or other text were copied. Every
+  exercise name, alias, cue and muscle assignment added in release 6 is
+  original BeyondRep writing.

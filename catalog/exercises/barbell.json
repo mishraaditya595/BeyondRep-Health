@@ -1528,7 +1528,9 @@
   {
     "id": "builtin.v1.barbell-pin-press",
     "name": "Barbell pin press",
-    "aliases": [],
+    "aliases": [
+      "Pin presses"
+    ],
     "muscleGroup": "Chest",
     "primaryMuscles": [
       "triceps",
@@ -2335,7 +2337,8 @@
     "name": "Barbell Bradford press",
     "aliases": [
       "Rocky press",
-      "Standing Bradford press"
+      "Standing Bradford press",
+      "Bradford/Rocky presses"
     ],
     "muscleGroup": "Shoulders",
     "primaryMuscles": [
@@ -2622,7 +2625,8 @@
     "id": "builtin.v1.ez-bar-reverse-preacher-curl",
     "name": "EZ bar reverse preacher curl",
     "aliases": [
-      "Reverse barbell preacher curl"
+      "Reverse barbell preacher curl",
+      "Reverse barbell preacher curls"
     ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
@@ -2647,7 +2651,9 @@
   {
     "id": "builtin.v1.barbell-finger-curl",
     "name": "Barbell finger curl",
-    "aliases": [],
+    "aliases": [
+      "Finger curls"
+    ],
     "muscleGroup": "Arms",
     "primaryMuscles": [
       "forearms"
@@ -2973,7 +2979,9 @@
   {
     "id": "builtin.v1.barbell-seated-good-morning",
     "name": "Barbell seated good morning",
-    "aliases": [],
+    "aliases": [
+      "Seated good mornings"
+    ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
       "glutes"
@@ -2999,7 +3007,9 @@
   {
     "id": "builtin.v1.barbell-jefferson-squat",
     "name": "Barbell Jefferson squat",
-    "aliases": [],
+    "aliases": [
+      "Jefferson squats"
+    ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
       "quads",
@@ -3299,7 +3309,9 @@
   {
     "id": "builtin.v1.ez-bar-push-up-fly",
     "name": "EZ bar push-up fly",
-    "aliases": [],
+    "aliases": [
+      "Bodyweight flyes"
+    ],
     "muscleGroup": "Chest",
     "primaryMuscles": [
       "chest"

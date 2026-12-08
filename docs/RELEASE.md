@@ -1405,3 +1405,13 @@ Implemented in source, **not released or device-verified**. UI only: RPE was alr
 | Apple Watch and Wear OS: after Log set, "How hard was it?" shows Easy, Good, Hard, Max and Skip and still closes itself after 5 s; the chosen effort shows on the phone's set row | not run |
 | Apple Watch 40/41 mm at the largest text size: the question scrolls and Skip is reachable | not run |
 | The effort shows in workout history detail as before ("RPE 9") and feeds muscle fatigue | not run |
+
+## Catalogue release 6 (coverage expansion, device checks, none run)
+
+Owner actions on a physical iPhone and an Android phone. Nothing here has run; release 6 is generated in source and not published to any Supabase project.
+
+- [ ] Deploy order: the owner has read the review sheet, merged, and the `supabase-database` job has applied `20261208120000_catalog_release_6.sql`. No app update is needed, and a phone picks the release up on its next check or with pull to refresh.
+- [ ] The Exercises page shows the new exercise count (517 in the generated release). Searching "thigh adductor" still finds nothing until stage 2 of the [spec](superpowers/specs/2026-12-07-catalogue-expansion-design.md); searching "farmer" finds nothing until stage 3.
+- [ ] Searching "hang snatch" finds Barbell hang snatch; "wide-grip bench" finds Barbell wide-grip bench press; "medium grip incline" and "incline bench press medium grip" still find Incline barbell bench press; "chain press" finds Barbell bench press with chains.
+- [ ] Add a Box jump or a Jump squat (conditioning exercises) to a workout: it logs reps with an optional load, and the muscle recovery body map still draws.
+- [ ] Scroll and search the larger list on a low-end Android phone: no stalls, and the equipment and muscle group chips still combine with search.

@@ -831,7 +831,9 @@
   {
     "id": "builtin.v1.kettlebell-pirate-ship",
     "name": "Kettlebell pirate ship",
-    "aliases": [],
+    "aliases": [
+      "Kettlebell pirate ships"
+    ],
     "muscleGroup": "Shoulders",
     "primaryMuscles": [
       "shoulders"
