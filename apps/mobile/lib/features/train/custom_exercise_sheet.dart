@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+
+import '../../core/design/dialogs.dart';
+import '../../core/design/inputs.dart';
+import '../catalog/domain/exercise_choices.dart';
+import '../workouts/domain/muscles.dart';
+import '../workouts/domain/workout_library_models.dart';
+
+/// Saves a custom exercise; throws when it cannot (duplicate name, older
+/// edit). Muscles are [muscleVocabulary] names, [equipment] a catalogue label
+/// or an empty string for none.
+typedef SaveCustomExercise = void Function(
+  String name,
+  List<String> primaryMuscles,
+  List<String> secondaryMuscles,
+  String equipment,
+);
+
+const _maxMuscles = 3;
+
+final _muscleOptions = [
+  for (final muscle in muscleVocabulary)
+    NsOption(muscle, muscleDisplayName(muscle)),
+];
+
+/// Body of the New/Edit exercise sheet: name, primary muscles (1 to 3),
+/// secondary muscles (0 to 3) and equipment. Pops itself after [onSave]
+/// succeeds. An old exercise with free-text group or equipment opens with no
+/// muscles and "None" until the user chooses.
+class CustomExerciseSheet extends StatefulWidget {
+  const CustomExerciseSheet({required this.onSave, this.existing, super.key});
+
+  final ExerciseRecord? existing;
+  final SaveCustomExercise onSave;
+
+  @override
+  State<CustomExerciseSheet> createState() => _CustomExerciseSheetState();
+}
+
+class _CustomExerciseSheetState extends State<CustomExerciseSheet> {
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late List<String> _primary = _known(widget.existing?.primaryMuscles);
+  late List<String> _secondary = _known(widget.existing?.secondaryMuscles);
+  late String _equipment =
+      equipmentLabelOptions.contains(widget.existing?.equipment)
+      ? widget.existing!.equipment
+      : '';
+  String? _primaryError;
+  String? _error;
+
+  static List<String> _known(List<String>? names) => [
+    for (final muscle in muscleVocabulary)
+      if (names?.contains(muscle) ?? false) muscle,
+  ];
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (_primary.isEmpty) {
+      setState(() => _primaryError = 'Pick at least one primary muscle');
+      return;
+    }
+    try {
+      widget.onSave(_name.text, _primary, _secondary, _equipment);
+      Navigator.pop(context);
+    } catch (_) {
+      setState(
+        () => _error =
+            "Couldn't save. Check the name, duplicates or an older edit.",
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => NsInputSheet(
+    title: widget.existing == null ? 'New exercise' : 'Edit exercise',
+    confirmLabel: 'Save',
+    error: _error,
+    onConfirm: _save,
+    children: [
+      NsTextField(
+        controller: _name,
+        autofocus: true,
+        maxLength: 80,
+        textCapitalization: TextCapitalization.sentences,
+        label: 'Exercise name *',
+      ),
+      const SizedBox(height: 8),
+      NsMultiSelectField<String>(
+        label: 'Primary muscles *',
+        options: _muscleOptions,
+        selected: _primary,
+        maxSelected: _maxMuscles,
+        errorText: _primaryError,
+        onChanged: (next) => setState(() {
+          _primary = next;
+          _primaryError = null;
+          _secondary = [
+            for (final muscle in _secondary)
+              if (!next.contains(muscle)) muscle,
+          ];
+        }),
+      ),
+      const SizedBox(height: 8),
+      NsMultiSelectField<String>(
+        label: 'Secondary muscles',
+        options: _muscleOptions,
+        selected: _secondary,
+        maxSelected: _maxMuscles,
+        disabled: _primary.toSet(),
+        onChanged: (next) => setState(() => _secondary = next),
+      ),
+      const SizedBox(height: 8),
+      NsDropdown<String>(
+        label: 'Equipment',
+        value: _equipment,
+        options: [
+          const NsOption('', 'None'),
+          for (final label in equipmentLabelOptions) NsOption(label, label),
+        ],
+        onChanged: (next) => setState(() => _equipment = next),
+      ),
+    ],
+  );
+}
