@@ -17,6 +17,25 @@ const muscleVocabulary = <String>{
   'hamstrings',
 };
 
+/// [muscleVocabulary] in the order people pick from, grouped by body area:
+/// chest and shoulders, back, arms, core, legs. New muscles slot in here.
+const muscleDisplayOrder = <String>[
+  'chest',
+  'shoulders',
+  'traps',
+  'lats',
+  'lowerBack',
+  'biceps',
+  'triceps',
+  'forearms',
+  'abs',
+  'obliques',
+  'glutes',
+  'quads',
+  'hamstrings',
+  'calves',
+];
+
 const _displayNames = {
   'chest': 'Chest',
   'shoulders': 'Shoulders',

@@ -19,7 +19,7 @@ typedef SaveCustomExercise = void Function(
 const _maxMuscles = 3;
 
 final _muscleOptions = [
-  for (final muscle in muscleVocabulary)
+  for (final muscle in muscleDisplayOrder)
     NsOption(muscle, muscleDisplayName(muscle)),
 ];
 
@@ -41,18 +41,25 @@ class _CustomExerciseSheetState extends State<CustomExerciseSheet> {
   late final _name = TextEditingController(text: widget.existing?.name ?? '');
   late List<String> _primary = _known(widget.existing?.primaryMuscles);
   late List<String> _secondary = _known(widget.existing?.secondaryMuscles);
-  late String _equipment =
-      equipmentLabelOptions.contains(widget.existing?.equipment)
-      ? widget.existing!.equipment
-      : '';
+  late String _equipment = _knownEquipment(widget.existing?.equipment);
   String? _primaryError;
   String? _secondaryError;
   String? _error;
 
   static List<String> _known(List<String>? names) => [
-    for (final muscle in muscleVocabulary)
+    for (final muscle in muscleDisplayOrder)
       if (names?.contains(muscle) ?? false) muscle,
   ];
+
+  /// The catalogue label equal to [text] ignoring case and outer spaces, or
+  /// '' (None) when there is none.
+  static String _knownEquipment(String? text) {
+    final wanted = text?.trim().toLowerCase() ?? '';
+    for (final label in equipmentLabelOptions) {
+      if (label.toLowerCase() == wanted) return label;
+    }
+    return '';
+  }
 
   @override
   void dispose() {

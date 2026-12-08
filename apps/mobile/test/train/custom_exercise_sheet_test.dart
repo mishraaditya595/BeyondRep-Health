@@ -200,13 +200,13 @@ void main() {
   ) async {
     await open(tester);
     await tester.enterText(find.byType(TextField), '  Synthetic squat ');
-    await pick(tester, 'Primary muscles *', ['Quads', 'Glutes']);
+    await pick(tester, 'Primary muscles *', ['Glutes', 'Quads']);
     await pick(tester, 'Secondary muscles', ['Lower back']);
     await pickEquipment(tester, 'Barbell');
     await tapSave(tester);
     final s = saved.single;
     expect(s.name, '  Synthetic squat '); // The repository trims.
-    expect(s.primary, ['quads', 'glutes']);
+    expect(s.primary, ['glutes', 'quads']);
     expect(s.secondary, ['lowerBack']);
     expect(s.equipment, 'Barbell');
     expect(find.byType(NsInputSheet), findsNothing);
@@ -318,8 +318,46 @@ void main() {
     await pick(tester, 'Secondary muscles', ['Traps']);
     expect(find.text('Up to 3'), findsNothing);
     await tapSave(tester);
-    expect(saved.single.primary, ['quads', 'glutes', 'hamstrings']);
-    expect(saved.single.secondary, ['abs', 'obliques', 'lowerBack']);
+    expect(saved.single.primary, ['glutes', 'quads', 'hamstrings']);
+    expect(saved.single.secondary, ['lowerBack', 'abs', 'obliques']);
+  });
+
+  testWidgets('old equipment text matches a label in any case', (tester) async {
+    const old = ExerciseRecord(
+      uuid: 'custom-old',
+      name: 'Old cable',
+      muscleGroup: 'back',
+      equipment: ' cable ',
+      movementCategory: '',
+      inputMode: 'reps_load',
+      isBuiltIn: false,
+      updatedAtMs: 1,
+    );
+    await open(tester, existing: old);
+    expect(find.text('Cable'), findsOneWidget);
+    await pick(tester, 'Primary muscles *', ['Lats']);
+    await tapSave(tester);
+    expect(saved.single.equipment, 'Cable');
+  });
+
+  testWidgets('muscles are listed and returned in body-area order', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(field('Primary muscles *'));
+    await tester.pumpAndSettle();
+    final rows = tester
+        .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+        .map((t) => (t.title! as Text).data)
+        .toList();
+    expect(rows.take(5), ['Chest', 'Shoulders', 'Traps', 'Lats', 'Lower back']);
+    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Synthetic pull');
+    // The old vocabulary order would return biceps first.
+    await pick(tester, 'Primary muscles *', ['Lats', 'Biceps']);
+    await tapSave(tester);
+    expect(saved.single.primary, ['lats', 'biceps']);
   });
 
   testWidgets('Save stays reachable at text scale 2.0 with the keyboard up', (
