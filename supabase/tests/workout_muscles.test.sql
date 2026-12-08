@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(20);
+select plan(27);
 
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-0000000000a1','northstar-muscles@example.invalid');
@@ -91,15 +91,15 @@ select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000025',
  '00000000-0000-4000-8000-000000000199',
  pg_temp.doc('00000000-0000-4000-8000-000000000199',
   '{"primary_muscles":[1]}')),'22023','non-string element rejected');
--- The vocabulary has exactly 14 names, so any 15-entry array necessarily
+-- The vocabulary has exactly 17 names, so any 18-entry array necessarily
 -- repeats one; this case therefore cannot isolate the length limit from the
 -- duplicate check. Both rules reject it, which is all it asserts.
 select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000026',
  '00000000-0000-4000-8000-000000000199',
  pg_temp.doc('00000000-0000-4000-8000-000000000199',
   jsonb_build_object('primary_muscles',
-  '["chest","shoulders","biceps","forearms","abs","obliques","quads","calves","traps","lats","lowerBack","triceps","glutes","hamstrings","chest"]'::jsonb))),
- '22023','15 entries rejected');
+  '["chest","shoulders","biceps","forearms","abs","obliques","quads","calves","traps","lats","lowerBack","triceps","glutes","hamstrings","adductors","neck","hipFlexors","chest"]'::jsonb))),
+ '22023','18 entries rejected');
 select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000027',
  '00000000-0000-4000-8000-000000000199',
  pg_temp.doc('00000000-0000-4000-8000-000000000199',
@@ -116,6 +116,44 @@ select is(pg_temp.try_sync('00000000-0000-4000-8000-00000000002a',
  '00000000-0000-4000-8000-000000000199',
  pg_temp.doc('00000000-0000-4000-8000-000000000199',
   '{"secondary_muscles":[]}')),'22023','empty secondary key without primary key rejected');
+
+-- Muscle vocabulary v2 (20261208130000): adductors, neck and hipFlexors.
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000031',
+ '00000000-0000-4000-8000-000000000111',
+ pg_temp.doc('00000000-0000-4000-8000-000000000111',
+  '{"primary_muscles":["adductors"],"secondary_muscles":["glutes"]}')),
+ 'applied','adductors is accepted');
+select is((select payload->'exercises'->0->'primary_muscles' from public.workout_records
+ where workout_id='00000000-0000-4000-8000-000000000111'),
+ '["adductors"]'::jsonb,'stored payload keeps adductors');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000032',
+ '00000000-0000-4000-8000-000000000112',
+ pg_temp.doc('00000000-0000-4000-8000-000000000112',
+  '{"primary_muscles":["neck"]}')),
+ 'applied','neck is accepted');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000033',
+ '00000000-0000-4000-8000-000000000113',
+ pg_temp.doc('00000000-0000-4000-8000-000000000113',
+  '{"primary_muscles":["quads"],"secondary_muscles":["hipFlexors"]}')),
+ 'applied','hipFlexors is accepted');
+-- A payload from an older app build, with only the original 14 names, is
+-- still accepted (all 14 in one array also proves the limit is not below 14).
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000034',
+ '00000000-0000-4000-8000-000000000114',
+ pg_temp.doc('00000000-0000-4000-8000-000000000114',
+  jsonb_build_object('primary_muscles',
+  '["chest","shoulders","biceps","forearms","abs","obliques","quads","calves","traps","lats","lowerBack","triceps","glutes","hamstrings"]'::jsonb))),
+ 'applied','a 14-name payload from an older build is still accepted');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000035',
+ '00000000-0000-4000-8000-000000000115',
+ pg_temp.doc('00000000-0000-4000-8000-000000000115',
+  jsonb_build_object('primary_muscles',
+  '["chest","shoulders","biceps","forearms","abs","obliques","quads","calves","traps","lats","lowerBack","triceps","glutes","hamstrings","adductors","neck","hipFlexors"]'::jsonb))),
+ 'applied','all 17 names in one array are accepted');
+select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000036',
+ '00000000-0000-4000-8000-000000000199',
+ pg_temp.doc('00000000-0000-4000-8000-000000000199',
+  '{"primary_muscles":["hipflexors"]}')),'22023','new names are case sensitive');
 
 select is(has_function_privilege('authenticated','northstar_private.validate_workout_v1(uuid,jsonb)','EXECUTE'),
  false,'authenticated cannot execute the private validator');
