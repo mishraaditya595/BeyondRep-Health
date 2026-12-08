@@ -15,6 +15,9 @@ const _groups = {
   'forearms': 'Arms',
   'abs': 'Core',
   'obliques': 'Core',
+  'neck': 'Back',
+  'adductors': 'Legs',
+  'hipFlexors': 'Legs',
 };
 
 /// The coarse group shown on a custom exercise, derived from its first

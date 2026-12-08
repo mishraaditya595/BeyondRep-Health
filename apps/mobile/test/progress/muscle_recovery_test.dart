@@ -406,6 +406,44 @@ void main() {
       );
     });
 
+    test('new muscles: adductors and hip flexors 72 h, neck 48 h', () {
+      for (final name in ['adductors', 'hipFlexors']) {
+        final m = muscleFromName(name)!;
+        expect(
+          _recover([
+            _fine('a', const Duration(hours: 36), [name]),
+          ]).loadOf(m),
+          closeTo(.5, .001),
+          reason: name,
+        );
+        expect(
+          _recover([
+            _fine('a', const Duration(hours: 71), [name]),
+          ]).loadOf(m),
+          greaterThan(0),
+          reason: name,
+        );
+      }
+      final neck = _recover([
+        _fine('n', const Duration(hours: 24), ['neck']),
+      ]);
+      expect(neck.loadOf(Muscle.neck), closeTo(.5, .001));
+      expect(neck.groups['Neck'], closeTo(.5, .001));
+      expect(
+        _recover([
+          _fine('n', const Duration(hours: 48), ['neck']),
+        ]).loadOf(Muscle.neck),
+        0,
+      );
+    });
+
+    test('a custom group named Neck recovers in 48 h like a small group', () {
+      final r = _recover([_session('n', const Duration(hours: 24), 'Neck')]);
+      expect(r.loadOf(Muscle.neck), closeTo(.5, .001));
+      expect(MuscleRecovery.musclesOf('Hip flexors'), isEmpty);
+      expect(MuscleRecovery.musclesOf('hipFlexors'), [Muscle.hipFlexors]);
+    });
+
     test('legacy-only history gives exactly the coarse numbers', () {
       final r = _recover([_session('l', const Duration(hours: 36), 'Legs')]);
       expect(r.loadOf(Muscle.quads), closeTo(.5, .001));

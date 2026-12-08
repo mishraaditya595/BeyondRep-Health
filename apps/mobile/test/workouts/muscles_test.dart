@@ -9,6 +9,7 @@ void main() {
       'Chest',
       'Shoulders',
       'Traps',
+      'Neck',
       'Lats',
       'Lower back',
       'Biceps',
@@ -17,7 +18,9 @@ void main() {
       'Abs',
       'Obliques',
       'Glutes',
+      'Hip flexors',
       'Quads',
+      'Adductors',
       'Hamstrings',
       'Calves',
     ]);
@@ -37,6 +40,10 @@ void main() {
       expect(validMuscles(['chest'], const []), isNotNull);
     });
 
+    test('accepts the three newest muscles', () {
+      expect(validMuscles(['adductors', 'neck'], ['hipFlexors']), isNotNull);
+    });
+
     test('rejects each invalid rule', () {
       expect(validMuscles(['wings'], const []), isNull, reason: 'unknown');
       expect(validMuscles(['Chest'], const []), isNull, reason: 'case');
@@ -47,13 +54,14 @@ void main() {
       expect(
         validMuscles([...muscleVocabulary, 'chest'], const []),
         isNull,
-        reason: '15 entries',
+        reason: 'more than the vocabulary',
       );
     });
   });
 
-  test('vocabulary has the 14 drawn muscle names', () {
-    expect(muscleVocabulary.length, 14);
+  test('vocabulary has the 17 drawn muscle names', () {
+    expect(muscleVocabulary.length, 17);
+    expect(muscleVocabulary, containsAll(['adductors', 'neck', 'hipFlexors']));
     expect(muscleVocabulary, Muscle.values.map((m) => m.name).toSet());
   });
 
@@ -61,6 +69,9 @@ void main() {
     expect(muscleDisplayName('lowerBack'), 'Lower back');
     expect(muscleDisplayName('chest'), 'Chest');
     expect(muscleDisplayName('hamstrings'), 'Hamstrings');
+    expect(muscleDisplayName('adductors'), 'Adductors');
+    expect(muscleDisplayName('neck'), 'Neck');
+    expect(muscleDisplayName('hipFlexors'), 'Hip flexors');
   });
 
   test('every vocabulary name maps to a Muscle', () {

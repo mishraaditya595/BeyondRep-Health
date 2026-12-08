@@ -1,4 +1,4 @@
-/// The 14 muscle names shared by the catalogue, the cloud workout payload and
+/// The 17 muscle names shared by the catalogue, the cloud workout payload and
 /// the body map (the `Muscle` enum names). Exact, case-sensitive strings.
 const muscleVocabulary = <String>{
   'chest',
@@ -15,6 +15,9 @@ const muscleVocabulary = <String>{
   'triceps',
   'glutes',
   'hamstrings',
+  'adductors',
+  'neck',
+  'hipFlexors',
 };
 
 /// [muscleVocabulary] in the order people pick from, grouped by body area:
@@ -23,6 +26,7 @@ const muscleDisplayOrder = <String>[
   'chest',
   'shoulders',
   'traps',
+  'neck',
   'lats',
   'lowerBack',
   'biceps',
@@ -31,7 +35,9 @@ const muscleDisplayOrder = <String>[
   'abs',
   'obliques',
   'glutes',
+  'hipFlexors',
   'quads',
+  'adductors',
   'hamstrings',
   'calves',
 ];
@@ -51,6 +57,9 @@ const _displayNames = {
   'triceps': 'Triceps',
   'glutes': 'Glutes',
   'hamstrings': 'Hamstrings',
+  'adductors': 'Adductors',
+  'neck': 'Neck',
+  'hipFlexors': 'Hip flexors',
 };
 
 /// Reader-facing name of a muscle; an unknown name is returned unchanged.
@@ -58,7 +67,7 @@ String muscleDisplayName(String name) => _displayNames[name] ?? name;
 
 /// The lists in their given order when they satisfy the cloud contract, else
 /// null: every name in [muscleVocabulary], no duplicates within a list, no
-/// muscle in both lists, at most 14 per list, and a non-empty primary list
+/// muscle in both lists, at most 17 per list, and a non-empty primary list
 /// whenever the secondary list is non-empty.
 ({List<String> primary, List<String> secondary})? validMuscles(
   List<String> primary,

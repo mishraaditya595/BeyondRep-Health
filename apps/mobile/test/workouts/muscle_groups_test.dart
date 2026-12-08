@@ -20,6 +20,9 @@ void main() {
       'forearms': 'Arms',
       'abs': 'Core',
       'obliques': 'Core',
+      'neck': 'Back',
+      'adductors': 'Legs',
+      'hipFlexors': 'Legs',
     };
     expect(expected.keys.toSet(), muscleVocabulary);
     for (final entry in expected.entries) {
@@ -28,7 +31,7 @@ void main() {
   });
 
   test('an unknown muscle name throws ArgumentError', () {
-    expect(() => muscleGroupForMuscle('neck'), throwsArgumentError);
+    expect(() => muscleGroupForMuscle('wings'), throwsArgumentError);
     expect(() => muscleGroupForMuscle(''), throwsArgumentError);
   });
 }

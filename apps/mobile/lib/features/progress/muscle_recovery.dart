@@ -22,6 +22,9 @@ enum Muscle {
   triceps,
   glutes,
   hamstrings,
+  adductors,
+  neck,
+  hipFlexors,
 }
 
 /// The drawn muscle for a catalogue muscle name, or null for an unknown name.
@@ -112,6 +115,7 @@ class MuscleRecovery {
     'forearms',
     'abs',
     'obliques',
+    'neck',
   };
   static const _smallWindow = Duration(hours: 48);
 
@@ -166,6 +170,7 @@ class MuscleRecovery {
     Muscle.abs,
     Muscle.obliques,
     Muscle.calves,
+    Muscle.neck,
   };
 
   static double _fade(Duration age, Duration span) => age.isNegative

@@ -55,6 +55,7 @@ final _frontShapes = <Muscle, List<Path>>{
   Muscle.shoulders: [
     _svg('M28 33 C21 32 15 38 15 46 C15 52 20 55 25 52 C28 47 29 40 28 33 Z'),
   ],
+  Muscle.neck: [_svg('M45.2 25 L49.2 25 L49.2 29 C47.6 29 46 28.4 45 27.4 Z')],
   Muscle.chest: [
     _svg(
       'M49 37 L49 57 C43 60 35 57 31 50 C29 44 31 38 37 36 C41 35 45 36 49 37 Z',
@@ -73,8 +74,24 @@ final _frontShapes = <Muscle, List<Path>>{
   Muscle.forearms: [
     _svg('M12 73 C10 81 11 89 13 96 L21 96 C23 89 24 81 23 73 Z'),
   ],
+  Muscle.hipFlexors: [
+    _svg(
+      'M36 94.5 L40.2 94.5 L40.2 97.5 L44 99 L48.4 100 L48.4 101 L37.5 101 '
+      'C35.7 99.5 35.2 97 36 94.5 Z',
+    ),
+  ],
+  // The inner edge leaves room for the adductors between the thighs.
   Muscle.quads: [
-    _svg('M37 102 C33 116 34 136 38 149 L48 149 C51 135 51 115 48 102 Z'),
+    _svg(
+      'M37 102 C33 116 34 136 38 149 L48 149 L47.3 142 '
+      'C44.5 130 42.4 116 42 102 Z',
+    ),
+  ],
+  Muscle.adductors: [
+    _svg(
+      'M43.4 103 L49.2 103 C49.3 118 49.2 132 48.6 141 '
+      'C46 130 43.8 116 43.4 103 Z',
+    ),
   ],
   Muscle.calves: [
     _svg('M38 157 C36 170 38 185 42 193 L46 193 C48 181 48 168 46 157 Z'),
@@ -84,6 +101,9 @@ final _frontShapes = <Muscle, List<Path>>{
 // Back muscles (left half).
 final _backShapes = <Muscle, List<Path>>{
   Muscle.shoulders: _frontShapes[Muscle.shoulders]!,
+  Muscle.neck: [
+    _svg('M45 23.6 L49.2 23.6 L49.2 26.2 C47.6 26.2 46 25.6 45 25 Z'),
+  ],
   Muscle.traps: [_svg('M50 27 C45 29 41 32 38 36 C40 45 45 53 50 65 Z')],
   Muscle.lats: [_svg('M37 50 C32 59 33 71 38 81 L48 86 C48 73 46 60 42 50 Z')],
   Muscle.lowerBack: [_svg('M43 85 C42 91 43 97 46 101 L49.2 101 L49.2 85 Z')],
@@ -101,6 +121,12 @@ final _backShapes = <Muscle, List<Path>>{
     _svg('M37 157 C34 167 36 181 42 191 L47 191 C51 181 50 167 47 157 Z'),
   ],
 };
+
+/// The drawn shapes of one side, for tests: the figure's left half, in the
+/// 100 x 215 space.
+@visibleForTesting
+Map<Muscle, List<Path>> bodyShapes(BodySide side) =>
+    side == BodySide.front ? _frontShapes : _backShapes;
 
 /// Stylised front or back figure. Pure drawing: colours come from [recovery]
 /// and the theme, so changing the data source never touches this file.
