@@ -64,7 +64,8 @@ MUSCLE_NAMES = {
     "forearms": "Forearms", "abs": "Abs", "obliques": "Obliques",
     "quads": "Quads", "calves": "Calves", "traps": "Traps", "lats": "Lats",
     "lowerBack": "Lower back", "triceps": "Triceps", "glutes": "Glutes",
-    "hamstrings": "Hamstrings",
+    "hamstrings": "Hamstrings", "adductors": "Adductors", "neck": "Neck",
+    "hipFlexors": "Hip flexors",
 }
 _NON_WORD = re.compile(r"[\W_]+", re.UNICODE)
 

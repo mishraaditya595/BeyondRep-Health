@@ -12,7 +12,7 @@ SCHEMA_PATH = (
 
 MUSCLES = frozenset(
     "chest shoulders biceps forearms abs obliques quads calves traps lats "
-    "lowerBack triceps glutes hamstrings".split()
+    "lowerBack triceps glutes hamstrings adductors neck hipFlexors".split()
 )
 MUSCLE_GROUPS = frozenset("Chest Back Legs Shoulders Arms Core".split())
 MODES = frozenset(["reps_load", "reps", "duration", "duration_load"])

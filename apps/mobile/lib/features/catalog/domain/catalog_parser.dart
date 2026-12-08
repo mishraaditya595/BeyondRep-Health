@@ -10,7 +10,8 @@ const _durationModes = {'duration', 'duration_load'};
 // The closed vocabularies and limits of catalog/schema/catalog.schema.json.
 const _muscles = {
   'chest', 'shoulders', 'biceps', 'forearms', 'abs', 'obliques', 'quads', //
-  'calves', 'traps', 'lats', 'lowerBack', 'triceps', 'glutes', 'hamstrings',
+  'calves', 'traps', 'lats', 'lowerBack', 'triceps', 'glutes', 'hamstrings', //
+  'adductors', 'neck', 'hipFlexors',
 };
 const _muscleGroups = {'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'};
 const _equipment = {

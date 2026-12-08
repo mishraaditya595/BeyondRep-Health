@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DART_EXERCISES = (
     ROOT / "apps/mobile/lib/features/workouts/data/built_in_exercises.dart"
 )
+NEW_MUSCLES = frozenset(["adductors", "neck", "hipFlexors"])
 DART_MUSCLES = ROOT / "apps/mobile/lib/features/progress/muscle_recovery.dart"
 
 
@@ -163,14 +164,100 @@ class ExerciseStyleTest(unittest.TestCase):
 
     @unittest.skipUnless(len(source_exercises()) > 200, "full library not landed yet")
     def test_every_muscle_is_well_covered(self):
-        counts = {m: 0 for m in MUSCLES}
+        # Adductors, neck and hip flexors joined the vocabulary after release
+        # 6 and get their content in release 7 (docs/CATALOG.md), so the
+        # five-exercise rule applies to the original 14 muscles only.
+        counts = {m: 0 for m in MUSCLES - NEW_MUSCLES}
         for ex in source_exercises():
             if ex["status"] == "active":
                 for m in ex["primaryMuscles"]:
-                    counts[m] += 1
+                    if m in counts:
+                        counts[m] += 1
         for muscle, n in counts.items():
             with self.subTest(muscle):
                 self.assertGreaterEqual(n, 5)
+
+    def test_new_muscles_are_in_the_vocabulary(self):
+        self.assertEqual(len(MUSCLES), 17)
+        self.assertLessEqual(NEW_MUSCLES, MUSCLES)
+
+    def test_every_copy_of_the_muscle_list_agrees(self):
+        def quoted(text):
+            return set(re.findall(r"""["']([A-Za-z]+)["']""", text))
+
+        def between(text, start, end):
+            i = text.index(start)
+            return text[i : text.index(end, i)]
+
+        def read(rel):
+            return (ROOT / rel).read_text(encoding="utf-8")
+
+        schema = json.loads(read("catalog/schema/catalog.schema.json"))
+        link = json.loads(read("contracts/watch_link/v1/message.schema.json"))
+        link_enums = []
+
+        def walk(node):
+            if isinstance(node, dict):
+                for key in ("primary_muscles", "secondary_muscles"):
+                    if key in node and "items" in node[key]:
+                        link_enums.append(set(node[key]["items"]["enum"]))
+                for value in node.values():
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value)
+
+        walk(link)
+        migrations = sorted((ROOT / "supabase/migrations").glob("*.sql"))
+        latest = [
+            m for m in migrations if "v_muscle_vocabulary" in m.read_text(encoding="utf-8")
+        ][-1]
+        copies = {
+            "catalog schema": set(schema["$defs"]["muscle"]["enum"]),
+            "catalog parser": quoted(
+                between(
+                    read("apps/mobile/lib/features/catalog/domain/catalog_parser.dart"),
+                    "const _muscles = {",
+                    "};",
+                )
+            ),
+            "phone vocabulary": quoted(
+                between(
+                    read("apps/mobile/lib/features/workouts/domain/muscles.dart"),
+                    "const muscleVocabulary",
+                    "};",
+                )
+            ),
+            "latest validate_workout_v1": quoted(
+                between(latest.read_text(encoding="utf-8"), "v_muscle_vocabulary", "];")
+            ),
+            "Swift knownMuscles": quoted(
+                between(
+                    read(
+                        "apps/watch_os/Packages/BeyondRepWatchCore/Sources/"
+                        "BeyondRepWatchCore/Session/CompletedWorkoutBuilder.swift"
+                    ),
+                    "knownMuscles",
+                    "]",
+                )
+            ),
+            "Kotlin knownMuscles": quoted(
+                between(
+                    read(
+                        "apps/wear_os/core/src/main/kotlin/in/beyondrep/wear/core/"
+                        "session/CompletedWorkoutBuilder.kt"
+                    ),
+                    "knownMuscles",
+                    ")",
+                )
+            ),
+        }
+        for i, names in enumerate(link_enums):
+            copies[f"watch_link enum {i}"] = names
+        self.assertEqual(len(link_enums), 2)
+        for where, names in copies.items():
+            with self.subTest(where):
+                self.assertEqual(names, set(MUSCLES))
 
     def test_legacy_file_unchanged(self):
         import hashlib

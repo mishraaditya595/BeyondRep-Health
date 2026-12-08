@@ -591,10 +591,20 @@ void main() {
       );
     });
 
+    test('an exercise whose primary muscle is a new one is kept', () {
+      for (final muscle in ['adductors', 'neck', 'hipFlexors']) {
+        final json = validSnapshot();
+        at(json, 'exercises')['primaryMuscles'] = [muscle];
+        final squat = parseCatalogSnapshot(json).exercises.first;
+        expect(squat.primaryMuscles, [muscle]);
+        expect(squat.retired, isFalse, reason: muscle);
+      }
+    });
+
     test('unknown values in list fields are dropped', () {
       final json = validSnapshot();
-      at(json, 'exercises')['primaryMuscles'] = ['quads', 'neck'];
-      at(json, 'exercises')['secondaryMuscles'] = ['neck'];
+      at(json, 'exercises')['primaryMuscles'] = ['quads', 'wings'];
+      at(json, 'exercises')['secondaryMuscles'] = ['wings'];
       at(json, 'exercises')['equipment'] = ['barbell', 'rocket'];
       (at(json, 'templates')['tags']! as Map)['goal'] = ['general', 'fame'];
       (at(json, 'templates')['tags']! as Map)['equipment'] = ['rocket'];
@@ -642,7 +652,7 @@ void main() {
       for (final (field, value) in [
         ('equipment', ['rocket']),
         ('equipment', <String>[]),
-        ('primaryMuscles', ['neck']),
+        ('primaryMuscles', ['wings']),
       ]) {
         final json = validSnapshot();
         at(json, 'exercises')[field] = value;
