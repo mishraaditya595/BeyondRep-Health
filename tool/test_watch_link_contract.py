@@ -344,6 +344,30 @@ class WatchLinkContractTest(unittest.TestCase):
         data["body"]["workout"]["exercises"][0]["sets"][0]["duration_seconds"] = 30
         self.assertTrue(list(self.validator.iter_errors(data)))
 
+    def test_completed_workout_muscles_are_the_17_name_vocabulary(self):
+        vocabulary = [
+            "chest", "shoulders", "biceps", "forearms", "abs", "obliques",
+            "quads", "calves", "traps", "lats", "lowerBack", "triceps",
+            "glutes", "hamstrings", "adductors", "neck", "hipFlexors",
+        ]
+        exercise = lambda data: data["body"]["workout"]["exercises"][0]
+        for key in ("primary_muscles", "secondary_muscles"):
+            for names in (
+                ["adductors"],
+                ["neck"],
+                ["hipFlexors"],
+                vocabulary,
+            ):
+                with self.subTest(key=key, names=names):
+                    data = load(LINK / "fixtures/valid/completed_workout.json")
+                    exercise(data)[key] = names
+                    self.assertEqual(list(self.validator.iter_errors(data)), [])
+            for names in (["wings"], ["hipflexors"], ["Neck"]):
+                with self.subTest(key=key, rejected=names):
+                    data = load(LINK / "fixtures/valid/completed_workout.json")
+                    exercise(data)[key] = names
+                    self.assertTrue(list(self.validator.iter_errors(data)))
+
     def test_stage_5b_messages_have_valid_fixtures(self):
         types = {
             load(p)["type"] for p in (LINK / "fixtures/valid").glob("*.json")

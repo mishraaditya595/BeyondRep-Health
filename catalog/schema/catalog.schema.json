@@ -42,7 +42,7 @@
       "enum": [
         "chest", "shoulders", "biceps", "forearms", "abs", "obliques",
         "quads", "calves", "traps", "lats", "lowerBack", "triceps",
-        "glutes", "hamstrings"
+        "glutes", "hamstrings", "adductors", "neck", "hipFlexors"
       ]
     },
     "muscleGroup": {

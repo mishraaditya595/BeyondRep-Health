@@ -137,6 +137,21 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
   });
 
+  testWidgets(
+    'offers neck, hip flexors and adductors, saved in display order',
+    (tester) async {
+      await open(tester);
+      await tester.enterText(find.byType(TextField), 'Synthetic carry');
+      await pick(tester, 'Primary muscles *', [
+        'Neck',
+        'Hip flexors',
+        'Adductors',
+      ]);
+      await tapSave(tester);
+      expect(saved.single.primary, ['neck', 'hipFlexors', 'adductors']);
+    },
+  );
+
   testWidgets('Save without a primary muscle shows the error and no save', (
     tester,
   ) async {
@@ -350,7 +365,7 @@ void main() {
         .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
         .map((t) => (t.title! as Text).data)
         .toList();
-    expect(rows.take(5), ['Chest', 'Shoulders', 'Traps', 'Lats', 'Lower back']);
+    expect(rows.take(5), ['Chest', 'Shoulders', 'Traps', 'Neck', 'Lats']);
     await tester.tap(find.widgetWithText(FilledButton, 'Done'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Synthetic pull');

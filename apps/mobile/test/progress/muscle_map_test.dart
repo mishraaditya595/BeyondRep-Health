@@ -60,6 +60,7 @@ WorkoutSessionRecord _workout(
 
 void main() {
   _workedColourTests();
+  _newMuscleShapeTests();
   test('clamps loads and treats missing muscles as recovered', () {
     const recovery = MuscleRecovery({Muscle.abs: 4});
     expect(recovery.loadOf(Muscle.abs), 1);
@@ -485,4 +486,132 @@ void _workedColourTests() {
       expect(find.text(label), findsOneWidget);
     }
   });
+}
+
+const _newMuscles = {Muscle.adductors, Muscle.hipFlexors, Muscle.neck};
+
+void _newMuscleShapeTests() {
+  group('new muscle shapes', () {
+    final sides = {
+      BodySide.front: {Muscle.adductors, Muscle.hipFlexors, Muscle.neck},
+      BodySide.back: {Muscle.neck},
+    };
+    for (final entry in sides.entries) {
+      for (final muscle in entry.value) {
+        test('${muscle.name} is drawn on the ${entry.key.name} figure inside '
+            'the 100 x 215 space', () {
+          final paths = bodyShapes(entry.key)[muscle];
+          expect(paths, isNotNull);
+          expect(paths, isNotEmpty);
+          for (final path in paths!) {
+            final box = path.getBounds();
+            expect(box.isEmpty, isFalse);
+            expect(box.width, greaterThan(2));
+            expect(box.height, greaterThan(2));
+            expect(box.left, greaterThanOrEqualTo(0));
+            expect(box.top, greaterThanOrEqualTo(0));
+            // Shapes describe the left half; the painter mirrors them.
+            expect(box.right, lessThanOrEqualTo(50));
+            expect(box.bottom, lessThanOrEqualTo(215));
+          }
+        });
+      }
+    }
+
+    test('adductors and hip flexors are front only, neck is on both', () {
+      expect(bodyShapes(BodySide.back).keys, isNot(contains(Muscle.adductors)));
+      expect(
+        bodyShapes(BodySide.back).keys,
+        isNot(contains(Muscle.hipFlexors)),
+      );
+      expect(bodyShapes(BodySide.back).keys, contains(Muscle.neck));
+    });
+
+    for (final side in BodySide.values) {
+      test(
+        'no new shape overlaps another muscle on the ${side.name} figure',
+        () {
+          final shapes = bodyShapes(side);
+          // The figure is symmetric, so the left half is enough.
+          for (final muscle in _newMuscles.where(shapes.containsKey)) {
+            final mine = shapes[muscle]!;
+            final box = mine
+                .map((p) => p.getBounds())
+                .reduce((a, b) => a.expandToInclude(b));
+            for (var x = box.left; x <= box.right; x += .25) {
+              for (var y = box.top; y <= box.bottom; y += .25) {
+                final at = Offset(x, y);
+                if (!mine.any((p) => p.contains(at))) continue;
+                for (final other in shapes.keys.where((m) => m != muscle)) {
+                  expect(
+                    shapes[other]!.any((p) => p.contains(at)),
+                    isFalse,
+                    reason: '${muscle.name} overlaps ${other.name} at $x, $y',
+                  );
+                }
+              }
+            }
+          }
+        },
+      );
+    }
+  });
+
+  testWidgets('the card announces the new muscles by name', (tester) async {
+    await tester.pumpWidget(
+      _card(
+        const MuscleRecovery(
+          {Muscle.adductors: .9, Muscle.neck: .5, Muscle.hipFlexors: .2},
+          groups: {'Adductors': .9, 'Neck': .5, 'Hip flexors': .2},
+        ),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel(
+        RegExp(
+          RegExp.escape(
+            'Body map. Heavy fatigue: Adductors. Moderate fatigue: Neck. '
+            'Light fatigue: Hip flexors.',
+          ),
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Heavy: Adductors'), findsOneWidget);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('a worked new muscle takes its level colour ($brightness)', (
+      tester,
+    ) async {
+      final theme = BeyondRepTheme.build(brightness);
+      final scheme = theme.colorScheme;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: MuscleMap(
+              side: BodySide.front,
+              recovery: const MuscleRecovery({Muscle.neck: .9}),
+            ),
+          ),
+        ),
+      );
+      final idle = scheme.onSurface.withValues(alpha: .2);
+      expect(
+        find.descendant(
+          of: find.byType(MuscleMap),
+          matching: find.byType(CustomPaint),
+        ),
+        // Silhouette, the shoulder (fill and edge, both halves), then the neck.
+        paints
+          ..path(color: scheme.onSurface.withValues(alpha: .09))
+          ..path(color: idle)
+          ..path(color: scheme.surface)
+          ..path(color: idle)
+          ..path(color: scheme.surface)
+          ..path(color: theme.fatigueColor(FatigueLevel.heavy)),
+      );
+    });
+  }
 }

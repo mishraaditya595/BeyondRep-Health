@@ -22,6 +22,9 @@ enum Muscle {
   triceps,
   glutes,
   hamstrings,
+  adductors,
+  neck,
+  hipFlexors,
 }
 
 /// The drawn muscle for a catalogue muscle name, or null for an unknown name.
@@ -90,12 +93,19 @@ class MuscleRecovery {
 
   /// Catalog muscle groups (see built_in_exercises.dart) and the drawn
   /// muscles they cover. A custom group named after a drawn muscle, such as
-  /// "Glutes", maps to that muscle; any other group is not drawn.
+  /// "Glutes", maps to that muscle; any other group is not drawn. Legs
+  /// includes the adductors so a coarse set still shades the whole thigh.
   static const _groups = {
     'chest': [Muscle.chest],
     'shoulders': [Muscle.shoulders],
     'back': [Muscle.lats, Muscle.traps, Muscle.lowerBack],
-    'legs': [Muscle.quads, Muscle.hamstrings, Muscle.glutes, Muscle.calves],
+    'legs': [
+      Muscle.quads,
+      Muscle.hamstrings,
+      Muscle.glutes,
+      Muscle.calves,
+      Muscle.adductors,
+    ],
     'arms': [Muscle.biceps, Muscle.triceps, Muscle.forearms],
     'core': [Muscle.abs, Muscle.obliques],
   };
@@ -112,6 +122,7 @@ class MuscleRecovery {
     'forearms',
     'abs',
     'obliques',
+    'neck',
   };
   static const _smallWindow = Duration(hours: 48);
 
@@ -166,6 +177,7 @@ class MuscleRecovery {
     Muscle.abs,
     Muscle.obliques,
     Muscle.calves,
+    Muscle.neck,
   };
 
   static double _fade(Duration age, Duration span) => age.isNegative

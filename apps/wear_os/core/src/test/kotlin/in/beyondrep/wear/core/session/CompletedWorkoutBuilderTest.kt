@@ -110,6 +110,26 @@ class CompletedWorkoutBuilderTest {
     }
 
     @Test
+    fun newMusclesKeepPrimaryMuscles() {
+        for (muscle in listOf("adductors", "neck", "hipFlexors")) {
+            var template = TemplateFixtures.template()
+            template = template.copy(exercises = listOf(template.exercises[0].copy(muscle = muscle)) + template.exercises.drop(1))
+            val f = EventFactory()
+            f.start(template)
+            f.log(values(template))
+            f.complete()
+            val workout = body(build(f.events, template)).getValue("workout").jsonObject
+            val exercise = workout.getValue("exercises").jsonArray.first().jsonObject
+            assertEquals(muscle, exercise.getValue("muscle").jsonPrimitive.content, muscle)
+            assertEquals(
+                listOf(muscle),
+                exercise.getValue("primary_muscles").jsonArray.map { it.jsonPrimitive.content },
+                muscle,
+            )
+        }
+    }
+
+    @Test
     fun skippedWarmupIsSentAsWarmup() {
         val template = TemplateFixtures.template()
         val press = template.exercises[0]

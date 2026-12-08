@@ -176,7 +176,7 @@ void main() {
     tester,
   ) async {
     final catalog = StubCatalogRepository(
-      ready(['adductors'], ['glutes'], 1),
+      ready(['wings'], ['glutes'], 1),
       Directory.systemTemp,
     );
     await tester.pumpWidget(harness(catalog));

@@ -1664,7 +1664,7 @@
         },
         "primary_muscles": {
           "type": "array",
-          "maxItems": 14,
+          "maxItems": 17,
           "uniqueItems": true,
           "items": {
             "enum": [
@@ -1681,13 +1681,16 @@
               "lowerBack",
               "triceps",
               "glutes",
-              "hamstrings"
+              "hamstrings",
+              "adductors",
+              "neck",
+              "hipFlexors"
             ]
           }
         },
         "secondary_muscles": {
           "type": "array",
-          "maxItems": 14,
+          "maxItems": 17,
           "uniqueItems": true,
           "items": {
             "enum": [
@@ -1704,7 +1707,10 @@
               "lowerBack",
               "triceps",
               "glutes",
-              "hamstrings"
+              "hamstrings",
+              "adductors",
+              "neck",
+              "hipFlexors"
             ]
           }
         },

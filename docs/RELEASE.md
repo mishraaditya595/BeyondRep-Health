@@ -323,6 +323,18 @@ The New/Edit exercise sheet's Primary muscles (1 to 3), Secondary muscles (0 to 
 | Light and dark themes | not run | not run |
 | Text scale 2.0 with the keyboard open: Save stays reachable | not run | not run |
 
+## New muscles: adductors, neck and hip flexors (owner actions, none done)
+
+Adductors, neck and hip flexors are implemented in source, **not released, not deployed or device-verified**: the phone vocabulary, recovery windows and body map, the server workout validator, both watch builders and the `watch_link/v1` schema, and the catalogue tooling. No ObjectBox model change, no catalogue content (release 7 is later). **Deploy order:** run the `supabase-database` job (preview, then deploy) with migration `20261208130000_muscle_vocabulary_v2.sql` **before** building the app: until it is applied the server rejects a workout tagged with a new muscle (`22023`), so a custom exercise using one would not back up. Older app builds keep uploading against the new server, but **update every install of the account**: an older phone build refuses a restore page (`invalid_exercise_muscles`) or a watch import that carries a new muscle, as with timed sets in stage 4. Phone and watches should ship from the same commit; an older watch only drops the new names. Coarse Legs sets (custom exercises without muscles, older workouts) now also shade the adductors, because the quads shape no longer covers the inner thigh. Every row is not run.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| Deploy order: the `supabase-database` job has applied `20261208130000_muscle_vocabulary_v2.sql` to the project under test **before** this build is uploaded | not run | not run |
+| Custom exercise with Adductors as the primary muscle: after a finished workout the inner thigh shows on the front body map and "Adductors" is listed on the card; the workout backs up | not run | not run |
+| Neck (front and back figures) and Hip flexors (front of the hip) likewise | not run | not run |
+| Body map in light and dark, tablet two columns and text scale 2.0: new shapes do not overlap the quads or abs | not run | not run |
+| Apple Watch and Wear OS workout of a custom adductor exercise backs up with `primary_muscles` kept | not run | not run |
+
 ## Training library release verification (ADR-0010, owner actions, none done)
 
 One ordered script for the open rows of the stage 2 to 8 sections above, grouped so one sitting works on one device. It does not repeat those rows: each step names the row it closes ("S5 picker scroll" is the "Picker scroll and filter at large text" row of the stage 5 section). The automated part of stage 9 (accessibility guidelines, tablet and split-view layout, process-death store tests, catalogue performance in a container) is in [stage-9-verification.md](implementation/training-library/stage-9-verification.md); everything below is what that cannot show. Every cell is **not run**; nothing here is a device result.

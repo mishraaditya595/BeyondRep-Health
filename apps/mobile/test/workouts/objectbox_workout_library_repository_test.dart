@@ -116,7 +116,7 @@ void main() {
           ['lats', 'traps', 'quads', 'abs'],
         ], // 4 secondary
         [
-          ['neck'],
+          ['wings'],
           <String>[],
         ], // unknown
         [
@@ -716,7 +716,7 @@ void main() {
 
     test('invalid catalogue muscles are stored as empty lists', () {
       for (final (primary, secondary) in [
-        (['adductors'], <String>[]),
+        (['wings'], <String>[]),
         (['quads', 'quads'], <String>[]),
         (['quads'], ['quads']),
         (<String>[], ['glutes']),
@@ -729,6 +729,15 @@ void main() {
         expect(record.primaryMuscles, isEmpty, reason: '$primary/$secondary');
         expect(record.secondaryMuscles, isEmpty);
       }
+    });
+
+    test('the three newest muscles are stored', () {
+      final record = materialize(
+        primaryMuscles: const ['adductors', 'hipFlexors'],
+        secondaryMuscles: const ['neck'],
+      );
+      expect(record.primaryMuscles, ['adductors', 'hipFlexors']);
+      expect(record.secondaryMuscles, ['neck']);
     });
 
     test('a newer release replaces the muscles', () {
@@ -882,14 +891,14 @@ void main() {
     test('invalid muscles update display fields but store empty lists', () {
       library.ensureCatalogSeeded();
       final count = library.syncCatalogDefinitions([
-        item('builtin.v1.squat', primary: const ['adductors']),
+        item('builtin.v1.squat', primary: const ['wings']),
       ], 2);
       expect(count, 1, reason: 'newer release still refreshes the row');
       expect(stored('builtin.v1.squat').primaryMuscles, isEmpty);
       expect(stored('builtin.v1.squat').secondaryMuscles, isEmpty);
       expect(
         library.syncCatalogDefinitions([
-          item('builtin.v1.deadlift', primary: const ['adductors']),
+          item('builtin.v1.deadlift', primary: const ['wings']),
         ], 1),
         0,
         reason: 'same release, nothing valid to fill',

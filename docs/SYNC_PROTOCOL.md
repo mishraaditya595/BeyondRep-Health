@@ -68,10 +68,12 @@ Exercise: `id`, `name`, `position`, `sets` (at most 300) are required.
 Optional: `muscle` (logged group text), `equipment` (text),
 `primary_muscles` and `secondary_muscles`.
 
-- `primary_muscles` and `secondary_muscles` are arrays of the 14 muscle names
+- `primary_muscles` and `secondary_muscles` are arrays of the 17 muscle names
   `chest, shoulders, biceps, forearms, abs, obliques, quads, calves, traps,
-  lats, lowerBack, triceps, glutes, hamstrings` (exact, case sensitive). At
-  most 14 entries each, no duplicates, no muscle in both arrays, and
+  lats, lowerBack, triceps, glutes, hamstrings, adductors, neck, hipFlexors`
+  (exact, case sensitive; the last three since
+  `20261208130000_muscle_vocabulary_v2.sql`). At
+  most 17 entries each, no duplicates, no muscle in both arrays, and
   `secondary_muscles` may be non-empty only when `primary_muscles` is.
 - **Omission rule:** the phone sends both arrays only when the exercise
   snapshot has at least one primary muscle (a catalogue exercise). Workouts of

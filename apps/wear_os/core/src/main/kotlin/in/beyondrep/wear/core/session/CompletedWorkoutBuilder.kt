@@ -24,7 +24,7 @@ object CompletedWorkoutBuilder {
     /** The muscle names the cloud workout payload accepts in `primary_muscles`. */
     private val knownMuscles = setOf(
         "chest", "shoulders", "biceps", "forearms", "abs", "obliques", "quads", "calves", "traps",
-        "lats", "lowerBack", "triceps", "glutes", "hamstrings",
+        "lats", "lowerBack", "triceps", "glutes", "hamstrings", "adductors", "neck", "hipFlexors",
     )
 
     fun message(
