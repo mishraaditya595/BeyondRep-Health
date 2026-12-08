@@ -105,6 +105,22 @@ final class CompletedWorkoutBuilderTests: XCTestCase {
         XCTAssertNil(exercise["primary_muscles"])
     }
 
+    func testNewMusclesKeepPrimaryMuscles() throws {
+        for muscle in ["adductors", "neck", "hipFlexors"] {
+            var template = try TemplateFixtures.template()
+            template.exercises[0].muscle = muscle
+            var m = machine()
+            var events = try m.start(name: template.name, exercises: template.exerciseAddedPayloads)
+            events.append(try m.log(set: values(template)))
+            events.append(try m.complete())
+            let body = try object(build(events, template: template).jsonData())["body"] as? [String: Any]
+            let workout = try XCTUnwrap(body?["workout"] as? [String: Any])
+            let exercise = try XCTUnwrap((workout["exercises"] as? [[String: Any]])?.first)
+            XCTAssertEqual(exercise["muscle"] as? String, muscle)
+            XCTAssertEqual(exercise["primary_muscles"] as? [String], [muscle], muscle)
+        }
+    }
+
     func testSkippedWarmupIsSentAsWarmup() throws {
         let template = try TemplateFixtures.template()
         let press = template.exercises[0]

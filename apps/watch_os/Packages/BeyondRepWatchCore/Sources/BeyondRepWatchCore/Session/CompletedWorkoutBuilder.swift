@@ -7,7 +7,7 @@ public enum CompletedWorkoutBuilder {
     /// The muscle names the cloud workout payload accepts in `primary_muscles`.
     private static let knownMuscles: Set<String> = [
         "chest", "shoulders", "biceps", "forearms", "abs", "obliques", "quads", "calves", "traps",
-        "lats", "lowerBack", "triceps", "glutes", "hamstrings",
+        "lats", "lowerBack", "triceps", "glutes", "hamstrings", "adductors", "neck", "hipFlexors",
     ]
 
     public static func message(
