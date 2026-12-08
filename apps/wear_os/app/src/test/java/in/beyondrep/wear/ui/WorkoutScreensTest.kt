@@ -262,6 +262,27 @@ class WorkoutScreensTest {
     }
 
     @Test
+    fun effortWordClosesTheQuestion() {
+        startQuickWorkout()
+        showRoot()
+        waitForText("Log set")
+        compose.onNodeWithText("Log set").performClick()
+        waitForText("How hard was it?")
+        compose.onNodeWithContentDescription("Hard, 1 rep left").assertExists().performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("How hard was it?").fetchSemanticsNodes().isEmpty()
+        }
+        // The chosen word is stored (the save runs after the sheet closes): the latest event for the set
+        // carries RPE 9.
+        fun storedRpe() = graph.journal.events(running().controller.sessionId)
+            .mapNotNull { (it as? `in`.beyondrep.wear.core.contracts.WorkoutEventV2.SetLogged)?.values
+                ?: (it as? `in`.beyondrep.wear.core.contracts.WorkoutEventV2.SetCorrected)?.values }
+            .lastOrNull()?.rpe
+        compose.waitUntil(10_000) { storedRpe() == 9.0 }
+        assertEquals(9.0, storedRpe())
+    }
+
+    @Test
     fun logSetShowsRestPageWithCountdown() {
         startQuickWorkout()
         showRoot()

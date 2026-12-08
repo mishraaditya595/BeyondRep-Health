@@ -56,6 +56,14 @@ enum class FatigueLevel(val argb: Long, val spoken: String) {
     }
 }
 
+/** The four words asked after a set. The RPE sent is unchanged. */
+enum class EffortChoice(val word: String, val hint: String, val spoken: String, val rpe: Double) {
+    EASY("Easy", "4+ left", "Easy, 4 or more reps left", 6.0),
+    GOOD("Good", "2-3 left", "Good, 2 to 3 reps left", 7.5),
+    HARD("Hard", "1 left", "Hard, 1 rep left", 9.0),
+    MAX("Max", "0 left", "Max, 0 reps left", 10.0),
+}
+
 /** The energy band as the phone sends it on the wire. An unknown wire string has no band and no word. */
 enum class EnergyBand(val wire: String, val word: String, val isWarning: Boolean) {
     GOOD("good", "Good", false),
