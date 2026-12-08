@@ -311,6 +311,18 @@ Today and scheduling (Today program card, missed days, filters, retiring) is imp
 | Filters: goal, equipment I have and days per week narrow Workouts and Programs, "Filters (n)" and Clear work, and nothing is remembered after leaving the page | not run | not run |
 | Text size 200 percent on Today with the missed line, Your program with tags, and both filter sheets in light and dark: nothing overflows and the buttons can be reached | not run | not run |
 
+## Custom exercise dropdowns (owner actions, none done)
+
+The New/Edit exercise sheet's Primary muscles (1 to 3), Secondary muscles (0 to 3) and Equipment dropdowns are implemented in source, **not released or device-verified**. Phone only: no migration, no ObjectBox model change, nothing new synced. Every row is not run.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| Create a custom exercise with muscles and equipment; it shows Arms, Legs and so on from the first primary muscle | not run | not run |
+| Start a workout with it and finish it: the muscle recovery map shows its specific muscles | not run | not run |
+| Edit an old custom exercise (free-text group): the sheet opens, muscles empty, Save asks for a primary muscle | not run | not run |
+| Light and dark themes | not run | not run |
+| Text scale 2.0 with the keyboard open: Save stays reachable | not run | not run |
+
 ## Training library release verification (ADR-0010, owner actions, none done)
 
 One ordered script for the open rows of the stage 2 to 8 sections above, grouped so one sitting works on one device. It does not repeat those rows: each step names the row it closes ("S5 picker scroll" is the "Picker scroll and filter at large text" row of the stage 5 section). The automated part of stage 9 (accessibility guidelines, tablet and split-view layout, process-death store tests, catalogue performance in a container) is in [stage-9-verification.md](implementation/training-library/stage-9-verification.md); everything below is what that cannot show. Every cell is **not run**; nothing here is a device result.
