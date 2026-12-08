@@ -313,7 +313,7 @@ Today and scheduling (Today program card, missed days, filters, retiring) is imp
 
 ## Custom exercise dropdowns (owner actions, none done)
 
-The New/Edit exercise sheet's Primary muscles (1 to 3), Secondary muscles (0 to 3) and Equipment dropdowns are implemented in source, **not released or device-verified**. Phone only: no migration, no ObjectBox model change, nothing new synced. Every row is not run.
+The New/Edit exercise sheet's Primary muscles (1 to 3), Secondary muscles (0 to 3) and Equipment dropdowns are implemented in source, **not released or device-verified**. Phone only: no migration, no ObjectBox model change, nothing new synced. Deploy order: custom exercises now fill the existing `primary_muscles` and `secondary_muscles` arrays of workout and program backups, so `20261126010000_workout_exercise_muscles.sql` and `20261129090000_program_backup.sql` must be on any Supabase project before an app build with this change uploads to it (the development project has both). Every row is not run.
 
 | Check | iOS | Android |
 | --- | --- | --- |
