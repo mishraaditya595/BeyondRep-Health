@@ -1,5 +1,6 @@
 import HealthKit
 import SwiftUI
+import WatchConnectivity
 import WatchKit
 #if canImport(BeyondRepWatchCore)
 import BeyondRepWatchCore
@@ -13,7 +14,6 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
 
     func applicationDidFinishLaunching() {
         Self.scheduleRefresh()
-        Task { @MainActor in Self.model?.startBackgroundHealth() }
     }
 
     /// Asks the system for the next background refresh; it is a hint, not a promise.
@@ -28,10 +28,21 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
         for task in backgroundTasks {
             if task is WKApplicationRefreshBackgroundTask {
+                // The system ends the app if a read outlasts the task; finish cleanly instead.
+                task.expirationHandler = { task.setTaskCompletedWithSnapshot(false) }
                 Task { @MainActor in
-                    Self.model?.startBackgroundHealth()
                     await Self.model?.refreshWatchHealth()
                     Self.scheduleRefresh()
+                    task.setTaskCompletedWithSnapshot(false)
+                }
+            } else if task is WKWatchConnectivityRefreshBackgroundTask {
+                // Keep it until the phone's pending transfers are delivered (PhoneLink handles them).
+                Task { @MainActor in
+                    var waited = 0
+                    while WCSession.default.hasContentPending && waited < 20 {
+                        try? await Task.sleep(nanoseconds: 500_000_000)
+                        waited += 1
+                    }
                     task.setTaskCompletedWithSnapshot(false)
                 }
             } else {
@@ -70,11 +81,10 @@ struct BeyondRepWatchApp: App {
                         model.refresh()
                         model.sendQueued()
                         model.startPeriodicHealthRefresh()
-                        model.startBackgroundHealth()
                         Task { await model.refreshWatchHealth() }
                     } else {
                         model.stopPeriodicHealthRefresh()
-                        WatchAppDelegate.scheduleRefresh()
+                        if phase == .background { WatchAppDelegate.scheduleRefresh() }
                     }
                 }
         }

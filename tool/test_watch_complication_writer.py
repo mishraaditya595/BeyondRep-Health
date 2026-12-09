@@ -42,16 +42,20 @@ class WatchComplicationBackgroundRefreshTest(unittest.TestCase):
         self.assertIn("scheduleBackgroundRefresh", self.APP)
         self.assertIn("BackgroundRefreshPlan.nextDate", self.APP)
 
-    def test_launch_schedules_and_observes_health(self):
+    def test_launch_schedules_the_refresh(self):
         launch = body_of(self.APP, "func applicationDidFinishLaunching()")
         self.assertIn("scheduleRefresh()", launch)
-        self.assertIn("startBackgroundHealth()", launch)
 
-    def test_healthkit_background_delivery_covers_the_glance_types(self):
-        for needle in ("HKObserverQuery", "enableBackgroundDelivery", ".stepCount", ".sleepAnalysis",
-                       ".heartRateVariabilitySDNN", ".restingHeartRate"):
-            self.assertIn(needle, self.READER)
-        self.assertIn("completion()", self.READER)
+    def test_refresh_task_expires_cleanly_and_keeps_connectivity_tasks_until_delivered(self):
+        handler = body_of(self.APP, "func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>)")
+        self.assertIn("expirationHandler", handler)
+        self.assertIn("WKWatchConnectivityRefreshBackgroundTask", handler)
+        self.assertIn("hasContentPending", handler)
+
+    def test_no_background_delivery_without_the_entitlement(self):
+        # Needs com.apple.developer.healthkit.background-delivery (owner approval, App ID and profiles).
+        self.assertNotIn("enableBackgroundDelivery", self.READER)
+        self.assertNotIn("HKObserverQuery", self.READER)
 
 
 class WatchComplicationWriterTest(unittest.TestCase):
