@@ -303,6 +303,25 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Add 1'), findsOneWidget);
   });
 
+  testWidgets('a duplicate custom name keeps the form open and ticks nothing', (
+    tester,
+  ) async {
+    await open(tester, ready(), many: true);
+    await tester.tap(find.text('Create custom exercise'));
+    await tester.pumpAndSettle();
+    await fillCustomSheet(tester, name: 'Dynamic stretching');
+    final saved = definitions();
+    expect(find.widgetWithText(FilledButton, 'Add 1'), findsOneWidget);
+
+    await tester.tap(find.text('Create custom exercise'));
+    await tester.pumpAndSettle();
+    await fillCustomSheet(tester, name: 'Dynamic stretching');
+
+    expect(find.textContaining("Couldn't save"), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Add 1'), findsOneWidget);
+    expect(definitions(), saved);
+  });
+
   testWidgets('cancelling the create sheet adds nothing', (tester) async {
     await open(tester, ready(), many: true);
     final before = definitions();
