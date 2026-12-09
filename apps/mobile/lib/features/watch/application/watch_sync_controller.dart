@@ -13,6 +13,7 @@ import '../../health/application/health_overview.dart';
 import '../../progress/muscle_recovery.dart';
 import '../../progress/workout_history_state.dart';
 import '../../programs/application/program_providers.dart';
+import '../../train/rest_alerts/rest_alert_controller.dart';
 import '../../train/train_library_state.dart';
 import '../../widgets/application/widget_snapshot_builder.dart';
 import '../../workouts/data/activity_route_store.dart';
@@ -556,6 +557,8 @@ class WatchSyncHost extends ConsumerWidget {
     // The phone's own workout is broadcast to the watch for as long as the
     // signed-in scope lives; reading the notifier does not rebuild on state.
     ref.watch(phoneLiveSessionProvider.notifier);
+    // The rest timer buzz is kept alive with the same scope.
+    ref.watch(restAlertControllerProvider);
     return child;
   }
 }

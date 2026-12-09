@@ -826,6 +826,43 @@ void main() {
       h.dispose();
     });
 
+    testWidgets('a join for the running session is remembered', (tester) async {
+      final h = _Harness(tester, store: store);
+      await h.start();
+      h.sessionUuid = (await h.seed()).uuid;
+      JoinMessage join(String id, String session) => JoinMessage(
+        messageId: id,
+        sentAtUtc: h.t0.toIso8601String(),
+        accountKey: watchAccountKey(accountA),
+        sessionId: session,
+      );
+      h.link.receive(
+        jsonEncode(
+          join(
+            '55555555-3333-4333-8333-000000000007',
+            'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+          ).toJson(),
+        ),
+      );
+      expect(
+        h.container.read(phoneLiveSessionProvider).joinedSessionId,
+        isNull,
+      );
+      h.link.receive(
+        jsonEncode(
+          join(
+            '55555555-3333-4333-8333-000000000008',
+            h.sessionUuid.toUpperCase(),
+          ).toJson(),
+        ),
+      );
+      expect(
+        h.container.read(phoneLiveSessionProvider).joinedSessionId,
+        h.sessionUuid,
+      );
+      h.dispose();
+    });
+
     testWidgets('a join without a session id gets the running state', (
       tester,
     ) async {

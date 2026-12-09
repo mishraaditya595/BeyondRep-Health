@@ -256,10 +256,27 @@ Map<String, Object?> _setJson(WorkoutSetRecord s, int? exerciseRest) {
 
 @immutable
 class PhoneLiveSessionState {
-  const PhoneLiveSessionState({this.pendingDiscard = false});
+  const PhoneLiveSessionState({
+    this.pendingDiscard = false,
+    this.joinedSessionId,
+  });
 
   /// The watch asked to discard the workout and the phone must confirm.
   final bool pendingDiscard;
+
+  /// The running session a watch asked to join, until that session ends.
+  final String? joinedSessionId;
+
+  PhoneLiveSessionState copyWith({
+    bool? pendingDiscard,
+    String? joinedSessionId,
+    bool clearJoined = false,
+  }) => PhoneLiveSessionState(
+    pendingDiscard: pendingDiscard ?? this.pendingDiscard,
+    joinedSessionId: clearJoined
+        ? null
+        : joinedSessionId ?? this.joinedSessionId,
+  );
 }
 
 /// Broadcasts the phone's own workout to the watch and applies the watch's
@@ -273,6 +290,7 @@ class PhoneLiveSessionState {
 /// commands are kept per session so `start_rest` and `add_set` are not repeated.
 class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
   late final WatchLiveLink _link;
+  var _built = false;
   late final UuidFactory _ids;
   late final DateTime Function() _clock;
   Timer? _timer;
@@ -342,6 +360,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       liveWatchWorkoutProvider.select((s) => s.workout != null),
       (_, _) => _syncTimer(),
     );
+    _built = true;
     return const PhoneLiveSessionState();
   }
 
@@ -376,7 +395,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     _discardId = null;
     _discardSession = null;
     _launched.clear();
-    if (state.pendingDiscard) state = const PhoneLiveSessionState();
+    state = const PhoneLiveSessionState();
     _syncTimer();
   }
 
@@ -391,12 +410,20 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     indoor: session.activity?.indoor,
   );
 
+  /// Forgets the joined session; nothing to forget while building.
+  void _clearJoined() {
+    if (_built && state.joinedSessionId != null) {
+      state = state.copyWith(clearJoined: true);
+    }
+  }
+
   void _onActive(ActiveWorkoutView? incoming) {
     final view = _supported(incoming);
     if (view == null) {
       final last = _lastView;
       _lastView = null;
       _seenNull = true;
+      _clearJoined();
       if (last != null) _onEnded(last);
       _syncTimer();
       return;
@@ -405,6 +432,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     final previousStatus = _lastView?.session.status;
     if (newSession) {
       _sessionId = view.session.uuid;
+      _clearJoined();
       _applied.clear();
       _rejected.clear();
       _pausedAt = null;
@@ -641,6 +669,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       final asked = message.sessionId?.toLowerCase();
       if (view != null &&
           (asked == null || view.session.uuid.toLowerCase() == asked)) {
+        state = state.copyWith(joinedSessionId: view.session.uuid);
         _broadcast(force: true);
       } else if (asked != null) {
         _answerEnded(asked);
@@ -684,7 +713,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       if (_discardId != null) return;
       _discardId = id;
       _discardSession = view.session.uuid;
-      state = const PhoneLiveSessionState(pendingDiscard: true);
+      state = state.copyWith(pendingDiscard: true);
       return;
     }
     _settle(id, _apply(view, c));
@@ -743,7 +772,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     final sessionId = _discardSession;
     _discardId = null;
     _discardSession = null;
-    if (state.pendingDiscard) state = const PhoneLiveSessionState();
+    if (state.pendingDiscard) state = state.copyWith(pendingDiscard: false);
     if (id == null || sessionId == null) return;
     final view = _fresh();
     if (view == null || view.session.uuid != sessionId) return;

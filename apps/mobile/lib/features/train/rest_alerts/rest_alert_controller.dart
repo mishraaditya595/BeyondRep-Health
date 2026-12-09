@@ -1,0 +1,166 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/clock.dart';
+import '../../watch/application/live_watch_workout.dart';
+import '../../watch/application/phone_live_session.dart';
+import '../../watch/application/watch_status_provider.dart';
+import '../../workouts/domain/workout_models.dart';
+import '../active_workout_state.dart';
+import 'rest_alert_channel.dart';
+import 'rest_alert_rule.dart';
+import 'rest_vibration_setting.dart';
+
+/// The two buzzes the phone makes while the app is in the foreground.
+abstract interface class RestHaptics {
+  void warning();
+  void end();
+}
+
+class FlutterRestHaptics implements RestHaptics {
+  const FlutterRestHaptics();
+
+  @override
+  void warning() => unawaited(HapticFeedback.lightImpact());
+
+  @override
+  void end() {
+    unawaited(HapticFeedback.vibrate());
+    unawaited(HapticFeedback.heavyImpact());
+  }
+}
+
+final restHapticsProvider = Provider<RestHaptics>(
+  (ref) => const FlutterRestHaptics(),
+);
+
+/// Buzzes before and at the end of rest. In the foreground it fires in-app
+/// timers; in the background the native channel schedules notifications.
+/// Only one is ever active, and none while a watch takes over the buzz.
+class RestAlertController extends Notifier<void> with WidgetsBindingObserver {
+  late final RestAlertChannel _channel;
+  late final RestHaptics _haptics;
+  final _timers = <Timer>[];
+  final _fired = <RestAlert>{};
+  List<RestAlert>? _applied;
+  bool? _appliedForeground;
+  var _foreground = true;
+  var _permissionAsked = false;
+
+  @override
+  void build() {
+    _channel = ref.read(restAlertChannelProvider);
+    _haptics = ref.read(restHapticsProvider);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
+    ref.onDispose(() {
+      WidgetsBinding.instance.removeObserver(this);
+      _cancelTimers();
+      if (_applied?.isNotEmpty == true && !_foreground) {
+        unawaited(_channel.cancelAll());
+      }
+    });
+    void refresh(Object? _, Object? _) => _refresh();
+    ref.listen(activeWorkoutProvider, refresh);
+    ref.listen(restVibrationEnabledProvider, refresh);
+    ref.listen(phoneLiveSessionProvider, refresh);
+    ref.listen(
+      liveWatchWorkoutProvider.select((s) => s.workout != null),
+      refresh,
+    );
+    ref.listen(
+      watchLinkStateProvider.select((s) => s.device.reachable),
+      refresh,
+    );
+    _refresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) =>
+      handleLifecycle(state);
+
+  @visibleForTesting
+  void handleLifecycle(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _refresh();
+  }
+
+  void _cancelTimers() {
+    for (final timer in _timers) {
+      timer.cancel();
+    }
+    _timers.clear();
+  }
+
+  List<RestAlert> _compute(DateTime now) {
+    final view = ref.read(activeWorkoutProvider).value;
+    if (view == null) return const [];
+    final live = ref.read(phoneLiveSessionProvider);
+    final joined = live.joinedSessionId;
+    final should = phoneShouldAlert(
+      enabled: ref.read(restVibrationEnabledProvider),
+      watchOwnsWorkout: ref.read(liveWatchWorkoutProvider).workout != null,
+      watchJoinedThisSession:
+          joined != null &&
+          joined.toLowerCase() == view.session.uuid.toLowerCase(),
+      watchReachable: ref.read(watchLinkStateProvider).device.reachable,
+    );
+    if (!should) return const [];
+    return [
+      for (final alert in restAlertsFor(
+        deadlineUtcMs: view.checkpoint.restDeadlineUtcMs,
+        status: view.checkpoint.restStatus,
+        workoutPaused: view.session.status == WorkoutStatus.paused,
+        nowUtc: now,
+      ))
+        if (!_fired.contains(alert)) alert,
+    ];
+  }
+
+  void _refresh() {
+    final now = ref.read(wallClockProvider)().toUtc();
+    final alerts = _compute(now);
+    if (_applied != null &&
+        _appliedForeground == _foreground &&
+        listEquals(alerts, _applied)) {
+      return;
+    }
+    _applied = alerts;
+    _appliedForeground = _foreground;
+    _cancelTimers();
+    unawaited(_channel.cancelAll());
+    if (_foreground) {
+      for (final alert in alerts) {
+        final delay = alert.atUtc.difference(now);
+        _timers.add(
+          Timer(delay.isNegative ? Duration.zero : delay, () => _fire(alert)),
+        );
+      }
+    } else if (alerts.isNotEmpty) {
+      if (!_permissionAsked) {
+        _permissionAsked = true;
+        unawaited(_channel.requestPermission());
+      }
+      unawaited(_channel.schedule(alerts));
+    }
+  }
+
+  void _fire(RestAlert alert) {
+    _fired.add(alert);
+    switch (alert.kind) {
+      case RestAlertKind.warning:
+        _haptics.warning();
+      case RestAlertKind.end:
+        _haptics.end();
+    }
+  }
+}
+
+final restAlertControllerProvider = NotifierProvider<RestAlertController, void>(
+  RestAlertController.new,
+);
