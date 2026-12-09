@@ -10,6 +10,7 @@ import 'package:beyondrep/features/catalog/application/exercise_choices_provider
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/catalog/domain/exercise_choices.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
+import 'package:beyondrep/features/train/custom_exercise_sheet.dart';
 import 'package:beyondrep/features/train/data/training_preferences.dart';
 import 'package:beyondrep/features/train/exercise_picker_sheet.dart';
 import 'package:beyondrep/features/train/train_library_state.dart';
@@ -227,6 +228,90 @@ void main() {
     await tester.pumpAndSettle();
     expect(pickedMany, isEmpty);
     expect(definitions(), before, reason: 'nothing was copied');
+  });
+
+  Future<void> fillCustomSheet(WidgetTester tester, {String? name}) async {
+    if (name != null) {
+      await tester.enterText(find.byType(TextField).last, name);
+    }
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is NsMultiSelectField && w.label == 'Primary muscles *',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Chest'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('multi: create custom exercise saves it and ticks it', (
+    tester,
+  ) async {
+    await open(tester, ready(), many: true);
+    await tester.tap(find.text('Hip thrust'));
+    await tester.pump();
+    await tester.tap(find.text('Create custom exercise'));
+    await tester.pumpAndSettle();
+    await fillCustomSheet(tester, name: 'Dynamic stretching');
+
+    expect(find.text('Dynamic stretching'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Add 2'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Add 2'));
+    await tester.pumpAndSettle();
+    expect(pickedMany!.map((e) => e.name), [
+      'Hip thrust',
+      'Dynamic stretching',
+    ]);
+    expect(pickedMany!.last.isBuiltIn, isFalse);
+  });
+
+  testWidgets('single: create custom exercise picks it and closes', (
+    tester,
+  ) async {
+    await open(tester, ready());
+    await tester.tap(find.text('Create custom exercise'));
+    await tester.pumpAndSettle();
+    await fillCustomSheet(tester, name: 'Dynamic stretching');
+
+    expect(pickedCalls, 1);
+    expect(picked?.name, 'Dynamic stretching');
+    expect(picked?.isBuiltIn, isFalse);
+  });
+
+  testWidgets('no match offers Create with the typed name prefilled', (
+    tester,
+  ) async {
+    await open(tester, ready(), many: true);
+    await tester.enterText(find.byType(TextField).first, 'Dynamic stretching');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching exercises.'), findsOneWidget);
+    await tester.tap(find.text('Create "Dynamic stretching"'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(CustomExerciseSheet),
+        matching: find.text('Dynamic stretching'),
+      ),
+      findsOneWidget,
+    );
+    await fillCustomSheet(tester);
+    expect(find.widgetWithText(FilledButton, 'Add 1'), findsOneWidget);
+  });
+
+  testWidgets('cancelling the create sheet adds nothing', (tester) async {
+    await open(tester, ready(), many: true);
+    final before = definitions();
+    await tester.tap(find.text('Create custom exercise'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Add'), findsOneWidget);
+    expect(definitions(), before);
   });
 
   testWidgets('lists catalogue-only exercises when cache is ready', (

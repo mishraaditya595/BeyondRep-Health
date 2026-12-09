@@ -28,9 +28,17 @@ final _muscleOptions = [
 /// succeeds. An old exercise with free-text group or equipment opens with no
 /// muscles and "None" until the user chooses.
 class CustomExerciseSheet extends StatefulWidget {
-  const CustomExerciseSheet({required this.onSave, this.existing, super.key});
+  const CustomExerciseSheet({
+    required this.onSave,
+    this.existing,
+    this.initialName = '',
+    super.key,
+  });
 
   final ExerciseRecord? existing;
+
+  /// Name to start with for a new exercise (ignored when [existing] is set).
+  final String initialName;
   final SaveCustomExercise onSave;
 
   @override
@@ -38,7 +46,9 @@ class CustomExerciseSheet extends StatefulWidget {
 }
 
 class _CustomExerciseSheetState extends State<CustomExerciseSheet> {
-  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _name = TextEditingController(
+    text: widget.existing?.name ?? widget.initialName,
+  );
   late List<String> _primary = _known(widget.existing?.primaryMuscles);
   late List<String> _secondary = _known(widget.existing?.secondaryMuscles);
   late String _equipment = _knownEquipment(widget.existing?.equipment);

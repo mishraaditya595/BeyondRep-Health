@@ -956,6 +956,17 @@ Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here h
 - [ ] iPhone edge swipe back leaves the picker without adding.
 - [ ] Tablet width and dark mode: the page is readable and the Add N button stays in the top bar.
 
+## Create custom exercise from the picker (device checks, none run)
+
+Owner actions on a physical iPhone and an Android phone. Nothing here has run. UI only: the exercise is saved by the existing custom exercise path, so no storage, sync, contract or database change, and no watch change.
+
+- [ ] Live workout, Add exercise: "Create custom exercise" is the first row. Create "Dynamic stretching" with a primary muscle and it is ticked; tap Add and it is in the workout.
+- [ ] Workout page, Add exercises: the same, and exercises ticked before creating stay ticked.
+- [ ] Type a name with no match: "Create "<name>"" appears and opens the form with that name filled in.
+- [ ] Swipe the form away without saving: nothing is added and the picker is unchanged.
+- [ ] Swap, then "Pick any exercise": creating one picks it and closes the picker.
+- [ ] The new exercise also shows in Exercise library under Custom only.
+
 ## Favourites and training calendar (#124, #125, device checks, none run)
 
 Owner actions on a physical iPhone, an Android phone and an iPad. Nothing here has run. Favourites are local only; the calendar reads Apple Health or Health Connect and changes no storage, sync or contract.
