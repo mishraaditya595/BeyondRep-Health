@@ -414,10 +414,36 @@ final class AppModel: ObservableObject {
             didAskForHealth = true
             if await healthReader.shouldRequestAuthorization() {
                 await healthReader.requestAuthorization()
+                startBackgroundHealth()
             }
         }
         await refreshWatchHealth()
     }
+
+    /// HealthKit observer queries wake the app on new samples (needs the account binding: nothing
+    /// is read for an unpaired watch). Call at launch, when active and after the permission answer.
+    func startBackgroundHealth() {
+        guard boundAccount != nil else { return }
+        healthReader.startBackgroundDelivery { [weak self] in
+            await self?.backgroundHealthRefresh()
+        }
+    }
+
+    /// One background read at a time: wake-ups that arrive together (sleep, HRV and resting heart
+    /// rate land in a burst) wait for the read in flight instead of starting their own, and the
+    /// refresh task only finishes after the published result.
+    func backgroundHealthRefresh() async {
+        if let running = backgroundRead {
+            await running.value
+            return
+        }
+        let read = Task { await refreshWatchHealth() }
+        backgroundRead = read
+        await read.value
+        backgroundRead = nil
+    }
+
+    private var backgroundRead: Task<Void, Never>?
 
     func startPeriodicHealthRefresh() {
         guard periodicHealthTask == nil else { return }

@@ -142,6 +142,7 @@ class WatchWidgetEmbeddingTest(unittest.TestCase):
         self.assertEqual(app, {
             "com.apple.developer.healthkit": True,
             "com.apple.developer.healthkit.access": [],
+            "com.apple.developer.healthkit.background-delivery": True,
             "com.apple.security.application-groups": [APP_GROUP],
         })
 

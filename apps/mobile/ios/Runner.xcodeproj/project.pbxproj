@@ -11,6 +11,7 @@
 		00DBD1F838CECDD470710CB0 /* StreakWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9029D77DB552FBE0E9D3497 /* StreakWidget.swift */; };
 		0171CD6165343CCB0116D414 /* TrainPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4958CB03F18EF358B6DFDDB7 /* TrainPage.swift */; };
 		01B192286C50A8A1A5080648 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94474459AFB7082DAA4E700B /* Components.swift */; };
+		021E9F6B73BFB614B3034416 /* BackgroundRefreshPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0191D4734282C41012227A6 /* BackgroundRefreshPlan.swift */; };
 		046874DC47799D07E3F79036 /* SnapshotReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0507531CB3BCA67B9B2684BD /* SnapshotReader.swift */; };
 		05F0664CF3F44D4B71F2DFF7 /* BeyondRepWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 711130B0406401E13B88A88E /* BeyondRepWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		06D7A794F36646AA7FEDE583 /* SyncLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01EF7C8DFE31B80B9FC5856D /* SyncLine.swift */; };
@@ -56,6 +57,7 @@
 		49280799816B51B17FCE1F70 /* SnapshotProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2843CC0EEFD7082579B61A89 /* SnapshotProvider.swift */; };
 		4F1B30F96F9CA9C64EDF05B4 /* SessionStateBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F23857CB4ACE81445B6A33A /* SessionStateBuilder.swift */; };
 		50296E623B3C4080F61B1E62 /* SleepWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34369F7D23FD29037CBB3D50 /* SleepWidget.swift */; };
+		55D59057DA35EA369B990BFD /* BackgroundRefreshPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = B820CE521D91FE378DCBB8E8 /* BackgroundRefreshPlan.swift */; };
 		5729D3629E9BA0F911802310 /* WatchHealthDerivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7496E623804F1FE42933C4A /* WatchHealthDerivation.swift */; };
 		586E035F44495800D692F5B8 /* RestPulsePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 424F381C7D348CAF236CFBC3 /* RestPulsePlan.swift */; };
 		590FEEBE06742C2E3D3A77C7 /* WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F73B7C160984F878ED540D2B /* WorkoutView.swift */; };
@@ -360,7 +362,9 @@
 		A904C7275EC8796789BA230A /* AckBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AckBuilder.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Link/AckBuilder.swift; sourceTree = "<group>"; };
 		AE3FABE7D6CAA871E01C2872 /* WatchLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchLink.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/WatchLink.swift; sourceTree = "<group>"; };
 		AFAA7FAB09B6F66E9C0BE506 /* Palette.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Palette.swift; path = Sources/Features/Design/Palette.swift; sourceTree = "<group>"; };
+		B0191D4734282C41012227A6 /* BackgroundRefreshPlan.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BackgroundRefreshPlan.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/BackgroundRefreshPlan.swift; sourceTree = "<group>"; };
 		B3DEB669F24D5F08DD227151 /* StrictJSON.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StrictJSON.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Contracts/StrictJSON.swift; sourceTree = "<group>"; };
+		B820CE521D91FE378DCBB8E8 /* BackgroundRefreshPlan.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BackgroundRefreshPlan.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/BackgroundRefreshPlan.swift; sourceTree = "<group>"; };
 		B9A4747B74AF022174F716E3 /* EndConfirmView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EndConfirmView.swift; path = Sources/Features/Workout/EndConfirmView.swift; sourceTree = "<group>"; };
 		BB2262E71A227A60C979FD9D /* PhoneInbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PhoneInbox.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Link/PhoneInbox.swift; sourceTree = "<group>"; };
 		BD282A6A5C52BE22B14DE86A /* ComplicationSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComplicationSnapshot.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Complication/ComplicationSnapshot.swift; sourceTree = "<group>"; };
@@ -534,6 +538,7 @@
 				39F275B0B09D55A361AF5BE6 /* SQLiteDatabase.swift */,
 				543969020BFAF443EFB2E4D3 /* WatchJournal.swift */,
 				11FCEF4A0AA104CB02B80259 /* RestPulsePlan.swift */,
+				B0191D4734282C41012227A6 /* BackgroundRefreshPlan.swift */,
 			);
 			name = BeyondRepWatchWidgets;
 			path = ../../watch_os;
@@ -676,6 +681,7 @@
 				3AFC281B64F5959DA8E7AF41 /* WatchWidgetStrings.swift */,
 				72F6805E60F6292B501DBF79 /* RecoveryDetailView.swift */,
 				424F381C7D348CAF236CFBC3 /* RestPulsePlan.swift */,
+				B820CE521D91FE378DCBB8E8 /* BackgroundRefreshPlan.swift */,
 			);
 			name = BeyondRepWatch;
 			path = ../../watch_os;
@@ -973,6 +979,7 @@
 				D8B2006BA5159B0315E70DB1 /* WatchWidgetStrings.swift in Sources */,
 				D70221154E5D5097C8620545 /* RecoveryDetailView.swift in Sources */,
 				586E035F44495800D692F5B8 /* RestPulsePlan.swift in Sources */,
+				55D59057DA35EA369B990BFD /* BackgroundRefreshPlan.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1080,6 +1087,7 @@
 				FDA1FC11C2FFD12766FBB01F /* SQLiteDatabase.swift in Sources */,
 				5A9A52E0616E84B8A469F371 /* WatchJournal.swift in Sources */,
 				65132CEBCE20455769B3E1BC /* RestPulsePlan.swift in Sources */,
+				021E9F6B73BFB614B3034416 /* BackgroundRefreshPlan.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
