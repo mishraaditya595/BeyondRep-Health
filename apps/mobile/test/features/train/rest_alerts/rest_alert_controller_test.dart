@@ -326,4 +326,54 @@ void main() {
     expect(r.channel.scheduled, hasLength(2));
     expect(r.channel.permissionRequests, 1);
   });
+
+  _run('inactive keeps the in-app timers', (r) async {
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 60))));
+    r.channel.calls.clear();
+    r.lifecycle(AppLifecycleState.inactive);
+    expect(r.channel.calls, isEmpty);
+    await r.elapse(const Duration(seconds: 50));
+    expect(r.haptics.events, ['warning']);
+    await r.elapse(const Duration(seconds: 10));
+    expect(r.haptics.events, ['warning', 'end']);
+  });
+
+  _run('an alert already handed to native does not buzz again on resume', (
+    r,
+  ) async {
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 60))));
+    r.lifecycle(AppLifecycleState.paused);
+    await r.elapse(const Duration(seconds: 62));
+    r.channel.calls.clear();
+    r.lifecycle(AppLifecycleState.resumed);
+    await r.elapse(const Duration(seconds: 10));
+    expect(r.channel.calls, ['cancelAll']);
+    expect(r.haptics.events, isEmpty);
+  });
+
+  _run('permission is asked while the app is in the foreground', (r) async {
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 60))));
+    expect(r.channel.permissionRequests, 1);
+    r.lifecycle(AppLifecycleState.paused);
+    expect(r.channel.permissionRequests, 1);
+  });
+
+  _run('a finished rest forgets fired alerts so the next one buzzes', (
+    r,
+  ) async {
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 10))));
+    await r.elapse(const Duration(seconds: 10));
+    expect(r.haptics.events, ['end']);
+    await r.show(_view());
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 10 + 10))));
+    await r.elapse(const Duration(seconds: 10));
+    expect(r.haptics.events, ['end', 'end']);
+  });
+
+  _run('disposing the container cancels in-app timers', (r) async {
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 60))));
+    r.container.dispose();
+    await r.elapse(const Duration(minutes: 2));
+    expect(r.haptics.events, isEmpty);
+  });
 }

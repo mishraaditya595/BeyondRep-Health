@@ -86,7 +86,18 @@ class RestAlertController extends Notifier<void> with WidgetsBindingObserver {
 
   @visibleForTesting
   void handleLifecycle(AppLifecycleState state) {
-    _foreground = state == AppLifecycleState.resumed;
+    final foreground =
+        state != AppLifecycleState.paused &&
+        state != AppLifecycleState.hidden &&
+        state != AppLifecycleState.detached;
+    if (foreground && !_foreground) {
+      // What the native side was given and is now due has already buzzed.
+      final now = ref.read(wallClockProvider)().toUtc();
+      _fired.addAll(
+        (_applied ?? const <RestAlert>[]).where((a) => !a.atUtc.isAfter(now)),
+      );
+    }
+    _foreground = foreground;
     _refresh();
   }
 
@@ -99,7 +110,10 @@ class RestAlertController extends Notifier<void> with WidgetsBindingObserver {
 
   List<RestAlert> _compute(DateTime now) {
     final view = ref.read(activeWorkoutProvider).value;
-    if (view == null) return const [];
+    if (view == null) {
+      _fired.clear();
+      return const [];
+    }
     final live = ref.read(phoneLiveSessionProvider);
     final joined = live.joinedSessionId;
     final should = phoneShouldAlert(
@@ -111,13 +125,15 @@ class RestAlertController extends Notifier<void> with WidgetsBindingObserver {
       watchReachable: ref.read(watchLinkStateProvider).device.reachable,
     );
     if (!should) return const [];
+    final due = restAlertsFor(
+      deadlineUtcMs: view.checkpoint.restDeadlineUtcMs,
+      status: view.checkpoint.restStatus,
+      workoutPaused: view.session.status == WorkoutStatus.paused,
+      nowUtc: now,
+    );
+    if (due.isEmpty) _fired.clear();
     return [
-      for (final alert in restAlertsFor(
-        deadlineUtcMs: view.checkpoint.restDeadlineUtcMs,
-        status: view.checkpoint.restStatus,
-        workoutPaused: view.session.status == WorkoutStatus.paused,
-        nowUtc: now,
-      ))
+      for (final alert in due)
         if (!_fired.contains(alert)) alert,
     ];
   }
@@ -134,6 +150,11 @@ class RestAlertController extends Notifier<void> with WidgetsBindingObserver {
     _appliedForeground = _foreground;
     _cancelTimers();
     unawaited(_channel.cancelAll());
+    if (alerts.isNotEmpty && !_permissionAsked) {
+      // Asked while the app is visible, where the system can show the prompt.
+      _permissionAsked = true;
+      unawaited(_channel.requestPermission());
+    }
     if (_foreground) {
       for (final alert in alerts) {
         final delay = alert.atUtc.difference(now);
@@ -142,10 +163,6 @@ class RestAlertController extends Notifier<void> with WidgetsBindingObserver {
         );
       }
     } else if (alerts.isNotEmpty) {
-      if (!_permissionAsked) {
-        _permissionAsked = true;
-        unawaited(_channel.requestPermission());
-      }
       unawaited(_channel.schedule(alerts));
     }
   }
