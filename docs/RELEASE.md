@@ -1179,6 +1179,19 @@ Play Console: before a Wear OS release, complete the background body sensors dec
 | Wear OS passive permission prompt, and a denial | not run |
 | Battery over a day with passive monitoring | not run |
 
+## Phone widgets refresh steps in the background (device checks, none run)
+
+Bug: iPhone and Android widgets showed the steps and active energy from the last time the app ran. Fix in source (ADR-0024 amendment 2026-12-09): native background refresh of those two values only; energy, sleep, heart and weight still change only when the app runs (rebuilding the whole snapshot in the background is a later option A). No database job.
+
+Before the next TestFlight build: in the Apple developer portal open App ID `in.beyondrep.app`, HealthKit capability, tick Background Delivery, regenerate `beyondrep_app_store` and `beyondrep_widgets_app_store` if the portal says they are invalid, and upload them to Codemagic with the same reference names, or archive signing fails. Before a Play release: declare the Health Connect background read permission in Play Console's health permissions form.
+
+- [ ] iPhone: connect health, open the app once, add a Steps widget, close the app and walk 300+ steps: within about an hour the widget moves without opening the app.
+- [ ] iPhone after a restart and a first unlock: the widget still updates without opening the app.
+- [ ] iPhone, health disconnected or permission off: widgets show no steps; nothing shows 0.
+- [ ] Android: connect health in the app (the Health Connect screen now also asks for background reading), close the app, walk 300+ steps: the Steps widget moves within about 15 to 30 minutes.
+- [ ] Android with background reading denied: the widget behaves as before (updates when the app opens).
+- [ ] Open the app after either: its own values replace the patched ones with no flicker back to old numbers.
+
 ## Readable watch complications (device checks, none run)
 
 UI only on both watches; no database job and no change to the watch link. Round complications show the kind's symbol with the value (owner chose option A, 2026-12-07), and the Energy ring shows a bolt where the clipped word "Energy" was. Wear OS text and ranged complications carry a per-kind icon.

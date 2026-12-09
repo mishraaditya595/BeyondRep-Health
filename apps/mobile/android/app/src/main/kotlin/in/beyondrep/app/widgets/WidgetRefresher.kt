@@ -22,6 +22,7 @@ object WidgetRefresher {
         scope.launch {
             updateAllWidgets(app)
             guarded { ExpiryWorker.schedule(app) }
+            guarded { HealthSnapshotWorker.schedule(app) }
         }
     }
 

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import `in`.beyondrep.app.widgets.SnapshotFileLock
 import `in`.beyondrep.app.widgets.WidgetRefresher
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
@@ -76,24 +77,28 @@ class WidgetBridge(
                     return
                 }
                 runOffMain(result) {
-                    val dir = directory
-                    dir.mkdirs()
-                    val temp = File(dir, "snapshot.json.tmp")
-                    FileOutputStream(temp).use { out ->
-                        out.write(json.toByteArray(Charsets.UTF_8))
-                        out.fd.sync()
-                    }
-                    if (!temp.renameTo(File(dir, "snapshot.json"))) {
-                        temp.delete()
-                        throw java.io.IOException()
+                    synchronized(SnapshotFileLock) {
+                        val dir = directory
+                        dir.mkdirs()
+                        val temp = File(dir, "snapshot.json.tmp")
+                        FileOutputStream(temp).use { out ->
+                            out.write(json.toByteArray(Charsets.UTF_8))
+                            out.fd.sync()
+                        }
+                        if (!temp.renameTo(File(dir, "snapshot.json"))) {
+                            temp.delete()
+                            throw java.io.IOException()
+                        }
                     }
                 }
             }
             "clear" -> runOffMain(result) {
-                val dir = directory
-                for (name in listOf("snapshot.json.tmp", "snapshot.json")) {
-                    val file = File(dir, name)
-                    if (file.exists() && !file.delete()) throw java.io.IOException()
+                synchronized(SnapshotFileLock) {
+                    val dir = directory
+                    for (name in listOf("snapshot.json.tmp", "snapshot.json")) {
+                        val file = File(dir, name)
+                        if (file.exists() && !file.delete()) throw java.io.IOException()
+                    }
                 }
             }
             "takeLaunchLink" -> {

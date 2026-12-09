@@ -14,7 +14,10 @@ final class WidgetLinkBridge {
 
   private static let appGroup = "group.in.beyondrep.app"
 
-  private let io = DispatchQueue(label: "in.beyondrep.app.widgets.io")
+  /// Serial queue for every write of the snapshot file; `WidgetHealthRefresher` uses it too, so a
+  /// background patch never overwrites a newer file from the app.
+  static let io = DispatchQueue(label: "in.beyondrep.app.widgets.io")
+  private var io: DispatchQueue { WidgetLinkBridge.io }
 
   private var channel: FlutterMethodChannel?
   private var launchLink: String?
