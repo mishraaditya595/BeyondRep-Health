@@ -14,6 +14,7 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
 
     func applicationDidFinishLaunching() {
         Self.scheduleRefresh()
+        Task { @MainActor in Self.model?.startBackgroundHealth() }
     }
 
     /// Asks the system for the next background refresh; it is a hint, not a promise.
@@ -31,7 +32,8 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
                 // The system ends the app if a read outlasts the task; finish cleanly instead.
                 task.expirationHandler = { task.setTaskCompletedWithSnapshot(false) }
                 Task { @MainActor in
-                    await Self.model?.refreshWatchHealth()
+                    Self.model?.startBackgroundHealth()
+                    await Self.model?.backgroundHealthRefresh()
                     Self.scheduleRefresh()
                     task.setTaskCompletedWithSnapshot(false)
                 }
@@ -81,6 +83,7 @@ struct BeyondRepWatchApp: App {
                         model.refresh()
                         model.sendQueued()
                         model.startPeriodicHealthRefresh()
+                        model.startBackgroundHealth()
                         Task { await model.refreshWatchHealth() }
                     } else {
                         model.stopPeriodicHealthRefresh()

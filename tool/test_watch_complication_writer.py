@@ -36,15 +36,16 @@ class WatchComplicationBackgroundRefreshTest(unittest.TestCase):
     def test_refresh_task_rereads_health_and_schedules_the_next(self):
         handler = body_of(self.APP, "func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>)")
         self.assertIn("WKApplicationRefreshBackgroundTask", handler)
-        self.assertIn("refreshWatchHealth()", handler)
+        self.assertIn("backgroundHealthRefresh()", handler)
         self.assertIn("scheduleRefresh()", handler)
         self.assertIn("setTaskCompletedWithSnapshot", handler)
         self.assertIn("scheduleBackgroundRefresh", self.APP)
         self.assertIn("BackgroundRefreshPlan.nextDate", self.APP)
 
-    def test_launch_schedules_the_refresh(self):
+    def test_launch_schedules_the_refresh_and_observes_health(self):
         launch = body_of(self.APP, "func applicationDidFinishLaunching()")
         self.assertIn("scheduleRefresh()", launch)
+        self.assertIn("startBackgroundHealth()", launch)
 
     def test_refresh_task_expires_cleanly_and_keeps_connectivity_tasks_until_delivered(self):
         handler = body_of(self.APP, "func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>)")
@@ -52,10 +53,22 @@ class WatchComplicationBackgroundRefreshTest(unittest.TestCase):
         self.assertIn("WKWatchConnectivityRefreshBackgroundTask", handler)
         self.assertIn("hasContentPending", handler)
 
-    def test_no_background_delivery_without_the_entitlement(self):
-        # Needs com.apple.developer.healthkit.background-delivery (owner approval, App ID and profiles).
-        self.assertNotIn("enableBackgroundDelivery", self.READER)
-        self.assertNotIn("HKObserverQuery", self.READER)
+    def test_healthkit_background_delivery_covers_the_glance_types(self):
+        for needle in ("HKObserverQuery", "enableBackgroundDelivery", ".stepCount", ".sleepAnalysis",
+                       ".heartRateVariabilitySDNN", ".restingHeartRate"):
+            self.assertIn(needle, self.READER)
+        self.assertIn("finish.call()", self.READER)
+        self.assertIn("completion()", self.READER)  # also on the error path
+        entitlements = (SOURCES.parent / "BeyondRepWatch.entitlements").read_text(encoding="utf-8")
+        self.assertIn("com.apple.developer.healthkit.background-delivery", entitlements)
+
+    def test_background_reads_share_one_in_flight_task(self):
+        body = body_of(APP_MODEL, "func backgroundHealthRefresh()")
+        self.assertIn("backgroundRead", body)
+        self.assertIn("running.value", body)
+        task = body_of(self.APP, "func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>)")
+        self.assertIn("backgroundHealthRefresh()", task)
+        self.assertIn("startBackgroundHealth()", body_of(APP_MODEL, "func homeAppeared()"))
 
 
 class WatchComplicationWriterTest(unittest.TestCase):
