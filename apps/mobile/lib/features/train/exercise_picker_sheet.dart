@@ -5,6 +5,7 @@ import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
 import '../../core/design/page_header.dart';
+import '../../core/ids/uuid_factory.dart';
 import '../catalog/application/catalog_providers.dart';
 import '../catalog/application/exercise_choices_provider.dart';
 import '../catalog/data/catalog_repository.dart';
@@ -12,6 +13,7 @@ import '../catalog/domain/exercise_choices.dart';
 import '../catalog/domain/exercise_filter.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
 import '../workouts/domain/workout_library_models.dart';
+import 'custom_exercise_sheet.dart';
 import 'data/training_preferences.dart';
 import 'exercise_filter_bar.dart';
 import 'favourite_star.dart';
@@ -129,6 +131,49 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
     }
   });
 
+  /// Opens the custom exercise form, saves the result to the library and
+  /// uses it at once: ticked when picking several, returned when picking one.
+  Future<void> _create(String name) async {
+    ExerciseRecord? created;
+    await showNsInputSheet<void>(
+      context,
+      builder: (_) => CustomExerciseSheet(
+        initialName: name,
+        onSave: (name, primaryMuscles, secondaryMuscles, equipment, mode) {
+          created = ref
+              .read(workoutLibraryRepositoryProvider)
+              .saveCustomExercise(
+                uuid: SecureUuidFactory().newId(),
+                name: name,
+                primaryMuscles: primaryMuscles,
+                secondaryMuscles: secondaryMuscles,
+                equipment: equipment,
+                mode: mode,
+              );
+          ref.invalidate(trainLibraryProvider);
+        },
+      ),
+    );
+    final record = created;
+    if (record == null || !mounted) return;
+    final choice = ExerciseChoice(
+      id: record.uuid,
+      name: record.name,
+      aliases: const [],
+      muscleGroup: record.muscleGroup,
+      equipment: record.equipment,
+      mode: record.inputMode,
+      isCustom: true,
+      primaryMuscles: record.primaryMuscles,
+      local: record,
+    );
+    if (widget.multiple) {
+      setState(() => selected.add(choice));
+    } else {
+      Navigator.pop(context, choice);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final choices = ref.watch(exerciseChoicesProvider);
@@ -225,6 +270,12 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                       // The status note scrolls with the list so large text
                       // never squeezes the list out of a short screen.
                       final notes = <Widget>[
+                        NsListRow(
+                          icon: Icons.add,
+                          title: 'Create custom exercise',
+                          subtitle: '',
+                          onTap: () => _create(query.trim()),
+                        ),
                         if (status == CatalogStatus.unavailable) ...[
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -247,15 +298,22 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                         if (visible.isEmpty)
                           Padding(
                             padding: const EdgeInsets.all(20),
-                            child: Center(
-                              child: Text(
-                                favouritesOnly &&
-                                        !all.any(
-                                          (c) => favourites.contains(c.id),
-                                        )
-                                    ? noFavouritesCopy
-                                    : 'No matching exercises.',
-                              ),
+                            child: Column(
+                              children: [
+                                Text(
+                                  favouritesOnly &&
+                                          !all.any(
+                                            (c) => favourites.contains(c.id),
+                                          )
+                                      ? noFavouritesCopy
+                                      : 'No matching exercises.',
+                                ),
+                                if (query.trim().isNotEmpty)
+                                  TextButton(
+                                    onPressed: () => _create(query.trim()),
+                                    child: Text('Create "${query.trim()}"'),
+                                  ),
+                              ],
                             ),
                           ),
                       ];

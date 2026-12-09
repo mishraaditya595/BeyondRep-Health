@@ -116,10 +116,12 @@ class ObjectBoxWorkoutLibraryRepository implements WorkoutLibraryRepository {
     required List<String> primaryMuscles,
     List<String> secondaryMuscles = const [],
     required String equipment,
+    String mode = 'reps_load',
     int? expectedUpdatedAtMs,
   }) {
     final label = name.trim();
-    if (uuid.isEmpty ||
+    if ((mode != 'reps_load' && mode != 'duration') ||
+        uuid.isEmpty ||
         uuid.startsWith('builtin.') ||
         label.isEmpty ||
         label.length > 80 ||
@@ -157,6 +159,7 @@ class ObjectBoxWorkoutLibraryRepository implements WorkoutLibraryRepository {
           ExerciseDefinitionEntity(
             uuid: uuid,
             name: label,
+            inputMode: mode,
             createdAtMs: now,
             updatedAtMs: now,
           );

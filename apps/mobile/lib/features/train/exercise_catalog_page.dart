@@ -73,7 +73,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
     context,
     builder: (_) => CustomExerciseSheet(
       existing: existing,
-      onSave: (name, primaryMuscles, secondaryMuscles, equipment) {
+      onSave: (name, primaryMuscles, secondaryMuscles, equipment, mode) {
         ref
             .read(workoutLibraryRepositoryProvider)
             .saveCustomExercise(
@@ -82,6 +82,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
               primaryMuscles: primaryMuscles,
               secondaryMuscles: secondaryMuscles,
               equipment: equipment,
+              mode: mode,
               expectedUpdatedAtMs: existing?.updatedAtMs,
             );
         ref.invalidate(trainLibraryProvider);
