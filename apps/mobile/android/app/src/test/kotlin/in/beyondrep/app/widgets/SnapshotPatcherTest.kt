@@ -59,4 +59,12 @@ class SnapshotPatcherTest {
         assertEquals(0, patched.health?.activity?.activeKcal)
         assertNotNull(patched)
     }
+
+    @Test
+    fun aFileNewerThanTheReadIsLeftAlone() {
+        // full.json was generated before `now`; reading the sums before it was generated loses.
+        val generated = checkNotNull(SnapshotReader.parse(fixture("full"))).generatedAt
+        assertNull(SnapshotPatcher.patch(fixture("full"), 7000, null, now, utc, readAt = generated))
+        assertNotNull(SnapshotPatcher.patch(fixture("full"), 7000, null, now, utc, readAt = generated.plusSeconds(1)))
+    }
 }

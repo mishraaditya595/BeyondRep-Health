@@ -19,6 +19,7 @@ import java.io.FileOutputStream
 import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToLong
 
 /** Guards read-modify-write and publish of the snapshot file inside the app process. */
 object SnapshotFileLock
@@ -39,28 +40,33 @@ class HealthSnapshotWorker(context: Context, params: WorkerParameters) : Corouti
         try {
             val client = HealthConnectClient.getOrCreate(app)
             val granted = client.permissionController.getGrantedPermissions()
-            if (BACKGROUND !in granted || HealthPermission.getReadPermission(StepsRecord::class) !in granted) {
-                return Result.success()
+            if (BACKGROUND !in granted) return Result.success()
+            // Only the metrics whose read permission is granted: one without it fails the whole call.
+            val metrics = buildSet {
+                if (HealthPermission.getReadPermission(StepsRecord::class) in granted) add(StepsRecord.COUNT_TOTAL)
+                if (HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class) in granted) {
+                    add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
+                }
             }
+            if (metrics.isEmpty()) return Result.success()
             val zone = ZoneId.systemDefault()
             val now = Instant.now()
             val start = now.atZone(zone).toLocalDate().atStartOfDay(zone).toInstant()
             val sums = client.aggregate(
-                AggregateRequest(
-                    metrics = setOf(StepsRecord.COUNT_TOTAL, ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL),
-                    timeRangeFilter = TimeRangeFilter.between(start, now),
-                ),
+                AggregateRequest(metrics = metrics, timeRangeFilter = TimeRangeFilter.between(start, now)),
             )
             val steps = sums[StepsRecord.COUNT_TOTAL]
-            val kcal = sums[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories?.toLong()
+            val kcal = sums[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories?.roundToLong()
             val patched = withContext(Dispatchers.IO) {
                 // Same lock as the bridge's publish, so a newer file from the app is never overwritten.
                 synchronized(SnapshotFileLock) {
                     val current = file.readText(Charsets.UTF_8)
-                    SnapshotPatcher.patch(current, steps, kcal, now, zone)?.also { write(file, it) }
+                    SnapshotPatcher.patch(current, steps, kcal, Instant.now(), zone, readAt = now)?.also { write(file, it) }
                 }
             }
             if (patched != null) WidgetRefresher.updateAllWidgets(app)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             // Health Connect missing, a permission revoked or a read failed: keep the file.
         }

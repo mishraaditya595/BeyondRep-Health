@@ -7,13 +7,23 @@ import Foundation
 /// built the snapshot (ADR-0024 amendment). Everything else in the file stays as the app wrote
 /// it, including `generated_at_utc`. Returns nil, and nothing is written, when the file is not a
 /// v1 snapshot for today with connected health, has expired, would not change, or would pass the
-/// 8192 byte cap. A missing reading leaves that key as it was; a value is never written as 0
+/// 8192 byte cap, or was generated at or after `readAt` (when the sums were read: the app wrote a
+/// newer file meanwhile and its values win). A missing reading leaves that key as it was; a value is never written as 0
 /// unless HealthKit reported 0.
 public enum SnapshotPatcher {
+    /// True when the file is a v1 snapshot with connected health: the cheap check before any read.
+    public static func hasConnectedHealth(_ data: Data) -> Bool {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+            root["schema_version"] as? Int == 1,
+            let health = root["health"] as? [String: Any]
+        else { return false }
+        return health["connection"] as? String == "connected"
+    }
+
     static let byteCap = 8192
 
     public static func patched(
-        _ data: Data, steps: Int?, activeKcal: Int?, now: Date, zone: TimeZone
+        _ data: Data, steps: Int?, activeKcal: Int?, now: Date, zone: TimeZone, readAt: Date? = nil
     ) -> Data? {
         guard steps != nil || activeKcal != nil,
             var root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
@@ -22,7 +32,9 @@ public enum SnapshotPatcher {
             health["connection"] as? String == "connected",
             let localDate = root["local_date"] as? String,
             localDate == dateText(now, zone: zone),
-            let expires = root["expires_at_utc"] as? String, let expiry = parse(expires), now < expiry
+            let expires = root["expires_at_utc"] as? String, let expiry = parse(expires), now < expiry,
+            let generated = root["generated_at_utc"] as? String, let generatedAt = parse(generated),
+            generatedAt < (readAt ?? now)
         else { return nil }
         let before = health["activity"] as? [String: Any] ?? [:]
         var activity = before

@@ -27,7 +27,7 @@ class IosWidgetHealthRefreshTest(unittest.TestCase):
 
     def test_observes_steps_and_active_energy_and_always_calls_completion(self):
         for needle in ("HKObserverQuery", "enableBackgroundDelivery", ".stepCount", ".activeEnergyBurned",
-                       "SnapshotPatcher.patched", "completion()", "defer { done() }"):
+                       "SnapshotPatcher.patched", "SnapshotPatcher.hasConnectedHealth", "completion()", "defer { done() }"):
             self.assertIn(needle, self.REFRESHER)
 
     def test_writes_with_the_snapshot_protections_on_the_shared_queue(self):

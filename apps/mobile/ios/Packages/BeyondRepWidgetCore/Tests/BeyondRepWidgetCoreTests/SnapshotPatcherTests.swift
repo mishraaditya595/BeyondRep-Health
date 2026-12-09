@@ -55,4 +55,19 @@ final class SnapshotPatcherTests: XCTestCase {
         XCTAssertEqual(snapshot.health?.activity?.steps, 200_000)
         XCTAssertEqual(snapshot.health?.activity?.activeKcal, 0)
     }
+
+    func testAFileNewerThanTheReadIsLeftAlone() throws {
+        let generated = try XCTUnwrap(SnapshotReader.parse(try full())).generatedAt
+        XCTAssertNil(SnapshotPatcher.patched(
+            try full(), steps: 7000, activeKcal: nil, now: now, zone: T.utc, readAt: generated))
+        XCTAssertNotNil(SnapshotPatcher.patched(
+            try full(), steps: 7000, activeKcal: nil, now: now, zone: T.utc,
+            readAt: generated.addingTimeInterval(1)))
+    }
+
+    func testHasConnectedHealth() throws {
+        XCTAssertTrue(SnapshotPatcher.hasConnectedHealth(try full()))
+        XCTAssertFalse(SnapshotPatcher.hasConnectedHealth(try Fixtures.data("valid", "training_only")))
+        XCTAssertFalse(SnapshotPatcher.hasConnectedHealth(Data("nope".utf8)))
+    }
 }

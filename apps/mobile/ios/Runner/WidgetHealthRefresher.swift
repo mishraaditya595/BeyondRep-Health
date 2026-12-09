@@ -33,7 +33,26 @@ final class WidgetHealthRefresher {
     }
   }
 
+  /// A wake does nothing unless the snapshot file already holds connected health: users without
+  /// health, without widgets or signed out cost one small file read.
   private func refresh(_ done: @escaping () -> Void) {
+    WidgetLinkBridge.io.async {
+      guard let file = Self.snapshotFile(), let data = try? Data(contentsOf: file),
+        SnapshotPatcher.hasConnectedHealth(data)
+      else {
+        done()
+        return
+      }
+      self.read(done)
+    }
+  }
+
+  private static func snapshotFile() -> URL? {
+    FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+      .appendingPathComponent("widgets", isDirectory: true).appendingPathComponent("snapshot.json")
+  }
+
+  private func read(_ done: @escaping () -> Void) {
     let now = Date()
     let start = Calendar.current.startOfDay(for: now)
     let predicate = HKQuery.predicateForSamples(withStart: start, end: now, options: [])
@@ -52,7 +71,8 @@ final class WidgetHealthRefresher {
       }
       store.execute(query)
     }
-    sum(HKQuantityType(.stepCount), .count()) { steps = $0 }
+    // Zero steps is not data (the app's own rule on iOS).
+    sum(HKQuantityType(.stepCount), .count()) { steps = $0 > 0 ? $0 : nil }
     sum(HKQuantityType(.activeEnergyBurned), .kilocalorie()) { kcal = $0 }
     group.notify(queue: WidgetLinkBridge.io) {
       defer { done() }
@@ -64,7 +84,7 @@ final class WidgetHealthRefresher {
       var file = directory.appendingPathComponent("snapshot.json")
       guard let data = try? Data(contentsOf: file),
         let out = SnapshotPatcher.patched(
-          data, steps: steps, activeKcal: kcal, now: Date(), zone: .current)
+          data, steps: steps, activeKcal: kcal, now: Date(), zone: .current, readAt: now)
       else { return }
       do {
         try out.write(
