@@ -139,7 +139,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
       context,
       builder: (_) => CustomExerciseSheet(
         initialName: name,
-        onSave: (name, primaryMuscles, secondaryMuscles, equipment) {
+        onSave: (name, primaryMuscles, secondaryMuscles, equipment, mode) {
           created = ref
               .read(workoutLibraryRepositoryProvider)
               .saveCustomExercise(
@@ -148,6 +148,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                 primaryMuscles: primaryMuscles,
                 secondaryMuscles: secondaryMuscles,
                 equipment: equipment,
+                mode: mode,
               );
           ref.invalidate(trainLibraryProvider);
         },

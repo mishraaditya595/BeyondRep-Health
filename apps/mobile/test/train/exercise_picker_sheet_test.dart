@@ -230,7 +230,11 @@ void main() {
     expect(definitions(), before, reason: 'nothing was copied');
   });
 
-  Future<void> fillCustomSheet(WidgetTester tester, {String? name}) async {
+  Future<void> fillCustomSheet(
+    WidgetTester tester, {
+    String? name,
+    bool timed = false,
+  }) async {
     if (name != null) {
       await tester.enterText(find.byType(TextField).last, name);
     }
@@ -244,6 +248,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Done'));
     await tester.pumpAndSettle();
+    if (timed) {
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is NsDropdown<String> && w.label == 'Tracking',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Time').last);
+      await tester.pumpAndSettle();
+    }
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save'));
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
@@ -281,6 +295,16 @@ void main() {
     expect(pickedCalls, 1);
     expect(picked?.name, 'Dynamic stretching');
     expect(picked?.isBuiltIn, isFalse);
+  });
+
+  testWidgets('a timed custom exercise from the picker is stored as timed', (
+    tester,
+  ) async {
+    await open(tester, ready());
+    await tester.tap(find.text('Create custom exercise'));
+    await tester.pumpAndSettle();
+    await fillCustomSheet(tester, name: 'Dynamic stretching', timed: true);
+    expect(picked?.inputMode, 'duration');
   });
 
   testWidgets('no match offers Create with the typed name prefilled', (

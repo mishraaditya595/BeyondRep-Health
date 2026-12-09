@@ -12,12 +12,17 @@ abstract interface class WorkoutLibraryRepository {
   /// muscle group is derived from the first of [primaryMuscles]. Throws
   /// [ArgumentError] unless there are 1 to 3 primary and at most 3 secondary
   /// muscles, all in the vocabulary, without duplicates or overlap.
+  /// [mode] is `reps_load` (reps and weight) or `duration` (time). It is
+  /// set when the exercise is created and never changes afterwards, so past
+  /// sessions keep their meaning; an edit ignores it. Any other value throws
+  /// [ArgumentError].
   ExerciseRecord saveCustomExercise({
     required String uuid,
     required String name,
     required List<String> primaryMuscles,
     List<String> secondaryMuscles = const [],
     required String equipment,
+    String mode = 'reps_load',
     int? expectedUpdatedAtMs,
   });
 

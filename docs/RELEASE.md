@@ -966,6 +966,9 @@ Owner actions on a physical iPhone and an Android phone. Nothing here has run. U
 - [ ] Swipe the form away without saving: nothing is added and the picker is unchanged.
 - [ ] Swap, then "Pick any exercise": creating one picks it and closes the picker.
 - [ ] The new exercise also shows in Exercise library under Custom only.
+- [ ] New exercise form: "Tracking" offers "Reps and weight" (default) and "Time". Create "Dynamic stretching" as Time, add it to a live workout, and its sets log seconds with a timer-style entry; finish and check it appears in history.
+- [ ] A Time exercise created here also logs seconds when added to a program workout, and on a watch workout it is offered as timed.
+- [ ] Editing a custom exercise does not show Tracking (the mode is fixed once it exists).
 
 ## Favourites and training calendar (#124, #125, device checks, none run)
 

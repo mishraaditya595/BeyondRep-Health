@@ -8,11 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Saved {
-  _Saved(this.name, this.primary, this.secondary, this.equipment);
+  _Saved(this.name, this.primary, this.secondary, this.equipment, this.mode);
   final String name;
   final List<String> primary;
   final List<String> secondary;
   final String equipment;
+  final String mode;
 }
 
 void main() {
@@ -51,9 +52,11 @@ void main() {
                 context,
                 builder: (sheetContext) => CustomExerciseSheet(
                   existing: existing,
-                  onSave: (name, primary, secondary, equipment) {
+                  onSave: (name, primary, secondary, equipment, mode) {
                     if (failWith != null) throw failWith!;
-                    saved.add(_Saved(name, primary, secondary, equipment));
+                    saved.add(
+                      _Saved(name, primary, secondary, equipment, mode),
+                    );
                   },
                 ),
               ),
@@ -101,11 +104,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> pickEquipment(WidgetTester tester, String label) async {
-    await tester.tap(find.byType(NsDropdown<String>));
+  Future<void> pickDropdown(
+    WidgetTester tester,
+    String field,
+    String label,
+  ) async {
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is NsDropdown<String> && w.label == field,
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text(label).last);
     await tester.pumpAndSettle();
+  }
+
+  Future<void> pickEquipment(WidgetTester tester, String label) async {
+    await pickDropdown(tester, 'Equipment', label);
   }
 
   Future<void> tapSave(WidgetTester tester) async {
@@ -194,7 +209,11 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    await tester.tap(find.byType(NsDropdown<String>));
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is NsDropdown<String> && w.label == 'Equipment',
+      ),
+    );
     await tester.pumpAndSettle();
     final labels = tester
         .widgetList<Text>(
@@ -204,6 +223,8 @@ void main() {
           ),
         )
         .map((t) => t.data)
+        // The Tracking field's items are in the tree too.
+        .where((t) => t != 'Reps and weight' && t != 'Time')
         .toList();
     expect(labels.first, 'None');
     expect(labels, containsAllInOrder(['Barbell', 'Dumbbell', 'Pull-up bar']));
@@ -225,6 +246,28 @@ void main() {
     expect(s.secondary, ['lowerBack']);
     expect(s.equipment, 'Barbell');
     expect(find.byType(NsInputSheet), findsNothing);
+  });
+
+  testWidgets('Tracking defaults to reps and weight', (tester) async {
+    await open(tester);
+    await tester.enterText(find.byType(TextField), 'Synthetic press');
+    await pick(tester, 'Primary muscles *', ['Chest']);
+    await tapSave(tester);
+    expect(saved.single.mode, 'reps_load');
+  });
+
+  testWidgets('choosing Time saves the duration mode', (tester) async {
+    await open(tester);
+    await tester.enterText(find.byType(TextField), 'Dynamic stretching');
+    await pick(tester, 'Primary muscles *', ['Abs']);
+    await pickDropdown(tester, 'Tracking', 'Time');
+    await tapSave(tester);
+    expect(saved.single.mode, 'duration');
+  });
+
+  testWidgets('editing an exercise does not offer Tracking', (tester) async {
+    await open(tester, existing: stored);
+    expect(find.text('Tracking'), findsNothing);
   });
 
   testWidgets('None equipment saves an empty string', (tester) async {

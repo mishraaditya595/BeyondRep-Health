@@ -142,6 +142,44 @@ void main() {
     });
   });
 
+  test('a custom exercise can be timed and its mode never changes', () {
+    library.ensureCatalogSeeded();
+    final created = library.saveCustomExercise(
+      uuid: 'custom-timed',
+      name: 'Dynamic stretching',
+      primaryMuscles: ['abs'],
+      equipment: '',
+      mode: 'duration',
+    );
+    expect(created.inputMode, 'duration');
+    final edited = library.saveCustomExercise(
+      uuid: 'custom-timed',
+      name: 'Dynamic stretching 2',
+      primaryMuscles: ['abs'],
+      equipment: '',
+      mode: 'reps_load',
+      expectedUpdatedAtMs: created.updatedAtMs,
+    );
+    expect(edited.inputMode, 'duration');
+    final plain = library.saveCustomExercise(
+      uuid: 'custom-plain',
+      name: 'Plain press',
+      primaryMuscles: ['chest'],
+      equipment: '',
+    );
+    expect(plain.inputMode, 'reps_load');
+    expect(
+      () => library.saveCustomExercise(
+        uuid: 'custom-bad',
+        name: 'Bad mode',
+        primaryMuscles: ['chest'],
+        equipment: '',
+        mode: 'duration_load',
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test(
     'custom definition persists after edit/reopen and archive is soft only',
     () {
