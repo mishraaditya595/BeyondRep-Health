@@ -11,6 +11,13 @@ import BeyondRepWatchCore
 /// fails or has no permission leaves only its own value missing; `read` also
 /// names the fields whose query returned an error, so the app can keep the
 /// value it already holds for them.
+/// HealthKit's completion handler is not Sendable; it is called exactly once, from one task.
+private final class CompletionBox: @unchecked Sendable {
+    private let handler: () -> Void
+    init(_ handler: @escaping () -> Void) { self.handler = handler }
+    func call() { handler() }
+}
+
 final class HealthGlanceReader {
     private let store = HKHealthStore()
 
@@ -22,6 +29,38 @@ final class HealthGlanceReader {
     func requestAuthorization() async {
         _ = await HealthAccess.request(store: store)
     }
+
+    /// Wakes the app in the background when HealthKit gets new glance samples (steps, sleep, HRV,
+    /// resting heart rate), so the complications follow without the app being opened. Needs the
+    /// `healthkit.background-delivery` entitlement. Observer queries live only for this launch,
+    /// so it runs at launch, when the app becomes active and after the permission answer; each
+    /// call replaces the earlier queries (one that ended in an error before permission was given
+    /// is thereby registered again). `onChange` finishes its read before `completion()` runs.
+    /// HealthKit sets the real rate (steps at most hourly) from the same budget as refresh tasks.
+    func startBackgroundDelivery(onChange: @escaping @Sendable () async -> Void) {
+        guard HKHealthStore.isHealthDataAvailable() else { return }
+        for query in observers { store.stop(query) }
+        observers = []
+        let types: [HKSampleType] = [
+            HKQuantityType(.stepCount), HKCategoryType(.sleepAnalysis),
+            HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.restingHeartRate),
+        ]
+        for type in types {
+            let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completion, error in
+                guard error == nil else { completion(); return }
+                let finish = CompletionBox(completion)
+                Task {
+                    await onChange()
+                    finish.call()
+                }
+            }
+            store.execute(query)
+            observers.append(query)
+            store.enableBackgroundDelivery(for: type, frequency: .immediate) { _, _ in }
+        }
+    }
+
+    private var observers: [HKObserverQuery] = []
 
     func read(now: Date, timeZone: TimeZone) async -> (health: WatchHealth, failed: Set<WatchHealthField>) {
         var calendar = Calendar(identifier: .gregorian)

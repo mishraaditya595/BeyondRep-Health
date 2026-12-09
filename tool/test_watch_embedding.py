@@ -157,6 +157,7 @@ class WatchEmbeddingTest(unittest.TestCase):
             {
                 "com.apple.developer.healthkit": True,
                 "com.apple.developer.healthkit.access": [],
+                "com.apple.developer.healthkit.background-delivery": True,
                 "com.apple.security.application-groups": ["group.in.beyondrep.app"],
             },
         )
