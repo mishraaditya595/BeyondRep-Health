@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,4 +35,24 @@ void main() {
     await settle();
     expect(second.read(restVibrationEnabledProvider), isFalse);
   });
+
+  test(
+    'a choice made before the saved value loads is not overwritten',
+    () async {
+      SharedPreferences.setMockInitialValues({'rest_vibration_enabled': true});
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      // The load is in flight (waiting for the first microtask turn) when the
+      // person flips the switch.
+      container.read(restVibrationEnabledProvider);
+      expect(prefs.getBool('rest_vibration_enabled'), isTrue);
+      unawaited(
+        container.read(restVibrationEnabledProvider.notifier).setEnabled(false),
+      );
+      await settle();
+      await settle();
+      expect(container.read(restVibrationEnabledProvider), isFalse);
+    },
+  );
 }

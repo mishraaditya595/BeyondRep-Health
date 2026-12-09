@@ -908,6 +908,29 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
+    testWidgets('Android hint is hidden while the switch is off', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final setting = _RecordingVibration();
+      await pumpPage(
+        tester,
+        null,
+        extra: [
+          restVibrationEnabledProvider.overrideWith(() => setting),
+          restAlertChannelProvider.overrideWithValue(
+            _FakeRestAlerts(allowed: false),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsOneWidget);
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsNothing);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
     testWidgets('iOS shows no hint', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       await pumpPage(

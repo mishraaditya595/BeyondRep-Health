@@ -241,6 +241,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage>
                       .setEnabled(wanted),
                 ),
                 if (defaultTargetPlatform == TargetPlatform.android &&
+                    ref.watch(restVibrationEnabledProvider) &&
                     ref.watch(exactAlarmsAllowedProvider).value == false) ...[
                   const SizedBox(height: 8),
                   NsListCard(

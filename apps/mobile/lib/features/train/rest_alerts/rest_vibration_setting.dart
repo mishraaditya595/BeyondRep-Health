@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// On until the saved choice loads, so a slow read never silences the buzz.
 class RestVibrationSetting extends Notifier<bool> {
   static const _key = 'rest_vibration_enabled';
+  var _chosen = false;
 
   @override
   bool build() {
@@ -18,13 +19,14 @@ class RestVibrationSetting extends Notifier<bool> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getBool(_key);
-      if (saved != null && ref.mounted) state = saved;
+      if (saved != null && ref.mounted && !_chosen) state = saved;
     } catch (_) {
       // A preferences failure keeps the default.
     }
   }
 
   Future<void> setEnabled(bool enabled) async {
+    _chosen = true;
     state = enabled;
     try {
       final prefs = await SharedPreferences.getInstance();
