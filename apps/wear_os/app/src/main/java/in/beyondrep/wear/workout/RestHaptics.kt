@@ -20,10 +20,14 @@ interface HapticWakeLock {
     }
 }
 
+/** The short warning 10 s before the rest ends, and the longer pulse at its end. */
+enum class RestPulseKind { WARNING, END }
+
 /**
- * One pulse per rest deadline, scheduled from the deadline itself. While a deadline is pending
+ * A short warning pulse 10 s before a rest deadline (only when that moment is still ahead) and
+ * the end pulse at the deadline, scheduled from the deadline itself. While a deadline is pending
  * the class holds a partial wake lock (timeout: the time left plus 5 s), so the timer still runs
- * with the screen off; the lock is released when the pulse fired or the deadline was replaced or
+ * with the screen off; the lock is released when the end pulse fired or the deadline was replaced or
  * cleared. If the system kills the process there is no pulse (the journal and the Rest page are
  * still right on return). A deadline already past by more than 5 s when it is first seen (a
  * relaunch after the rest ended) gets no pulse. Same rule as `hapticDeadline` in the watchOS
@@ -33,7 +37,7 @@ class RestHaptics(
     private val scope: CoroutineScope,
     private val clock: () -> Instant,
     private val wakeLock: HapticWakeLock = HapticWakeLock.None,
-    private val pulse: () -> Unit,
+    private val pulse: (RestPulseKind) -> Unit,
 ) {
     private var job: Job? = null
     private var deadline: Instant? = null
@@ -50,9 +54,15 @@ class RestHaptics(
         if (remaining < -PAST_GRACE_MS) return
         wakeLock.acquire(maxOf(0L, remaining) + HOLD_SLACK_MS)
         job = scope.launch {
-            if (remaining > 0) delay(remaining)
             try {
-                pulse()
+                if (remaining > WARNING_LEAD_MS) {
+                    delay(remaining - WARNING_LEAD_MS)
+                    pulse(RestPulseKind.WARNING)
+                    delay(WARNING_LEAD_MS)
+                } else if (remaining > 0) {
+                    delay(remaining)
+                }
+                pulse(RestPulseKind.END)
             } finally {
                 // Only the lock of this deadline: a newer one may already hold it.
                 synchronized(this@RestHaptics) { if (deadline == next) wakeLock.release() }
@@ -61,6 +71,7 @@ class RestHaptics(
     }
 
     private companion object {
+        const val WARNING_LEAD_MS = 10_000L
         const val PAST_GRACE_MS = 5_000L
         const val HOLD_SLACK_MS = 5_000L
     }

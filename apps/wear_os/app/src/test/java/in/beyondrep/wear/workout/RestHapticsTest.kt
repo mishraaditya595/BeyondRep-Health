@@ -12,20 +12,22 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalCoroutinesApi::class)
 class RestHapticsTest {
     private val base = Instant.parse("2026-10-23T01:00:00Z")
-    private var pulses = 0
+    private val pulses = mutableListOf<RestPulseKind>()
+    private val END = RestPulseKind.END
+    private val WARNING = RestPulseKind.WARNING
 
     private val lock = FakeWakeLock()
 
-    private fun TestScope.haptics() = RestHaptics(this, { base.plusMillis(currentTime) }, lock) { pulses += 1 }
+    private fun TestScope.haptics() = RestHaptics(this, { base.plusMillis(currentTime) }, lock) { pulses += it }
 
     @Test
     fun oneVibrationAtTheDeadline() = runTest {
         val haptics = haptics()
         haptics.onDeadline(base.plusSeconds(10))
         advanceTimeBy(9_000)
-        assertEquals(0, pulses)
+        assertEquals(emptyList(), pulses)
         advanceTimeBy(2_000)
-        assertEquals(1, pulses)
+        assertEquals(listOf(END), pulses)
     }
 
     @Test
@@ -33,7 +35,7 @@ class RestHapticsTest {
         val haptics = haptics()
         haptics.onDeadline(base.minusSeconds(10))
         advanceTimeBy(60_000)
-        assertEquals(0, pulses)
+        assertEquals(emptyList(), pulses)
     }
 
     @Test
@@ -44,7 +46,7 @@ class RestHapticsTest {
         advanceTimeBy(30_000)
         haptics.onDeadline(base.plusSeconds(10))
         advanceTimeBy(30_000)
-        assertEquals(1, pulses)
+        assertEquals(listOf(END), pulses)
     }
 
     @Test
@@ -54,9 +56,9 @@ class RestHapticsTest {
         advanceTimeBy(5_000)
         haptics.onDeadline(base.plusSeconds(40))
         advanceTimeBy(7_000)
-        assertEquals(0, pulses)
+        assertEquals(emptyList(), pulses)
         advanceTimeBy(30_000)
-        assertEquals(1, pulses)
+        assertEquals(listOf(WARNING, END), pulses)
     }
 
     @Test
@@ -65,7 +67,7 @@ class RestHapticsTest {
         haptics.onDeadline(base.plusSeconds(10))
         haptics.onDeadline(null)
         advanceTimeBy(30_000)
-        assertEquals(0, pulses)
+        assertEquals(emptyList(), pulses)
     }
 
     @Test
@@ -75,7 +77,7 @@ class RestHapticsTest {
         assertEquals(listOf(15_000L), lock.acquired)
         assertEquals(true, lock.held)
         advanceTimeBy(11_000)
-        assertEquals(1, pulses)
+        assertEquals(listOf(END), pulses)
         assertEquals(false, lock.held)
     }
 
@@ -98,7 +100,7 @@ class RestHapticsTest {
         assertEquals(true, lock.held)
         advanceTimeBy(36_000)
         assertEquals(false, lock.held)
-        assertEquals(1, pulses)
+        assertEquals(listOf(WARNING, END), pulses)
     }
 
     @Test
@@ -106,6 +108,59 @@ class RestHapticsTest {
         val haptics = haptics()
         haptics.onDeadline(base.minusSeconds(10))
         assertEquals(emptyList(), lock.acquired)
+    }
+
+    @Test
+    fun aLongRestWarnsTenSecondsBeforeTheEndAndThenEnds() = runTest {
+        val haptics = haptics()
+        haptics.onDeadline(base.plusSeconds(60))
+        advanceTimeBy(49_000)
+        assertEquals(emptyList(), pulses)
+        advanceTimeBy(2_000)
+        assertEquals(listOf(WARNING), pulses)
+        advanceTimeBy(8_000)
+        assertEquals(listOf(WARNING), pulses)
+        advanceTimeBy(2_000)
+        assertEquals(listOf(WARNING, END), pulses)
+    }
+
+    @Test
+    fun aRestOfTenSecondsOrLessHasOnlyTheEnd() = runTest {
+        val haptics = haptics()
+        haptics.onDeadline(base.plusSeconds(8))
+        advanceTimeBy(30_000)
+        assertEquals(listOf(END), pulses)
+    }
+
+    @Test
+    fun aDeadlineJustPastStillEndsOnceWithoutAWarning() = runTest {
+        val haptics = haptics()
+        haptics.onDeadline(base.minusSeconds(3))
+        advanceTimeBy(30_000)
+        assertEquals(listOf(END), pulses)
+    }
+
+    @Test
+    fun clearingAfterTheWarningCancelsTheEnd() = runTest {
+        val haptics = haptics()
+        haptics.onDeadline(base.plusSeconds(60))
+        advanceTimeBy(51_000)
+        haptics.onDeadline(null)
+        advanceTimeBy(30_000)
+        assertEquals(listOf(WARNING), pulses)
+        assertEquals(false, lock.held)
+    }
+
+    @Test
+    fun theWakeLockStaysHeldAfterTheWarningUntilTheEnd() = runTest {
+        val haptics = haptics()
+        haptics.onDeadline(base.plusSeconds(60))
+        advanceTimeBy(55_000)
+        assertEquals(listOf(WARNING), pulses)
+        assertEquals(true, lock.held)
+        advanceTimeBy(6_000)
+        assertEquals(listOf(WARNING, END), pulses)
+        assertEquals(false, lock.held)
     }
 }
 

@@ -2,6 +2,7 @@ package `in`.beyondrep.wear.app
 
 import android.content.Context
 import `in`.beyondrep.wear.core.link.DataLayerRouter
+import `in`.beyondrep.wear.core.link.FollowerRestDeadline
 import `in`.beyondrep.wear.core.link.PhoneInbox
 import `in`.beyondrep.wear.core.store.WatchJournal
 import `in`.beyondrep.wear.link.DataItems
@@ -13,6 +14,7 @@ import `in`.beyondrep.wear.store.AndroidSqlDatabase
 import `in`.beyondrep.wear.workout.ActivityRunner
 import `in`.beyondrep.wear.exercise.HealthServicesSensors
 import `in`.beyondrep.wear.exercise.WorkoutServiceControl
+import `in`.beyondrep.wear.workout.RestHaptics
 import `in`.beyondrep.wear.workout.RunnerFactory
 import `in`.beyondrep.wear.workout.WorkoutRunner
 import `in`.beyondrep.wear.complication.ComplicationUpdates
@@ -136,8 +138,29 @@ class WatchGraph(
 
     val live: WearLiveLink by lazy { WearLiveLink(this, appContext) }
 
+    private val hapticScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val restHaptics: RestHaptics by lazy { RunnerFactory.createHaptics(appContext, hapticScope) }
+
+    /** Feeds the phone's rest deadline to the haptic while following; clears it only when a followed workout ends. */
+    private val followPhoneRest: Job by lazy {
+        hapticScope.launch {
+            var following = false
+            live.follower.collect { state ->
+                if (state != null) {
+                    following = true
+                    restHaptics.onDeadline(FollowerRestDeadline.of(state.message.body))
+                } else if (following) {
+                    following = false
+                    restHaptics.onDeadline(null)
+                }
+            }
+        }
+    }
+
     suspend fun restoreRecording() {
         live.start()
+        followPhoneRest
         activityRunner.restore()
         if (!activityRunner.isRecording) runner.restore()
         else outbox.flush()
