@@ -1,9 +1,11 @@
-"""Guards the native wiring of the rest timer alerts (iOS half)."""
+"""Guards the native wiring of the rest timer alerts (iOS and Android)."""
 from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 IOS = ROOT / "apps" / "mobile" / "ios"
+ANDROID_MAIN = ROOT / "apps" / "mobile" / "android" / "app" / "src" / "main"
+KOTLIN = ANDROID_MAIN / "kotlin" / "in" / "beyondrep" / "app"
 
 
 class RestAlertIosTest(unittest.TestCase):
@@ -40,6 +42,56 @@ class RestAlertIosTest(unittest.TestCase):
     def test_app_delegate_registers_the_bridge(self):
         src = (IOS / "Runner" / "AppDelegate.swift").read_text()
         self.assertIn("RestAlertBridge", src)
+
+
+class RestAlertAndroidTest(unittest.TestCase):
+    def setUp(self):
+        self.manifest = (ANDROID_MAIN / "AndroidManifest.xml").read_text()
+        self.bridge = KOTLIN / "RestAlertBridge.kt"
+        self.receiver = KOTLIN / "RestAlertReceiver.kt"
+
+    def test_manifest_declares_exact_alarm_permission_and_private_receiver(self):
+        self.assertIn("android.permission.SCHEDULE_EXACT_ALARM", self.manifest)
+        self.assertNotIn("USE_EXACT_ALARM", self.manifest)
+        self.assertRegex(
+            self.manifest,
+            r'<receiver\s+android:name="\.RestAlertReceiver"\s+android:exported="false"\s*/>',
+        )
+
+    def test_bridge_has_channel_alarm_calls_and_settings_intent(self):
+        self.assertTrue(self.bridge.is_file())
+        src = self.bridge.read_text()
+        for needle in (
+            "beyondrep/rest_alerts",
+            "setExactAndAllowWhileIdle",
+            "setAndAllowWhileIdle",
+            "canScheduleExactAlarms",
+            "ACTION_REQUEST_SCHEDULE_EXACT_ALARM",
+            "FLAG_IMMUTABLE",
+            "Rest ends in 10 s",
+            "Rest over, next set",
+            "notImplemented",
+        ):
+            self.assertIn(needle, src)
+
+    def test_receiver_posts_on_the_rest_timer_channel(self):
+        self.assertTrue(self.receiver.is_file())
+        src = self.receiver.read_text()
+        for needle in (
+            "rest_timer",
+            "7421",
+            "7422",
+            "Rest timer",
+            "IMPORTANCE_HIGH",
+            "POST_NOTIFICATIONS",
+            "setAutoCancel(true)",
+        ):
+            self.assertIn(needle, src)
+
+    def test_main_activity_wires_the_bridge_to_the_permission_flow(self):
+        src = (KOTLIN / "MainActivity.kt").read_text()
+        self.assertIn("RestAlertBridge(", src)
+        self.assertIn("requestNotificationPermission", src)
 
 
 if __name__ == "__main__":
