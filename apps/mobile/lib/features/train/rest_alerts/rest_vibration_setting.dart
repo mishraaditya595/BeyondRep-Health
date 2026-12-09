@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'rest_alert_channel.dart';
+
 /// Whether the rest timer buzzes 10 s before rest ends and when it ends.
 /// On until the saved choice loads, so a slow read never silences the buzz.
 class RestVibrationSetting extends Notifier<bool> {
@@ -35,6 +37,10 @@ class RestVibrationSetting extends Notifier<bool> {
       // The choice still applies for this session.
     }
   }
+
+  /// Opens the system page where exact alarms are allowed (Android).
+  Future<void> openExactAlarmSettings() =>
+      ref.read(restAlertChannelProvider).openExactAlarmSettings();
 }
 
 final restVibrationEnabledProvider =

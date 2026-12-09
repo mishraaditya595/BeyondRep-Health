@@ -45,8 +45,11 @@ class _FakeRestAlerts extends RestAlertChannel {
 
 class _RecordingVibration extends RestVibrationSetting {
   final calls = <bool>[];
+  var openedSettings = 0;
   @override
   bool build() => true;
+  @override
+  Future<void> openExactAlarmSettings() async => openedSettings++;
   @override
   Future<void> setEnabled(bool enabled) async {
     calls.add(enabled);
@@ -894,17 +897,22 @@ void main() {
       tester,
     ) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final channel = _FakeRestAlerts(allowed: false);
+      final setting = _RecordingVibration();
       await pumpPage(
         tester,
         null,
-        extra: [restAlertChannelProvider.overrideWithValue(channel)],
+        extra: [
+          restVibrationEnabledProvider.overrideWith(() => setting),
+          restAlertChannelProvider.overrideWithValue(
+            _FakeRestAlerts(allowed: false),
+          ),
+        ],
       );
       await tester.pumpAndSettle();
       expect(find.text(hint), findsOneWidget);
       await tester.tap(find.text('Allow'));
       await tester.pumpAndSettle();
-      expect(channel.openedSettings, 1);
+      expect(setting.openedSettings, 1);
       debugDefaultTargetPlatformOverride = null;
     });
 

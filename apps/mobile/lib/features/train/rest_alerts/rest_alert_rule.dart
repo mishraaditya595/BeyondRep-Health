@@ -56,16 +56,10 @@ List<RestAlert> restAlertsFor({
 
 /// Whether the phone itself buzzes and schedules rest notifications.
 ///
-/// Only one device buzzes: a watch that runs the workout or has joined it
-/// (and is reachable) takes the buzz instead of the phone.
+/// Only one device buzzes: a watch that runs the workout, or that joined or
+/// commanded it within its lease ([watchFollowing]), takes the buzz.
 bool phoneShouldAlert({
   required bool enabled,
   required bool watchOwnsWorkout,
-  required bool watchJoinedThisSession,
-  required bool watchReachable,
-}) {
-  if (!enabled || watchOwnsWorkout) {
-    return false;
-  }
-  return !(watchJoinedThisSession && watchReachable);
-}
+  required bool watchFollowing,
+}) => enabled && !watchOwnsWorkout && !watchFollowing;

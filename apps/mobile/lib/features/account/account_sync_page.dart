@@ -251,7 +251,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage>
                         'Allow "Alarms & reminders" so the buzz isn\'t late.',
                     trailing: TextButton(
                       onPressed: () => ref
-                          .read(restAlertChannelProvider)
+                          .read(restVibrationEnabledProvider.notifier)
                           .openExactAlarmSettings(),
                       child: const Text('Allow'),
                     ),

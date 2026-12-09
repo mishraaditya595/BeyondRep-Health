@@ -4,7 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:beyondrep/features/train/rest_alerts/rest_alert_channel.dart';
 import 'package:beyondrep/features/train/rest_alerts/rest_vibration_setting.dart';
+
+class _Channel extends RestAlertChannel {
+  var opened = 0;
+  @override
+  Future<void> openExactAlarmSettings() async => opened++;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,4 +62,17 @@ void main() {
       expect(container.read(restVibrationEnabledProvider), isFalse);
     },
   );
+
+  test('opening exact alarm settings goes through the channel', () async {
+    SharedPreferences.setMockInitialValues({});
+    final channel = _Channel();
+    final container = ProviderContainer(
+      overrides: [restAlertChannelProvider.overrideWithValue(channel)],
+    );
+    addTearDown(container.dispose);
+    await container
+        .read(restVibrationEnabledProvider.notifier)
+        .openExactAlarmSettings();
+    expect(channel.opened, 1);
+  });
 }

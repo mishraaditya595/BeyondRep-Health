@@ -259,25 +259,37 @@ class PhoneLiveSessionState {
   const PhoneLiveSessionState({
     this.pendingDiscard = false,
     this.joinedSessionId,
+    this.watchFollowingUntil,
   });
 
   /// The watch asked to discard the workout and the phone must confirm.
   final bool pendingDiscard;
 
-  /// The running session a watch asked to join, until that session ends.
+  /// The running session a watch last joined or commanded, until it ends.
   final String? joinedSessionId;
+
+  /// When that watch counts as gone: 90 s after its last join or command (the
+  /// watch re-joins every 30 s while following, so three joins were missed).
+  final DateTime? watchFollowingUntil;
 
   PhoneLiveSessionState copyWith({
     bool? pendingDiscard,
     String? joinedSessionId,
+    DateTime? watchFollowingUntil,
     bool clearJoined = false,
   }) => PhoneLiveSessionState(
     pendingDiscard: pendingDiscard ?? this.pendingDiscard,
     joinedSessionId: clearJoined
         ? null
         : joinedSessionId ?? this.joinedSessionId,
+    watchFollowingUntil: clearJoined
+        ? null
+        : watchFollowingUntil ?? this.watchFollowingUntil,
   );
 }
+
+/// How long a watch's join or command keeps it following the workout.
+const _followLease = Duration(seconds: 90);
 
 /// Broadcasts the phone's own workout to the watch and applies the watch's
 /// `session_command` messages to it. The ObjectBox engine stays the only
@@ -669,7 +681,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       final asked = message.sessionId?.toLowerCase();
       if (view != null &&
           (asked == null || view.session.uuid.toLowerCase() == asked)) {
-        state = state.copyWith(joinedSessionId: view.session.uuid);
+        _renewLease(view);
         _broadcast(force: true);
       } else if (asked != null) {
         _answerEnded(asked);
@@ -677,6 +689,13 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     } else if (message is SessionCommand) {
       _onCommand(message);
     }
+  }
+
+  void _renewLease(ActiveWorkoutView view) {
+    state = state.copyWith(
+      joinedSessionId: view.session.uuid,
+      watchFollowingUntil: _clock().add(_followLease),
+    );
   }
 
   ActiveWorkoutView? _fresh() {
@@ -692,6 +711,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
         view.session.uuid.toLowerCase() != c.sessionId.toLowerCase()) {
       return;
     }
+    _renewLease(view);
     final id = c.commandId.toLowerCase();
     if (_applied.contains(id) || _rejected.any((r) => r.commandId == id)) {
       // Said again: the watch did not see the answer.

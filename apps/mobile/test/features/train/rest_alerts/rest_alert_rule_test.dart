@@ -113,8 +113,7 @@ void main() {
         phoneShouldAlert(
           enabled: false,
           watchOwnsWorkout: false,
-          watchJoinedThisSession: false,
-          watchReachable: false,
+          watchFollowing: false,
         ),
         isFalse,
       );
@@ -125,44 +124,29 @@ void main() {
         phoneShouldAlert(
           enabled: true,
           watchOwnsWorkout: true,
-          watchJoinedThisSession: false,
-          watchReachable: false,
+          watchFollowing: false,
         ),
         isFalse,
       );
     });
 
-    test('false when a watch joined and is reachable', () {
+    test('false while a watch is following', () {
       expect(
         phoneShouldAlert(
           enabled: true,
           watchOwnsWorkout: false,
-          watchJoinedThisSession: true,
-          watchReachable: true,
+          watchFollowing: true,
         ),
         isFalse,
       );
     });
 
-    test('true when a watch joined but is no longer reachable', () {
+    test('true when no watch is following', () {
       expect(
         phoneShouldAlert(
           enabled: true,
           watchOwnsWorkout: false,
-          watchJoinedThisSession: true,
-          watchReachable: false,
-        ),
-        isTrue,
-      );
-    });
-
-    test('true when no watch joined', () {
-      expect(
-        phoneShouldAlert(
-          enabled: true,
-          watchOwnsWorkout: false,
-          watchJoinedThisSession: false,
-          watchReachable: false,
+          watchFollowing: false,
         ),
         isTrue,
       );

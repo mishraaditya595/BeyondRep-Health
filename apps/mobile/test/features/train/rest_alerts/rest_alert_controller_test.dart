@@ -59,7 +59,10 @@ final _viewProvider = NotifierProvider<_View, ActiveWorkoutView?>(_View.new);
 class _Live extends PhoneLiveSessionController {
   @override
   PhoneLiveSessionState build() => const PhoneLiveSessionState();
-  void join(String? id) => state = PhoneLiveSessionState(joinedSessionId: id);
+  void join(String? id, DateTime? until) => state = PhoneLiveSessionState(
+    joinedSessionId: id,
+    watchFollowingUntil: until,
+  );
 }
 
 class _Watch extends LiveWatchWorkoutController {
@@ -280,27 +283,49 @@ void main() {
     expect(r.haptics.events, isEmpty);
   });
 
-  _run('a joined reachable watch takes the buzz; unreachable gives it back', (
-    r,
-  ) async {
-    r.container
-        .read(watchLinkStateProvider.notifier)
-        .update(
-          const WatchLinkState(
-            device: WatchDeviceStatus(
-              supported: true,
-              paired: true,
-              installed: true,
-              reachable: true,
-            ),
-          ),
-        );
-    (r.container.read(phoneLiveSessionProvider.notifier) as _Live).join(
-      _session.toUpperCase(),
-    );
-    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 60))));
+  void follow(_Rig r, Duration until) =>
+      (r.container.read(phoneLiveSessionProvider.notifier) as _Live).join(
+        _session.toUpperCase(),
+        r.t0.add(until),
+      );
+
+  _run('a following watch takes the buzz until its lease lapses', (r) async {
+    follow(r, const Duration(seconds: 90));
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 200))));
     r.lifecycle(AppLifecycleState.paused);
     expect(r.channel.scheduled, isEmpty);
+    await r.elapse(const Duration(seconds: 89));
+    expect(r.channel.scheduled, isEmpty);
+    await r.elapse(const Duration(seconds: 2));
+    expect(r.channel.scheduled, hasLength(1));
+  });
+
+  _run('the phone takes over in the foreground when the lease lapses', (
+    r,
+  ) async {
+    follow(r, const Duration(seconds: 90));
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 200))));
+    await r.elapse(const Duration(seconds: 91));
+    await r.elapse(const Duration(seconds: 99));
+    expect(r.haptics.events, ['warning']);
+    await r.elapse(const Duration(seconds: 10));
+    expect(r.haptics.events, ['warning', 'end']);
+  });
+
+  _run('a renewed lease keeps the phone quiet', (r) async {
+    follow(r, const Duration(seconds: 90));
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 200))));
+    r.lifecycle(AppLifecycleState.paused);
+    await r.elapse(const Duration(seconds: 60));
+    follow(r, const Duration(seconds: 150));
+    await r.tester.pump();
+    await r.elapse(const Duration(seconds: 31));
+    expect(r.channel.scheduled, isEmpty);
+    await r.elapse(const Duration(seconds: 60));
+    expect(r.channel.scheduled, hasLength(1));
+  });
+
+  _run('watch reachability no longer matters', (r) async {
     r.container
         .read(watchLinkStateProvider.notifier)
         .update(
@@ -313,18 +338,34 @@ void main() {
             ),
           ),
         );
-    await r.tester.pump();
-    expect(r.channel.scheduled, hasLength(1));
+    follow(r, const Duration(seconds: 90));
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 60))));
+    r.lifecycle(AppLifecycleState.paused);
+    expect(r.channel.scheduled, isEmpty);
   });
 
-  _run('permission is requested once across two rests', (r) async {
+  _run('permission waits for the foreground when the rest starts in the '
+      'background', (r) async {
     r.lifecycle(AppLifecycleState.paused);
     await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 60))));
+    expect(r.channel.scheduled, hasLength(1));
+    expect(r.channel.permissionRequests, 0);
+    r.lifecycle(AppLifecycleState.resumed);
     expect(r.channel.permissionRequests, 1);
     await r.show(_view());
     await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 90))));
-    expect(r.channel.scheduled, hasLength(2));
     expect(r.channel.permissionRequests, 1);
+  });
+
+  _run('a provider emission just after a background end does not re-buzz', (
+    r,
+  ) async {
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 60))));
+    r.lifecycle(AppLifecycleState.paused);
+    expect(r.channel.scheduled, hasLength(1));
+    await r.elapse(const Duration(seconds: 62));
+    await r.show(_view(deadlineMs: r.ms(const Duration(seconds: 60))));
+    expect(r.channel.scheduled, hasLength(1));
   });
 
   _run('inactive keeps the in-app timers', (r) async {
