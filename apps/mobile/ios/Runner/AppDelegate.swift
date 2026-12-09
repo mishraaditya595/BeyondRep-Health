@@ -134,6 +134,8 @@ import UIKit
     let mirror = WorkoutMirrorBridge()
     mirror.installMirroringHandler()
     workoutMirror = mirror
+    // HealthKit observers must exist at every launch, including a background one.
+    WidgetHealthRefresher.shared.start()
     // ObjectBox's default Flutter directory is Documents/objectbox.
     // Create/protect and exclude it BEFORE Flutter opens the Store.
     // Never delete or relocate existing user data on error.

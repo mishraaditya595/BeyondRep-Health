@@ -199,6 +199,13 @@ class PlatformHealthReader implements HealthReader {
         !await _health.isHealthDataHistoryAuthorized()) {
       await _health.requestHealthDataHistoryAuthorization();
     }
+    // Lets the home screen widgets refresh today's steps and active energy while the app is
+    // closed (ADR-0024 amendment); without it they update when the app opens.
+    if (_isAndroid &&
+        await _health.isHealthDataInBackgroundAvailable() &&
+        !await _health.isHealthDataInBackgroundAuthorized()) {
+      await _health.requestHealthDataInBackgroundAuthorization();
+    }
   }
 
   @override

@@ -29,6 +29,7 @@ ALLOWED_IOS_SWIFT = {
     "WatchLinkBridge.swift",
     "WorkoutMirrorBridge.swift",
     "RestAlertBridge.swift",
+    "WidgetHealthRefresher.swift",
     "RunnerTests.swift",
 }
 

@@ -1179,6 +1179,21 @@ Play Console: before a Wear OS release, complete the background body sensors dec
 | Wear OS passive permission prompt, and a denial | not run |
 | Battery over a day with passive monitoring | not run |
 
+## Phone widgets refresh steps in the background (device checks, none run)
+
+Bug: iPhone and Android widgets showed the steps and active energy from the last time the app ran. Fix in source (ADR-0024 amendment 2026-12-09): native background refresh of those two values only; energy, sleep, heart and weight still change only when the app runs (rebuilding the whole snapshot in the background is a later option A). No database job.
+
+Before the next TestFlight build: in the Apple developer portal open App ID `in.beyondrep.app`, HealthKit capability, tick Background Delivery, regenerate `beyondrep_app_store` and upload it to Codemagic with the same reference names, or archive signing fails. Before a Play release: declare the Health Connect background read permission in Play Console's health permissions form.
+
+- [ ] iPhone: connect health, open the app once, add a Steps widget, close the app and walk 300+ steps: within about an hour the widget moves without opening the app.
+- [ ] iPhone after a restart and a first unlock: the widget still updates without opening the app.
+- [ ] iPhone, health disconnected or permission off, then the app opened once: widgets show no steps; nothing shows 0. (A permission revoked while the app stays closed keeps the last written steps until the app next runs.)
+- [ ] iPhone locked the whole time while you walk 300+ steps: note when the widget updates. HealthKit data cannot be read while the phone is locked, so it may only move after the next unlock (if so, the ADR-0024 amendment says "after unlock").
+- [ ] iPhone with no widgets or health never connected, a day on battery: no unusual background activity (the wake exits after a small file read).
+- [ ] Android: connect health in the app (the Health Connect screen now also asks for background reading), close the app, walk 300+ steps: the Steps widget moves within about 15 to 30 minutes.
+- [ ] Android with background reading denied: the widget behaves as before (updates when the app opens).
+- [ ] Open the app after either: its own values replace the patched ones with no flicker back to old numbers.
+
 ## Complications update without opening the app (device checks, none run)
 
 Bug: Apple Watch complications (steps first noticed) stayed stale until the watch app was opened, because only a foreground health read rewrote the complication file. Fix in source: a background refresh task every 15 minutes (a hint to the system, a few per hour at most) that re-reads HealthKit and republishes. The system sets the real timing (a few wake-ups per hour, more with a complication on the active face), so expect delays. HealthKit background delivery also wakes the app when new steps, sleep, HRV or resting heart rate arrive (owner approved 2026-12-09). It needs the `com.apple.developer.healthkit.background-delivery` entitlement: before the next watch build, in the Apple developer portal open the watch App ID `in.beyondrep.app.watchkitapp`, HealthKit capability, tick Background Delivery, regenerate `beyondrep_watch_app_store` and upload it to Codemagic under the same reference name, or archive signing fails. Refresh tasks and observer wake-ups share the system's background budget.

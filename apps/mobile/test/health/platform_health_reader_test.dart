@@ -43,9 +43,11 @@ class _FakeHealth extends Fake implements Health {
   List<HealthDataType>? statusTypes;
   bool historyAvailable = false;
   bool historyAuthorized = false;
+  bool backgroundAvailable = false;
+  bool backgroundAuthorized = false;
   bool skinAvailable = false;
 
-  /// Order of permission prompts: 'types' and 'history'.
+  /// Order of permission prompts: 'types', 'history' and 'background'.
   final prompts = <String>[];
 
   /// Thrown by the next `configure` call only.
@@ -97,6 +99,19 @@ class _FakeHealth extends Fake implements Health {
   @override
   Future<bool> requestHealthDataHistoryAuthorization() async {
     prompts.add('history');
+    return true;
+  }
+
+  @override
+  Future<bool> isHealthDataInBackgroundAvailable() async => backgroundAvailable;
+
+  @override
+  Future<bool> isHealthDataInBackgroundAuthorized() async =>
+      backgroundAuthorized;
+
+  @override
+  Future<bool> requestHealthDataInBackgroundAuthorization() async {
+    prompts.add('background');
     return true;
   }
 
@@ -342,6 +357,25 @@ void main() {
     health.historyAvailable = true;
     await android().requestAccess();
     expect(health.prompts, ['types', 'history']);
+  });
+
+  test('requestAccess on Android asks for background reading for the widgets '
+      'last, only when available and not yet granted', () async {
+    health
+      ..historyAvailable = true
+      ..backgroundAvailable = true;
+    await android().requestAccess();
+    expect(health.prompts, ['types', 'history', 'background']);
+    health.prompts.clear();
+    health.backgroundAuthorized = true;
+    await android().requestAccess();
+    expect(health.prompts, ['types', 'history']);
+  });
+
+  test('iOS never asks for background reading', () async {
+    health.backgroundAvailable = true;
+    await ios().requestAccess();
+    expect(health.prompts, ['types']);
   });
 
   test('requestAccess on Android without history available does not', () async {
