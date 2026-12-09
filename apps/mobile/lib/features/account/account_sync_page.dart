@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,8 @@ import '../../core/design/section.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/program_notice_repository.dart';
 import '../sync/workout_conflict_resolution.dart';
+import '../train/rest_alerts/rest_alert_channel.dart';
+import '../train/rest_alerts/rest_vibration_setting.dart';
 import '../watch/widgets/watch_account_section.dart';
 import '../sync/workout_upload_coordinator.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
@@ -32,13 +35,29 @@ class AccountSyncPage extends ConsumerStatefulWidget {
   ConsumerState<AccountSyncPage> createState() => _AccountSyncPageState();
 }
 
-class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
+class _AccountSyncPageState extends ConsumerState<AccountSyncPage>
+    with WidgetsBindingObserver {
   bool _confirmingSignOut = false;
   bool _exporting = false;
   final _deletionCode = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The person may have just allowed exact alarms in system settings.
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(exactAlarmsAllowedProvider);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _deletionCode.dispose();
     super.dispose();
   }
@@ -213,6 +232,31 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                 navClearedBottomPadding(context),
               ),
               children: [
+                NsSwitchRow(
+                  label: 'Rest timer vibration',
+                  subtitle: 'Buzz 10 s before rest ends and when it ends.',
+                  value: ref.watch(restVibrationEnabledProvider),
+                  onChanged: (wanted) => ref
+                      .read(restVibrationEnabledProvider.notifier)
+                      .setEnabled(wanted),
+                ),
+                if (defaultTargetPlatform == TargetPlatform.android &&
+                    ref.watch(exactAlarmsAllowedProvider).value == false) ...[
+                  const SizedBox(height: 8),
+                  NsListCard(
+                    icon: Icons.alarm_outlined,
+                    title: 'Buzz may be late',
+                    subtitle:
+                        'Allow "Alarms & reminders" so the buzz isn\'t late.',
+                    trailing: TextButton(
+                      onPressed: () => ref
+                          .read(restAlertChannelProvider)
+                          .openExactAlarmSettings(),
+                      child: const Text('Allow'),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
                 const WatchAccountSection(),
                 const SectionHeading('Backup and privacy'),
                 Card(

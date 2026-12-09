@@ -1,0 +1,36 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:beyondrep/features/train/rest_alerts/rest_vibration_setting.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+  test('defaults to true', () async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(container.read(restVibrationEnabledProvider), isTrue);
+    await settle();
+    expect(container.read(restVibrationEnabledProvider), isTrue);
+  });
+
+  test('persists false and reloads false', () async {
+    SharedPreferences.setMockInitialValues({});
+    final first = ProviderContainer();
+    addTearDown(first.dispose);
+    await first.read(restVibrationEnabledProvider.notifier).setEnabled(false);
+    expect(first.read(restVibrationEnabledProvider), isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('rest_vibration_enabled'), isFalse);
+
+    final second = ProviderContainer();
+    addTearDown(second.dispose);
+    expect(second.read(restVibrationEnabledProvider), isTrue);
+    await settle();
+    expect(second.read(restVibrationEnabledProvider), isFalse);
+  });
+}
