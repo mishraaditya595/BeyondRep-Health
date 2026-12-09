@@ -103,8 +103,7 @@ class _FakeHealth extends Fake implements Health {
   }
 
   @override
-  Future<bool> isHealthDataInBackgroundAvailable() async =>
-      backgroundAvailable;
+  Future<bool> isHealthDataInBackgroundAvailable() async => backgroundAvailable;
 
   @override
   Future<bool> isHealthDataInBackgroundAuthorized() async =>
