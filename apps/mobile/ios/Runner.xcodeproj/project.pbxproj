@@ -104,6 +104,7 @@
 		9EB6D204F462901FA8EADE41 /* ComplicationRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32AECE49C52EF8606BC1AE3B /* ComplicationRefresh.swift */; };
 		A17C0C41CD6AC855B6DF09AE /* ExercisesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59529592C68CBAB87AE138BD /* ExercisesSheet.swift */; };
 		A1B2C3D40001000100000001 /* WatchLinkBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001000100000002 /* WatchLinkBridge.swift */; };
+		A1B2C3D40001000100000011 /* RestAlertBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001000100000012 /* RestAlertBridge.swift */; };
 		A1B2C3D40001000100000003 /* WorkoutMirrorBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001000100000004 /* WorkoutMirrorBridge.swift */; };
 		A1E4575106ECD006B7ECA884 /* WorkoutEventV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 044D97A738B53688F45E4F70 /* WorkoutEventV2.swift */; };
 		A28E2567361CCCDDDE796FA3 /* RpeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79446778943DDF0393142D5B /* RpeSheet.swift */; };
@@ -343,6 +344,7 @@
 		9E335A0993A0F32140511C99 /* HealthOverviewWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HealthOverviewWidget.swift; path = BeyondRepWidgets/HealthOverviewWidget.swift; sourceTree = "<group>"; };
 		A01512A4CC0858D7C5407967 /* Links.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Links.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/Links.swift; sourceTree = "<group>"; };
 		A1B2C3D40001000100000002 /* WatchLinkBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLinkBridge.swift; sourceTree = "<group>"; };
+		A1B2C3D40001000100000012 /* RestAlertBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestAlertBridge.swift; sourceTree = "<group>"; };
 		A1B2C3D40001000100000004 /* WorkoutMirrorBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutMirrorBridge.swift; sourceTree = "<group>"; };
 		A1B2C3D41F2E3D4C5B6A7981 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		A1B8DB1F4B57901D7CB80BCE /* BeyondRepWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BeyondRepWatchApp.swift; path = Sources/App/BeyondRepWatchApp.swift; sourceTree = "<group>"; };
@@ -593,6 +595,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				A1B2C3D40001000100000002 /* WatchLinkBridge.swift */,
+				A1B2C3D40001000100000012 /* RestAlertBridge.swift */,
 				A1B2C3D40001000100000004 /* WorkoutMirrorBridge.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -1022,6 +1025,7 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				A1B2C3D40001000100000001 /* WatchLinkBridge.swift in Sources */,
+				A1B2C3D40001000100000011 /* RestAlertBridge.swift in Sources */,
 				A1B2C3D40001000100000003 /* WorkoutMirrorBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
