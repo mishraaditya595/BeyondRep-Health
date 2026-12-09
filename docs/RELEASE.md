@@ -1439,3 +1439,26 @@ Owner actions on a physical iPhone and an Android phone. Nothing here has run; r
 - [ ] Searching "hang snatch" finds Barbell hang snatch; "wide-grip bench" finds Barbell wide-grip bench press; "medium grip incline" and "incline bench press medium grip" still find Incline barbell bench press; "chain press" finds Barbell bench press with chains.
 - [ ] Add a Box jump or a Jump squat (conditioning exercises) to a workout: it logs reps with an optional load, and the muscle recovery body map still draws.
 - [ ] Scroll and search the larger list on a low-end Android phone: no stalls, and the equipment and muscle group chips still combine with search.
+
+## Rest timer vibration (device checks, none run)
+
+Implemented in source, **not released or device-verified**. No database change, no `supabase-database` job and no deploy order. Watch contracts and the watch build level are unchanged, so phone and watches need not ship from the same commit, but the watch follower buzz needs the new watch builds. New permissions: iOS notifications (asked the first time a rest starts), Android `SCHEDULE_EXACT_ALARM` ("Alarms & reminders"). Design: [rest timer vibration](superpowers/specs/2026-12-09-rest-timer-vibration-design.md).
+
+| Check | Evidence |
+| --- | --- |
+| iPhone, app open on the workout: a light tap at 10 s left and a stronger buzz at 0; a 10 s rest only buzzes at 0 | not run |
+| iPhone locked in a pocket: "Rest ends in 10 s" and "Rest over, next set" arrive on time and vibrate; nothing shows workout values | not run |
+| First rest asks for notification permission; after denying, the in-app buzz still works and nothing else is asked again in that run | not run |
+| Android phone locked, "Alarms & reminders" allowed: both notifications vibrate on time | not run |
+| Android, "Alarms & reminders" not allowed: the Settings hint and Allow show; Allow opens the system page; buzzes may be late but arrive | not run |
+| -15 s, +15 s, Skip, Pause, Finish, Discard and sign-out during a rest: pending buzzes move or disappear; no stale notification fires; returning to the app clears delivered ones | not run |
+| Control Centre pull or a split-screen dialog during rest: one buzz each, never two | not run |
+| Settings "Rest timer vibration" off: the phone never buzzes or notifies; turning it back on works from the next rest | not run |
+| Apple Watch own workout, wrist down: tap at 10 s left, buzz at 0, once each | not run |
+| Apple Watch following a phone workout: the watch taps and buzzes; the phone stays silent and the iPhone does not forward a second buzz to the watch | not run |
+| Walk away with the phone during a phone workout the watch joined: once the watch is unreachable, the phone buzzes from the next rest change | not run |
+| Apple Watch following, wrist down for a whole rest: only the watch buzzes (the phone hears the watch's join every 30 s) | not run |
+| Phone showing a workout that runs on the Apple Watch: only the watch buzzes | not run |
+| Wear OS own workout and following an Android phone workout, screen off: short pulse at 10 s left, long pulse at 0; phone silent while following | not run |
+
+Android posts the two buzzes on two notification channels, "Rest ending soon" (short vibration) and "Rest over" (long vibration), with a monochrome small icon; the user can change either in the system notification settings.

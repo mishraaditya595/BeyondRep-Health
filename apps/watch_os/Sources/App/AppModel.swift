@@ -97,7 +97,7 @@ final class AppModel: ObservableObject {
     private var timeZoneObserver: NSObjectProtocol?
 
     private var restHapticTask: Task<Void, Never>?
-    private var hapticDeadline: Date?
+    private var firedPulses: Set<Date> = []
     private var observedDeadline: Date?
 
     /// `journalURL` is for previews; the app uses its Application Support folder.
@@ -573,6 +573,7 @@ final class AppModel: ObservableObject {
         case .ignored:
             break
         }
+        if self.follower != nil { scheduleFollowerRestHaptic() }
         revision += 1
     }
 
@@ -584,6 +585,8 @@ final class AppModel: ObservableObject {
         follower = nil
         followerTicker?.cancel()
         followerTicker = nil
+        restHapticTask?.cancel()
+        firedPulses.removeAll()
         revision += 1
         switch end {
         case .finish(let sessionId):
@@ -644,12 +647,11 @@ final class AppModel: ObservableObject {
             endFollower(end)
             return
         }
-        // No state, or a stale one: the phone's end may have been missed. Ask
-        // again every 30 s; the phone answers with its state or, when the
-        // workout is over, an `ended` state.
-        if (follower.state == nil || follower.isStale(now: now)),
-            now.timeIntervalSince(followerLastJoinAt) >= Self.followerJoinEvery
-        {
+        // Join again every 30 s while following: the phone treats a watch as
+        // following only while it hears from it (90 s lease). With no state, or a
+        // stale one, the phone's end may also have been missed; it answers with
+        // its state or, when the workout is over, an `ended` state.
+        if now.timeIntervalSince(followerLastJoinAt) >= Self.followerJoinEvery {
             sendFollowerJoin(sessionId: follower.sessionId)
         }
         for json in follower.dueResends(now: now) { liveLink.send(json: json) }
@@ -1465,24 +1467,44 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// One haptic per rest deadline, scheduled from the deadline itself so it
-    /// also fires with the screen off (the workout session keeps the app running).
+    /// A light tap 10 s before the rest ends and the stronger buzz at the end,
+    /// each fired once, scheduled from the deadline itself so they also fire
+    /// with the screen off (the workout session keeps the app running).
+    /// Serves the watch's own workout and a followed phone workout.
     private func scheduleRestHaptic(_ deadline: Date?) {
         restHapticTask?.cancel()
-        guard let deadline, deadline != hapticDeadline else { return }
-        // A deadline long past (a relaunch after the rest ended) gets no haptic.
-        if deadline.timeIntervalSinceNow < -5 {
-            hapticDeadline = deadline
+        if deadline == nil { firedPulses.removeAll() }
+        let pulses = RestPulsePlan.pulses(deadline: deadline, now: Date()).filter { pulse in
+            switch pulse {
+            case .warning(let at), .end(let at): return !firedPulses.contains(at)
+            }
+        }
+        guard !pulses.isEmpty else { return }
+        restHapticTask = Task { [weak self] in
+            for pulse in pulses {
+                let at: Date
+                let haptic: WKHapticType
+                switch pulse {
+                case .warning(let date): at = date; haptic = .click
+                case .end(let date): at = date; haptic = .stop
+                }
+                let seconds = at.timeIntervalSinceNow
+                if seconds > 0 { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
+                if Task.isCancelled { return }
+                WKInterfaceDevice.current().play(haptic)
+                self?.firedPulses.insert(at)
+                self?.revision += 1
+            }
+        }
+    }
+
+    /// Follows the phone's rest: no pulses while the phone workout is paused.
+    private func scheduleFollowerRestHaptic() {
+        guard let state = follower?.state, !state.isPaused else {
+            restHapticTask?.cancel()
             return
         }
-        restHapticTask = Task { [weak self] in
-            let seconds = deadline.timeIntervalSinceNow
-            if seconds > 0 { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
-            if Task.isCancelled { return }
-            WKInterfaceDevice.current().play(.stop)
-            self?.hapticDeadline = deadline
-            self?.revision += 1
-        }
+        scheduleRestHaptic(state.restDeadline)
     }
 
     #if DEBUG

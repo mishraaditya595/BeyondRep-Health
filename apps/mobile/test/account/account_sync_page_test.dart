@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +18,8 @@ import 'package:beyondrep/features/programs/data/program_sync_entities.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:beyondrep/features/sync/workout_conflict_resolution.dart';
 import 'package:beyondrep/features/sync/workout_upload_coordinator.dart';
+import 'package:beyondrep/features/train/rest_alerts/rest_alert_channel.dart';
+import 'package:beyondrep/features/train/rest_alerts/rest_vibration_setting.dart';
 import 'package:beyondrep/features/watch/application/watch_status_provider.dart';
 import 'package:beyondrep/features/watch/domain/watch_status.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_outbox.dart';
@@ -28,6 +31,30 @@ class _SeededWatch extends WatchLinkStateNotifier {
   final WatchLinkState initial;
   @override
   WatchLinkState build() => initial;
+}
+
+class _FakeRestAlerts extends RestAlertChannel {
+  _FakeRestAlerts({required this.allowed});
+  final bool allowed;
+  int openedSettings = 0;
+  @override
+  Future<bool> exactAlarmsAllowed() async => allowed;
+  @override
+  Future<void> openExactAlarmSettings() async => openedSettings++;
+}
+
+class _RecordingVibration extends RestVibrationSetting {
+  final calls = <bool>[];
+  var openedSettings = 0;
+  @override
+  bool build() => true;
+  @override
+  Future<void> openExactAlarmSettings() async => openedSettings++;
+  @override
+  Future<void> setEnabled(bool enabled) async {
+    calls.add(enabled);
+    state = enabled;
+  }
 }
 
 void main() {
@@ -439,6 +466,7 @@ void main() {
         ),
       );
       expect(find.text('Cloud session ready'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('1 need review'), 160);
       expect(find.text('1 queued for backup'), findsOneWidget);
       expect(find.text('1 need review'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('1 local-only workout'), 160);
@@ -834,5 +862,99 @@ void main() {
       ),
     );
     expect(find.text('Sign in to view account status.'), findsOneWidget);
+  });
+
+  group('rest timer vibration', () {
+    const hint = 'Allow "Alarms & reminders" so the buzz isn\'t late.';
+
+    testWidgets('switch shows copy and toggling saves the choice', (
+      tester,
+    ) async {
+      final setting = _RecordingVibration();
+      await pumpPage(
+        tester,
+        null,
+        extra: [
+          restVibrationEnabledProvider.overrideWith(() => setting),
+          restAlertChannelProvider.overrideWithValue(
+            _FakeRestAlerts(allowed: true),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Rest timer vibration'), findsOneWidget);
+      expect(
+        find.text('Buzz 10 s before rest ends and when it ends.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(setting.calls, [false]);
+      expect(find.text(hint), findsNothing);
+    });
+
+    testWidgets('Android without exact alarms shows hint and Allow', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final setting = _RecordingVibration();
+      await pumpPage(
+        tester,
+        null,
+        extra: [
+          restVibrationEnabledProvider.overrideWith(() => setting),
+          restAlertChannelProvider.overrideWithValue(
+            _FakeRestAlerts(allowed: false),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsOneWidget);
+      await tester.tap(find.text('Allow'));
+      await tester.pumpAndSettle();
+      expect(setting.openedSettings, 1);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('Android hint is hidden while the switch is off', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final setting = _RecordingVibration();
+      await pumpPage(
+        tester,
+        null,
+        extra: [
+          restVibrationEnabledProvider.overrideWith(() => setting),
+          restAlertChannelProvider.overrideWithValue(
+            _FakeRestAlerts(allowed: false),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsOneWidget);
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsNothing);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('iOS shows no hint', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await pumpPage(
+        tester,
+        null,
+        extra: [
+          restAlertChannelProvider.overrideWithValue(
+            _FakeRestAlerts(allowed: false),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Rest timer vibration'), findsOneWidget);
+      expect(find.text(hint), findsNothing);
+      expect(find.text('Allow'), findsNothing);
+      debugDefaultTargetPlatformOverride = null;
+    });
   });
 }

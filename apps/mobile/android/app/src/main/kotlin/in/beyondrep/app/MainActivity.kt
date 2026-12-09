@@ -35,6 +35,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var heartRateWriter: HeartRateWriter? = null
     private var weightWriter: WeightWriter? = null
     private var widgetBridge: WidgetBridge? = null
+    private var restAlertBridge: RestAlertBridge? = null
     private var launchLinkEligible = false
     private var pendingExport: MethodChannel.Result? = null
     private var writeInProgress = false
@@ -190,6 +191,11 @@ class MainActivity : FlutterFragmentActivity() {
         widgetBridge?.dispose()
         widgetBridge = WidgetBridge(this, flutterEngine.dartExecutor.binaryMessenger)
             .also { it.register() }
+        restAlertBridge?.dispose()
+        restAlertBridge = RestAlertBridge(
+            this,
+            flutterEngine.dartExecutor.binaryMessenger,
+        ) { result -> requestNotificationPermission(result) }.also { it.register() }
         if (launchLinkEligible) {
             launchLinkEligible = false
             widgetBridge?.offerLaunch(intent)
@@ -360,6 +366,8 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onDestroy() {
         widgetBridge?.dispose()
         widgetBridge = null
+        restAlertBridge?.dispose()
+        restAlertBridge = null
         wearLink?.dispose()
         wearLink = null
         heartRateWriter?.dispose()

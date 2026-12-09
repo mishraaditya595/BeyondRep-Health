@@ -57,12 +57,14 @@
 		4F1B30F96F9CA9C64EDF05B4 /* SessionStateBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F23857CB4ACE81445B6A33A /* SessionStateBuilder.swift */; };
 		50296E623B3C4080F61B1E62 /* SleepWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34369F7D23FD29037CBB3D50 /* SleepWidget.swift */; };
 		5729D3629E9BA0F911802310 /* WatchHealthDerivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7496E623804F1FE42933C4A /* WatchHealthDerivation.swift */; };
+		586E035F44495800D692F5B8 /* RestPulsePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 424F381C7D348CAF236CFBC3 /* RestPulsePlan.swift */; };
 		590FEEBE06742C2E3D3A77C7 /* WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F73B7C160984F878ED540D2B /* WorkoutView.swift */; };
 		5A9A52E0616E84B8A469F371 /* WatchJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 543969020BFAF443EFB2E4D3 /* WatchJournal.swift */; };
 		5BCBB67E3E214A5F94F61915 /* WorkoutEventV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = E01924EFB10273514249E577 /* WorkoutEventV2.swift */; };
 		5BCF22A25D41FE1D5A8A317F /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A0E08A8BE709F8B8E981A7 /* AppModel.swift */; };
 		5D3471E67C8B24F7BE6667F4 /* AckBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2BDFA08A59A1C80791C1D11 /* AckBuilder.swift */; };
 		63D1DB9702848894501FB836 /* SetInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B5C761581F4B1DB50206DE /* SetInput.swift */; };
+		65132CEBCE20455769B3E1BC /* RestPulsePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FCEF4A0AA104CB02B80259 /* RestPulsePlan.swift */; };
 		66CF32CA00242B3F1D95194A /* WorkoutController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A92E162B0EA79951A9CFCEE /* WorkoutController.swift */; };
 		68391AAB9A01CA074DD5F2D4 /* WatchLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69C654044EEA824C814AE186 /* WatchLook.swift */; };
 		6995D05999F594238684AD17 /* TodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C16815850F68D268022D25 /* TodayWidget.swift */; };
@@ -105,6 +107,7 @@
 		A17C0C41CD6AC855B6DF09AE /* ExercisesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59529592C68CBAB87AE138BD /* ExercisesSheet.swift */; };
 		A1B2C3D40001000100000001 /* WatchLinkBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001000100000002 /* WatchLinkBridge.swift */; };
 		A1B2C3D40001000100000003 /* WorkoutMirrorBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001000100000004 /* WorkoutMirrorBridge.swift */; };
+		A1B2C3D40001000100000011 /* RestAlertBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001000100000012 /* RestAlertBridge.swift */; };
 		A1E4575106ECD006B7ECA884 /* WorkoutEventV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 044D97A738B53688F45E4F70 /* WorkoutEventV2.swift */; };
 		A28E2567361CCCDDDE796FA3 /* RpeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79446778943DDF0393142D5B /* RpeSheet.swift */; };
 		A3A63D7AB2F17FB05F989262 /* FollowerPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CB0961294DA25C3D5E7B333 /* FollowerPreviews.swift */; };
@@ -250,6 +253,7 @@
 		100AFD9290ABCB55807FD845 /* ContentTypes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ContentTypes.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/ContentTypes.swift; sourceTree = "<group>"; };
 		10B2E749E5052D5521938EBC /* libsqlite3.tbd */ = {isa = PBXFileReference; includeInIndex = 1; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		111BB1F27C14C007C2FAD33D /* CompletedWorkoutBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CompletedWorkoutBuilder.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/CompletedWorkoutBuilder.swift; sourceTree = "<group>"; };
+		11FCEF4A0AA104CB02B80259 /* RestPulsePlan.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RestPulsePlan.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/RestPulsePlan.swift; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		16B5F07520DB50B08C1C6FA9 /* SummaryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SummaryView.swift; path = Sources/Features/Workout/SummaryView.swift; sourceTree = "<group>"; };
@@ -288,6 +292,7 @@
 		3E1F976DFA0863688161BBFD /* BeyondRepWatchCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BeyondRepWatchCore.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/BeyondRepWatchCore.swift; sourceTree = "<group>"; };
 		3E471872C992443987C27956 /* WeeklyWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyWidget.swift; path = BeyondRepWidgets/WeeklyWidget.swift; sourceTree = "<group>"; };
 		3E4809CAD11BBF36E85CE3B9 /* Theme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Theme.swift; path = BeyondRepWidgets/Theme.swift; sourceTree = "<group>"; };
+		424F381C7D348CAF236CFBC3 /* RestPulsePlan.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RestPulsePlan.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/RestPulsePlan.swift; sourceTree = "<group>"; };
 		44F13A165FE313D29529123F /* WatchLook.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchLook.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Look/WatchLook.swift; sourceTree = "<group>"; };
 		4756CDC9B88316352AE379C2 /* SessionMachine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionMachine.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Session/SessionMachine.swift; sourceTree = "<group>"; };
 		4958CB03F18EF358B6DFDDB7 /* TrainPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrainPage.swift; path = Sources/Features/Train/TrainPage.swift; sourceTree = "<group>"; };
@@ -344,6 +349,7 @@
 		A01512A4CC0858D7C5407967 /* Links.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Links.swift; path = Packages/BeyondRepWidgetCore/Sources/BeyondRepWidgetCore/Links.swift; sourceTree = "<group>"; };
 		A1B2C3D40001000100000002 /* WatchLinkBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLinkBridge.swift; sourceTree = "<group>"; };
 		A1B2C3D40001000100000004 /* WorkoutMirrorBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutMirrorBridge.swift; sourceTree = "<group>"; };
+		A1B2C3D40001000100000012 /* RestAlertBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestAlertBridge.swift; sourceTree = "<group>"; };
 		A1B2C3D41F2E3D4C5B6A7981 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		A1B8DB1F4B57901D7CB80BCE /* BeyondRepWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BeyondRepWatchApp.swift; path = Sources/App/BeyondRepWatchApp.swift; sourceTree = "<group>"; };
 		A486A12E0DB473247D4FDEA5 /* WatchMessage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchMessage.swift; path = Packages/BeyondRepWatchCore/Sources/BeyondRepWatchCore/Contracts/WatchMessage.swift; sourceTree = "<group>"; };
@@ -527,6 +533,7 @@
 				2CB7BD3D22EE086DFC4DF610 /* WorkoutTemplate.swift */,
 				39F275B0B09D55A361AF5BE6 /* SQLiteDatabase.swift */,
 				543969020BFAF443EFB2E4D3 /* WatchJournal.swift */,
+				11FCEF4A0AA104CB02B80259 /* RestPulsePlan.swift */,
 			);
 			name = BeyondRepWatchWidgets;
 			path = ../../watch_os;
@@ -593,6 +600,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				A1B2C3D40001000100000002 /* WatchLinkBridge.swift */,
+				A1B2C3D40001000100000012 /* RestAlertBridge.swift */,
 				A1B2C3D40001000100000004 /* WorkoutMirrorBridge.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -667,6 +675,7 @@
 				36FCE35085D795B72794D78F /* WatchWidgetContent.swift */,
 				3AFC281B64F5959DA8E7AF41 /* WatchWidgetStrings.swift */,
 				72F6805E60F6292B501DBF79 /* RecoveryDetailView.swift */,
+				424F381C7D348CAF236CFBC3 /* RestPulsePlan.swift */,
 			);
 			name = BeyondRepWatch;
 			path = ../../watch_os;
@@ -963,6 +972,7 @@
 				3B464501AAFA80B75FA70328 /* WatchWidgetContent.swift in Sources */,
 				D8B2006BA5159B0315E70DB1 /* WatchWidgetStrings.swift in Sources */,
 				D70221154E5D5097C8620545 /* RecoveryDetailView.swift in Sources */,
+				586E035F44495800D692F5B8 /* RestPulsePlan.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1022,6 +1032,7 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				A1B2C3D40001000100000001 /* WatchLinkBridge.swift in Sources */,
+				A1B2C3D40001000100000011 /* RestAlertBridge.swift in Sources */,
 				A1B2C3D40001000100000003 /* WorkoutMirrorBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1068,6 +1079,7 @@
 				947E16781D979F0F6493718F /* WorkoutTemplate.swift in Sources */,
 				FDA1FC11C2FFD12766FBB01F /* SQLiteDatabase.swift in Sources */,
 				5A9A52E0616E84B8A469F371 /* WatchJournal.swift in Sources */,
+				65132CEBCE20455769B3E1BC /* RestPulsePlan.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

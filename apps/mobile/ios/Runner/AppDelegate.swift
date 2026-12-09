@@ -7,6 +7,7 @@ import UIKit
   private var exportDirectory: URL?
   private var watchLink: WatchLinkBridge?
   private var workoutMirror: WorkoutMirrorBridge?
+  private var restAlerts: RestAlertBridge?
 
   private func purgeAbandonedExports() {
     let temporary = FileManager.default.temporaryDirectory
@@ -159,6 +160,7 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     watchLink = WatchLinkBridge.register(messenger: engineBridge.applicationRegistrar.messenger())
+    restAlerts = RestAlertBridge.register(messenger: engineBridge.applicationRegistrar.messenger())
     workoutMirror?.register(messenger: engineBridge.applicationRegistrar.messenger())
     WidgetLinkBridge.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
     watchLink?.live = workoutMirror

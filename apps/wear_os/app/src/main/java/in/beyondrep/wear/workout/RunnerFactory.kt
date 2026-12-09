@@ -28,16 +28,22 @@ object RunnerFactory {
         return made
     }
 
+    /** The rest haptic shared by the watch's own workout and following the phone (they never run together). */
+    fun createHaptics(context: Context, scope: CoroutineScope): RestHaptics {
+        val app = context.applicationContext
+        val vibrator = app.getSystemService(Vibrator::class.java)
+        return RestHaptics(scope, Instant::now, PowerHapticWakeLock(app)) { kind ->
+            val millis = if (kind == RestPulseKind.WARNING) 150L else 500L
+            vibrator?.vibrate(VibrationEffect.createOneShot(millis, VibrationEffect.DEFAULT_AMPLITUDE))
+        }
+    }
+
     fun create(graph: WatchGraph, context: Context): WorkoutRunner {
         val app = context.applicationContext
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val vibrator = app.getSystemService(Vibrator::class.java)
-        val haptics = RestHaptics(scope, Instant::now, PowerHapticWakeLock(app)) {
-            vibrator?.vibrate(VibrationEffect.createOneShot(500, VibrationEffect.DEFAULT_AMPLITUDE))
-        }
         return WorkoutRunner(
             graph, HealthServicesSensors(app), WorkoutServiceControl(app), Instant::now, deviceId(app),
-            { ZoneId.systemDefault().id }, scope, haptics)
+            { ZoneId.systemDefault().id }, scope, graph.restHaptics)
     }
 }
 
