@@ -13,8 +13,8 @@ class SnapshotPatcherTest {
         checkNotNull(javaClass.classLoader!!.getResourceAsStream("valid/$name.json")) { "missing $name" }
             .use { String(it.readBytes(), Charsets.UTF_8) }
 
-    // full.json: local_date 2026-12-04, expires 2026-12-05T00:00:00.000Z, steps 6400, kcal 310.
-    private val now = Instant.parse("2026-12-04T10:00:00Z")
+    // full.json: generated 2026-12-04T10:30Z, local_date 2026-12-04, expires 2026-12-05T00:00:00.000Z, steps 6400, kcal 310.
+    private val now = Instant.parse("2026-12-04T11:00:00Z")
     private val utc: ZoneId = ZoneOffset.UTC
 
     @Test
