@@ -74,19 +74,29 @@ class RestAlertAndroidTest(unittest.TestCase):
         ):
             self.assertIn(needle, src)
 
-    def test_receiver_posts_on_the_rest_timer_channel(self):
+    def test_receiver_posts_each_kind_on_its_own_channel_with_a_mono_icon(self):
         self.assertTrue(self.receiver.is_file())
         src = self.receiver.read_text()
         for needle in (
-            "rest_timer",
+            "rest_timer_warning",
+            "rest_timer_end",
+            "Rest ending soon",
+            "Rest over",
             "7421",
             "7422",
-            "Rest timer",
             "IMPORTANCE_HIGH",
             "POST_NOTIFICATIONS",
             "setAutoCancel(true)",
         ):
             self.assertIn(needle, src)
+        self.assertNotIn('"rest_timer"', src)
+        self.assertNotIn("applicationInfo.icon", src)
+        self.assertIn("R.drawable.ic_stat_rest", src)
+        icon = ANDROID_MAIN / "res" / "drawable" / "ic_stat_rest.xml"
+        self.assertTrue(icon.is_file())
+        icon_src = icon.read_text()
+        self.assertIn("#FFFFFFFF", icon_src)
+        self.assertNotIn("android:strokeColor", icon_src.replace("#FFFFFFFF", ""))
 
     def test_main_activity_wires_the_bridge_to_the_permission_flow(self):
         src = (KOTLIN / "MainActivity.kt").read_text()

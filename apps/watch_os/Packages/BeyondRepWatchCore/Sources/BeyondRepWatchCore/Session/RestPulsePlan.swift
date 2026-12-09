@@ -1,7 +1,7 @@
 import Foundation
 
 /// One haptic pulse of a running rest.
-public enum RestPulse: Equatable {
+public enum RestPulse: Equatable, Sendable {
     case warning(Date)
     case end(Date)
 }

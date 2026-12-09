@@ -30,8 +30,8 @@ enum class RestPulseKind { WARNING, END }
  * with the screen off; the lock is released when the end pulse fired or the deadline was replaced or
  * cleared. If the system kills the process there is no pulse (the journal and the Rest page are
  * still right on return). A deadline already past by more than 5 s when it is first seen (a
- * relaunch after the rest ended) gets no pulse. Same rule as `hapticDeadline` in the watchOS
- * AppModel.
+ * relaunch after the rest ended) gets no pulse. Same rule as `RestPulsePlan` in the watchOS
+ * core (`firedPulses` in its AppModel).
  */
 class RestHaptics(
     private val scope: CoroutineScope,

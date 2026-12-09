@@ -586,6 +586,7 @@ final class AppModel: ObservableObject {
         followerTicker?.cancel()
         followerTicker = nil
         restHapticTask?.cancel()
+        firedPulses.removeAll()
         revision += 1
         switch end {
         case .finish(let sessionId):
@@ -646,12 +647,11 @@ final class AppModel: ObservableObject {
             endFollower(end)
             return
         }
-        // No state, or a stale one: the phone's end may have been missed. Ask
-        // again every 30 s; the phone answers with its state or, when the
-        // workout is over, an `ended` state.
-        if (follower.state == nil || follower.isStale(now: now)),
-            now.timeIntervalSince(followerLastJoinAt) >= Self.followerJoinEvery
-        {
+        // Join again every 30 s while following: the phone treats a watch as
+        // following only while it hears from it (90 s lease). With no state, or a
+        // stale one, the phone's end may also have been missed; it answers with
+        // its state or, when the workout is over, an `ended` state.
+        if now.timeIntervalSince(followerLastJoinAt) >= Self.followerJoinEvery {
             sendFollowerJoin(sessionId: follower.sessionId)
         }
         for json in follower.dueResends(now: now) { liveLink.send(json: json) }
@@ -1473,6 +1473,7 @@ final class AppModel: ObservableObject {
     /// Serves the watch's own workout and a followed phone workout.
     private func scheduleRestHaptic(_ deadline: Date?) {
         restHapticTask?.cancel()
+        if deadline == nil { firedPulses.removeAll() }
         let pulses = RestPulsePlan.pulses(deadline: deadline, now: Date()).filter { pulse in
             switch pulse {
             case .warning(let at), .end(let at): return !firedPulses.contains(at)

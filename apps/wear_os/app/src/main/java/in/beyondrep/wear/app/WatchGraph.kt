@@ -16,6 +16,7 @@ import `in`.beyondrep.wear.exercise.HealthServicesSensors
 import `in`.beyondrep.wear.exercise.WorkoutServiceControl
 import `in`.beyondrep.wear.workout.RestHaptics
 import `in`.beyondrep.wear.workout.RunnerFactory
+import `in`.beyondrep.wear.workout.RunnerState
 import `in`.beyondrep.wear.workout.WorkoutRunner
 import `in`.beyondrep.wear.complication.ComplicationUpdates
 import `in`.beyondrep.wear.passive.PassiveControl
@@ -136,17 +137,23 @@ class WatchGraph(
         ActivityRunner(this, HealthServicesSensors(appContext), WorkoutServiceControl(appContext))
     }
 
-    val live: WearLiveLink by lazy { WearLiveLink(this, appContext) }
+    /** The link starts feeding the phone's rest deadline to the haptic as soon as it exists. */
+    val live: WearLiveLink by lazy { WearLiveLink(this, appContext).also { followPhoneRest(it) } }
 
     private val hapticScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val restHaptics: RestHaptics by lazy { RunnerFactory.createHaptics(appContext, hapticScope) }
 
-    /** Feeds the phone's rest deadline to the haptic while following; clears it only when a followed workout ends. */
-    private val followPhoneRest: Job by lazy {
+    /**
+     * Feeds the phone's rest deadline to the haptic while following; clears it only when a followed
+     * workout ends. Skipped while the watch has its own session, so a stale follower state can never
+     * cancel or replace the watch's own rest.
+     */
+    private fun followPhoneRest(link: WearLiveLink) {
         hapticScope.launch {
             var following = false
-            live.follower.collect { state ->
+            link.follower.collect { state ->
+                if (runner.state.value is RunnerState.Running || activityRunner.isRecording) return@collect
                 if (state != null) {
                     following = true
                     restHaptics.onDeadline(FollowerRestDeadline.of(state.message.body))
@@ -160,7 +167,6 @@ class WatchGraph(
 
     suspend fun restoreRecording() {
         live.start()
-        followPhoneRest
         activityRunner.restore()
         if (!activityRunner.isRecording) runner.restore()
         else outbox.flush()

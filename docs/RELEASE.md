@@ -1457,7 +1457,8 @@ Implemented in source, **not released or device-verified**. No database change, 
 | Apple Watch own workout, wrist down: tap at 10 s left, buzz at 0, once each | not run |
 | Apple Watch following a phone workout: the watch taps and buzzes; the phone stays silent and the iPhone does not forward a second buzz to the watch | not run |
 | Walk away with the phone during a phone workout the watch joined: once the watch is unreachable, the phone buzzes from the next rest change | not run |
+| Apple Watch following, wrist down for a whole rest: only the watch buzzes (the phone hears the watch's join every 30 s) | not run |
 | Phone showing a workout that runs on the Apple Watch: only the watch buzzes | not run |
 | Wear OS own workout and following an Android phone workout, screen off: short pulse at 10 s left, long pulse at 0; phone silent while following | not run |
 
-Known follow-ups: on Android 8+ both notifications share one channel vibration, so the end buzz is not stronger when locked; the notification small icon is the launcher icon (no monochrome notification icon exists yet).
+Android posts the two buzzes on two notification channels, "Rest ending soon" (short vibration) and "Rest over" (long vibration), with a monochrome small icon; the user can change either in the system notification settings.

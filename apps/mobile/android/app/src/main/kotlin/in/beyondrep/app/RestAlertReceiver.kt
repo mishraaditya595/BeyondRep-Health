@@ -17,7 +17,8 @@ import androidx.core.content.ContextCompat
 /// values are ever included.
 class RestAlertReceiver : BroadcastReceiver() {
     companion object {
-        const val CHANNEL_ID = "rest_timer"
+        const val WARNING_CHANNEL_ID = "rest_timer_warning"
+        const val END_CHANNEL_ID = "rest_timer_end"
         const val EXTRA_KIND = "kind"
         const val EXTRA_TITLE = "title"
         const val WARNING_ID = 7421
@@ -37,12 +38,16 @@ class RestAlertReceiver : BroadcastReceiver() {
         val isWarning = intent.getStringExtra(EXTRA_KIND) == "warning"
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE)
             as NotificationManager
+        val channelId = if (isWarning) WARNING_CHANNEL_ID else END_CHANNEL_ID
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // One channel per kind: the channel owns the vibration on Android 8+.
             val channel = NotificationChannel(
-                CHANNEL_ID, "Rest timer", NotificationManager.IMPORTANCE_HIGH,
+                channelId,
+                if (isWarning) "Rest ending soon" else "Rest over",
+                NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 enableVibration(true)
-                vibrationPattern = warningPattern
+                vibrationPattern = if (isWarning) warningPattern else endPattern
             }
             manager.createNotificationChannel(channel)
         }
@@ -53,8 +58,8 @@ class RestAlertReceiver : BroadcastReceiver() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(context.applicationInfo.icon)
+        val builder = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(R.drawable.ic_stat_rest)
             .setContentTitle(title)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
