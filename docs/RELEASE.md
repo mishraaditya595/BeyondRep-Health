@@ -1179,6 +1179,14 @@ Play Console: before a Wear OS release, complete the background body sensors dec
 | Wear OS passive permission prompt, and a denial | not run |
 | Battery over a day with passive monitoring | not run |
 
+## Complications update without opening the app (device checks, none run)
+
+Bug: Apple Watch complications (steps first noticed) stayed stale until the watch app was opened, because only a foreground health read rewrote the complication file. Fix in source: a background refresh task every 15 minutes (a hint to the system, a few per hour at most) plus HealthKit observer queries with background delivery for steps, sleep, HRV and resting heart rate, all re-reading and republishing. No database job; ship with the next watch build (build level 3 together with the phone). Not fixed here: the iPhone and Android widgets only change while the phone app runs (health values are read by the Flutter app), and Wear OS already updates itself through its passive listener.
+
+- [ ] Apple Watch: with the watch app closed, walk 300+ steps; within about an hour the Steps complication moves without tapping it (expect delays; the system sets the timing).
+- [ ] Reboot the watch, unlock once, do not open the app: the complications refresh within about an hour.
+- [ ] Open and close the app: no extra battery drain over a day (Settings, Battery) versus before.
+
 ## Readable watch complications (device checks, none run)
 
 UI only on both watches; no database job and no change to the watch link. Round complications show the kind's symbol with the value (owner chose option A, 2026-12-07), and the Energy ring shows a bolt where the clipped word "Energy" was. Wear OS text and ranged complications carry a per-kind icon.

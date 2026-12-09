@@ -23,6 +23,33 @@ final class HealthGlanceReader {
         _ = await HealthAccess.request(store: store)
     }
 
+    /// Wakes the app in the background when HealthKit gets new glance samples (steps, sleep, HRV,
+    /// resting heart rate), so the complications follow without the app being opened. Observer
+    /// queries live only for this launch, so this runs at every launch. `onChange` must finish
+    /// its read before it returns: the completion handler tells the system the work is done.
+    /// Without permission HealthKit delivers nothing and the 15 minute refresh task covers it.
+    func startBackgroundDelivery(onChange: @escaping @Sendable () async -> Void) {
+        guard HKHealthStore.isHealthDataAvailable(), observers.isEmpty else { return }
+        let types: [HKSampleType] = [
+            HKQuantityType(.stepCount), HKCategoryType(.sleepAnalysis),
+            HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.restingHeartRate),
+        ]
+        for type in types {
+            let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completion, error in
+                guard error == nil else { completion(); return }
+                Task {
+                    await onChange()
+                    completion()
+                }
+            }
+            store.execute(query)
+            observers.append(query)
+            store.enableBackgroundDelivery(for: type, frequency: .immediate) { _, _ in }
+        }
+    }
+
+    private var observers: [HKObserverQuery] = []
+
     func read(now: Date, timeZone: TimeZone) async -> (health: WatchHealth, failed: Set<WatchHealthField>) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone

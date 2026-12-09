@@ -1,12 +1,44 @@
 import HealthKit
 import SwiftUI
 import WatchKit
+#if canImport(BeyondRepWatchCore)
+import BeyondRepWatchCore
+#endif
 
 /// Receives the launch the iPhone asks for (`startWatchApp(with:)`) when a
 /// workout starts on the phone. The model decides whether to join.
 final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     /// Set by `BeyondRepWatchApp` once the model exists.
     @MainActor static weak var model: AppModel?
+
+    func applicationDidFinishLaunching() {
+        Self.scheduleRefresh()
+        Task { @MainActor in Self.model?.startBackgroundHealth() }
+    }
+
+    /// Asks the system for the next background refresh; it is a hint, not a promise.
+    static func scheduleRefresh() {
+        WKApplication.shared().scheduleBackgroundRefresh(
+            withPreferredDate: BackgroundRefreshPlan.nextDate(after: Date()), userInfo: nil
+        ) { _ in }
+    }
+
+    /// Background refresh: re-read the watch's HealthKit values (which rewrites the complication
+    /// file and reloads the timelines), schedule the next one and finish the task.
+    func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
+        for task in backgroundTasks {
+            if task is WKApplicationRefreshBackgroundTask {
+                Task { @MainActor in
+                    Self.model?.startBackgroundHealth()
+                    await Self.model?.refreshWatchHealth()
+                    Self.scheduleRefresh()
+                    task.setTaskCompletedWithSnapshot(false)
+                }
+            } else {
+                task.setTaskCompletedWithSnapshot(false)
+            }
+        }
+    }
 
     func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
         Task { @MainActor in
@@ -38,9 +70,11 @@ struct BeyondRepWatchApp: App {
                         model.refresh()
                         model.sendQueued()
                         model.startPeriodicHealthRefresh()
+                        model.startBackgroundHealth()
                         Task { await model.refreshWatchHealth() }
                     } else {
                         model.stopPeriodicHealthRefresh()
+                        WatchAppDelegate.scheduleRefresh()
                     }
                 }
         }

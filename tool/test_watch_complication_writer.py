@@ -26,6 +26,34 @@ def body_of(source: str, signature: str) -> str:
     raise AssertionError(signature)
 
 
+class WatchComplicationBackgroundRefreshTest(unittest.TestCase):
+    """Complications must move without the app being opened (the file is only rewritten
+    by a health read, so the app has to wake in the background to read)."""
+
+    APP = (SOURCES / "App" / "BeyondRepWatchApp.swift").read_text(encoding="utf-8")
+    READER = (SOURCES / "HealthKit" / "HealthGlanceReader.swift").read_text(encoding="utf-8")
+
+    def test_refresh_task_rereads_health_and_schedules_the_next(self):
+        handler = body_of(self.APP, "func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>)")
+        self.assertIn("WKApplicationRefreshBackgroundTask", handler)
+        self.assertIn("refreshWatchHealth()", handler)
+        self.assertIn("scheduleRefresh()", handler)
+        self.assertIn("setTaskCompletedWithSnapshot", handler)
+        self.assertIn("scheduleBackgroundRefresh", self.APP)
+        self.assertIn("BackgroundRefreshPlan.nextDate", self.APP)
+
+    def test_launch_schedules_and_observes_health(self):
+        launch = body_of(self.APP, "func applicationDidFinishLaunching()")
+        self.assertIn("scheduleRefresh()", launch)
+        self.assertIn("startBackgroundHealth()", launch)
+
+    def test_healthkit_background_delivery_covers_the_glance_types(self):
+        for needle in ("HKObserverQuery", "enableBackgroundDelivery", ".stepCount", ".sleepAnalysis",
+                       ".heartRateVariabilitySDNN", ".restingHeartRate"):
+            self.assertIn(needle, self.READER)
+        self.assertIn("completion()", self.READER)
+
+
 class WatchComplicationWriterTest(unittest.TestCase):
     def test_publish_runs_at_the_end_of_refresh_and_in_did_act(self):
         refresh = body_of(APP_MODEL, "func refresh()")

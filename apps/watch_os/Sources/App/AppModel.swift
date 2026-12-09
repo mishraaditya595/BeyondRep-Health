@@ -397,6 +397,7 @@ final class AppModel: ObservableObject {
         healthReadId += 1
         let id = healthReadId
         let read = await healthReader.read(now: Date(), timeZone: .current)
+        lastHealthRead = Date()
         // A newer read started, or the account changed while HealthKit worked.
         guard id == healthReadId, boundAccount?.accountKey == key else { return }
         let before = held ?? HeldWatchHealth(accountKey: key, health: read.health)
@@ -418,6 +419,24 @@ final class AppModel: ObservableObject {
         }
         await refreshWatchHealth()
     }
+
+    /// Keeps the complications current while the app is not open: HealthKit observer queries wake
+    /// the app on new samples, and `BackgroundRefreshPlan` schedules a refresh task as a floor.
+    /// Needs the account binding (nothing is read for an unpaired watch); call at every launch.
+    func startBackgroundHealth() {
+        guard boundAccount != nil else { return }
+        healthReader.startBackgroundDelivery { [weak self] in
+            await self?.backgroundHealthRefresh()
+        }
+    }
+
+    /// One background wake-up: a read within the last minute is reused.
+    func backgroundHealthRefresh() async {
+        guard BackgroundRefreshPlan.shouldRead(now: Date(), lastRead: lastHealthRead) else { return }
+        await refreshWatchHealth()
+    }
+
+    private var lastHealthRead: Date?
 
     func startPeriodicHealthRefresh() {
         guard periodicHealthTask == nil else { return }
