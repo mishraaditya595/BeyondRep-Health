@@ -127,7 +127,7 @@ void main() {
         sessionUuid: sessionId,
         definitionUuid: bodyweight ? null : 'builtin.v1.bench-press',
         nameSnapshot: bodyweight ? 'Push-up' : 'Bench press',
-        muscleSnapshot: bodyweight ? 'Chest' : 'Chest',
+        muscleSnapshot: 'Chest',
         equipmentSnapshot: bodyweight ? 'Bodyweight' : '',
         position: 0,
       ),
