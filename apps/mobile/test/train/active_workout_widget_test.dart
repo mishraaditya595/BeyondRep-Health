@@ -584,6 +584,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder setFields() => find.descendant(
+    of: find.byType(SetEditorTile),
+    matching: find.byType(TextField),
+  );
+
   Future<void> saveSet(WidgetTester tester) async {
     final loadField = tester.widget<TextField>(setFields().at(0));
     if (loadField.controller!.text.trim().isEmpty) {
@@ -594,11 +599,6 @@ void main() {
     await tester.tap(find.byTooltip('Save set 1'));
     await tester.pumpAndSettle();
   }
-
-  Finder setFields() => find.descendant(
-    of: find.byType(SetEditorTile),
-    matching: find.byType(TextField),
-  );
 
   testWidgets('the logger shows no status line while running, Paused when '
       'paused and no stale footer', (tester) async {
