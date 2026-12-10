@@ -11,6 +11,7 @@ import '../catalog/domain/exercise_choices.dart';
 import '../progress/muscle_map.dart';
 import '../progress/muscle_recovery.dart';
 import '../workouts/domain/muscles.dart';
+import 'exercise_history_tab.dart';
 import 'exercise_summary_section.dart';
 import 'favourite_star.dart';
 import 'train_library_state.dart';
@@ -125,18 +126,14 @@ class _DetailState extends State<_Detail> {
             onChanged: (i) => setState(() => _tab = i),
           ),
           const SizedBox(height: 16),
-          if (_tab == 0) _SummaryTab(choice: choice) else const _HistoryTab(),
+          if (_tab == 0)
+            _SummaryTab(choice: choice)
+          else
+            ExerciseHistoryView(exerciseId: choice.id),
         ],
       ),
     );
   }
-}
-
-class _HistoryTab extends StatelessWidget {
-  const _HistoryTab();
-
-  @override
-  Widget build(BuildContext context) => const Text('No sets logged yet.');
 }
 
 class _SummaryTab extends StatelessWidget {
