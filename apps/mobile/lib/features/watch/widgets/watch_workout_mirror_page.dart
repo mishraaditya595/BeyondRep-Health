@@ -149,7 +149,7 @@ class _WatchWorkoutMirrorPageState
     final exerciseDefinitions = {
       for (final definition
           in ref.watch(trainLibraryProvider).asData?.value.exercises ??
-              const <ExerciseRecord>[])
+              const [])
         definition.uuid: definition,
     };
     final top = <Widget>[
