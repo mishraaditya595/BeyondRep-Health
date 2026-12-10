@@ -206,6 +206,7 @@ class _BodyView extends ConsumerWidget {
           NsLineChart(
             color: Theme.of(context).metricColor(NsMetric.body),
             values: dailySlots(body.weightDaily, today, days),
+            connectGaps: true,
             startLabel: formatHealthDate(first),
             endLabel: 'Today',
             semanticsLabel:
