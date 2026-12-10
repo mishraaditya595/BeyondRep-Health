@@ -219,7 +219,9 @@ void main() {
     expect(writes.single.$1.loadGrams, isNull);
   });
 
-  testWidgets('weighted set records an explicitly entered positive load', (tester) async {
+  testWidgets(
+    'weighted set records an explicitly entered positive load',
+    (tester) async {
     await render(tester);
     await tester.enterText(find.byKey(const ValueKey('reps-set-a')), '8');
     await tester.enterText(find.byKey(const ValueKey('weight-set-a')), '60');
