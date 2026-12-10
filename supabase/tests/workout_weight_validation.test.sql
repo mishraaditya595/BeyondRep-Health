@@ -22,12 +22,13 @@ returns jsonb language sql as $$
     'id','00000000-0000-4000-8000-0000000000f2',
     'name','Exercise','position',0,
     'sets',jsonb_build_array(
-     (jsonb_build_object(
-       'id','00000000-0000-4000-8000-0000000000f3',
-       'position',0,'kind','working','status','completed',
-       'reps',8,'input_unit','kg',
-       'completed_at_utc','2026-12-10T05:10:00Z')
-       || p_set))
+     jsonb_build_object(
+      'id','00000000-0000-4000-8000-0000000000f3',
+      'position',0,'kind','working','status','completed',
+      'reps',8,'input_unit','kg',
+      'completed_at_utc','2026-12-10T05:10:00Z')
+     || p_set
+    )
    )
    || case when p_equipment is null then '{}'::jsonb
            else jsonb_build_object('equipment',p_equipment) end
