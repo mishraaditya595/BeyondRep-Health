@@ -11,6 +11,7 @@ import '../catalog/domain/exercise_choices.dart';
 import '../progress/muscle_map.dart';
 import '../progress/muscle_recovery.dart';
 import '../workouts/domain/muscles.dart';
+import 'exercise_summary_section.dart';
 import 'favourite_star.dart';
 import 'train_library_state.dart';
 
@@ -218,7 +219,7 @@ class _SummaryTab extends StatelessWidget {
       ),
     );
 
-    return Column(
+    final about = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (mapped) ...[
@@ -253,6 +254,13 @@ class _SummaryTab extends StatelessWidget {
         facts('Category', category),
         facts('Mode', choice.isCustom ? '' : _modeLabel(choice.mode)),
       ],
+    );
+    return ExercisePerformanceView(
+      exerciseId: choice.id,
+      leading: Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: about,
+      ),
     );
   }
 }

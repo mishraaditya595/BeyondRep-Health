@@ -9,6 +9,8 @@ import 'package:beyondrep/features/catalog/domain/exercise_choices.dart';
 import 'package:beyondrep/features/train/data/training_preferences.dart';
 import 'package:beyondrep/features/train/exercise_detail_page.dart';
 import 'package:beyondrep/objectbox.g.dart';
+import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
+import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,6 +42,9 @@ void main() {
       ProviderScope(
         overrides: [
           objectBoxStoreProvider.overrideWithValue(store),
+          completedWorkoutHistoryProvider.overrideWith(
+            (ref) async => const WorkoutHistorySnapshot(sessions: []),
+          ),
           catalogRepositoryProvider.overrideWithValue(
             StubCatalogRepository(catalog, directory),
           ),

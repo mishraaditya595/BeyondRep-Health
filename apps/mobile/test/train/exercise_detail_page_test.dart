@@ -7,7 +7,9 @@ import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
+import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/muscle_map.dart';
+import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/progress/muscle_recovery.dart';
 import 'package:beyondrep/features/train/exercise_catalog_page.dart';
 import 'package:beyondrep/features/train/exercise_detail_page.dart';
@@ -98,6 +100,9 @@ void main() {
           catalogRepositoryProvider.overrideWithValue(
             StubCatalogRepository(catalog, directory),
           ),
+          completedWorkoutHistoryProvider.overrideWith(
+            (ref) async => const WorkoutHistorySnapshot(sessions: []),
+          ),
           ...overrides,
         ],
         child: MaterialApp(
@@ -145,6 +150,7 @@ void main() {
     expect(find.text('How to'), findsNothing);
     // Starts on Summary.
     expect(find.text('Primary'), findsOneWidget);
+    expect(find.text('No sets logged yet.'), findsOneWidget);
     expect(find.byType(FavouriteStar), findsOneWidget);
 
     await tester.tap(find.text('History'));
@@ -274,6 +280,9 @@ void main() {
       ProviderScope(
         overrides: [
           objectBoxStoreProvider.overrideWithValue(store),
+          completedWorkoutHistoryProvider.overrideWith(
+            (ref) async => const WorkoutHistorySnapshot(sessions: []),
+          ),
           catalogRepositoryProvider.overrideWithValue(
             StubCatalogRepository(
               CatalogState(

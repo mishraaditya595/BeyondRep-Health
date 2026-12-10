@@ -9,6 +9,8 @@ import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_programs.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_templates.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
+import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
+import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/train/exercise_catalog_page.dart';
 import 'package:beyondrep/features/train/exercise_detail_page.dart';
@@ -168,6 +170,9 @@ Future<void> pumpLibraryScreen(
         objectBoxStoreProvider.overrideWithValue(store),
         fakeHealthOverview(FakeHealthOverviewController(null)),
         localNowProvider.overrideWithValue(clock),
+        completedWorkoutHistoryProvider.overrideWith(
+          (ref) async => const WorkoutHistorySnapshot(sessions: []),
+        ),
         ...overrides,
         workoutClockProvider.overrideWithValue(() => clock),
         catalogRepositoryProvider.overrideWithValue(
