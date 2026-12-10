@@ -60,7 +60,7 @@ void main() {
         .map((customPaint) => customPaint.painter)
         .whereType<CustomPainter>()
         .first;
-    return tester.runAsync(() async {
+    final alpha = await tester.runAsync<int>(() async {
       final recorder = PictureRecorder();
       painter.paint(Canvas(recorder), const Size(100, 40));
       final picture = recorder.endRecording();
@@ -69,12 +69,15 @@ void main() {
       image.dispose();
       picture.dispose();
       // Midpoint of the first-to-second recorded segment, between null slots.
-      final pixelData = bytes;
-      if (pixelData == null) {
+      if (bytes == null) {
         throw StateError('Unable to read rendered chart pixels.');
       }
-      return pixelData.getUint8((13 * 100 + 32) * 4 + 3);
+      return bytes.getUint8((13 * 100 + 32) * 4 + 3);
     });
+    if (alpha == null) {
+      throw StateError('Unable to rasterize the chart in the test.');
+    }
+    return alpha;
   }
 
   testWidgets('connectGaps draws across null slots', (tester) async {
