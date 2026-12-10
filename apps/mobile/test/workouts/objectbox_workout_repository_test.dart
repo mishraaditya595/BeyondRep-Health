@@ -114,6 +114,39 @@ void main() {
     expect(repository.getSession(active.uuid)!.sets.single.loadGrams, 60000);
   });
 
+  test('bodyweight rep exercise remains valid without added load', () {
+    final active = start(
+      id: 'bodyweight-session',
+      exerciseId: 'bodyweight-exercise',
+      withDefinition: true,
+    );
+    store.box<ExerciseDefinitionEntity>().put(
+      ExerciseDefinitionEntity(
+        uuid: 'bodyweight-exercise',
+        name: 'Push-up',
+        equipment: 'Bodyweight',
+        inputMode: 'reps_load',
+        createdAtMs: 1,
+        updatedAtMs: 1,
+      ),
+    );
+    final bodyweight = WorkoutSetRecord(
+      uuid: 'bodyweight-set',
+      exerciseUuid: 'bodyweight-exercise',
+      position: 0,
+      kind: WorkoutSetKind.working,
+      status: WorkoutSetStatus.completed,
+      reps: 12,
+      completedAtUtc: DateTime.utc(2026, 10, 24, 10),
+    );
+    repository.saveSet(
+      sessionUuid: active.uuid,
+      set: bodyweight,
+      expectedRevision: active.revision,
+    );
+    expect(repository.getSession(active.uuid)!.sets.single.loadGrams, isNull);
+  });
+
   test('timed exercise remains valid without external load', () {
     final active = start(id: 'timed-session', exerciseId: 'timed-exercise', withDefinition: true);
     store.box<ExerciseDefinitionEntity>().put(
