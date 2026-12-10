@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageByteFormat, PictureRecorder;
+
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/charts/line_chart.dart';
 import 'package:flutter/material.dart';
