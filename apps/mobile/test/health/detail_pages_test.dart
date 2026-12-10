@@ -689,6 +689,10 @@ void main() {
         tester.widget<NsLineChart>(find.byType(NsLineChart)).color,
         _color(NsMetric.body),
       );
+      expect(
+        tester.widget<NsLineChart>(find.byType(NsLineChart)).connectGaps,
+        isTrue,
+      );
     });
 
     testWidgets('a positive rate reads +0.3 kg a week', (tester) async {

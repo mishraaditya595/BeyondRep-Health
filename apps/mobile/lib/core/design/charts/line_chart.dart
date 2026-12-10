@@ -13,6 +13,7 @@ class NsLineChart extends StatelessWidget {
     required this.semanticsLabel,
     required this.color,
     this.dots = false,
+    this.connectGaps = false,
     this.rollingAverage,
     this.band,
     this.height = 120,
@@ -26,6 +27,10 @@ class NsLineChart extends StatelessWidget {
   /// The metric colour: line, dots and (at 0.12 alpha) the band.
   final Color color;
   final bool dots;
+
+  /// Connects recorded values across missing dates without filling those dates.
+  /// X positions remain tied to their original slots.
+  final bool connectGaps;
   final List<double?>? rollingAverage;
   final ({double low, double high, String label})? band;
   final double height;
@@ -51,6 +56,7 @@ class NsLineChart extends StatelessWidget {
                 values: values,
                 color: color,
                 dots: dots,
+                connectGaps: connectGaps,
                 rollingAverage: rollingAverage,
                 averageColor: muted,
                 band: band == null ? null : (low: band!.low, high: band!.high),
@@ -133,6 +139,7 @@ class _LinePainter extends CustomPainter {
     required this.values,
     required this.color,
     this.dots = false,
+    this.connectGaps = false,
     this.rollingAverage,
     this.averageColor,
     this.band,
@@ -144,6 +151,7 @@ class _LinePainter extends CustomPainter {
   final List<double?> values;
   final Color color;
   final bool dots;
+  final bool connectGaps;
   final List<double?>? rollingAverage;
   final Color? averageColor;
   final ({double low, double high})? band;
@@ -203,15 +211,18 @@ class _LinePainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..color = color,
+      connectGaps: connectGaps,
     );
 
     final dotPaint = Paint()..color = color;
+    final recordedCount = values.whereType<double>().length;
     for (var i = 0; i < values.length; i++) {
       final v = values[i];
       if (v == null) continue;
-      final isolated =
-          (i == 0 || values[i - 1] == null) &&
-          (i == values.length - 1 || values[i + 1] == null);
+      final isolated = connectGaps
+          ? recordedCount == 1
+          : (i == 0 || values[i - 1] == null) &&
+                (i == values.length - 1 || values[i + 1] == null);
       // A lone point has no segment to draw, so it always gets a dot.
       if (dots || isolated) {
         canvas.drawCircle(Offset(x(i), y(v)), strokeWidth + 0.5, dotPaint);
@@ -224,14 +235,15 @@ class _LinePainter extends CustomPainter {
     List<double?> series,
     double Function(int) x,
     double Function(double) y,
-    Paint paint,
-  ) {
+    Paint paint, {
+    bool connectGaps = false,
+  }) {
     final path = Path();
     var open = false;
     for (var i = 0; i < series.length; i++) {
       final v = series[i];
       if (v == null) {
-        open = false;
+        if (!connectGaps) open = false;
         continue;
       }
       if (open) {
@@ -249,6 +261,7 @@ class _LinePainter extends CustomPainter {
       old.values != values ||
       old.color != color ||
       old.dots != dots ||
+      old.connectGaps != connectGaps ||
       old.rollingAverage != rollingAverage ||
       old.averageColor != averageColor ||
       old.band != band ||

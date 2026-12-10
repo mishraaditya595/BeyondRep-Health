@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageByteFormat, PictureRecorder;
+
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/charts/line_chart.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +38,56 @@ void main() {
     final dynamic p = painter;
     expect(p.color, Colors.red);
     expect(p.bandColor, Colors.red.withValues(alpha: 0.12));
+  });
+
+  Future<int> alphaAtMidpoint(
+    WidgetTester tester, {
+    required bool connectGaps,
+  }) async {
+    await tester.pumpWidget(
+      _host(
+        NsLineChart(
+          values: const [80, null, null, 79, null, 78],
+          semanticsLabel: 'Weight',
+          color: Colors.pink,
+          connectGaps: connectGaps,
+          height: 40,
+        ),
+      ),
+    );
+    final painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((customPaint) => customPaint.painter)
+        .whereType<CustomPainter>()
+        .first;
+    final alpha = await tester.runAsync<int>(() async {
+      final recorder = PictureRecorder();
+      painter.paint(Canvas(recorder), const Size(100, 40));
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(100, 40);
+      final bytes = await image.toByteData(format: ImageByteFormat.rawRgba);
+      image.dispose();
+      picture.dispose();
+      // Midpoint of the first-to-second recorded segment, between null slots.
+      if (bytes == null) {
+        throw StateError('Unable to read rendered chart pixels.');
+      }
+      return bytes.getUint8((13 * 100 + 32) * 4 + 3);
+    });
+    if (alpha == null) {
+      throw StateError('Unable to rasterize the chart in the test.');
+    }
+    return alpha;
+  }
+
+  testWidgets('connectGaps draws across null slots', (tester) async {
+    expect(await alphaAtMidpoint(tester, connectGaps: true), greaterThan(0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('line chart keeps gaps by default', (tester) async {
+    expect(await alphaAtMidpoint(tester, connectGaps: false), 0);
+    expect(tester.takeException(), isNull);
   });
 
   for (final scale in [1.0, 2.0]) {
