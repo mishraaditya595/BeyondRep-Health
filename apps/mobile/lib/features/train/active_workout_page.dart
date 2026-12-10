@@ -1189,11 +1189,13 @@ class _SetEditorTileState extends State<SetEditorTile> {
         ? 'Enter the reps.'
         : count == null || count < 0
         ? 'Reps must be a whole number.'
-        : widget.requiresLoad && (load == null || load <= 0)
+        : widget.requiresLoad && weight.text.trim().isEmpty
         ? 'Enter a weight greater than zero.'
         : weight.text.trim().isNotEmpty &&
               (load == null || !load.isFinite || load < 0)
         ? 'Weight must be a valid number.'
+        : widget.requiresLoad && load! <= 0
+        ? 'Enter a weight greater than zero.'
         : !dropsOk
         ? 'Give each drop a weight and reps, or remove it.'
         : rpe.text.trim().isNotEmpty && effort == null
