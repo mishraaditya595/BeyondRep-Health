@@ -26,6 +26,7 @@ import 'activity_splits_card.dart';
 import 'finished_workout_format.dart';
 import 'muscle_map.dart';
 import 'muscle_recovery.dart';
+import 'workout_heart_rate_card.dart';
 import '../../core/units/load_units.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
 import '../sync/workout_upload_coordinator.dart';
@@ -290,6 +291,10 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
             ], finished).groups.isNotEmpty) ...[
           const SizedBox(height: 10),
           WorkoutMusclesCard(session),
+        ],
+        if (hasHeartRateGraph(health)) ...[
+          const SizedBox(height: 10),
+          WorkoutHeartRateCard(health: health!, ios: writer.isIos),
         ],
         ..._reflectionSection(context, ref, session, syncFlag),
         if (session.activity == null) ...[
