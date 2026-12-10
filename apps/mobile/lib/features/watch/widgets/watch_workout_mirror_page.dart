@@ -199,7 +199,8 @@ class _WatchWorkoutMirrorPageState
           state: state,
           enabled: enabled,
           firstWorkingNumber: working + 1,
-          requiresLoad: !exercise.isTimed &&
+          requiresLoad:
+              !exercise.isTimed &&
               exerciseRequiresExternalLoad(
                 inputMode:
                     exerciseDefinitions[exercise.exerciseId]?.inputMode ??
