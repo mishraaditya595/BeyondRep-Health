@@ -211,6 +211,12 @@ fun SetPage(
                 align = TextAlign.Center, modifier = Modifier.fillMaxWidth(0.85f),
             )
         }
+        item {
+            BrButton(
+                "Log set", { onLog(if (drops.isEmpty()) shown else shown.copy(drops = drops)) },
+                Modifier.fillMaxWidth(0.85f), prominent = true,
+            )
+        }
         if (canDrop) item(key = "add-drop") { BrButton("+ Drop", { addDrop() }, Modifier.fillMaxWidth(0.85f)) }
         dropFocus?.let { index ->
             item(key = "remove-drop") {
@@ -223,12 +229,6 @@ fun SetPage(
                     Modifier.fillMaxWidth(0.85f),
                 )
             }
-        }
-        item {
-            BrButton(
-                "Log set", { onLog(if (drops.isEmpty()) shown else shown.copy(drops = drops)) },
-                Modifier.fillMaxWidth(0.85f), prominent = true,
-            )
         }
     }
 }
