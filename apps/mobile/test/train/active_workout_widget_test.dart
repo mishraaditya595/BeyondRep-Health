@@ -242,7 +242,8 @@ void main() {
       of: find.byType(SetEditorTile),
       matching: find.byType(TextField),
     );
-    await tester.enterText(fields.at(1), '5'); // reps (load comes first)
+    await tester.enterText(fields.at(0), '60'); // load
+    await tester.enterText(fields.at(1), '5'); // reps
     await tester.ensureVisible(find.byTooltip('Save set 1'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Save set 1'));
@@ -302,7 +303,8 @@ void main() {
       of: find.byType(SetEditorTile),
       matching: find.byType(TextField),
     );
-    await tester.enterText(fields.at(1), '5');
+    await tester.enterText(fields.at(0), '60'); // load
+    await tester.enterText(fields.at(1), '5'); // reps
     await tester.ensureVisible(find.byTooltip('Save set 1'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Save set 1'));
@@ -582,6 +584,10 @@ void main() {
   }
 
   Future<void> saveSet(WidgetTester tester) async {
+    final loadField = tester.widget<TextField>(setFields().at(0));
+    if (loadField.controller!.text.trim().isEmpty) {
+      await tester.enterText(setFields().at(0), '60');
+    }
     await tester.ensureVisible(find.byTooltip('Save set 1'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Save set 1'));
@@ -873,6 +879,7 @@ void main() {
       tester,
       overrides: [workoutActionsProvider.overrideWith(_RefusingActions.new)],
     );
+    await tester.enterText(find.byKey(const ValueKey('weight-set-0')), '60');
     await tester.enterText(find.byKey(const ValueKey('reps-set-0')), '5');
     await tester.tap(find.byTooltip('Save set 1'));
     await tester.pumpAndSettle();
@@ -972,6 +979,10 @@ void main() {
     const question = 'How hard was that? (optional)';
 
     Future<void> tick(WidgetTester tester, int index) async {
+      await tester.enterText(
+        find.byKey(ValueKey('weight-set-$index')),
+        '60',
+      );
       await tester.enterText(find.byKey(ValueKey('reps-set-$index')), '5');
       await tester.ensureVisible(find.byTooltip('Save set ${index + 1}'));
       await tester.pumpAndSettle();
