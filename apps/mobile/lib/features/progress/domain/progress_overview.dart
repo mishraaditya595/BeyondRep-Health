@@ -91,6 +91,7 @@ WeekOverview weekOverview(
   WorkoutHistorySnapshot snapshot,
   DateTime today, {
   List<OutsideWorkout> outside = const [],
+  int? bodyGrams,
 }) {
   final start = _weekStart(today);
   final previous = start.subtract(const Duration(days: 7));
@@ -120,7 +121,7 @@ WeekOverview weekOverview(
     }
   }
   int? volume(List<WorkoutSessionRecord> sessions) {
-    final summary = calculateWorkoutHistory(sessions);
+    final summary = calculateWorkoutHistory(sessions, bodyGrams: bodyGrams);
     return summary.loadedWorkingSets == 0 ? null : summary.loadedVolumeGramReps;
   }
 

@@ -22,6 +22,7 @@ Future<void> showTrainingDaySheet(
   required List<OutsideWorkout> outside,
   required LoadUnit unit,
   required void Function(String route) open,
+  int? bodyGrams,
 }) {
   final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
   final rows =
@@ -31,7 +32,7 @@ Future<void> showTrainingDaySheet(
             start: s.startedAtUtc,
             route: '/progress/workouts/${s.uuid}',
             row: (tap) {
-              final headline = sessionHeadline(s, unit);
+              final headline = sessionHeadline(s, unit, bodyGrams: bodyGrams);
               return NsSessionRow(
                 icon: sessionIcon(s),
                 metric: headline.metric,

@@ -16,6 +16,7 @@ import '../../core/design/section.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../train/exercise_name_link.dart';
 import '../watch/domain/watch_platform.dart';
+import '../health/application/body_weight.dart';
 import '../health/application/own_workout_health.dart';
 import '../health/application/workout_health_export_controller.dart';
 import '../health/data/health_workout_writer.dart';
@@ -118,7 +119,9 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         .where((s) => s.status == WorkoutSetStatus.completed)
         .toList();
     final theme = Theme.of(context);
-    final summary = calculateWorkoutHistory([session]);
+    final summary = calculateWorkoutHistory([
+      session,
+    ], bodyGrams: ref.watch(bodyWeightGramsProvider).value);
     final elapsed = finished.difference(session.startedAtUtc);
     final nowLocal = ref.watch(progressNowProvider).toLocal();
     final today = DateTime.utc(nowLocal.year, nowLocal.month, nowLocal.day);
@@ -131,7 +134,11 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         ? null
         : formatLoadAmount(summary.loadedVolumeGramReps, unit);
     final activity = session.activity;
-    final headline = sessionHeadline(session, unit);
+    final headline = sessionHeadline(
+      session,
+      unit,
+      bodyGrams: ref.watch(bodyWeightGramsProvider).value,
+    );
     final writer = ref.watch(healthWorkoutWriterProvider);
     // iOS: any workout with a receipt holds an HKWorkout the watch saved:
     // its own, or the one it saved while following this phone workout.

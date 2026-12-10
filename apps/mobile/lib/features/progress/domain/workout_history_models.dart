@@ -1,5 +1,6 @@
 import '../../../core/units/load_units.dart';
 import '../../workouts/domain/workout_models.dart';
+import 'bodyweight_volume.dart';
 
 /// Only explicit, locally committed COMPLETED BeyondRep workouts are history.
 class WorkoutHistorySnapshot {
@@ -102,9 +103,13 @@ class ExerciseStrengthTrend {
 /// Pure summaries: use only performed working sets from finished sessions.
 /// Warm-ups, skipped/planned, unknown status/kind and incomplete values never
 /// become strength or volume numbers. No 1RM/calorie claims.
+/// [bodyGrams] is the latest known body weight. With it, bodyweight
+/// exercises count their body part too (see [bodyweightExtraGrams]); without
+/// it they count as before.
 WorkoutHistorySummary calculateWorkoutHistory(
-  Iterable<WorkoutSessionRecord> source,
-) {
+  Iterable<WorkoutSessionRecord> source, {
+  int? bodyGrams,
+}) {
   final sessions = source
       .where(
         (s) => s.status == WorkoutStatus.completed && s.completedAtUtc != null,
@@ -141,6 +146,7 @@ WorkoutHistorySummary calculateWorkoutHistory(
 
   for (final session in sessions) {
     workouts++;
+    volume += bodyweightExtraGrams(session, bodyGrams);
     final exercises = {
       for (final exercise in session.exercises) exercise.uuid: exercise,
     };
@@ -155,6 +161,16 @@ WorkoutHistorySummary calculateWorkoutHistory(
       // Timed sets count as work done but carry no reps, so no loaded volume
       // and no strength-trend point.
       if (set.reps == null) continue;
+      final exercise0 = exercises[set.exerciseUuid];
+      if ((set.loadGrams ?? 0) == 0 &&
+          bodyGrams != null &&
+          bodyGrams > 0 &&
+          exercise0 != null &&
+          bodyweightShare(exercise0) != null) {
+        // Counted by its body part above; no strength-trend point.
+        loadedWorking++;
+        continue;
+      }
       if (set.loadGrams == null) {
         unloadedWorking++;
         continue;

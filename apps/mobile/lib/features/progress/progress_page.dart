@@ -20,6 +20,7 @@ import '../../core/units/load_units.dart';
 
 import '../../core/design/stats.dart';
 import '../watch/domain/watch_platform.dart';
+import '../health/application/body_weight.dart';
 import '../health/application/health_overview.dart';
 import '../health/application/health_summary_controller.dart';
 import '../health/health_format.dart';
@@ -192,7 +193,12 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
   ) {
     final local = ref.watch(progressNowProvider).toLocal();
     final today = DateTime.utc(local.year, local.month, local.day);
-    final week = weekOverview(data, today, outside: outside);
+    final week = weekOverview(
+      data,
+      today,
+      outside: outside,
+      bodyGrams: ref.watch(bodyWeightGramsProvider).value,
+    );
     final month = _month ?? DateTime.utc(today.year, today.month);
     final consistency = monthConsistency(data, today, month, outside: outside);
     final days = trainingCalendar(data, outside, month);
@@ -355,6 +361,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
         sessions: sessions,
         outside: others,
         unit: unit,
+        bodyGrams: ref.read(bodyWeightGramsProvider).value,
         open: open,
       );
     }
@@ -553,7 +560,10 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
       _period,
       ref.watch(progressNowProvider),
     );
-    final summary = calculateWorkoutHistory(sessions);
+    final summary = calculateWorkoutHistory(
+      sessions,
+      bodyGrams: ref.watch(bodyWeightGramsProvider).value,
+    );
     final trends = summary.exerciseTrends;
     final selected = trends.isEmpty
         ? null
@@ -761,7 +771,11 @@ class _SessionRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final headline = sessionHeadline(session, unit);
+    final headline = sessionHeadline(
+      session,
+      unit,
+      bodyGrams: ref.watch(bodyWeightGramsProvider).value,
+    );
     return NsSessionRow(
       icon: sessionIcon(session),
       metric: headline.metric,
