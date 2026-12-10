@@ -1507,6 +1507,8 @@ Implemented in source, **not released or device-verified**. **A database migrati
 | Check | Evidence |
 | --- | --- |
 | Logger: type reps on a working set, tap "Add drop" (or the badge, then "Add a drop"): a drop line appears with 80% of the weight; fill reps; tick the set: one set row, one rest timer for the whole set | not run |
+| On a set that is already ticked, add a drop, type its reps: it saves by itself about a second later (no rest timer, no second tick); removing a drop saves at once; a half-typed drop line shows no error and waits | not run |
+| Tick set 1, then tick set 2: set 1 no longer shows "Add drop" (a drop it already has stays); the latest ticked set still does | not run |
 | A set with 5 drops hides the add buttons; a drop with weight but no reps refuses to save and says why; the x removes a line | not run |
 | Warm-up and timed sets do not offer drops; changing a set with drops to Warm-up removes them | not run |
 | Next session: the Previous column shows "60 x 6" with "↓ 50 x 4" under it; tapping it fills the drops too | not run |

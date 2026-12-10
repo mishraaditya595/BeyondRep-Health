@@ -145,9 +145,46 @@ void main() {
     await tester.tap(find.byTooltip('Remove drop 1'));
     await tester.pumpAndSettle();
     expect(find.text('Drop'), findsNothing);
-    await tester.tap(find.byTooltip('Update set 2'));
-    await tester.pumpAndSettle();
+    // A saved set saves the removal by itself: there is no second tick.
     expect(writes.single.$1.drops, isEmpty);
+    expect(writes.single.$2, isNull);
+  });
+
+  testWidgets('a drop typed on a saved set saves itself, without a rest', (
+    tester,
+  ) async {
+    await pump(tester, _set());
+    await tester.tap(find.text('Add drop'));
+    await tester.pumpAndSettle();
+    // A new line has no reps yet: nothing is written and no error shows.
+    expect(writes, isEmpty);
+    await tester.enterText(
+      find.byKey(const ValueKey('drop-reps-set-b-0')),
+      '4',
+    );
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+    expect(writes.single.$1.drops, [const SetDrop(loadGrams: 47500, reps: 4)]);
+    expect(writes.single.$2, isNull);
+    expect(
+      find.text('Give each drop a weight and reps, or remove it.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a drop on a set not yet ticked waits for the tick', (
+    tester,
+  ) async {
+    await pump(tester, _set(status: WorkoutSetStatus.planned));
+    await tester.tap(find.text('Add drop'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('drop-reps-set-b-0')),
+      '4',
+    );
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+    expect(writes, isEmpty);
   });
 
   testWidgets('no more than five drop lines can be added', (tester) async {
@@ -207,6 +244,33 @@ void main() {
     expect(saved.inputUnit, LoadUnit.lb);
     expect(saved.loadGrams, 60000);
     expect(saved.drops.single.loadGrams, 50000);
+  });
+
+  testWidgets('no new drop is offered once a later set is done', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BeyondRepTheme.build(Brightness.light),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SizedBox(
+              width: 400,
+              child: SetEditorTile(
+                record: _set(drops: const [_drop]),
+                enabled: true,
+                laterSetDone: true,
+                onSave: (s, r) => writes.add((s, r)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Add drop'), findsNothing);
+    // The drop it already has stays visible.
+    expect(find.text('Drop'), findsOneWidget);
   });
 
   testWidgets('allowDrops false hides every drop control', (tester) async {

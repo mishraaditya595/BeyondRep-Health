@@ -841,6 +841,9 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                 enabled: widget.enabled,
                 askEffort: widget.sets[index].uuid == widget.askEffortSetUuid,
                 effortEditable: true,
+                laterSetDone: widget.sets
+                    .skip(index + 1)
+                    .any((s) => s.status == WorkoutSetStatus.completed),
                 timed: timed,
                 now: clock,
                 restSeconds: rest,
@@ -890,6 +893,7 @@ class SetEditorTile extends StatefulWidget {
     this.askEffort = false,
     this.effortEditable = false,
     this.allowDrops = true,
+    this.laterSetDone = false,
     this.now = DateTime.now,
     super.key,
   });
@@ -931,6 +935,10 @@ class SetEditorTile extends StatefulWidget {
   /// Drops may be added to this set. The watch mirror turns it off: a
   /// watch-led set cannot carry drops yet.
   final bool allowDrops;
+
+  /// A later set of the exercise is already done: the person has moved on, so
+  /// no new drop is offered on this one (drops it already has stay visible).
+  final bool laterSetDone;
 
   /// Wall-clock source for the stopwatch.
   final DateTime Function() now;
@@ -1005,6 +1013,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
 
   bool get _canDrop =>
       widget.allowDrops &&
+      !widget.laterSetDone &&
       widget.enabled &&
       !widget.timed &&
       kind == WorkoutSetKind.working &&
@@ -1032,6 +1041,43 @@ class _SetEditorTileState extends State<SetEditorTile> {
 
   void _removeDrop(int index) {
     setState(() => _drops.removeAt(index).dispose());
+    _autoSaveDrops(immediately: true);
+  }
+
+  Timer? _dropSaveTimer;
+
+  /// On a set that is already saved there is no second tick to press for a
+  /// drop, so a valid change to the drop lines saves itself (after a short
+  /// pause while typing). A half-typed line is left alone, never an error.
+  void _autoSaveDrops({bool immediately = false}) {
+    _dropSaveTimer?.cancel();
+    if (widget.record.status != WorkoutSetStatus.completed) return;
+    if (immediately) {
+      _record(silent: true);
+    } else {
+      _dropSaveTimer = Timer(
+        const Duration(milliseconds: 700),
+        () => mounted ? _record(silent: true) : null,
+      );
+    }
+  }
+
+  /// The drops the lines currently hold; an untouched line is no drop, and
+  /// null means a line is half filled in or invalid.
+  List<SetDrop>? _parseDrops() {
+    final drops = <SetDrop>[];
+    for (final d in _drops) {
+      final w = d.weight.text.trim();
+      final r = d.reps.text.trim();
+      if (w.isEmpty && r.isEmpty) continue; // an untouched line is no drop
+      final dw = double.tryParse(w);
+      final dr = int.tryParse(r);
+      if (dw == null || !dw.isFinite || dw < 0 || dr == null || dr < 1) {
+        return null;
+      }
+      drops.add(SetDrop(loadGrams: LoadUnits.toGrams(dw, unit), reps: dr));
+    }
+    return drops;
   }
 
   /// "↓ 50 × 4, 40 × 3" for the Previous column; null when none.
@@ -1067,6 +1113,17 @@ class _SetEditorTileState extends State<SetEditorTile> {
       _effortOpen = false;
     }
     if (sameValues && before.kind == after.kind) {
+      return;
+    }
+    // Our own drop autosave came back: the lines already show it, so keep
+    // them (and any half-typed line below) instead of rebuilding them.
+    if (before.status == after.status &&
+        before.reps == after.reps &&
+        before.loadGrams == after.loadGrams &&
+        before.rpe == after.rpe &&
+        before.inputUnit == after.inputUnit &&
+        before.kind == after.kind &&
+        listEquals(_parseDrops(), after.drops)) {
       return;
     }
     if (sameValues) {
@@ -1121,6 +1178,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _dropSaveTimer?.cancel();
     reps.dispose();
     seconds.dispose();
     weight.dispose();
@@ -1156,7 +1214,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
     setState(() => seconds.text = value.toString());
   }
 
-  void _record() {
+  void _record({bool silent = false}) {
     if (widget.timed) {
       _recordTimed();
       return;
@@ -1168,20 +1226,9 @@ class _SetEditorTileState extends State<SetEditorTile> {
     final effort = rpe.text.trim().isEmpty
         ? null
         : double.tryParse(rpe.text.trim());
-    final drops = <SetDrop>[];
-    var dropsOk = true;
-    for (final d in _drops) {
-      final w = d.weight.text.trim();
-      final r = d.reps.text.trim();
-      if (w.isEmpty && r.isEmpty) continue; // an untouched line is no drop
-      final dw = double.tryParse(w);
-      final dr = int.tryParse(r);
-      if (dw == null || !dw.isFinite || dw < 0 || dr == null || dr < 1) {
-        dropsOk = false;
-        break;
-      }
-      drops.add(SetDrop(loadGrams: LoadUnits.toGrams(dw, unit), reps: dr));
-    }
+    final parsedDrops = _parseDrops();
+    final dropsOk = parsedDrops != null;
+    final drops = parsedDrops ?? const <SetDrop>[];
     final problem = reps.text.trim().isEmpty
         ? 'Enter the reps.'
         : count == null || count < 0
@@ -1194,7 +1241,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
         ? 'Effort (RPE) must be a number.'
         : null;
     if (problem != null) {
-      setState(() => error = problem);
+      if (!silent) setState(() => error = problem);
       return;
     }
     try {
@@ -1220,7 +1267,9 @@ class _SetEditorTileState extends State<SetEditorTile> {
             : null,
       );
     } catch (_) {
-      setState(() => error = 'Check that the values are in the valid range.');
+      if (!silent) {
+        setState(() => error = 'Check that the values are in the valid range.');
+      }
     }
   }
 
@@ -1601,6 +1650,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
             child: NsTextField(
               key: ValueKey('drop-weight-${s.uuid}-$index'),
               controller: draft.weight,
+              onChanged: (_) => _autoSaveDrops(),
               dense: true,
               tabular: true,
               textAlign: TextAlign.center,
@@ -1616,6 +1666,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
             child: NsTextField(
               key: ValueKey('drop-reps-${s.uuid}-$index'),
               controller: draft.reps,
+              onChanged: (_) => _autoSaveDrops(),
               dense: true,
               tabular: true,
               textAlign: TextAlign.center,
