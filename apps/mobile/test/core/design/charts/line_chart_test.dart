@@ -38,26 +38,40 @@ void main() {
     expect(p.bandColor, Colors.red.withValues(alpha: 0.12));
   });
 
-  testWidgets('connectGaps joins recorded values across null slots', (
+  testWidgets('connectGaps draws across null slots but defaults to gaps', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _host(
-        const NsLineChart(
-          values: [80, null, null, 79, null, 78],
-          semanticsLabel: 'Weight',
-          color: Colors.pink,
-          connectGaps: true,
+    Future<int> alphaAtMidpoint({required bool connectGaps}) async {
+      await tester.pumpWidget(
+        _host(
+          NsLineChart(
+            values: const [80, null, null, 79, null, 78],
+            semanticsLabel: 'Weight',
+            color: Colors.pink,
+            connectGaps: connectGaps,
+            height: 40,
+          ),
         ),
-      ),
-    );
-    final painter = tester
-        .widgetList<CustomPaint>(find.byType(CustomPaint))
-        .map((c) => c.painter)
-        .whereType<CustomPainter>()
-        .first;
-    final dynamic p = painter;
-    expect(p.connectGaps, isTrue);
+      );
+      final painter = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((customPaint) => customPaint.painter)
+          .whereType<CustomPainter>()
+          .first;
+      final recorder = PictureRecorder();
+      painter.paint(Canvas(recorder), const Size(100, 40));
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(100, 40);
+      final bytes = await image.toByteData(format: ImageByteFormat.rawRgba);
+      image.dispose();
+      picture.dispose();
+      // Midpoint of the first-to-second recorded segment. It falls between
+      // null slots, away from the measurement markers at either endpoint.
+      return bytes!.getUint8((13 * 100 + 32) * 4 + 3);
+    }
+
+    expect(await alphaAtMidpoint(connectGaps: true), greaterThan(0));
+    expect(await alphaAtMidpoint(connectGaps: false), 0);
     expect(tester.takeException(), isNull);
   });
 
