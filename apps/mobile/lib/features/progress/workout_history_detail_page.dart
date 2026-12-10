@@ -34,6 +34,7 @@ import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/durations.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/workout_models.dart';
+import 'domain/set_pr_badges.dart';
 import 'domain/workout_history_models.dart';
 import 'workout_history_state.dart';
 
@@ -93,6 +94,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               }
               return _detail(
                 context,
+                history,
                 chosen,
                 ref.watch(workoutSyncFlagsProvider)[chosen.uuid],
                 ref,
@@ -106,6 +108,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
 
   Widget _detail(
     BuildContext context,
+    WorkoutHistorySnapshot history,
     WorkoutSessionRecord session,
     WorkoutSyncFlag? syncFlag,
     WidgetRef ref,
@@ -314,6 +317,11 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               session.sets
                   .where((set) => set.exerciseUuid == exercise.uuid)
                   .toList(),
+              setPrBadges(
+                history: history,
+                session: session,
+                exercise: exercise,
+              ),
             ),
             const SizedBox(height: 10),
           ],
@@ -355,8 +363,21 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const NsCardTitle('How it felt'),
-              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Expanded(child: NsCardTitle('How it felt')),
+                  if (!empty)
+                    IconButton(
+                      tooltip: 'Edit how it felt',
+                      icon: const Icon(Icons.edit_outlined),
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      onPressed: edit,
+                    ),
+                ],
+              ),
               if (rating != null)
                 Text(
                   isActivity ? 'Effort $rating/10' : 'Felt $rating/10',
@@ -366,11 +387,11 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 if (rating != null) const SizedBox(height: 6),
                 Text(note),
               ],
-              if (!empty) const SizedBox(height: 4),
-              TextButton(
-                onPressed: edit,
-                child: Text(empty ? 'Add how it felt' : 'Edit'),
-              ),
+              if (empty)
+                TextButton(
+                  onPressed: edit,
+                  child: const Text('Add how it felt'),
+                ),
               if (blocked != null)
                 Text(
                   blocked,
@@ -607,8 +628,8 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     ThemeData theme,
     WorkoutExerciseRecord exercise,
     List<WorkoutSetRecord> sets,
+    Map<String, List<PrKind>> badges,
   ) {
-    final best = bestSetUuid(sets);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -628,14 +649,15 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 ),
               ),
             const SizedBox(height: 10),
-            for (final set in sets) _setRow(theme, set, set.uuid == best),
+            for (final set in sets)
+              _setRow(theme, set, badges[set.uuid] ?? const []),
           ],
         ),
       ),
     );
   }
 
-  Widget _setRow(ThemeData theme, WorkoutSetRecord set, bool best) {
+  Widget _setRow(ThemeData theme, WorkoutSetRecord set, List<PrKind> records) {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor);
     final number = '${set.position + 1}';
     final leading = switch (set.kind) {
@@ -654,7 +676,8 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       excludeSemantics: true,
       label:
           '${set.kind == WorkoutSetKind.warmup ? 'Warm-up' : 'Set $number'}, '
-          '${_label(set)}${best ? ', best set' : ''}',
+          '${_label(set)}'
+          '${records.isEmpty ? '' : ', ${records.map((r) => r.label).join(', ')}'}',
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
@@ -666,8 +689,8 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 child: leading,
               ),
             ),
-            Expanded(child: _setValue(theme, set, best)),
-            if (best) const NsTag('Best'),
+            Expanded(child: _setValue(theme, set, records.isNotEmpty)),
+            if (records.isNotEmpty) Flexible(child: NsTag(records.first.label)),
           ],
         ),
       ),
