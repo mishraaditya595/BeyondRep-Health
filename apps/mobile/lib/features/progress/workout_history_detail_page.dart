@@ -19,7 +19,6 @@ import '../watch/domain/watch_platform.dart';
 import '../health/application/own_workout_health.dart';
 import '../health/application/workout_health_export_controller.dart';
 import '../health/data/health_workout_writer.dart';
-import '../health/domain/own_workout_health.dart';
 import 'activity_route_map.dart';
 import 'edit_reflection_sheet.dart';
 import 'activity_route_state.dart';
@@ -146,7 +145,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 )),
               )
               .value;
-    final healthFacts = _healthFacts(writer.isIos, health);
+    final kcal = health?.activeKcal;
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
@@ -213,18 +212,24 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               children: [
                 const NsCardTitle('Workout details'),
                 const SizedBox(height: 12),
-                NsFactGrid(
-                  facts: [
-                    NsFact(
-                      label: 'Workout time',
-                      value: formatElapsedClock(
-                        elapsed.isNegative ? Duration.zero : elapsed,
+                if (activity != null)
+                  NsFactGrid(
+                    facts: [
+                      NsFact(
+                        label: 'Workout time',
+                        value: formatElapsedClock(
+                          elapsed.isNegative ? Duration.zero : elapsed,
+                        ),
+                        metric: NsMetric.time,
                       ),
-                      metric: NsMetric.time,
-                    ),
-                    if (activity != null)
-                      ..._activityFacts(activity)
-                    else ...[
+                      ..._activityFacts(activity),
+                    ],
+                  )
+                else
+                  NsResponsiveGrid(
+                    minItemWidth: 96,
+                    spacing: 10,
+                    children: [
                       NsFact(
                         label: 'Volume',
                         value: volume,
@@ -241,10 +246,22 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                         value: '${session.exercises.length}',
                       ),
                     ],
-                    ...healthFacts,
-                  ],
-                ),
-                if (healthFacts.isNotEmpty) ...[
+                  ),
+                if (activity == null) ...[
+                  const SizedBox(height: 12),
+                  NsFact(
+                    label: 'Workout time',
+                    value: formatElapsedClock(
+                      elapsed.isNegative ? Duration.zero : elapsed,
+                    ),
+                    metric: NsMetric.time,
+                  ),
+                ],
+                if (kcal != null) ...[
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                  _energyRow(theme, writer.isIos, kcal),
                   const SizedBox(height: 12),
                   Text(
                     writer.isIos ? 'From Apple Health' : 'From Health Connect',
@@ -488,32 +505,35 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     ];
   }
 
-  /// Optional detail: nothing while loading, on failure or without a value.
-  List<NsFact> _healthFacts(bool ios, OwnWorkoutHealth? health) {
-    if (health == null) return const [];
-    return [
-      if (health.averageBpm != null)
-        NsFact(
-          label: 'Avg heart rate',
-          value: '${health.averageBpm}',
-          unit: 'bpm',
-          metric: NsMetric.heart,
-        ),
-      if (health.maxBpm != null)
-        NsFact(
-          label: 'Max heart rate',
-          value: '${health.maxBpm}',
-          unit: 'bpm',
-          metric: NsMetric.heart,
-        ),
-      if (health.activeKcal != null)
-        NsFact(
-          label: ios ? 'Active energy' : 'Calories',
-          value: '${health.activeKcal!.round()}',
-          unit: 'kcal',
-          metric: NsMetric.activity,
-        ),
-    ];
+  /// Active energy (Calories on Android) with a heart icon, full width.
+  /// Only built when health data has energy.
+  Widget _energyRow(ThemeData theme, bool ios, double kcal) {
+    final label = ios ? 'Active energy' : 'Calories';
+    final value = '${kcal.round()}';
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: '$label, $value kcal',
+      child: Row(
+        children: [
+          Icon(
+            Icons.favorite,
+            size: 22,
+            color: theme.metricColor(NsMetric.heart),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
+          const SizedBox(width: 8),
+          Flexible(
+            child: NsMetricValue(
+              value,
+              unit: 'kcal',
+              metric: NsMetric.activity,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _confirmDelete(

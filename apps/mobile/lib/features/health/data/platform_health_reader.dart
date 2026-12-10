@@ -374,8 +374,10 @@ class PlatformHealthReader implements HealthReader {
     final workout = match.value as WorkoutHealthValue;
     int? average;
     int? max;
+    int? min;
+    var samples = const <({DateTime at, int bpm})>[];
     if (await _allowed(HealthDataType.HEART_RATE)) {
-      final beats = [
+      final readings = [
         for (final p in await _health.getHealthDataFromTypes(
           types: [HealthDataType.HEART_RATE],
           startTime: match.dateFrom,
@@ -388,17 +390,25 @@ class PlatformHealthReader implements HealthReader {
               _isOwnSource(p.sourceId) ||
               _isOwnSource(p.sourceName))
             if (p.value case NumericHealthValue(:final numericValue))
-              numericValue.toDouble(),
+              (at: p.dateFrom, value: numericValue.toDouble()),
       ];
+      final beats = [for (final r in readings) r.value];
       if (beats.isNotEmpty) {
         average = (beats.reduce((a, b) => a + b) / beats.length).round();
         max = beats.reduce((a, b) => a > b ? a : b).round();
+        min = beats.reduce((a, b) => a < b ? a : b).round();
+        samples = [
+          for (final r in readings..sort((a, b) => a.at.compareTo(b.at)))
+            (at: r.at, bpm: r.value.round()),
+        ];
       }
     }
     return SeriesData(
       OwnWorkoutHealth(
         averageBpm: average,
         maxBpm: max,
+        minBpm: min,
+        samples: samples,
         activeKcal: _kcalOf(
           workout.totalEnergyBurned,
           workout.totalEnergyBurnedUnit,

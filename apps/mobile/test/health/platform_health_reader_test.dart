@@ -1174,6 +1174,12 @@ void main() {
       expect(data.activeKcal, 212);
       expect(data.averageBpm, 130);
       expect(data.maxBpm, 160);
+      expect(data.minBpm, 100);
+      expect(data.samples, [
+        (at: start.add(const Duration(minutes: 5)), bpm: 100),
+        (at: start.add(const Duration(minutes: 10)), bpm: 130),
+        (at: start.add(const Duration(minutes: 20)), bpm: 160),
+      ]);
       final workoutCall = health.calls.firstWhere(
         (c) => c.types.contains(HealthDataType.WORKOUT),
       );
@@ -1210,6 +1216,15 @@ void main() {
       ];
       final r = await ios().readOwnWorkout('mine', start, end);
       final data = (r as SeriesData<OwnWorkoutHealth?>).data!;
+      expect(data.isEmpty, isTrue);
+      expect(data.minBpm, isNull);
+      expect(data.samples, isEmpty);
+    });
+
+    test('samples alone do not make the health data non-empty', () {
+      final data = OwnWorkoutHealth(
+        samples: [(at: DateTime.utc(2026, 11, 20, 9), bpm: 90)],
+      );
       expect(data.isEmpty, isTrue);
     });
 
@@ -1269,6 +1284,10 @@ void main() {
       final data = (r as SeriesData<OwnWorkoutHealth?>).data!;
       expect(data.averageBpm, 100);
       expect(data.maxBpm, 100);
+      expect(data.minBpm, 100);
+      expect(data.samples, [
+        (at: start.add(const Duration(minutes: 5)), bpm: 100),
+      ]);
       expect(data.activeKcal, isNull);
     });
 
