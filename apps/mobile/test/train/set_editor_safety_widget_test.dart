@@ -265,6 +265,7 @@ void main() {
     redraw(() => current = planned);
     await tester.pump();
     await tester.enterText(find.byKey(const ValueKey('reps-set-a')), '8');
+    await tester.enterText(find.byKey(const ValueKey('weight-set-a')), '60');
     await tester.tap(find.byTooltip('Save set 1'));
     expect(writes, hasLength(1));
     expect(writes.single.$2, 90);
