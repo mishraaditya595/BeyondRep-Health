@@ -5,6 +5,7 @@ import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
+import '../../core/design/tabs.dart';
 import '../catalog/application/exercise_choices_provider.dart';
 import '../catalog/domain/exercise_choices.dart';
 import '../progress/muscle_map.dart';
@@ -14,7 +15,7 @@ import 'favourite_star.dart';
 import 'train_library_state.dart';
 
 /// One exercise: its muscles on the body map, equipment, category, input mode
-/// and technique cues. Custom exercises have no muscle mapping yet.
+/// and its history in two tabs. Custom exercises have no muscle mapping yet.
 class ExerciseDetailPage extends ConsumerWidget {
   const ExerciseDetailPage({
     required this.exerciseId,
@@ -85,8 +86,60 @@ String _modeLabel(String mode) => switch (mode) {
   _ => mode,
 };
 
-class _Detail extends StatelessWidget {
+class _Detail extends StatefulWidget {
   const _Detail({required this.choice});
+
+  final ExerciseChoice choice;
+
+  @override
+  State<_Detail> createState() => _DetailState();
+}
+
+class _DetailState extends State<_Detail> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final choice = widget.choice;
+    final muted = Theme.of(context).mutedColor;
+    // A plain scroll view, not a ListView: a list item merges its whole
+    // subtree into one screen-reader node, which hid the body map label.
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeading(choice.name),
+          if (choice.aliases.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Text(
+                choice.aliases.join(' · '),
+                style: TextStyle(color: muted),
+              ),
+            ),
+          NsTabs(
+            labels: const ['Summary', 'History'],
+            index: _tab,
+            onChanged: (i) => setState(() => _tab = i),
+          ),
+          const SizedBox(height: 16),
+          if (_tab == 0) _SummaryTab(choice: choice) else const _HistoryTab(),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryTab extends StatelessWidget {
+  const _HistoryTab();
+
+  @override
+  Widget build(BuildContext context) => const Text('No sets logged yet.');
+}
+
+class _SummaryTab extends StatelessWidget {
+  const _SummaryTab({required this.choice});
 
   final ExerciseChoice choice;
 
@@ -103,7 +156,6 @@ class _Detail extends StatelessWidget {
     final category = catalog != null
         ? categoryLabel(catalog.category)
         : choice.local?.movementCategory ?? '';
-    final cues = catalog?.cues ?? const <String>[];
     final recovery = MuscleRecovery({
       for (final name in secondary)
         ?muscleFromName(name): secondaryMuscleWeight,
@@ -166,18 +218,9 @@ class _Detail extends StatelessWidget {
       ),
     );
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeading(choice.name),
-        if (choice.aliases.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Text(
-              choice.aliases.join(' · '),
-              style: TextStyle(color: muted),
-            ),
-          ),
         if (mapped) ...[
           muscleList('Primary', primary),
           if (secondary.isNotEmpty) muscleList('Secondary', secondary),
@@ -209,21 +252,6 @@ class _Detail extends StatelessWidget {
         facts('Equipment', choice.equipment),
         facts('Category', category),
         facts('Mode', choice.isCustom ? '' : _modeLabel(choice.mode)),
-        if (cues.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          const SectionHeading('Technique'),
-          for (final cue in cues)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('•  '),
-                  Expanded(child: Text(cue)),
-                ],
-              ),
-            ),
-        ],
       ],
     );
   }

@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/tabs.dart';
+import 'package:beyondrep/features/train/favourite_star.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
@@ -112,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a catalogue exercise shows muscles, details and cues', (
+  testWidgets('a catalogue exercise shows muscles and details, no cues', (
     tester,
   ) async {
     await open(tester, rdl.id, size: const Size(390, 2400));
@@ -127,9 +129,32 @@ void main() {
     expect(find.text('Barbell'), findsOneWidget);
     expect(find.text('Hinge'), findsOneWidget);
     expect(find.text('Reps and weight'), findsOneWidget);
-    expect(find.text('Push the hips back'), findsOneWidget);
-    expect(find.text('Keep the bar close'), findsOneWidget);
+    expect(find.text('Push the hips back'), findsNothing);
+    expect(find.text('Keep the bar close'), findsNothing);
+    expect(find.text('Technique'), findsNothing);
     expect(find.byType(MuscleMap), findsNWidgets(2));
+  });
+
+  testWidgets('the page has Summary and History tabs and no How to', (
+    tester,
+  ) async {
+    await open(tester, rdl.id, size: const Size(390, 2400));
+    expect(find.byType(NsTabs), findsOneWidget);
+    expect(find.text('Summary'), findsOneWidget);
+    expect(find.text('History'), findsOneWidget);
+    expect(find.text('How to'), findsNothing);
+    // Starts on Summary.
+    expect(find.text('Primary'), findsOneWidget);
+    expect(find.byType(FavouriteStar), findsOneWidget);
+
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.text('Primary'), findsNothing);
+    expect(find.byType(FavouriteStar), findsOneWidget);
+
+    await tester.tap(find.text('Summary'));
+    await tester.pumpAndSettle();
+    expect(find.text('Primary'), findsOneWidget);
   });
 
   testWidgets('a load error is an InsightCard and Try again re-reads', (
@@ -220,7 +245,10 @@ void main() {
           '${brightness.name}, $id', (tester) async {
         await open(tester, id, brightness: brightness, textScale: 2.0);
         expect(tester.takeException(), isNull);
-        await tester.drag(find.byType(ListView), const Offset(0, -2000));
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -2000),
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       });
@@ -267,6 +295,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Primary'), findsOneWidget);
-    expect(find.text('Push the hips back'), findsOneWidget);
+    expect(find.text('Summary'), findsOneWidget);
+    expect(find.text('Push the hips back'), findsNothing);
   });
 }
