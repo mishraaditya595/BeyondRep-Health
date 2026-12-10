@@ -74,10 +74,7 @@ void main() {
   }
 
   testWidgets('connectGaps draws across null slots', (tester) async {
-    expect(
-      await alphaAtMidpoint(tester, connectGaps: true),
-      greaterThan(0),
-    );
+    expect(await alphaAtMidpoint(tester, connectGaps: true), greaterThan(0));
     expect(tester.takeException(), isNull);
   });
 
