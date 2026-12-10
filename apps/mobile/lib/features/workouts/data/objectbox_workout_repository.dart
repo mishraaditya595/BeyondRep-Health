@@ -364,7 +364,10 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
         if (!timed && set.durationSeconds != null) {
           throw ArgumentError('Rep exercise takes reps, not seconds');
         }
-        if (definition.inputMode == 'reps_load' &&
+        if (exerciseRequiresExternalLoad(
+              inputMode: definition.inputMode,
+              equipment: definition.equipment,
+            ) &&
             set.status == WorkoutSetStatus.completed &&
             set.reps != null &&
             (set.loadGrams == null || set.loadGrams! <= 0)) {
