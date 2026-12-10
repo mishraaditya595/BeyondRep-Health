@@ -1069,10 +1069,7 @@ void main() {
   );
 
   test('a zero-load weighted set is rejected before entering history', () {
-    expect(
-      () => writeWorkout('zero', loadGrams: 0),
-      throwsArgumentError,
-    );
+    expect(() => writeWorkout('zero', loadGrams: 0), throwsArgumentError);
   });
 
   testWidgets('date and reps are visible on trend, with an lb toggle', (
