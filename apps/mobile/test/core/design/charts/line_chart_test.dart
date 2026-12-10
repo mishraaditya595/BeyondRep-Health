@@ -69,7 +69,11 @@ void main() {
       image.dispose();
       picture.dispose();
       // Midpoint of the first-to-second recorded segment, between null slots.
-      return bytes!.getUint8((13 * 100 + 32) * 4 + 3);
+      final pixelData = bytes;
+      if (pixelData == null) {
+        throw StateError('Unable to read rendered chart pixels.');
+      }
+      return pixelData.getUint8((13 * 100 + 32) * 4 + 3);
     });
   }
 
