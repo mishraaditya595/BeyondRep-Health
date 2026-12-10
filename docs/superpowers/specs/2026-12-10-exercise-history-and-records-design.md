@@ -1,6 +1,6 @@
 # Exercise history and records page (design)
 
-Date 2026-12-10. Requested by Adi. Status: Adi asked 2026-12-10 to drop the How to tab and the technique section; Summary and History only.
+Date 2026-12-10. Requested by Adi. Status: implemented in source 2026-12-10 (not released or device-verified). Adi asked to drop the How to tab and the technique section; Summary and History only.
 
 ## Why
 In Hevy, tapping an exercise during a workout or in a past workout shows its past sets, a progress chart and personal records. Adi wants the same in BeyondRep, in BeyondRep's own copper look.
