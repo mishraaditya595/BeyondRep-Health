@@ -27,6 +27,39 @@ final class SessionMachineTests: XCTestCase {
             reps: reps, loadGrams: load)
     }
 
+    func testDropsTravelOnTheSetEventAndSurviveReplayAndCorrection() throws {
+        var m = try started()
+        let drops = [SetDrop(loadGrams: 40000, reps: 4), SetDrop(loadGrams: 30000, reps: 3)]
+        var values = set(1)
+        values.drops = drops
+        let logged = try m.log(set: values)
+        guard case .setLogged(_, let stored) = logged else { return XCTFail("expected set_logged") }
+        XCTAssertEqual(stored.drops, drops)
+        // Round trip through the strict codec keeps them.
+        let decoded = try WorkoutEventV2(json: logged.jsonData())
+        XCTAssertEqual(decoded, logged)
+        var corrected = values
+        corrected.drops = [SetDrop(loadGrams: 35000, reps: 5)]
+        _ = try m.correct(setId: values.setId, values: corrected)
+        XCTAssertEqual(replay(m.events).sets.first?.drops, corrected.drops)
+        XCTAssertEqual(replay(m.events).volumeGrams, 8 * 60000 + 5 * 35000)
+    }
+
+    func testDropsOnAWarmUpOrTooManyDropsAreRefused() throws {
+        var m = try started()
+        let one = [SetDrop(loadGrams: 40000, reps: 4)]
+        var warmup = set(1)
+        warmup.kind = "warmup"
+        warmup.drops = one
+        XCTAssertThrowsError(try m.log(set: warmup)) { XCTAssertEqual($0 as? SessionError, .invalidCommand) }
+        var many = set(1)
+        many.drops = Array(repeating: one[0], count: 6)
+        XCTAssertThrowsError(try m.log(set: many)) { XCTAssertEqual($0 as? SessionError, .invalidCommand) }
+        var zero = set(1)
+        zero.drops = [SetDrop(loadGrams: 1, reps: 0)]
+        XCTAssertThrowsError(try m.log(set: zero)) { XCTAssertEqual($0 as? SessionError, .invalidCommand) }
+    }
+
     func testSequenceIncreasesByOnePerEvent() throws {
         var m = makeMachine()
         var all = try m.start(

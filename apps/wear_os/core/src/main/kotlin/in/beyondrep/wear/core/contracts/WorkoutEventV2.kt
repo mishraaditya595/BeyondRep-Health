@@ -1,5 +1,6 @@
 package `in`.beyondrep.wear.core.contracts
 
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -15,6 +16,12 @@ data class EventHeader(
     val timeZone: String,
 )
 
+/** The most drops one set can carry (the contract allows 1 to 5). */
+const val MAX_SET_DROPS = 5
+
+/** A lighter load lifted straight after the main reps of the same set (no rest in between). */
+data class SetDrop(val loadGrams: Int, val reps: Int)
+
 /** The values of one logged set (`set_logged`, `set_corrected`, commands). */
 data class SetValues(
     val setId: String,
@@ -26,6 +33,8 @@ data class SetValues(
     val durationSeconds: Int? = null,
     val loadGrams: Int? = null,
     val rpe: Double? = null,
+    /** Events only: up to 5 drops of a working reps set; commands and state never carry them. */
+    val drops: List<SetDrop> = emptyList(),
 ) {
     internal fun toJson(): JsonObject {
         val out = linkedMapOf<String, JsonElement>(
@@ -37,14 +46,34 @@ data class SetValues(
         durationSeconds?.let { out["duration_seconds"] = StrictObject.number(it) }
         loadGrams?.let { out["load_grams"] = StrictObject.number(it) }
         rpe?.let { out["rpe"] = StrictObject.number(it) }
+        if (drops.isNotEmpty()) {
+            out["drops"] = JsonArray(drops.map {
+                JsonObject(mapOf("load_grams" to StrictObject.number(it.loadGrams), "reps" to StrictObject.number(it.reps)))
+            })
+        }
         return JsonObject(out)
     }
 
     internal companion object {
         val requiredKeys = setOf("set_id", "exercise_id", "position", "kind", "input_unit")
         val optionalKeys = setOf("reps", "duration_seconds", "load_grams", "rpe")
+        val eventOptionalKeys = optionalKeys + "drops"
 
-        fun read(o: StrictObject, requireRepsOrSeconds: Boolean = true): SetValues {
+        private fun readDrops(o: StrictObject): List<SetDrop> {
+            val items = o.array("drops", max = MAX_SET_DROPS)
+            if (items.isEmpty()) throw ContractException("invalid_value")
+            return items.map { item ->
+                val d = StrictObject(item, setOf("load_grams", "reps"))
+                SetDrop(d.int("load_grams", max = 100_000_000), d.int("reps", min = 1, max = 10_000))
+            }
+        }
+
+        fun read(
+            o: StrictObject,
+            requireRepsOrSeconds: Boolean = true,
+            allowDrops: Boolean = false,
+        ): SetValues {
+            val drops = if (allowDrops && o.has("drops")) readDrops(o) else emptyList()
             val values = SetValues(
                 setId = o.uuid("set_id"),
                 exerciseId = o.string("exercise_id", max = 128),
@@ -55,7 +84,13 @@ data class SetValues(
                 durationSeconds = o.optionalInt("duration_seconds", min = 1),
                 loadGrams = o.optionalInt("load_grams"),
                 rpe = o.optionalRpe("rpe"),
+                drops = drops,
             )
+            if (drops.isNotEmpty() &&
+                (values.kind != "working" || values.reps == null || values.durationSeconds != null)
+            ) {
+                throw ContractException("invalid_value")
+            }
             if (requireRepsOrSeconds && values.reps == null && values.durationSeconds == null) {
                 throw ContractException("missing_field")
             }
@@ -256,12 +291,12 @@ sealed interface WorkoutEventV2 {
                     )
                 }
                 "set_logged" -> {
-                    val s = StrictObject(p, SetValues.requiredKeys, SetValues.optionalKeys)
-                    SetLogged(header, SetValues.read(s))
+                    val s = StrictObject(p, SetValues.requiredKeys, SetValues.eventOptionalKeys)
+                    SetLogged(header, SetValues.read(s, allowDrops = true))
                 }
                 "set_corrected" -> {
-                    val s = StrictObject(p, SetValues.requiredKeys + "supersedes_event_id", SetValues.optionalKeys)
-                    SetCorrected(header, SetValues.read(s), s.uuid("supersedes_event_id"))
+                    val s = StrictObject(p, SetValues.requiredKeys + "supersedes_event_id", SetValues.eventOptionalKeys)
+                    SetCorrected(header, SetValues.read(s, allowDrops = true), s.uuid("supersedes_event_id"))
                 }
                 "set_skipped" -> SetSkipped(header, StrictObject(p, setOf("set_id")).uuid("set_id"))
                 "rest_started" -> {

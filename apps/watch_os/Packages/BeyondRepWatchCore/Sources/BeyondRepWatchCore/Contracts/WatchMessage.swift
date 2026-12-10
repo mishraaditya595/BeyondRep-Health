@@ -53,7 +53,7 @@ public struct WatchMessage {
     /// The `watch_link/v1` build level this app speaks. Bump it here, in Dart
     /// and in Kotlin (with `contracts/watch_link/v1/link_revision.json`)
     /// whenever a new message type or field is added.
-    public static let linkRevision = 3
+    public static let linkRevision = 4
 
     public var messageId: String
     public var sentAtUtc: String

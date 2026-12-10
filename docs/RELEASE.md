@@ -1513,3 +1513,16 @@ Implemented in source, **not released or device-verified**. **A database migrati
 | Workout history, Progress volume and the muscle recovery map count the drops (volume goes up by load x reps of each drop) | not run |
 | After the DB job: finish a workout with a drop, sign in on a second phone or reinstall: the drop restores on the set; before the job the upload is refused and stays queued | not run |
 | Light, dark, tablet width and large text: drop lines stay aligned with the weight and reps columns | not run |
+
+## Drop sets (PR 2 watches, device checks, none run)
+
+Implemented in source, **not released or device-verified**. Needs PR 1's database migration first (see above). **Ship the phone and both watches from one commit:** the watch link level goes from 3 to 4, so an older phone or watch shows the "update needed" prompt and rejects a message that carries drops.
+
+| Check | Evidence |
+| --- | --- |
+| Apple Watch own workout: on a working set tap "+ Drop"; the crown changes the drop weight (starts at 80% of the weight above), tap its reps box and change reps; Log set once: one rest timer; the set row on the phone shows the drop line | not run |
+| Apple Watch: Remove drop, five drops hide "+ Drop", warm-up and timed sets show no "+ Drop"; the RPE sheet after the set keeps the drops | not run |
+| Wear OS own workout: same checks (rotary crown moves the focused drop box) | not run |
+| Watch workout finished and synced: the phone's history, volume and recovery count the drops; a workout restored on a second phone shows them | not run |
+| Apple Watch or Wear OS following a phone workout: no "+ Drop" is offered; a drop logged on the phone survives when the watch logs the next set | not run |
+| Old phone with new watch (or the reverse): the update prompt shows and nothing is lost | not run |

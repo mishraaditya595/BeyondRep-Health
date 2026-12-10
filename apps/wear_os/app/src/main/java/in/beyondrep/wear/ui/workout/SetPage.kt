@@ -26,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import `in`.beyondrep.wear.core.contracts.MAX_SET_DROPS
+import `in`.beyondrep.wear.core.contracts.SetDrop
 import `in`.beyondrep.wear.core.contracts.SetValues
 import `in`.beyondrep.wear.core.look.WatchLook
 import `in`.beyondrep.wear.core.session.SetInput
@@ -71,10 +73,34 @@ fun SetPage(
     var focus by remember(setId) {
         mutableStateOf(if (timed) SetInput.Field.SECONDS else SetInput.Field.WEIGHT)
     }
+    // Drops of this set (lighter loads lifted straight after the main reps). `dropFocus` is the index
+    // of the drop the crown edits, or null for the main weight and reps.
+    var drops by remember(setId) { mutableStateOf(emptyList<SetDrop>()) }
+    var dropFocus by remember(setId) { mutableStateOf<Int?>(null) }
     fun adjust(field: SetInput.Field, steps: Int) {
         val current = values ?: return
+        val index = dropFocus
+        if (index != null && index in drops.indices) {
+            val drop = drops[index]
+            val probe = current.copy(reps = drop.reps, loadGrams = drop.loadGrams, durationSeconds = null)
+            val applied = SetInput.applying(SetInput.value(field, probe) + steps * SetInput.step(field, unit), field, probe)
+            drops = drops.toMutableList().also {
+                it[index] = SetDrop(loadGrams = applied.loadGrams ?: 0, reps = applied.reps ?: drop.reps)
+            }
+            return
+        }
         val next = SetInput.value(field, current) + steps * SetInput.step(field, unit)
         values = SetInput.applying(next, field, current)
+    }
+    fun addDrop() {
+        val current = values ?: return
+        val last = drops.lastOrNull()
+        val weight = SetInput.displayWeight(last?.loadGrams ?: current.loadGrams, unit)
+        val step = SetInput.step(SetInput.Field.WEIGHT, unit)
+        val lighter = Math.round(weight * 0.8 / step) * step
+        drops = drops + SetDrop(loadGrams = SetInput.grams(lighter, unit) ?: 0, reps = last?.reps ?: (current.reps ?: 10))
+        dropFocus = drops.lastIndex
+        focus = SetInput.Field.WEIGHT
     }
     val stepper = remember { RotaryStepper() }
     val focusRequester = remember { FocusRequester() }
@@ -132,15 +158,21 @@ fun SetPage(
                 if (!timed) {
                     val weight = weightText(SetInput.value(SetInput.Field.WEIGHT, shown))
                     ValueBox(
-                        weight, unit, focus == SetInput.Field.WEIGHT,
+                        weight, unit, dropFocus == null && focus == SetInput.Field.WEIGHT,
                         "Weight $weight ${if (unit == "lb") "pounds" else "kilograms"}",
                         Modifier.weight(1f), { adjust(SetInput.Field.WEIGHT, it) },
-                    ) { focus = SetInput.Field.WEIGHT }
+                    ) {
+                        dropFocus = null
+                        focus = SetInput.Field.WEIGHT
+                    }
                     val reps = SetInput.value(SetInput.Field.REPS, shown).toInt()
                     ValueBox(
-                        "$reps", "reps", focus == SetInput.Field.REPS, "$reps reps", Modifier.weight(1f),
-                        { adjust(SetInput.Field.REPS, it) },
-                    ) { focus = SetInput.Field.REPS }
+                        "$reps", "reps", dropFocus == null && focus == SetInput.Field.REPS, "$reps reps",
+                        Modifier.weight(1f), { adjust(SetInput.Field.REPS, it) },
+                    ) {
+                        dropFocus = null
+                        focus = SetInput.Field.REPS
+                    }
                 } else {
                     val seconds = SetInput.value(SetInput.Field.SECONDS, shown).toInt()
                     ValueBox(
@@ -150,13 +182,54 @@ fun SetPage(
                 }
             }
         }
+        val canDrop = !timed && shown.kind == "working" && drops.size < MAX_SET_DROPS
+        drops.forEachIndexed { index, drop ->
+            item(key = "drop-$index") {
+                Row(Modifier.fillMaxWidth(0.85f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val weight = weightText(SetInput.displayWeight(drop.loadGrams, unit))
+                    ValueBox(
+                        weight, "↓ $unit", dropFocus == index && focus == SetInput.Field.WEIGHT,
+                        "Drop ${index + 1} weight $weight ${if (unit == "lb") "pounds" else "kilograms"}",
+                        Modifier.weight(1f), { adjust(SetInput.Field.WEIGHT, it) },
+                    ) {
+                        dropFocus = index
+                        focus = SetInput.Field.WEIGHT
+                    }
+                    ValueBox(
+                        "${drop.reps}", "reps", dropFocus == index && focus == SetInput.Field.REPS,
+                        "Drop ${index + 1} ${drop.reps} reps", Modifier.weight(1f), { adjust(SetInput.Field.REPS, it) },
+                    ) {
+                        dropFocus = index
+                        focus = SetInput.Field.REPS
+                    }
+                }
+            }
+        }
         item {
             BrText(
                 "Turn the crown · tap the other box to switch", color = Palette.secondary, size = 11,
                 align = TextAlign.Center, modifier = Modifier.fillMaxWidth(0.85f),
             )
         }
-        item { BrButton("Log set", { onLog(shown) }, Modifier.fillMaxWidth(0.85f), prominent = true) }
+        if (canDrop) item(key = "add-drop") { BrButton("+ Drop", { addDrop() }, Modifier.fillMaxWidth(0.85f)) }
+        dropFocus?.let { index ->
+            item(key = "remove-drop") {
+                BrButton(
+                    "Remove drop ${index + 1}",
+                    {
+                        drops = drops.filterIndexed { i, _ -> i != index }
+                        dropFocus = null
+                    },
+                    Modifier.fillMaxWidth(0.85f),
+                )
+            }
+        }
+        item {
+            BrButton(
+                "Log set", { onLog(if (drops.isEmpty()) shown else shown.copy(drops = drops)) },
+                Modifier.fillMaxWidth(0.85f), prominent = true,
+            )
+        }
     }
 }
 

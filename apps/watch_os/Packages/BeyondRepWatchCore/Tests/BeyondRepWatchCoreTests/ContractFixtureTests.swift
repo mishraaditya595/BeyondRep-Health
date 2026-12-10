@@ -32,12 +32,12 @@ final class ContractFixtureTests: XCTestCase {
 
     func testWorkoutSyncV2ValidFixturesRoundTrip() throws {
         try roundTrips(
-            "contracts/workout_sync/v2/fixtures/valid", minimum: 15,
+            "contracts/workout_sync/v2/fixtures/valid", minimum: 17,
             decode: { try WorkoutEventV2(json: $0) }, encode: { try $0.jsonData() })
     }
 
     func testWorkoutSyncV2InvalidFixturesAreRejected() throws {
-        try rejects("contracts/workout_sync/v2/fixtures/invalid", minimum: 14) { _ = try WorkoutEventV2(json: $0) }
+        try rejects("contracts/workout_sync/v2/fixtures/invalid", minimum: 20) { _ = try WorkoutEventV2(json: $0) }
     }
 
     func testV1EnvelopeIsUnsupportedVersion() throws {
@@ -92,7 +92,7 @@ final class ContractFixtureTests: XCTestCase {
             json: FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/deleted_workouts.json"))
         guard case .deletedWorkouts(_, let ids) = deleted.body else { return XCTFail("not deleted_workouts") }
         XCTAssertEqual(ids.count, 2)
-        XCTAssertEqual(deleted.linkRevision, 3)
+        XCTAssertEqual(deleted.linkRevision, 4)
         let legacy = try FixtureLoader.json("contracts/watch_link/v1/fixtures/valid/account_binding.json")
         XCTAssertNil(try WatchMessage(json: legacy).linkRevision)
         XCTAssertEqual(WatchMessage.peekLinkRevision( legacy), 1)

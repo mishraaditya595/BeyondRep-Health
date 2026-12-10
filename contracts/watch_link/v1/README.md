@@ -67,9 +67,9 @@ A workout started on the phone is owned by the phone: `session_state.owner` is `
 1. Drop events whose `event_id` was already seen (the first copy wins), then sort by `sequence`. Delivery order never matters.
 2. `sequence` starts at 0. `gaps` lists every number from 0 to the highest sequence that is missing. Events after a gap are still applied; nothing is invented.
 3. Status starts `active`; `workout_paused`, `workout_resumed`, `workout_completed` and `workout_abandoned` set it in sequence order.
-4. `set_logged` and `set_corrected` replace that set's values (`reps`, `duration_seconds`, `load_grams`, `rpe`) and mark it `completed`; `set_skipped` clears the values and marks it `skipped`. The later event in sequence wins, so a log after a skip counts, and a correction of a correction ends at the last one.
+4. `set_logged` and `set_corrected` replace that set's values (`reps`, `duration_seconds`, `load_grams`, `rpe`, `drops`; a correction that sends no `drops` clears them) and mark it `completed`; `set_skipped` clears the values and marks it `skipped`. The later event in sequence wins, so a log after a skip counts, and a correction of a correction ends at the last one.
 5. `history` lists the id of every event that touched the set, in sequence order. Sets are listed in the order they first appear.
-6. `completed_sets` counts completed **working** sets (with reps or seconds). `volume_grams` is the sum of `reps x load_grams` over completed **working** sets with reps and a load. Warm-up sets and timed sets add nothing. This follows `calculateWorkoutHistory` in `apps/mobile/lib/features/progress/domain/workout_history_models.dart`, which excludes warm-ups.
+6. `completed_sets` counts completed **working** sets (with reps or seconds). `volume_grams` is the sum of `reps x load_grams` over completed **working** sets with reps and a load, plus `reps x load_grams` of each of the set's `drops` (counted only when the set itself has a load). Warm-up sets and timed sets add nothing. This follows `calculateWorkoutHistory` in `apps/mobile/lib/features/progress/domain/workout_history_models.dart`, which excludes warm-ups.
 
 ## Completed cases
 
@@ -103,7 +103,7 @@ A watch-owned completed_workout may carry the existing six-key activity object w
 
 ## Build level (`link_revision`)
 
-Every message may carry `link_revision`, a whole number from 1 to 1000: the `watch_link/v1` build level of the app that sent it. A message without it comes from a build before the field existed and counts as level 1. `schema_version` stays 1: the field is additive, and builds that know it send it on every message. The current level is in [link_revision.json](link_revision.json) (3), and `tool/test_watch_link_contract.py` checks that Dart (`watchLinkRevision`), Swift (`WatchMessage.linkRevision`) and Kotlin (`LINK_REVISION`) all send that number.
+Every message may carry `link_revision`, a whole number from 1 to 1000: the `watch_link/v1` build level of the app that sent it. A message without it comes from a build before the field existed and counts as level 1. `schema_version` stays 1: the field is additive, and builds that know it send it on every message. The current level is in [link_revision.json](link_revision.json) (4), and `tool/test_watch_link_contract.py` checks that Dart (`watchLinkRevision`), Swift (`WatchMessage.linkRevision`) and Kotlin (`LINK_REVISION`) all send that number.
 
 **Bump rule:** raise `current` in `link_revision.json` and the three constants together whenever a change adds a message type or a field an older build would reject (the decoders reject unknown keys), and update the fixtures that carry the level (`valid/account_binding_link_revision.json`, `valid/deleted_workouts*.json` and the `expected` messages in `cases/completed` and `cases/session_state`). A change that only relaxes a rule does not need a bump.
 
@@ -122,6 +122,10 @@ Every message may carry `link_revision`, a whole number from 1 to 1000: the `wat
 Cross-field rules, which JSON Schema cannot express and every decoder checks: `next_position` and `round_length` are both present or both absent; `next_position` is at most `round_length`; `week_start_local_date` is a Sunday; `local_date` is between `week_start_local_date` and six days after it. A missing key means missing, never zero. The object carries no health values.
 
 The phone builds it from the same code as the `widget_snapshot` training section (`buildWidgetWeek`, `buildWidgetRecovery`, `buildWidgetNextWorkout`), so the watch and the phone widgets agree. The Apple Watch and Wear OS decoders keep it in the raw body for the complication code. Builds before level 3 reject the key (the decoders reject unknown keys), like the other additive fields; the receiver's "update the other device" prompt covers it. Fixtures: `valid/plans_snapshot_training*.json`, `invalid/plans_snapshot_training_*`.
+
+## Drop sets (level 4)
+
+A completed working reps set in a `completed_workout` may carry `drops`: 1 to 5 items of `load_grams` (0 to 100000000) and `reps` (1 to 10000), lighter loads lifted straight after the main reps with no rest. Warm-up and timed sets never carry them. The same list is the optional `drops` of a `workout_sync/v2` `set_logged` or `set_corrected` event (see its README). Commands and session state do not carry drops, so a watch that follows a phone workout cannot log them. Cases: `replay/drops_replace_on_correction.json`, `completed/drops_on_a_corrected_set.json`.
 
 ## Complication cases
 

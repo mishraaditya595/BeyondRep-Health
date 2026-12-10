@@ -106,6 +106,11 @@ object CompletedWorkoutBuilder {
                     done.durationSeconds?.let { item["duration_seconds"] = JsonPrimitive(it) }
                     done.loadGrams?.takeIf { it > 0 }?.let { item["load_grams"] = JsonPrimitive(it) }
                     done.rpe?.let { item["rpe"] = StrictObject.number(it) }
+                    if (done.drops.isNotEmpty()) {
+                        item["drops"] = JsonArray(done.drops.map {
+                            JsonObject(mapOf("load_grams" to JsonPrimitive(it.loadGrams), "reps" to JsonPrimitive(it.reps)))
+                        })
+                    }
                     item["completed_at_utc"] = JsonPrimitive(lastOccurred[set.setId] ?: completed)
                 }
                 sets.add(JsonObject(item))
