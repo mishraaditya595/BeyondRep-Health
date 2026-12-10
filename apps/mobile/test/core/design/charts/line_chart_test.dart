@@ -38,6 +38,29 @@ void main() {
     expect(p.bandColor, Colors.red.withValues(alpha: 0.12));
   });
 
+  testWidgets('connectGaps joins recorded values across null slots', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const NsLineChart(
+          values: [80, null, null, 79, null, 78],
+          semanticsLabel: 'Weight',
+          color: Colors.pink,
+          connectGaps: true,
+        ),
+      ),
+    );
+    final painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((c) => c.painter)
+        .whereType<CustomPainter>()
+        .first;
+    final dynamic p = painter;
+    expect(p.connectGaps, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final scale in [1.0, 2.0]) {
     testWidgets('NsLineChart handles null gaps and a single value (x$scale)', (
       tester,
