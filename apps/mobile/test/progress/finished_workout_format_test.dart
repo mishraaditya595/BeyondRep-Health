@@ -237,55 +237,6 @@ void main() {
     });
   });
 
-  group('bestSetUuid', () {
-    test('highest load wins', () {
-      expect(
-        bestSetUuid([_set('a', loadGrams: 50000), _set('b', loadGrams: 60000)]),
-        'b',
-      );
-    });
-
-    test('tie on load goes to more reps', () {
-      expect(
-        bestSetUuid([
-          _set('a', loadGrams: 60000, reps: 5),
-          _set('b', loadGrams: 60000, reps: 8),
-        ]),
-        'b',
-      );
-    });
-
-    test('full tie goes to lower position', () {
-      expect(
-        bestSetUuid([
-          _set('a', position: 3, loadGrams: 60000),
-          _set('b', position: 1, loadGrams: 60000),
-        ]),
-        'b',
-      );
-    });
-
-    test('ignores warm-ups, skipped, zero and missing load, timed', () {
-      expect(
-        bestSetUuid([
-          _set('w', kind: WorkoutSetKind.warmup, loadGrams: 99000),
-          _set('k', status: WorkoutSetStatus.skipped, loadGrams: 99000),
-          _set('z', loadGrams: 0),
-          _set('n'),
-          _set('t', durationSeconds: 60, loadGrams: 99000),
-          _set('p', status: WorkoutSetStatus.planned, loadGrams: 99000),
-          _set('ok', loadGrams: 10000),
-        ]),
-        'ok',
-      );
-    });
-
-    test('null when none', () {
-      expect(bestSetUuid([_set('z', loadGrams: 0)]), isNull);
-      expect(bestSetUuid(const []), isNull);
-    });
-  });
-
   test('paceParts', () {
     expect(paceParts('5:12 /km'), (value: '5:12', unit: '/km'));
     expect(paceParts('24.0 km/h'), (value: '24.0', unit: 'km/h'));

@@ -495,22 +495,24 @@ void main() {
     expect(find.text('Exercises'), findsNWidgets(2)); // grid label and heading
     expect(find.text('Bench press'), findsOneWidget);
     expect(find.textContaining('Historical snapshots'), findsNothing);
-    // The best set's value is training colour and carries one Best tag.
+    // With no earlier workout there is nothing to beat: no badge, no accent.
     final set = tester.widget<NsMetricValue>(
       find.byWidgetPredicate(
         (w) => w is NsMetricValue && w.value == '8 × 62.5',
       ),
     );
     expect(set.unit, 'kg');
-    expect(set.metric, NsMetric.training);
+    expect(set.metric, isNull);
     expect(set.size, NsMetricSize.small);
     expect(
-      find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
-      findsOneWidget,
+      find.byWidgetPredicate(
+        (w) => w is NsTag && (w.label == 'Best' || w.label.startsWith('PR ')),
+      ),
+      findsNothing,
     );
   });
 
-  testWidgets('a warm-up row says Warm-up in muted text and is never Best', (
+  testWidgets('a warm-up row says Warm-up in muted text and is never badged', (
     tester,
   ) async {
     tallView(tester);
@@ -531,8 +533,10 @@ void main() {
       Theme.of(tester.element(find.text('Warm-up'))).mutedColor,
     );
     expect(
-      find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
-      findsOneWidget,
+      find.byWidgetPredicate(
+        (w) => w is NsTag && (w.label == 'Best' || w.label.startsWith('PR ')),
+      ),
+      findsNothing,
     );
     final warm = tester.widget<NsMetricValue>(
       find.byWidgetPredicate(
@@ -634,8 +638,10 @@ void main() {
     expect(tester.widget<Text>(find.text('Skipped')).style?.color, muted);
     expect(tester.widget<Text>(find.text('Not recorded')).style?.color, muted);
     expect(
-      find.byWidgetPredicate((w) => w is NsTag && w.label == 'Best'),
-      findsOneWidget,
+      find.byWidgetPredicate(
+        (w) => w is NsTag && (w.label == 'Best' || w.label.startsWith('PR ')),
+      ),
+      findsNothing,
     );
   });
 

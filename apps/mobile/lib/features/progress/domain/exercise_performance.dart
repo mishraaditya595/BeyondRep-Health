@@ -41,6 +41,13 @@ bool _isRepsOnly(WorkoutSetRecord s) =>
 
 bool _isTimed(WorkoutSetRecord s) => _counts(s) && s.durationSeconds != null;
 
+/// A completed working set with reps and a load: what the weighted records
+/// count.
+bool isLoadedWorkingSet(WorkoutSetRecord s) => _isLoaded(s);
+
+/// A completed working set with a duration: what the timed records count.
+bool isTimedWorkingSet(WorkoutSetRecord s) => _isTimed(s);
+
 int _max(Iterable<int> values) =>
     values.fold(0, (best, v) => v > best ? v : best);
 

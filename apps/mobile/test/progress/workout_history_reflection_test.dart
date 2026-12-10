@@ -119,14 +119,32 @@ void main() {
     expect(find.text('How it felt'), findsOneWidget);
     expect(find.text('Felt 7/10'), findsOneWidget);
     expect(find.text('Strong lifts'), findsOneWidget);
-    expect(find.text('Edit'), findsOneWidget);
+    expect(find.byTooltip('Edit how it felt'), findsOneWidget);
+    expect(find.text('Edit'), findsNothing);
     expect(find.text('Add how it felt'), findsNothing);
+  });
+
+  testWidgets('the pencil is a 48 dp button at the card top-right', (
+    tester,
+  ) async {
+    seed(feel: 7);
+    await mount(tester);
+    final pencil = find.byTooltip('Edit how it felt');
+    final size = tester.getSize(pencil);
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+    final card = tester.getRect(
+      find.ancestor(of: find.text('How it felt'), matching: find.byType(Card)),
+    );
+    expect(tester.getRect(pencil).right, greaterThan(card.right - 24));
+    expect(tester.getRect(pencil).top, lessThan(card.top + 24));
   });
 
   testWidgets('empty shows Add how it felt and never 0', (tester) async {
     seed();
     await mount(tester);
     expect(find.text('Add how it felt'), findsOneWidget);
+    expect(find.byTooltip('Edit how it felt'), findsNothing);
     expect(find.textContaining('Felt'), findsNothing);
     expect(find.textContaining('0/10'), findsNothing);
   });
@@ -141,7 +159,7 @@ void main() {
   testWidgets('edit saves and shows the new values', (tester) async {
     seed(feel: 4, note: 'Tired');
     await mount(tester);
-    await tester.tap(find.text('Edit'));
+    await tester.tap(find.byTooltip('Edit how it felt'));
     await tester.pumpAndSettle();
     expect(find.text('How did it feel?'), findsOneWidget);
     await tester.tap(find.widgetWithText(ChoiceChip, '8'));
@@ -160,7 +178,7 @@ void main() {
   testWidgets('tapping the chosen number clears the rating', (tester) async {
     seed(feel: 4);
     await mount(tester);
-    await tester.tap(find.text('Edit'));
+    await tester.tap(find.byTooltip('Edit how it felt'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, '4'));
     await tester.pumpAndSettle();
@@ -175,7 +193,7 @@ void main() {
   ) async {
     seed(feel: 4);
     await mount(tester);
-    await tester.tap(find.text('Edit'));
+    await tester.tap(find.byTooltip('Edit how it felt'));
     await tester.pumpAndSettle();
     // The workout changes behind the open sheet (for example a restore).
     store.box<WorkoutSessionEntity>().put(
@@ -206,7 +224,7 @@ void main() {
     seed(feel: 4);
     await mount(tester, flags: {workout: WorkoutSyncFlag.needsReview});
     expect(find.text('Resolve the backup conflict first'), findsOneWidget);
-    await tester.tap(find.text('Edit'), warnIfMissed: false);
+    await tester.tap(find.byTooltip('Edit how it felt'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.text('How did it feel?'), findsNothing);
   });
@@ -221,7 +239,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.tap(find.text('Edit'), warnIfMissed: false);
+    await tester.tap(find.byTooltip('Edit how it felt'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.text('How did it feel?'), findsNothing);
   });
@@ -231,7 +249,7 @@ void main() {
     await mount(tester);
     expect(find.text('Windy'), findsOneWidget);
     expect(find.textContaining('Felt'), findsNothing);
-    await tester.tap(find.text('Edit'));
+    await tester.tap(find.byTooltip('Edit how it felt'));
     await tester.pumpAndSettle();
     expect(find.text('How hard was it?'), findsOneWidget);
     await tester.tap(find.widgetWithText(ChoiceChip, '8'));
@@ -257,7 +275,7 @@ void main() {
   ) async {
     seed(feel: 4);
     await mount(tester);
-    await tester.tap(find.text('Edit'));
+    await tester.tap(find.byTooltip('Edit how it felt'));
     await tester.pumpAndSettle();
     final group = find.byWidgetPredicate(
       (w) => w is Semantics && w.properties.label == 'How did it feel?',
@@ -298,7 +316,7 @@ void main() {
       ]);
     }
     await mount(tester);
-    await tester.tap(find.text('Edit'));
+    await tester.tap(find.byTooltip('Edit how it felt'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'More');
     await tester.tap(find.text('Save'));
@@ -335,10 +353,10 @@ void main() {
         textScale: 2,
         size: const Size(390, 800),
       );
-      await tester.scrollUntilVisible(find.text('Edit'), 200);
-      await tester.ensureVisible(find.text('Edit'));
+      await tester.scrollUntilVisible(find.byTooltip('Edit how it felt'), 200);
+      await tester.ensureVisible(find.byTooltip('Edit how it felt'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Edit'));
+      await tester.tap(find.byTooltip('Edit how it felt'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Save'), findsOneWidget);

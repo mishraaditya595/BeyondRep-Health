@@ -57,6 +57,19 @@ WorkoutSessionRecord _session(WorkoutOrigin origin) => WorkoutSessionRecord(
   origin: origin,
 );
 
+/// Health with a drawable heart rate graph: a card would show if it was read.
+OwnWorkoutHealth _withSamples({double? kcal}) => OwnWorkoutHealth(
+  averageBpm: 128,
+  maxBpm: 161,
+  minBpm: 98,
+  activeKcal: kcal,
+  samples: [
+    (at: DateTime.utc(2026, 11, 20, 9, 5), bpm: 98),
+    (at: DateTime.utc(2026, 11, 20, 9, 15), bpm: 128),
+    (at: DateTime.utc(2026, 11, 20, 9, 25), bpm: 161),
+  ],
+);
+
 void main() {
   late FakeHealthReader fake;
 
@@ -105,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows average, max and kcal for an Apple Watch workout', (
+  testWidgets('shows the energy row for an Apple Watch workout', (
     tester,
   ) async {
     fake.ownWorkout = const SeriesData(
@@ -114,14 +127,7 @@ void main() {
     await show(tester);
     expect(find.text('From Apple Health'), findsOneWidget);
     expect(find.text('Workout details'), findsOneWidget);
-    expect(find.bySemanticsLabel('Avg heart rate, 128 bpm'), findsOneWidget);
-    expect(find.bySemanticsLabel('Max heart rate, 161 bpm'), findsOneWidget);
     expect(find.bySemanticsLabel('Active energy, 213 kcal'), findsOneWidget);
-    final avg = tester.widget<NsMetricValue>(
-      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '128'),
-    );
-    expect(avg.metric, NsMetric.heart);
-    expect(avg.unit, 'bpm');
     final energy = tester.widget<NsMetricValue>(
       find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '213'),
     );
@@ -135,8 +141,6 @@ void main() {
     fake.ownWorkout = const SeriesData(OwnWorkoutHealth(activeKcal: 90));
     await show(tester);
     expect(find.text('From Apple Health'), findsOneWidget);
-    expect(find.textContaining('Avg heart rate'), findsNothing);
-    expect(find.textContaining('Max heart rate'), findsNothing);
     expect(find.bySemanticsLabel('Active energy, 90 kcal'), findsOneWidget);
     expect(find.textContaining(' 0 '), findsNothing);
   });
@@ -144,18 +148,19 @@ void main() {
   testWidgets('shows the section for a phone workout that has a receipt', (
     tester,
   ) async {
-    fake.ownWorkout = const SeriesData(OwnWorkoutHealth(averageBpm: 128));
+    fake.ownWorkout = const SeriesData(OwnWorkoutHealth(activeKcal: 128));
     await show(tester, origin: WorkoutOrigin.phone);
     expect(find.text('From Apple Health'), findsOneWidget);
-    expect(find.bySemanticsLabel('Avg heart rate, 128 bpm'), findsOneWidget);
+    expect(find.bySemanticsLabel('Active energy, 128 kcal'), findsOneWidget);
   });
 
   testWidgets('shows no section for a phone workout without a receipt', (
     tester,
   ) async {
-    fake.ownWorkout = const SeriesData(OwnWorkoutHealth(averageBpm: 128));
+    fake.ownWorkout = SeriesData(_withSamples(kcal: 90));
     await show(tester, origin: WorkoutOrigin.phone, receipt: false);
     expect(find.text('From Apple Health'), findsNothing);
+    expect(find.text('Heart rate'), findsNothing);
     expect(fake.ownWorkoutCalls, isEmpty);
   });
 
@@ -163,11 +168,11 @@ void main() {
     'on Android a watch workout without a receipt shows the Watch tag and '
     'no heart rate row',
     (tester) async {
-      fake.ownWorkout = const SeriesData(OwnWorkoutHealth(averageBpm: 128));
+      fake.ownWorkout = SeriesData(_withSamples(kcal: 90));
       await show(tester, receipt: false, ios: false);
       expect(find.text('Watch'), findsOneWidget);
       expect(find.text('Apple Watch'), findsNothing);
-      expect(find.textContaining('Avg heart rate'), findsNothing);
+      expect(find.text('Heart rate'), findsNothing);
       expect(find.text('From Health Connect'), findsNothing);
       expect(fake.ownWorkoutCalls, isEmpty);
     },
@@ -180,8 +185,6 @@ void main() {
     await show(tester, ios: false);
     expect(find.text('From Health Connect'), findsOneWidget);
     expect(find.text('From Apple Health'), findsNothing);
-    expect(find.bySemanticsLabel('Avg heart rate, 128 bpm'), findsOneWidget);
-    expect(find.bySemanticsLabel('Max heart rate, 161 bpm'), findsOneWidget);
     expect(find.bySemanticsLabel('Calories, 213 kcal'), findsOneWidget);
     expect(find.textContaining('Active energy'), findsNothing);
   });
@@ -190,12 +193,10 @@ void main() {
     'on Android a phone workout is never read back, even with an export '
     'receipt (a watch workout overlapping it would show its heart rate)',
     (tester) async {
-      fake.ownWorkout = const SeriesData(
-        OwnWorkoutHealth(averageBpm: 128, maxBpm: 161, activeKcal: 212),
-      );
+      fake.ownWorkout = SeriesData(_withSamples(kcal: 212));
       await show(tester, origin: WorkoutOrigin.phone, ios: false);
       expect(find.text('From Health Connect'), findsNothing);
-      expect(find.textContaining('Avg heart rate'), findsNothing);
+      expect(find.text('Heart rate'), findsNothing);
       expect(find.textContaining('Calories'), findsNothing);
       expect(fake.ownWorkoutCalls, isEmpty);
     },
@@ -203,7 +204,7 @@ void main() {
 
   testWidgets('shows no section while loading or when null', (tester) async {
     final gate = Completer<void>();
-    fake.ownWorkout = const SeriesData(OwnWorkoutHealth(averageBpm: 128));
+    fake.ownWorkout = const SeriesData(OwnWorkoutHealth(activeKcal: 128));
     fake.ownWorkoutGate = gate;
     await tester.pumpWidget(const SizedBox());
     tester.view.physicalSize = const Size(800, 2400);

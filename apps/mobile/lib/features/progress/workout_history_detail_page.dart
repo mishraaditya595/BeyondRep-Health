@@ -19,12 +19,14 @@ import '../watch/domain/watch_platform.dart';
 import '../health/application/own_workout_health.dart';
 import '../health/application/workout_health_export_controller.dart';
 import '../health/data/health_workout_writer.dart';
-import '../health/domain/own_workout_health.dart';
 import 'activity_route_map.dart';
 import 'edit_reflection_sheet.dart';
 import 'activity_route_state.dart';
 import 'activity_splits_card.dart';
 import 'finished_workout_format.dart';
+import 'muscle_map.dart';
+import 'muscle_recovery.dart';
+import 'workout_heart_rate_card.dart';
 import '../../core/units/load_units.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
 import '../sync/workout_upload_coordinator.dart';
@@ -32,6 +34,7 @@ import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/durations.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/workout_models.dart';
+import 'domain/set_pr_badges.dart';
 import 'domain/workout_history_models.dart';
 import 'workout_history_state.dart';
 
@@ -91,6 +94,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               }
               return _detail(
                 context,
+                history,
                 chosen,
                 ref.watch(workoutSyncFlagsProvider)[chosen.uuid],
                 ref,
@@ -104,6 +108,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
 
   Widget _detail(
     BuildContext context,
+    WorkoutHistorySnapshot history,
     WorkoutSessionRecord session,
     WorkoutSyncFlag? syncFlag,
     WidgetRef ref,
@@ -144,7 +149,11 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 )),
               )
               .value;
-    final healthFacts = _healthFacts(writer.isIos, health);
+    final kcal = health?.activeKcal;
+    // Computed once for the card and its visibility; none for an activity.
+    final muscles = activity == null
+        ? MuscleRecovery.fromWorkouts([session], finished)
+        : null;
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
@@ -211,18 +220,24 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               children: [
                 const NsCardTitle('Workout details'),
                 const SizedBox(height: 12),
-                NsFactGrid(
-                  facts: [
-                    NsFact(
-                      label: 'Workout time',
-                      value: formatElapsedClock(
-                        elapsed.isNegative ? Duration.zero : elapsed,
+                if (activity != null)
+                  NsFactGrid(
+                    facts: [
+                      NsFact(
+                        label: 'Workout time',
+                        value: formatElapsedClock(
+                          elapsed.isNegative ? Duration.zero : elapsed,
+                        ),
+                        metric: NsMetric.time,
                       ),
-                      metric: NsMetric.time,
-                    ),
-                    if (activity != null)
-                      ..._activityFacts(activity)
-                    else ...[
+                      ..._activityFacts(activity),
+                    ],
+                  )
+                else
+                  NsResponsiveGrid(
+                    minItemWidth: 96,
+                    spacing: 10,
+                    children: [
                       NsFact(
                         label: 'Volume',
                         value: volume,
@@ -239,10 +254,22 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                         value: '${session.exercises.length}',
                       ),
                     ],
-                    ...healthFacts,
-                  ],
-                ),
-                if (healthFacts.isNotEmpty) ...[
+                  ),
+                if (activity == null) ...[
+                  const SizedBox(height: 12),
+                  NsFact(
+                    label: 'Workout time',
+                    value: formatElapsedClock(
+                      elapsed.isNegative ? Duration.zero : elapsed,
+                    ),
+                    metric: NsMetric.time,
+                  ),
+                ],
+                if (kcal != null) ...[
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                  _energyRow(theme, writer.isIos, kcal),
                   const SizedBox(height: 12),
                   Text(
                     writer.isIos ? 'From Apple Health' : 'From Health Connect',
@@ -265,6 +292,14 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
             session.name,
             session.activity!,
           ),
+        if (muscles != null && muscles.groups.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          WorkoutMusclesCard(muscles),
+        ],
+        if (hasHeartRateGraph(health)) ...[
+          const SizedBox(height: 10),
+          WorkoutHeartRateCard(health: health!, ios: writer.isIos),
+        ],
         ..._reflectionSection(context, ref, session, syncFlag),
         if (session.activity == null) ...[
           const SizedBox(height: 24),
@@ -283,6 +318,11 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               session.sets
                   .where((set) => set.exerciseUuid == exercise.uuid)
                   .toList(),
+              setPrBadges(
+                history: history,
+                session: session,
+                exercise: exercise,
+              ),
             ),
             const SizedBox(height: 10),
           ],
@@ -324,8 +364,21 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const NsCardTitle('How it felt'),
-              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Expanded(child: NsCardTitle('How it felt')),
+                  if (!empty)
+                    IconButton(
+                      tooltip: 'Edit how it felt',
+                      icon: const Icon(Icons.edit_outlined),
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      onPressed: edit,
+                    ),
+                ],
+              ),
               if (rating != null)
                 Text(
                   isActivity ? 'Effort $rating/10' : 'Felt $rating/10',
@@ -335,11 +388,11 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 if (rating != null) const SizedBox(height: 6),
                 Text(note),
               ],
-              if (!empty) const SizedBox(height: 4),
-              TextButton(
-                onPressed: edit,
-                child: Text(empty ? 'Add how it felt' : 'Edit'),
-              ),
+              if (empty)
+                TextButton(
+                  onPressed: edit,
+                  child: const Text('Add how it felt'),
+                ),
               if (blocked != null)
                 Text(
                   blocked,
@@ -479,32 +532,35 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     ];
   }
 
-  /// Optional detail: nothing while loading, on failure or without a value.
-  List<NsFact> _healthFacts(bool ios, OwnWorkoutHealth? health) {
-    if (health == null) return const [];
-    return [
-      if (health.averageBpm != null)
-        NsFact(
-          label: 'Avg heart rate',
-          value: '${health.averageBpm}',
-          unit: 'bpm',
-          metric: NsMetric.heart,
-        ),
-      if (health.maxBpm != null)
-        NsFact(
-          label: 'Max heart rate',
-          value: '${health.maxBpm}',
-          unit: 'bpm',
-          metric: NsMetric.heart,
-        ),
-      if (health.activeKcal != null)
-        NsFact(
-          label: ios ? 'Active energy' : 'Calories',
-          value: '${health.activeKcal!.round()}',
-          unit: 'kcal',
-          metric: NsMetric.activity,
-        ),
-    ];
+  /// Active energy (Calories on Android) with a heart icon, full width.
+  /// Only built when health data has energy.
+  Widget _energyRow(ThemeData theme, bool ios, double kcal) {
+    final label = ios ? 'Active energy' : 'Calories';
+    final value = '${kcal.round()}';
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: '$label, $value kcal',
+      child: Row(
+        children: [
+          Icon(
+            Icons.favorite,
+            size: 22,
+            color: theme.metricColor(NsMetric.heart),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
+          const SizedBox(width: 8),
+          Flexible(
+            child: NsMetricValue(
+              value,
+              unit: 'kcal',
+              metric: NsMetric.activity,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _confirmDelete(
@@ -573,8 +629,8 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     ThemeData theme,
     WorkoutExerciseRecord exercise,
     List<WorkoutSetRecord> sets,
+    Map<String, List<PrKind>> badges,
   ) {
-    final best = bestSetUuid(sets);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -594,14 +650,15 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 ),
               ),
             const SizedBox(height: 10),
-            for (final set in sets) _setRow(theme, set, set.uuid == best),
+            for (final set in sets)
+              _setRow(theme, set, badges[set.uuid] ?? const []),
           ],
         ),
       ),
     );
   }
 
-  Widget _setRow(ThemeData theme, WorkoutSetRecord set, bool best) {
+  Widget _setRow(ThemeData theme, WorkoutSetRecord set, List<PrKind> records) {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor);
     final number = '${set.position + 1}';
     final leading = switch (set.kind) {
@@ -620,7 +677,8 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       excludeSemantics: true,
       label:
           '${set.kind == WorkoutSetKind.warmup ? 'Warm-up' : 'Set $number'}, '
-          '${_label(set)}${best ? ', best set' : ''}',
+          '${_label(set)}'
+          '${records.isEmpty ? '' : ', ${records.map((r) => r.label).join(', ')}'}',
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
@@ -632,8 +690,8 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 child: leading,
               ),
             ),
-            Expanded(child: _setValue(theme, set, best)),
-            if (best) const NsTag('Best'),
+            Expanded(child: _setValue(theme, set, records.isNotEmpty)),
+            if (records.isNotEmpty) Flexible(child: NsTag(records.first.label)),
           ],
         ),
       ),
@@ -652,6 +710,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       value = NsMetricValue(
         formatDurationSeconds(seconds),
         size: NsMetricSize.small,
+        metric: best ? NsMetric.training : null,
       );
     } else if (load == null) {
       value = NsMetricValue(

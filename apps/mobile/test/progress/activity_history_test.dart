@@ -119,7 +119,7 @@ void main() {
     expect(find.textContaining('xercise'), findsNothing);
     expect(find.text('Volume'), findsNothing);
     // Only how it felt can be edited, never the recorded facts (issue #126).
-    expect(find.text('Edit'), findsOneWidget);
+    expect(find.byTooltip('Edit how it felt'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Delete workout'), 200);
     await tester.tap(find.text('Delete workout'));
