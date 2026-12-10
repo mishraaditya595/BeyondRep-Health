@@ -834,7 +834,9 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                       inputMode:
                           definitions[widget.exercise.definitionUuid]?.inputMode ??
                           'reps_load',
-                      equipment: widget.exercise.equipmentSnapshot,
+                      equipment:
+                          definitions[widget.exercise.definitionUuid]?.equipment ??
+                          widget.exercise.equipmentSnapshot,
                     ),
                 now: clock,
                 restSeconds: rest,
