@@ -49,6 +49,7 @@ void main() {
   WorkoutSessionRecord start({
     String id = 'session-1',
     String exerciseId = 'exercise-1',
+    bool withDefinition = false,
   }) {
     repository.createSession(
       uuid: id,
@@ -62,13 +63,14 @@ void main() {
         sessionUuid: id,
         nameSnapshot: 'Bench press',
         position: 0,
+        definitionUuid: withDefinition ? exerciseId : null,
       ),
     );
     return repository.getSession(id)!;
   }
 
   test('weighted exercise requires a positive load at the persistence boundary', () {
-    final active = start(id: 'weighted-session', exerciseId: 'weighted-exercise');
+    final active = start(id: 'weighted-session', exerciseId: 'weighted-exercise', withDefinition: true);
     store.box<ExerciseDefinitionEntity>().put(
       ExerciseDefinitionEntity(
         uuid: 'weighted-exercise',
@@ -113,7 +115,7 @@ void main() {
   });
 
   test('timed exercise remains valid without external load', () {
-    final active = start(id: 'timed-session', exerciseId: 'timed-exercise');
+    final active = start(id: 'timed-session', exerciseId: 'timed-exercise', withDefinition: true);
     store.box<ExerciseDefinitionEntity>().put(
       ExerciseDefinitionEntity(
         uuid: 'timed-exercise',
