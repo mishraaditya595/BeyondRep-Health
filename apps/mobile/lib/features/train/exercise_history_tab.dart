@@ -145,34 +145,46 @@ class _SetRow extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor);
     final warmup = set.kind == WorkoutSetKind.warmup;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              SizedBox(
-                width: 64,
-                child: warmup
-                    ? Text('Warm-up', style: muted)
-                    : Text(
-                        '${set.position + 1}',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-              ),
-              Expanded(child: Text(_value)),
-            ],
-          ),
-          if (set.drops.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 64, top: 2),
-              child: Text(
-                '↓ ${set.drops.map((d) => '${_load(d.loadGrams)} × ${d.reps}').join(', ')}',
-                style: muted,
-              ),
+    final drops = set.drops
+        .map((d) => 'drop ${_load(d.loadGrams)} $_unit × ${d.reps}')
+        .join(', ');
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: [
+        warmup ? 'Warm-up' : 'Set ${set.position + 1}',
+        _value,
+        if (drops.isNotEmpty) drops,
+      ].join(', '),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                SizedBox(
+                  width: 64,
+                  child: warmup
+                      ? Text('Warm-up', style: muted)
+                      : Text(
+                          '${set.position + 1}',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                ),
+                Expanded(child: Text(_value)),
+              ],
             ),
-        ],
+            if (set.drops.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 64, top: 2),
+                child: Text(
+                  '↓ ${set.drops.map((d) => '${_load(d.loadGrams)} × ${d.reps}').join(', ')}',
+                  style: muted,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

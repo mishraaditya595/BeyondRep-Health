@@ -108,7 +108,7 @@ void main() {
     await tester.tap(find.text('Old custom move'));
     await tester.pumpAndSettle();
     expect(find.textContaining('exercise page'), findsNothing);
-    expect(find.bySemanticsLabel('Open Old custom move history'), findsNothing);
+    expect(find.bySemanticsLabel('Open Old custom move'), findsNothing);
     handle.dispose();
   });
 
@@ -117,7 +117,7 @@ void main() {
   ) async {
     final handle = tester.ensureSemantics();
     await mount(tester);
-    final label = find.bySemanticsLabel('Open Lat Pulldown history');
+    final label = find.bySemanticsLabel('Open Lat Pulldown');
     expect(label, findsOneWidget);
     expect(tester.getSemantics(label).flagsCollection.isButton, isTrue);
     final target = find.ancestor(

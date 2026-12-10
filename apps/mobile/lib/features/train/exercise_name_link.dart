@@ -24,7 +24,7 @@ class ExerciseNameLink extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: 'Open $name history',
+      label: 'Open $name',
       excludeSemantics: true,
       onTap: open,
       child: InkWell(

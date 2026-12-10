@@ -158,6 +158,30 @@ void main() {
     expect(find.text('3'), findsNothing);
   });
 
+  testWidgets('set rows read as sentences, drops and warm-ups included', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, [
+      session('s1', 'Back day', older, [
+        set('a', 0, reps: 10, kg: 40, kind: WorkoutSetKind.warmup),
+        set(
+          'b',
+          1,
+          reps: 7,
+          kg: 45,
+          drops: [SetDrop(loadGrams: 35000, reps: 4)],
+        ),
+      ]),
+    ]);
+    expect(find.bySemanticsLabel('Warm-up, 40 kg × 10'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Set 2, 45 kg × 7, drop 35 kg × 4'),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
   testWidgets('timed and bodyweight sets read naturally', (tester) async {
     await pump(tester, [
       session('s1', 'Core', newer, [

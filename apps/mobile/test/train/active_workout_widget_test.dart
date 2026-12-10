@@ -351,10 +351,7 @@ void main() {
           .getAll()
           .single
           .definitionUuid!;
-      expect(
-        find.bySemanticsLabel('Open Barbell bench press history'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('Open Barbell bench press'), findsOneWidget);
       final target = find.ancestor(
         of: find.text('Barbell bench press'),
         matching: find.byType(InkWell),
