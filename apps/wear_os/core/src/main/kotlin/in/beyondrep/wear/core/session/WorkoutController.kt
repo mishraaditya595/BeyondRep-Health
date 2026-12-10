@@ -92,7 +92,7 @@ class WorkoutController private constructor(
         }
     }
 
-    private fun lastValues(setId: String): SetValues? {
+    fun lastValues(setId: String): SetValues? {
         var found: SetValues? = null
         for (event in machine.events.sortedBy { it.header.sequence }) {
             when (event) {

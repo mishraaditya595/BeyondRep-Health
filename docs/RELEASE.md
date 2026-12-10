@@ -1525,4 +1525,5 @@ Implemented in source, **not released or device-verified**. Needs PR 1's databas
 | Wear OS own workout: same checks (rotary crown moves the focused drop box) | not run |
 | Watch workout finished and synced: the phone's history, volume and recovery count the drops; a workout restored on a second phone shows them | not run |
 | Apple Watch or Wear OS following a phone workout: no "+ Drop" is offered; a drop logged on the phone survives when the watch logs the next set | not run |
+| Log a set with a drop on a watch, then fix its reps from the phone's mirror of the watch workout: the drop stays | not run |
 | Old phone with new watch (or the reverse): the update prompt shows and nothing is lost | not run |

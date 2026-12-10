@@ -73,7 +73,11 @@ public enum CommandApplier {
         case "log_set", "correct_set":
             // Both become `set_logged` for a new set and `set_corrected` for
             // one that is already logged (ADR-0012 decision 6).
-            let values = try checkedValues(command.set, in: c.template)
+            // Commands never carry drops, so a phone edit of a watch set keeps the ones already logged.
+            var values = try checkedValues(command.set, in: c.template)
+            if values.drops.isEmpty && values.kind == "working" && values.reps != nil {
+                values.drops = c.lastValues(of: values.setId)?.drops ?? []
+            }
             let seconds = c.restSeconds(forSet: values.setId)
             try c.commit(commandId: id) { m in
                 let event = try m.log(set: values)

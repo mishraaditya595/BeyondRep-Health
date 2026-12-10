@@ -77,9 +77,9 @@ fun SetPage(
     // of the drop the crown edits, or null for the main weight and reps.
     var drops by remember(setId) { mutableStateOf(emptyList<SetDrop>()) }
     var dropFocus by remember(setId) { mutableStateOf<Int?>(null) }
-    fun adjust(field: SetInput.Field, steps: Int) {
+    // `index` is the drop the box belongs to (null for the main weight and reps); the crown uses `dropFocus`.
+    fun adjust(field: SetInput.Field, steps: Int, index: Int? = dropFocus) {
         val current = values ?: return
-        val index = dropFocus
         if (index != null && index in drops.indices) {
             val drop = drops[index]
             val probe = current.copy(reps = drop.reps, loadGrams = drop.loadGrams, durationSeconds = null)
@@ -160,7 +160,7 @@ fun SetPage(
                     ValueBox(
                         weight, unit, dropFocus == null && focus == SetInput.Field.WEIGHT,
                         "Weight $weight ${if (unit == "lb") "pounds" else "kilograms"}",
-                        Modifier.weight(1f), { adjust(SetInput.Field.WEIGHT, it) },
+                        Modifier.weight(1f), { adjust(SetInput.Field.WEIGHT, it, null) },
                     ) {
                         dropFocus = null
                         focus = SetInput.Field.WEIGHT
@@ -168,7 +168,7 @@ fun SetPage(
                     val reps = SetInput.value(SetInput.Field.REPS, shown).toInt()
                     ValueBox(
                         "$reps", "reps", dropFocus == null && focus == SetInput.Field.REPS, "$reps reps",
-                        Modifier.weight(1f), { adjust(SetInput.Field.REPS, it) },
+                        Modifier.weight(1f), { adjust(SetInput.Field.REPS, it, null) },
                     ) {
                         dropFocus = null
                         focus = SetInput.Field.REPS
@@ -190,14 +190,14 @@ fun SetPage(
                     ValueBox(
                         weight, "↓ $unit", dropFocus == index && focus == SetInput.Field.WEIGHT,
                         "Drop ${index + 1} weight $weight ${if (unit == "lb") "pounds" else "kilograms"}",
-                        Modifier.weight(1f), { adjust(SetInput.Field.WEIGHT, it) },
+                        Modifier.weight(1f), { adjust(SetInput.Field.WEIGHT, it, index) },
                     ) {
                         dropFocus = index
                         focus = SetInput.Field.WEIGHT
                     }
                     ValueBox(
                         "${drop.reps}", "reps", dropFocus == index && focus == SetInput.Field.REPS,
-                        "Drop ${index + 1} ${drop.reps} reps", Modifier.weight(1f), { adjust(SetInput.Field.REPS, it) },
+                        "Drop ${index + 1} ${drop.reps} reps", Modifier.weight(1f), { adjust(SetInput.Field.REPS, it, index) },
                     ) {
                         dropFocus = index
                         focus = SetInput.Field.REPS
