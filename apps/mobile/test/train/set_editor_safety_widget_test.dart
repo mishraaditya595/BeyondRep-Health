@@ -35,7 +35,7 @@ void main() {
   late List<(WorkoutSetRecord, int?)> writes;
   late StateSetter redraw;
 
-  Future<void> render(WidgetTester tester) async {
+  Future<void> render(WidgetTester tester, {bool requiresLoad = true}) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -48,7 +48,7 @@ void main() {
                   record: current,
                   enabled: true,
                   onSave: (value, rest) => writes.add((value, rest)),
-                  requiresLoad: true,
+                  requiresLoad: requiresLoad,
                 );
               },
             ),
@@ -207,6 +207,16 @@ void main() {
     await tester.pump();
     expect(writes, isEmpty);
     expect(find.text('Enter a weight greater than zero.'), findsOneWidget);
+  });
+
+  testWidgets('bodyweight set can be recorded without added load', (tester) async {
+    await render(tester, requiresLoad: false);
+    await tester.enterText(find.byKey(const ValueKey('reps-set-a')), '12');
+    await tester.tap(find.byTooltip('Save set 1'));
+    await tester.pump();
+    expect(writes, hasLength(1));
+    expect(writes.single.$1.reps, 12);
+    expect(writes.single.$1.loadGrams, isNull);
   });
 
   testWidgets('weighted set records an explicitly entered positive load', (tester) async {
