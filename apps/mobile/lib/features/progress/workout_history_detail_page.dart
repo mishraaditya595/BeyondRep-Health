@@ -25,6 +25,8 @@ import 'edit_reflection_sheet.dart';
 import 'activity_route_state.dart';
 import 'activity_splits_card.dart';
 import 'finished_workout_format.dart';
+import 'muscle_map.dart';
+import 'muscle_recovery.dart';
 import '../../core/units/load_units.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
 import '../sync/workout_upload_coordinator.dart';
@@ -265,6 +267,13 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
             session.name,
             session.activity!,
           ),
+        if (activity == null &&
+            MuscleRecovery.fromWorkouts([
+              session,
+            ], finished).groups.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          WorkoutMusclesCard(session),
+        ],
         ..._reflectionSection(context, ref, session, syncFlag),
         if (session.activity == null) ...[
           const SizedBox(height: 24),

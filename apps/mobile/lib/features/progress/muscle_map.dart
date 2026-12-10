@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/card_title.dart';
 import '../../core/design/metric_colors.dart';
+import '../workouts/domain/workout_models.dart';
 import 'muscle_recovery.dart';
 
 /// Which side of the body a [MuscleMap] draws.
@@ -292,37 +293,33 @@ class _BodyPainter extends CustomPainter {
       old.detail != detail;
 }
 
-/// "Muscle recovery" card: front and back figures, labels, legend and the
-/// muscle groups trained recently. Reads [muscleRecoveryProvider].
-class MuscleRecoveryCard extends ConsumerWidget {
-  const MuscleRecoveryCard({super.key});
+/// The muscle groups of [recovery] by fatigue level, heaviest level first and
+/// empty levels left out. Within a level the largest load comes first, then
+/// by name.
+Map<FatigueLevel, List<MapEntry<String, double>>> _groupsByLevel(
+  MuscleRecovery recovery,
+) => {
+  for (final level in FatigueLevel.values.reversed)
+    level:
+        <MapEntry<String, double>>[
+          for (final e in recovery.groups.entries)
+            if (fatigueLevelOf(e.value) == level) e,
+        ]..sort((a, b) {
+          final byLoad = b.value.compareTo(a.value);
+          return byLoad != 0 ? byLoad : a.key.compareTo(b.key);
+        }),
+}..removeWhere((_, groups) => groups.isEmpty);
+
+/// Front and back figures side by side with their labels. Excluded from
+/// semantics: the card around it speaks for them.
+class _BodyFigures extends StatelessWidget {
+  const _BodyFigures({required this.recovery});
+
+  final MuscleRecovery recovery;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final recovery = ref.watch(muscleRecoveryProvider);
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Per level, the groups at that level: the largest load first, then by
-    // name.
-    final byLevel = {
-      for (final level in FatigueLevel.values.reversed)
-        level:
-            <MapEntry<String, double>>[
-              for (final e in recovery.groups.entries)
-                if (fatigueLevelOf(e.value) == level) e,
-            ]..sort((a, b) {
-              final byLoad = b.value.compareTo(a.value);
-              return byLoad != 0 ? byLoad : a.key.compareTo(b.key);
-            }),
-    }..removeWhere((_, groups) => groups.isEmpty);
-    final spoken = byLevel.isEmpty
-        ? 'No muscle group trained recently.'
-        : byLevel.entries
-              .map(
-                (e) =>
-                    '${e.key.label} fatigue: '
-                    '${e.value.map((g) => g.key).join(', ')}.',
-              )
-              .join(' ');
     Widget figure(BodySide side, String label) => Flexible(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 170),
@@ -341,6 +338,37 @@ class MuscleRecoveryCard extends ConsumerWidget {
         ),
       ),
     );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        figure(BodySide.front, 'Front'),
+        const SizedBox(width: 20),
+        figure(BodySide.back, 'Back'),
+      ],
+    );
+  }
+}
+
+/// "Muscle recovery" card: front and back figures, labels, legend and the
+/// muscle groups trained recently. Reads [muscleRecoveryProvider].
+class MuscleRecoveryCard extends ConsumerWidget {
+  const MuscleRecoveryCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recovery = ref.watch(muscleRecoveryProvider);
+    final theme = Theme.of(context);
+    final byLevel = _groupsByLevel(recovery);
+    final spoken = byLevel.isEmpty
+        ? 'No muscle group trained recently.'
+        : byLevel.entries
+              .map(
+                (e) =>
+                    '${e.key.label} fatigue: '
+                    '${e.value.map((g) => g.key).join(', ')}.',
+              )
+              .join(' ');
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -352,15 +380,7 @@ class MuscleRecoveryCard extends ConsumerWidget {
             Semantics(
               label: 'Body map. $spoken',
               excludeSemantics: true,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  figure(BodySide.front, 'Front'),
-                  const SizedBox(width: 20),
-                  figure(BodySide.back, 'Back'),
-                ],
-              ),
+              child: _BodyFigures(recovery: recovery),
             ),
             const SizedBox(height: 14),
             SizedBox(
@@ -409,6 +429,80 @@ class MuscleRecoveryCard extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Muscles worked" card of one finished strength workout: what that session
+/// trained, with the same maths as Progress (age zero, so no fade). Build it
+/// only for a session whose [MuscleRecovery.groups] is not empty.
+class WorkoutMusclesCard extends StatelessWidget {
+  const WorkoutMusclesCard(this.session, {super.key});
+
+  final WorkoutSessionRecord session;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final recovery = MuscleRecovery.fromWorkouts([
+      session,
+    ], session.completedAtUtc!);
+    final byLevel = _groupsByLevel(recovery);
+    final lines = [
+      for (final e in byLevel.entries)
+        '${e.key.label}: ${e.value.map((g) => g.key).join(', ')}',
+    ];
+    return Card(
+      child: Semantics(
+        label: 'Muscles worked. ${lines.map((l) => '$l.').join(' ')}',
+        excludeSemantics: true,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const NsCardTitle('Muscles worked'),
+              const SizedBox(height: 14),
+              Column(
+                children: [
+                  _BodyFigures(recovery: recovery),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 20,
+                      runSpacing: 6,
+                      children: [
+                        _Legend(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: .2,
+                          ),
+                          label: 'Not worked',
+                        ),
+                        for (final level in FatigueLevel.values)
+                          _Legend(
+                            color: theme.fatigueColor(level),
+                            label: level.label,
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  for (final line in lines)
+                    Center(
+                      child: Text(
+                        line,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
