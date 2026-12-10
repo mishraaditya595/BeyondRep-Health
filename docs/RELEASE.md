@@ -1545,3 +1545,18 @@ Implemented in source, **not released or device-verified**. UI only: no DB job, 
 | History card tap opens that workout; with the history read failing, "Try again" reloads without blocking the page | not run |
 | Tablet (840 dp and wider): Summary in two columns; light and dark; large text; a screen reader reads the tabs as selected or not and the chart summary | not run |
 
+
+## Finished workout page (device checks, none run)
+
+Implemented in source, **not released or device-verified**. Phone only: no DB job, no migration, no watch or contract change, no new permission, storage or sync. Muscles worked, heart rate (read fresh from the existing own-workout health read and kept in memory only) and PR badges are computed on the phone from data already there. Design: [workout body map](superpowers/specs/2026-12-10-workout-body-map-design.md).
+
+| Check | Evidence |
+| --- | --- |
+| A watch workout shows, in order: Workout details, Muscles worked, Heart rate (graph with start and end time, Low, Avg and High in bpm, source line), How it felt, Exercises | not run |
+| A phone-only strength workout shows Muscles worked but no Heart rate card (and no Active energy row) | not run |
+| A walk or run shows neither Muscles worked nor sets; its own facts stay | not run |
+| Workout details: Volume, Working sets and Exercises in one row, a divider, then a full-width Active energy row with a heart icon (Calories on Android); the row is missing without health data | not run |
+| A set that beats every earlier completed working set of the exercise shows one PR badge (PR weight, PR 1RM, PR set or, for a timed hold, PR time) and a screen reader lists all kinds earned; a tie, the first time doing an exercise and warm-ups show none | not run |
+| Drops sit under their set and count towards PR set; every set, warm-ups and timed sets included, is listed | not run |
+| How it felt: a pencil button (48 dp, "Edit how it felt") at the top right opens the same sheet; with nothing logged the card shows one "Add how it felt" line | not run |
+| Light, dark, tablet (840 dp and wider), 200% text and a screen reader on a workout with all cards | not run |
