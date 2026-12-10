@@ -155,7 +155,11 @@ void main() {
   });
 
   test('timed exercise remains valid without external load', () {
-    final active = start(id: 'timed-session', exerciseId: 'timed-exercise', withDefinition: true);
+    final active = start(
+      id: 'timed-session',
+      exerciseId: 'timed-exercise',
+      withDefinition: true,
+    );
     store.box<ExerciseDefinitionEntity>().put(
       ExerciseDefinitionEntity(
         uuid: 'timed-exercise',
