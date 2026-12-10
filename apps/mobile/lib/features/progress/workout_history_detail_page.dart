@@ -14,6 +14,7 @@ import '../../core/design/metric_value.dart';
 import '../../core/formats.dart';
 import '../../core/design/section.dart';
 import '../../core/design/beyondrep_theme.dart';
+import '../train/exercise_name_link.dart';
 import '../watch/domain/watch_platform.dart';
 import '../health/application/own_workout_health.dart';
 import '../health/application/workout_health_export_controller.dart';
@@ -580,7 +581,11 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            NsCardTitle(exercise.nameSnapshot),
+            ExerciseNameLink(
+              name: exercise.nameSnapshot,
+              definitionUuid: exercise.definitionUuid,
+              style: theme.textTheme.titleMedium,
+            ),
             if (exercise.equipmentSnapshot.isNotEmpty)
               Text(
                 exercise.equipmentSnapshot,
