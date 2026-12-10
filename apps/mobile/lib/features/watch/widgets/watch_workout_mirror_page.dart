@@ -17,6 +17,7 @@ import '../../../core/design/status_line.dart';
 import '../../../core/units/load_units.dart';
 import '../../train/active_workout_page.dart' show AddSetButton, SetEditorTile;
 import '../../train/active_workout_state.dart' show activeWorkoutProvider;
+import '../../train/train_library_state.dart' show trainLibraryProvider;
 import '../../workouts/domain/workout_models.dart';
 import '../application/live_watch_workout.dart';
 import '../domain/live_watch_workout.dart';
@@ -145,6 +146,12 @@ class _WatchWorkoutMirrorPageState
   Widget _body(LiveWatchState state, LiveWatchWorkout workout) {
     final enabled = state.isLive && !workout.isPaused;
     final phoneWorkout = ref.watch(activeWorkoutProvider).value;
+    final exerciseDefinitions = {
+      for (final definition
+          in ref.watch(trainLibraryProvider).asData?.value.exercises ??
+              const <ExerciseRecord>[])
+        definition.uuid: definition,
+    };
     final top = <Widget>[
       _Header(workout: workout, now: _now, stale: state.stale),
       if (phoneWorkout != null) ...[
@@ -192,6 +199,14 @@ class _WatchWorkoutMirrorPageState
           state: state,
           enabled: enabled,
           firstWorkingNumber: working + 1,
+          requiresLoad: !exercise.isTimed &&
+              exerciseRequiresExternalLoad(
+                inputMode:
+                    exerciseDefinitions[exercise.exerciseId]?.inputMode ??
+                    'reps_load',
+                equipment:
+                    exerciseDefinitions[exercise.exerciseId]?.equipment ?? '',
+              ),
           onSave: _save,
           onAddSet: () => _live.addSet(exercise.exerciseId),
           onRetry: _live.retry,
@@ -642,6 +657,7 @@ class _ExerciseCard extends StatelessWidget {
     required this.state,
     required this.enabled,
     required this.firstWorkingNumber,
+    required this.requiresLoad,
     required this.onSave,
     required this.onAddSet,
     required this.onRetry,
@@ -653,6 +669,7 @@ class _ExerciseCard extends StatelessWidget {
   final LiveWatchState state;
   final bool enabled;
   final int firstWorkingNumber;
+  final bool requiresLoad;
   final void Function(WorkoutSetRecord updated) onSave;
   final VoidCallback onAddSet;
   final void Function(String id) onRetry;
@@ -717,6 +734,7 @@ class _ExerciseCard extends StatelessWidget {
                   number: numbers[set.setId],
                   enabled: enabled,
                   timed: exercise.isTimed,
+                  requiresLoad: requiresLoad,
                   restSeconds: 0,
                   allowDrops: false,
                   onSave: (updated, _) => onSave(updated),
