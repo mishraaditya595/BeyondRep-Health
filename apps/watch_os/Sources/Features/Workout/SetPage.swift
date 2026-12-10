@@ -14,6 +14,10 @@ struct SetPage: View {
     @State private var values: SetValues?
     @State private var focus: SetInput.Field = .weight
     @State private var crown: Double = 0
+    /// Drops of this set (lighter loads lifted straight after the main reps). `dropFocus` is the index of
+    /// the drop the crown edits, or nil for the main weight and reps.
+    @State private var drops: [SetDrop] = []
+    @State private var dropFocus: Int?
     @State private var rpeSetId: String?
     @State private var showExercises = false
     @Environment(\.isLuminanceReduced) private var dimmed
@@ -45,7 +49,11 @@ struct SetPage: View {
             isHapticFeedbackEnabled: true
         )
         .onChange(of: crown) { _, value in
-            if let current = values { values = SetInput.applying(value, to: focus, values: current) }
+            if let index = dropFocus, drops.indices.contains(index) {
+                drops[index] = SetInput.applying(value, to: focus, drop: drops[index], unit: unit)
+            } else if let current = values {
+                values = SetInput.applying(value, to: focus, values: current)
+            }
         }
         .sheet(item: Binding(get: { rpeSetId.map(RpeTarget.init) }, set: { rpeSetId = $0?.id })) { target in
             RpeSheet(
@@ -102,13 +110,39 @@ struct SetPage: View {
                         label: "\(Int(SetInput.value(of: .seconds, in: values))) seconds")
                 }
             }
+            ForEach(drops.indices, id: \.self) { index in
+                HStack(spacing: 6) {
+                    dropBox(
+                        text: Self.weightText(SetInput.value(of: .weight, in: drops[index], unit: unit)),
+                        caption: "\u{2193} \(unit)", index: index, field: .weight,
+                        label: "Drop \(index + 1) weight \(Self.weightText(SetInput.value(of: .weight, in: drops[index], unit: unit))) \(unit == "lb" ? "pounds" : "kilograms")")
+                    dropBox(
+                        text: "\(drops[index].reps)", caption: "reps", index: index, field: .reps,
+                        label: "Drop \(index + 1) \(drops[index].reps) reps")
+                }
+            }
             Text("Turn the crown \u{00B7} tap the other box to switch")
                 .font(.caption2)
                 .foregroundStyle(Palette.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+            if !timed && values.kind == "working" && drops.count < maxSetDrops {
+                Button("+ Drop") { addDrop(values) }
+                    .frame(minHeight: 44)
+            }
+            if let index = dropFocus {
+                Button("Remove drop \(index + 1)") {
+                    drops.remove(at: index)
+                    dropFocus = nil
+                    focus = .weight
+                    syncCrown()
+                }
+                .frame(minHeight: 44)
+            }
             Button {
-                log(values)
+                var out = values
+                out.drops = drops
+                log(out)
             } label: {
                 Text("Log set")
                     .font(.footnote.weight(.bold))
@@ -120,6 +154,7 @@ struct SetPage: View {
 
     private func box(text: String, caption: String, field: SetInput.Field, label: String) -> some View {
         Button {
+            dropFocus = nil
             focus = field
             syncCrown()
         } label: {
@@ -137,11 +172,46 @@ struct SetPage: View {
             .background(Palette.surface, in: RoundedRectangle(cornerRadius: 10))
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
-                    .stroke(focus == field ? Palette.performance : Color.clear, lineWidth: 2))
+                    .stroke(dropFocus == nil && focus == field ? Palette.performance : Color.clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-        .accessibilityAddTraits(focus == field ? .isSelected : [])
+        .accessibilityAddTraits(dropFocus == nil && focus == field ? .isSelected : [])
+    }
+
+    private func dropBox(text: String, caption: String, index: Int, field: SetInput.Field, label: String) -> some View {
+        let selected = dropFocus == index && focus == field
+        return Button {
+            dropFocus = index
+            focus = field
+            syncCrown()
+        } label: {
+            VStack(spacing: 0) {
+                Text(text)
+                    .font(.title3.weight(.bold).monospacedDigit())
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                    .foregroundStyle(Palette.ink)
+                Text(caption)
+                    .font(.caption2)
+                    .foregroundStyle(Palette.secondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Palette.surface, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(selected ? Palette.performance : Color.clear, lineWidth: 2))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func addDrop(_ values: SetValues) {
+        drops.append(SetInput.nextDrop(after: drops, values: values))
+        dropFocus = drops.count - 1
+        focus = .weight
+        syncCrown()
     }
 
     private var allDone: some View {
@@ -177,13 +247,19 @@ struct SetPage: View {
             return
         }
         let next = controller.cursor.prefill(for: position, unit: model.inputUnit)
+        drops = []
+        dropFocus = nil
         values = next
         focus = position.exercise.kind == "duration" ? .seconds : .weight
         syncCrown()
     }
 
     private func syncCrown() {
-        if let values { crown = SetInput.value(of: focus, in: values) }
+        if let index = dropFocus, drops.indices.contains(index) {
+            crown = SetInput.value(of: focus, in: drops[index], unit: unit)
+        } else if let values {
+            crown = SetInput.value(of: focus, in: values)
+        }
     }
 
     static func weightText(_ value: Double) -> String {

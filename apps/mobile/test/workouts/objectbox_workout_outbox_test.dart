@@ -1206,6 +1206,56 @@ void main() {
     },
   );
 
+  test('drops are sent as a drops array only when a set has some', () {
+    final active = engine.startWorkout(
+      sessionUuid: workoutId,
+      quickName: 'Push',
+      startedAtUtc: DateTime.utc(2026, 10, 25, 9),
+      originalOffsetMinutes: 0,
+    );
+    repository.addExercise(
+      WorkoutExerciseRecord(
+        uuid: exerciseId,
+        sessionUuid: workoutId,
+        nameSnapshot: 'Bench press',
+        position: 0,
+      ),
+    );
+    var revision = repository.getSession(active.uuid)!.revision;
+    for (final (i, drops) in [
+      (0, const [SetDrop(loadGrams: 50000, reps: 4)]),
+      (1, const <SetDrop>[]),
+    ]) {
+      repository.saveSet(
+        sessionUuid: workoutId,
+        expectedRevision: revision,
+        set: WorkoutSetRecord(
+          uuid: i == 0 ? setId : 'b0000000-0000-4000-8000-000000000002',
+          exerciseUuid: exerciseId,
+          position: i,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.completed,
+          reps: 6,
+          loadGrams: 60000,
+          completedAtUtc: DateTime.utc(2026, 10, 25, 9, 15 + i),
+          drops: drops,
+        ),
+      );
+      revision = repository.getSession(workoutId)!.revision;
+    }
+    engine.finishWorkout(
+      workoutId,
+      expectedRevision: revision,
+      finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+    );
+    final dto = jsonDecode(outbox.pending().single.payloadJson) as Map;
+    final sets = ((dto['exercises'] as List).single as Map)['sets'] as List;
+    expect((sets[0] as Map)['drops'], [
+      {'load_grams': 50000, 'reps': 4},
+    ]);
+    expect((sets[1] as Map).containsKey('drops'), isFalse);
+  });
+
   test('a completed timed set sends duration_seconds and no reps value', () {
     store.box<ExerciseDefinitionEntity>().put(
       ExerciseDefinitionEntity(

@@ -54,4 +54,22 @@ final class SetInputTests: XCTestCase {
         XCTAssertEqual(SetInput.value(of: .reps, in: values), 8)
         XCTAssertEqual(SetInput.value(of: .seconds, in: values), 30)
     }
+
+    func testNextDropIsEightyPercentOfTheLineAboveRoundedToTheStep() {
+        let kg = SetValues(setId: "s", exerciseId: "e", position: 0, reps: 6, loadGrams: 60000)
+        let first = SetInput.nextDrop(after: [], values: kg)
+        XCTAssertEqual(first, SetDrop(loadGrams: 47500, reps: 6))
+        let second = SetInput.nextDrop(after: [SetDrop(loadGrams: 47500, reps: 4)], values: kg)
+        XCTAssertEqual(second, SetDrop(loadGrams: 37500, reps: 4))
+        let lb = SetValues(setId: "s", exerciseId: "e", position: 0, inputUnit: "lb", reps: 8, loadGrams: 61235)
+        XCTAssertEqual(SetInput.nextDrop(after: [], values: lb), SetDrop(loadGrams: 49895, reps: 8))
+    }
+
+    func testApplyingToADropClampsAndKeepsTheOtherField() {
+        let drop = SetDrop(loadGrams: 40000, reps: 4)
+        XCTAssertEqual(SetInput.applying(45, to: .weight, drop: drop, unit: "kg"), SetDrop(loadGrams: 45000, reps: 4))
+        XCTAssertEqual(SetInput.applying(6, to: .reps, drop: drop, unit: "kg"), SetDrop(loadGrams: 40000, reps: 6))
+        XCTAssertEqual(SetInput.applying(0, to: .weight, drop: drop, unit: "kg").loadGrams, 0)
+        XCTAssertEqual(SetInput.value(of: .weight, in: drop, unit: "kg"), 40)
+    }
 }

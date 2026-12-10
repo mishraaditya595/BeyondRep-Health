@@ -90,6 +90,17 @@ class CommandApplierTest {
     }
 
     @Test
+    fun aPhoneCorrectionKeepsTheDropsLoggedOnTheWatch() {
+        val c = start()
+        val drops = listOf(`in`.beyondrep.wear.core.contracts.SetDrop(loadGrams = 40000, reps = 4))
+        c.log(values(c, 1).copy(drops = drops))
+        assertEquals(CommandOutcome.Applied, c.apply(message(c, "correct_set", set = values(c, 1, reps = 7))))
+        assertEquals("set_corrected", eventTypes(c).last())
+        assertEquals(7, c.state.sets.first().reps)
+        assertEquals(drops, c.state.sets.first().drops)
+    }
+
+    @Test
     fun correctSetOnANeverLoggedSetBecomesSetLoggedAndStartsRest() {
         val c = start()
         assertEquals(CommandOutcome.Applied, c.apply(message(c, "correct_set", set = values(c, 1))))

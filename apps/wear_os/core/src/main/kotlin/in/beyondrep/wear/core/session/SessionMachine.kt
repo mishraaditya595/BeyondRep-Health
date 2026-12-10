@@ -3,6 +3,7 @@ package `in`.beyondrep.wear.core.session
 import `in`.beyondrep.wear.core.contracts.ExerciseAddedPayload
 import `in`.beyondrep.wear.core.contracts.EventHeader
 import `in`.beyondrep.wear.core.contracts.SessionCommand
+import `in`.beyondrep.wear.core.contracts.MAX_SET_DROPS
 import `in`.beyondrep.wear.core.contracts.SetValues
 import `in`.beyondrep.wear.core.contracts.WatchTimestamp
 import `in`.beyondrep.wear.core.contracts.WorkoutEventV2
@@ -109,6 +110,7 @@ class SessionMachine(
     fun log(set: SetValues): WorkoutEventV2 {
         require(Phase.ACTIVE)
         if (set.reps == null && set.durationSeconds == null) throw SessionException(SessionError.INVALID_COMMAND)
+        requireValidDrops(set)
         if (set.setId in loggedSets) return correct(set.setId, set)
         val event = emit { WorkoutEventV2.SetLogged(it, set) }
         lastEventForSet[set.setId] = event.header.eventId
@@ -116,9 +118,19 @@ class SessionMachine(
         return event
     }
 
+    /** Only a working reps set may carry 1 to 5 drops, the same rule the contract and the phone enforce. */
+    private fun requireValidDrops(set: SetValues) {
+        if (set.drops.isEmpty()) return
+        val valid = set.kind == "working" && set.reps != null && set.durationSeconds == null &&
+            set.drops.size <= MAX_SET_DROPS &&
+            set.drops.all { it.reps in 1..10_000 && it.loadGrams in 0..100_000_000 }
+        if (!valid) throw SessionException(SessionError.INVALID_COMMAND)
+    }
+
     fun correct(setId: String, values: SetValues): WorkoutEventV2 {
         require(Phase.ACTIVE)
         if (values.reps == null && values.durationSeconds == null) throw SessionException(SessionError.INVALID_COMMAND)
+        requireValidDrops(values)
         val previous = lastEventForSet[setId]
         if (previous == null || values.setId != setId) throw SessionException(SessionError.UNKNOWN_SET)
         loggedSets.add(setId)

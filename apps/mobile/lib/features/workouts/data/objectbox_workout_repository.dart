@@ -164,6 +164,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
               loadGrams: entry.loadGrams,
               inputUnit: loadUnitFromStorage(entry.inputUnit),
               rpe: entry.rpe,
+              drops: decodeSetDrops(entry.dropsText),
               completedAtUtc: entry.completedAtMs == null
                   ? null
                   : DateTime.fromMillisecondsSinceEpoch(
@@ -378,6 +379,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           prior.loadGrams == set.loadGrams &&
           prior.inputUnit == set.inputUnit.name &&
           prior.rpe == set.rpe &&
+          prior.dropsText == encodeSetDrops(set.drops) &&
           prior.completedAtMs ==
               set.completedAtUtc?.toUtc().millisecondsSinceEpoch;
       if (same) return; // Exact retry after a committed save.
@@ -408,6 +410,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           loadGrams: set.loadGrams,
           inputUnit: set.inputUnit.name,
           rpe: set.rpe,
+          dropsText: encodeSetDrops(set.drops),
           completedAtMs: set.completedAtUtc?.toUtc().millisecondsSinceEpoch,
           updatedAtMs: DateTime.now().toUtc().millisecondsSinceEpoch,
         ),

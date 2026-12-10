@@ -60,7 +60,7 @@ Headline sessionHeadline(WorkoutSessionRecord s, LoadUnit unit) {
           load <= 0) {
         continue;
       }
-      volume += load * set.reps!;
+      volume += set.volumeGrams;
     }
     if (volume > 0) {
       return (

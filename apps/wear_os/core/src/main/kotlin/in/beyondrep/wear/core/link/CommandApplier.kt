@@ -76,7 +76,13 @@ object CommandApplier {
             "log_set", "correct_set" -> {
                 // Both become `set_logged` for a new set and `set_corrected` for one that is
                 // already logged (ADR-0012 decision 6).
-                val values = checkedValues(command.set, c.template)
+                // Commands never carry drops, so a phone edit of a watch set keeps the ones already logged.
+                val checked = checkedValues(command.set, c.template)
+                val values = if (checked.drops.isEmpty() && checked.kind == "working" && checked.reps != null) {
+                    checked.copy(drops = c.lastValues(checked.setId)?.drops ?: emptyList())
+                } else {
+                    checked
+                }
                 val seconds = c.restSeconds(values.setId)
                 c.commit(id) { m ->
                     val event = m.log(values)

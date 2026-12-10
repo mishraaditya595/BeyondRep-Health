@@ -130,7 +130,7 @@ public final class WorkoutController {
         }
     }
 
-    private func lastValues(of setId: String) -> SetValues? {
+    func lastValues(of setId: String) -> SetValues? {
         var found: SetValues?
         for event in machine.events.sorted(by: { $0.header.sequence < $1.header.sequence }) {
             switch event {

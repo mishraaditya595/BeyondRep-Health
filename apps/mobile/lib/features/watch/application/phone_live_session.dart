@@ -907,6 +907,9 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
               loadGrams: load != null && load > 0 ? load : null,
               inputUnit: unit,
               rpe: rpe,
+              // Drops are logged on the phone only for now: a watch entry
+              // for the same reps keeps them.
+              drops: reps == null ? const [] : stored.drops,
               completedAtUtc: wasCompleted
                   ? stored.completedAtUtc
                   : _clock().toUtc(),

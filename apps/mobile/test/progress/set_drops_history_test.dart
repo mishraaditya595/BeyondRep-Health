@@ -1,0 +1,70 @@
+import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
+import 'package:beyondrep/features/progress/workout_history_detail_page.dart';
+import 'package:beyondrep/features/progress/workout_history_state.dart';
+import 'package:beyondrep/features/workouts/domain/workout_models.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets('a set with drops lists them under it in the workout history', (
+    tester,
+  ) async {
+    final start = DateTime.utc(2026, 12, 10, 10);
+    final session = WorkoutSessionRecord(
+      uuid: 'wk',
+      name: 'Workout wk',
+      status: WorkoutStatus.completed,
+      startedAtUtc: start,
+      completedAtUtc: start.add(const Duration(minutes: 40)),
+      originalOffsetMinutes: 0,
+      revision: 1,
+      sets: [
+        WorkoutSetRecord(
+          uuid: 's1',
+          exerciseUuid: 'e1',
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.completed,
+          reps: 6,
+          loadGrams: 60000,
+          completedAtUtc: start,
+          drops: const [
+            SetDrop(loadGrams: 50000, reps: 4),
+            SetDrop(loadGrams: 42500, reps: 3),
+          ],
+        ),
+      ],
+      exercises: const [
+        WorkoutExerciseRecord(
+          uuid: 'e1',
+          sessionUuid: 'wk',
+          definitionUuid: 'builtin.v1.bench-press',
+          nameSnapshot: 'Bench press',
+          muscleSnapshot: 'Chest',
+          position: 0,
+        ),
+      ],
+    );
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 3000);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          completedWorkoutHistoryProvider.overrideWith(
+            (ref) async => WorkoutHistorySnapshot(sessions: [session]),
+          ),
+        ],
+        child: MaterialApp(
+          theme: BeyondRepTheme.build(Brightness.light),
+          home: const WorkoutHistoryDetailPage(sessionUuid: 'wk'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('↓ 50.0 × 4, 42.5 × 3'), findsOneWidget);
+  });
+}

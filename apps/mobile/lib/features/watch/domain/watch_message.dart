@@ -8,7 +8,7 @@ export 'contract_reader.dart' show WatchContractException;
 /// The watch_link feature level this build speaks
 /// (`contracts/watch_link/v1/link_revision.json`). Raise it whenever a message
 /// gains a field, type or value an older build would reject.
-const watchLinkRevision = 3;
+const watchLinkRevision = 4;
 
 /// The sender's `link_revision`, read leniently before strict decoding so a
 /// message from a newer build still tells us its level: 1 when the field is

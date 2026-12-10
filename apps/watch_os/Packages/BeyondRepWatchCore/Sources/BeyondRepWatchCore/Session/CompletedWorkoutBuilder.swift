@@ -75,6 +75,7 @@ public enum CompletedWorkoutBuilder {
                     if let seconds = done.durationSeconds { item["duration_seconds"] = seconds }
                     if let load = done.loadGrams, load > 0 { item["load_grams"] = load }
                     if let rpe = done.rpe { item["rpe"] = rpe }
+                    if !done.drops.isEmpty { item["drops"] = done.drops.map { $0.jsonObject } }
                     item["completed_at_utc"] = lastOccurred[set.setId] ?? completedAt
                 }
                 sets.append(item)

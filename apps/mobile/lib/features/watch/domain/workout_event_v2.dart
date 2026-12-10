@@ -1,3 +1,4 @@
+import '../../workouts/domain/workout_models.dart' show SetDrop, maxSetDrops;
 import 'contract_reader.dart';
 
 export 'contract_reader.dart' show WatchContractException;
@@ -18,6 +19,7 @@ const _eventKeys = {
 
 const _setKeys = {'set_id', 'exercise_id', 'position', 'kind', 'input_unit'};
 const _setOptionalKeys = {'reps', 'duration_seconds', 'load_grams', 'rpe'};
+const _eventSetOptionalKeys = {..._setOptionalKeys, 'drops'};
 
 /// The values of one logged set (`set_logged` and `set_corrected`).
 class SetValues {
@@ -31,6 +33,7 @@ class SetValues {
     this.durationSeconds,
     this.loadGrams,
     this.rpe,
+    this.drops = const [],
   });
 
   final String setId;
@@ -43,8 +46,18 @@ class SetValues {
   final int? loadGrams;
   final num? rpe;
 
+  /// Lighter loads lifted straight after the main reps (events only).
+  final List<SetDrop> drops;
+
   /// Reads the shared set fields from [o], which already passed key checks.
-  static SetValues read(StrictObject o, {bool requireRepsOrSeconds = true}) {
+  static SetValues read(
+    StrictObject o, {
+    bool requireRepsOrSeconds = true,
+    bool allowDrops = false,
+  }) {
+    final drops = allowDrops && o.has('drops')
+        ? _readDrops(o)
+        : const <SetDrop>[];
     final values = SetValues(
       setId: o.uuid('set_id'),
       exerciseId: o.string('exercise_id', max: 128),
@@ -55,13 +68,35 @@ class SetValues {
       durationSeconds: o.optionalInteger('duration_seconds', min: 1),
       loadGrams: o.optionalInteger('load_grams'),
       rpe: o.optionalRpe('rpe'),
+      drops: drops,
     );
+    if (drops.isNotEmpty &&
+        (values.kind != 'working' ||
+            values.reps == null ||
+            values.durationSeconds != null)) {
+      throw const WatchContractException('invalid_value');
+    }
     if (requireRepsOrSeconds &&
         values.reps == null &&
         values.durationSeconds == null) {
       throw const WatchContractException('missing_field');
     }
     return values;
+  }
+
+  static List<SetDrop> _readDrops(StrictObject o) {
+    final raw = o.list('drops', max: maxSetDrops);
+    if (raw.isEmpty) throw const WatchContractException('invalid_value');
+    return List.unmodifiable([
+      for (final item in raw)
+        () {
+          final d = StrictObject(item, required: {'load_grams', 'reps'});
+          return SetDrop(
+            loadGrams: d.integer('load_grams', max: 100000000),
+            reps: d.integer('reps', min: 1, max: 10000),
+          );
+        }(),
+    ]);
   }
 
   Map<String, Object?> toJson() => {
@@ -74,10 +109,15 @@ class SetValues {
     'duration_seconds': ?durationSeconds,
     'load_grams': ?loadGrams,
     'rpe': ?rpe,
+    if (drops.isNotEmpty)
+      'drops': [
+        for (final d in drops) {'load_grams': d.loadGrams, 'reps': d.reps},
+      ],
   };
 
   static const keys = {..._setKeys};
   static const optionalKeys = {..._setOptionalKeys};
+  static const eventOptionalKeys = {..._eventSetOptionalKeys};
 }
 
 sealed class WorkoutEventV2 {
@@ -137,7 +177,7 @@ sealed class WorkoutEventV2 {
     final zone = o.string('time_zone', max: 100);
     final p = o.map['payload'];
 
-    SetValues setValues(StrictObject s) => SetValues.read(s);
+    SetValues setValues(StrictObject s) => SetValues.read(s, allowDrops: true);
     StrictObject payload(Set<String> req, [Set<String> opt = const {}]) =>
         StrictObject(p, required: req, optional: opt);
 
@@ -184,7 +224,7 @@ sealed class WorkoutEventV2 {
           position: s.integer('position'),
         );
       case 'set_logged':
-        final s = payload(SetValues.keys, SetValues.optionalKeys);
+        final s = payload(SetValues.keys, SetValues.eventOptionalKeys);
         return SetLogged(
           eventId: eventId,
           workoutId: workoutId,
@@ -200,7 +240,7 @@ sealed class WorkoutEventV2 {
         final s = payload({
           ...SetValues.keys,
           'supersedes_event_id',
-        }, SetValues.optionalKeys);
+        }, SetValues.eventOptionalKeys);
         return SetCorrected(
           eventId: eventId,
           workoutId: workoutId,

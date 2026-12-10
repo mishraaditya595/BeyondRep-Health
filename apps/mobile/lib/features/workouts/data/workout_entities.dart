@@ -297,6 +297,10 @@ class WorkoutSetEntity {
   int? completedAtMs;
   int updatedAtMs;
 
+  /// Drops of this set as `loadGramsxreps,...` (see encodeSetDrops); null for
+  /// none. Stored as text so the entity keeps one flat shape.
+  String? dropsText;
+
   WorkoutSetEntity({
     this.id = 0,
     required this.uuid,
@@ -311,6 +315,7 @@ class WorkoutSetEntity {
     this.rpe,
     this.completedAtMs,
     required this.updatedAtMs,
+    this.dropsText,
   });
 }
 

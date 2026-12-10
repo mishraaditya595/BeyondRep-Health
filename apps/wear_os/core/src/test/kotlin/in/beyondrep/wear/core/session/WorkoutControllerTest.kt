@@ -1,6 +1,7 @@
 package `in`.beyondrep.wear.core.session
 
 import `in`.beyondrep.wear.core.TestMessages
+import `in`.beyondrep.wear.core.contracts.SetDrop
 import `in`.beyondrep.wear.core.contracts.SetValues
 import `in`.beyondrep.wear.core.contracts.WatchMessageBody
 import `in`.beyondrep.wear.core.session.TemplateFixtures.counterIds
@@ -98,6 +99,31 @@ class WorkoutControllerTest {
         assertEquals(8.0, set.rpe)
         assertEquals(2, set.history.size)
         assertEquals(values.reps, set.reps)
+    }
+
+    @Test
+    fun dropsStayOnTheSetThroughAnRpeCorrectionAndInTheVolume() {
+        val controller = start(TemplateFixtures.template())
+        val current = assertNotNull(controller.cursor.current)
+        val drops = listOf(SetDrop(loadGrams = 40000, reps = 4))
+        val values = controller.cursor.prefill(current, "kg").copy(kind = "working", reps = 6, loadGrams = 60000, drops = drops)
+        controller.log(values)
+        controller.setRpe(values.setId, 8.0)
+        val set = assertNotNull(controller.state.sets.firstOrNull { it.setId == values.setId })
+        assertEquals(drops, set.drops)
+        assertEquals(1, controller.state.completedSets)
+        assertEquals(6 * 60000 + 4 * 40000, controller.state.volumeGrams)
+    }
+
+    @Test
+    fun dropsOnAWarmUpOrTooManyDropsAreRefused() {
+        val controller = start(TemplateFixtures.template())
+        val current = assertNotNull(controller.cursor.current)
+        val base = controller.cursor.prefill(current, "kg").copy(reps = 6, loadGrams = 60000)
+        val one = listOf(SetDrop(loadGrams = 40000, reps = 4))
+        assertFailsWith<SessionException> { controller.log(base.copy(kind = "warmup", drops = one)) }
+        assertFailsWith<SessionException> { controller.log(base.copy(kind = "working", drops = one + one + one + one + one + one)) }
+        assertFailsWith<SessionException> { controller.log(base.copy(kind = "working", drops = listOf(SetDrop(1, 0)))) }
     }
 
     @Test

@@ -874,6 +874,7 @@ class SetEditorTile extends StatefulWidget {
     this.timed = false,
     this.askEffort = false,
     this.effortEditable = false,
+    this.allowDrops = true,
     this.now = DateTime.now,
     super.key,
   });
@@ -912,11 +913,31 @@ class SetEditorTile extends StatefulWidget {
   /// logger page sets it; elsewhere the tag is read-only and nothing asks.
   final bool effortEditable;
 
+  /// Drops may be added to this set. The watch mirror turns it off: a
+  /// watch-led set cannot carry drops yet.
+  final bool allowDrops;
+
   /// Wall-clock source for the stopwatch.
   final DateTime Function() now;
 
   @override
   State<SetEditorTile> createState() => _SetEditorTileState();
+}
+
+/// One drop line being typed: a lighter load lifted straight after the main
+/// reps, still part of the same set.
+class _DropDraft {
+  _DropDraft({String weight = '', String reps = ''})
+    : weight = TextEditingController(text: weight),
+      reps = TextEditingController(text: reps);
+
+  final TextEditingController weight;
+  final TextEditingController reps;
+
+  void dispose() {
+    weight.dispose();
+    reps.dispose();
+  }
 }
 
 class _SetEditorTileState extends State<SetEditorTile> {
@@ -927,6 +948,9 @@ class _SetEditorTileState extends State<SetEditorTile> {
   late LoadUnit unit;
   late WorkoutSetKind kind;
   String? error;
+
+  /// Drop lines typed under the set. Drafts until the set is recorded.
+  final List<_DropDraft> _drops = [];
 
   /// The tag was tapped: show the effort chips again.
   bool _effortOpen = false;
@@ -946,6 +970,66 @@ class _SetEditorTileState extends State<SetEditorTile> {
     seconds = TextEditingController(text: s.durationSeconds?.toString() ?? '');
     weight = TextEditingController(text: _savedWeightText(s.loadGrams, unit));
     rpe = TextEditingController(text: s.rpe?.toString() ?? '');
+    _loadDrops(s.drops);
+  }
+
+  void _loadDrops(List<SetDrop> saved) {
+    for (final d in _drops) {
+      d.dispose();
+    }
+    _drops
+      ..clear()
+      ..addAll([
+        for (final d in saved)
+          _DropDraft(
+            weight: _savedWeightText(d.loadGrams, unit),
+            reps: d.reps.toString(),
+          ),
+      ]);
+  }
+
+  bool get _canDrop =>
+      widget.allowDrops &&
+      widget.enabled &&
+      !widget.timed &&
+      kind == WorkoutSetKind.working &&
+      _drops.length < maxSetDrops;
+
+  /// Adds a drop line. Its weight starts at 80% of the line above (the main
+  /// weight for the first drop), rounded to a plate step, and is editable.
+  void _addDrop() {
+    if (!_canDrop) return;
+    final above = _drops.isEmpty ? weight.text : _drops.last.weight.text;
+    final value = double.tryParse(above.trim());
+    var text = '';
+    if (value != null && value.isFinite && value > 0) {
+      final step = unit == LoadUnit.kg ? 2.5 : 5.0;
+      final dropped = ((value * 0.8) / step).round() * step;
+      if (dropped > 0) {
+        text = _savedWeightText(LoadUnits.toGrams(dropped, unit), unit);
+      }
+    }
+    setState(() {
+      _drops.add(_DropDraft(weight: text));
+      error = null;
+    });
+  }
+
+  void _removeDrop(int index) {
+    setState(() => _drops.removeAt(index).dispose());
+  }
+
+  /// "↓ 50 × 4, 40 × 3" for the Previous column; null when none.
+  String? _dropsText(WorkoutSetRecord p) {
+    if (p.drops.isEmpty) return null;
+    final u = p.inputUnit == LoadUnit.lb ? LoadUnit.lb : LoadUnit.kg;
+    String load(int grams) {
+      var text = _savedWeightText(grams, u);
+      if (text.endsWith('.0')) text = text.substring(0, text.length - 2);
+      return text;
+    }
+
+    return '↓ ${p.drops.map((d) => '${load(d.loadGrams)} × ${d.reps}').join(', ')}';
   }
 
   /// Keep unsaved drafts on unrelated session revisions; only refresh the
@@ -962,6 +1046,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
         before.rpe == after.rpe &&
         before.status == after.status &&
         before.inputUnit == after.inputUnit &&
+        listEquals(before.drops, after.drops) &&
         before.completedAtUtc == after.completedAtUtc;
     if (widget.askEffort != oldWidget.askEffort || before.rpe != after.rpe) {
       _effortOpen = false;
@@ -990,6 +1075,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
     seconds.text = after.durationSeconds?.toString() ?? '';
     weight.text = _savedWeightText(after.loadGrams, unit);
     rpe.text = after.rpe?.toString() ?? '';
+    _loadDrops(after.drops);
     error = null;
   }
 
@@ -1024,6 +1110,9 @@ class _SetEditorTileState extends State<SetEditorTile> {
     seconds.dispose();
     weight.dispose();
     rpe.dispose();
+    for (final d in _drops) {
+      d.dispose();
+    }
     super.dispose();
   }
 
@@ -1064,12 +1153,28 @@ class _SetEditorTileState extends State<SetEditorTile> {
     final effort = rpe.text.trim().isEmpty
         ? null
         : double.tryParse(rpe.text.trim());
+    final drops = <SetDrop>[];
+    var dropsOk = true;
+    for (final d in _drops) {
+      final w = d.weight.text.trim();
+      final r = d.reps.text.trim();
+      if (w.isEmpty && r.isEmpty) continue; // an untouched line is no drop
+      final dw = double.tryParse(w);
+      final dr = int.tryParse(r);
+      if (dw == null || !dw.isFinite || dw < 0 || dr == null || dr < 1) {
+        dropsOk = false;
+        break;
+      }
+      drops.add(SetDrop(loadGrams: LoadUnits.toGrams(dw, unit), reps: dr));
+    }
     final problem = reps.text.trim().isEmpty
         ? 'Enter the reps.'
         : count == null || count < 0
         ? 'Reps must be a whole number.'
         : weight.text.trim().isNotEmpty && load == null
         ? 'Weight must be a number.'
+        : !dropsOk
+        ? 'Give each drop a weight and reps, or remove it.'
         : rpe.text.trim().isNotEmpty && effort == null
         ? 'Effort (RPE) must be a number.'
         : null;
@@ -1089,6 +1194,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
         loadGrams: load == null ? null : LoadUnits.toGrams(load, unit),
         inputUnit: unit,
         rpe: effort,
+        drops: kind == WorkoutSetKind.working ? drops : const [],
         completedAtUtc: s.completedAtUtc ?? DateTime.now().toUtc(),
       );
       updated.validate();
@@ -1164,6 +1270,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
         loadGrams: s.loadGrams,
         inputUnit: s.inputUnit == LoadUnit.unknown ? LoadUnit.kg : s.inputUnit,
         rpe: choice.rpe,
+        drops: s.drops,
         completedAtUtc: s.completedAtUtc,
       ),
       null,
@@ -1290,6 +1397,9 @@ class _SetEditorTileState extends State<SetEditorTile> {
         reps.text = p.reps?.toString() ?? '';
       }
       weight.text = _savedWeightText(p.loadGrams, unit);
+      if (!widget.timed && kind == WorkoutSetKind.working) {
+        _loadDrops(p.drops);
+      }
       error = null;
     });
   }
@@ -1299,7 +1409,11 @@ class _SetEditorTileState extends State<SetEditorTile> {
   void _changeKind(WorkoutSetKind next) {
     if (next == kind) return;
     final s = widget.record;
-    setState(() => kind = next);
+    setState(() {
+      kind = next;
+      // Only a working set can have drops.
+      if (next != WorkoutSetKind.working) _loadDrops(const []);
+    });
     widget.onSave(
       WorkoutSetRecord(
         uuid: s.uuid,
@@ -1312,6 +1426,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
         loadGrams: s.loadGrams,
         inputUnit: s.inputUnit,
         rpe: s.rpe,
+        drops: next == WorkoutSetKind.working ? s.drops : const [],
         completedAtUtc: s.completedAtUtc,
       ),
       null,
@@ -1354,6 +1469,16 @@ class _SetEditorTileState extends State<SetEditorTile> {
                         final grams = LoadUnits.toGrams(entered, unit);
                         weight.text = _savedWeightText(grams, next);
                       }
+                      // Drop weights are typed in the same unit as the set.
+                      for (final d in _drops) {
+                        final typed = double.tryParse(d.weight.text.trim());
+                        if (typed != null && typed >= 0 && typed.isFinite) {
+                          d.weight.text = _savedWeightText(
+                            LoadUnits.toGrams(typed, unit),
+                            next,
+                          );
+                        }
+                      }
                       setState(() => unit = next);
                       refresh(() {});
                     },
@@ -1395,6 +1520,19 @@ class _SetEditorTileState extends State<SetEditorTile> {
                         widget.onRemove!();
                       },
                     ),
+                  if (_canDrop)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: NsListCard(
+                        icon: Icons.arrow_downward,
+                        title: 'Add a drop',
+                        subtitle: 'A lighter weight right after, no rest',
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _addDrop();
+                        },
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -1407,6 +1545,79 @@ class _SetEditorTileState extends State<SetEditorTile> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// A drop line under the set, its weight and reps aligned with the columns
+  /// above and a remove button where the check is.
+  Widget _dropRow(ThemeData theme, int index) {
+    final s = widget.record;
+    final draft = _drops[index];
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          const SizedBox(width: SetEditorTile.badgeWidth + SetEditorTile.gap),
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  width: 3,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Drop',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: SetEditorTile.gap),
+          SizedBox(
+            width: SetEditorTile.loadWidth,
+            child: NsTextField(
+              key: ValueKey('drop-weight-${s.uuid}-$index'),
+              controller: draft.weight,
+              dense: true,
+              tabular: true,
+              textAlign: TextAlign.center,
+              enabled: widget.enabled,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+            ),
+          ),
+          const SizedBox(width: SetEditorTile.gap),
+          SizedBox(
+            width: SetEditorTile.repsWidth,
+            child: NsTextField(
+              key: ValueKey('drop-reps-${s.uuid}-$index'),
+              controller: draft.reps,
+              dense: true,
+              tabular: true,
+              textAlign: TextAlign.center,
+              enabled: widget.enabled,
+              keyboardType: TextInputType.number,
+            ),
+          ),
+          const SizedBox(width: SetEditorTile.gap),
+          SizedBox(
+            width: SetEditorTile.checkWidth,
+            child: IconButton(
+              tooltip: 'Remove drop ${index + 1}',
+              onPressed: widget.enabled ? () => _removeDrop(index) : null,
+              icon: const Icon(Icons.close, size: 18),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1484,12 +1695,23 @@ class _SetEditorTileState extends State<SetEditorTile> {
                             child: Center(
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: Text(
-                                  _previousCellText(previous),
-                                  maxLines: 1,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.mutedColor,
-                                  ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      _previousCellText(previous),
+                                      maxLines: 1,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(color: theme.mutedColor),
+                                    ),
+                                    if (_dropsText(previous) != null)
+                                      Text(
+                                        _dropsText(previous)!,
+                                        maxLines: 1,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(color: theme.mutedColor),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -1575,6 +1797,27 @@ class _SetEditorTileState extends State<SetEditorTile> {
               ),
             ],
           ),
+          for (var i = 0; i < _drops.length; i++) _dropRow(theme, i),
+          if (_canDrop)
+            ListenableBuilder(
+              listenable: reps,
+              builder: (context, _) =>
+                  reps.text.trim().isEmpty && _drops.isEmpty
+                  ? const SizedBox.shrink()
+                  : Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: SetEditorTile.badgeWidth + SetEditorTile.gap,
+                        ),
+                        child: TextButton.icon(
+                          onPressed: _addDrop,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Add drop'),
+                        ),
+                      ),
+                    ),
+            ),
           if (error != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),

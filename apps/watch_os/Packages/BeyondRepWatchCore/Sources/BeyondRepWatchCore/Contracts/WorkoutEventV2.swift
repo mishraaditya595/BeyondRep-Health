@@ -25,6 +25,22 @@ public struct EventHeader: Equatable {
     }
 }
 
+/// The most drops one set can carry (the contract allows 1 to 5).
+public let maxSetDrops = 5
+
+/// A lighter load lifted straight after the main reps of the same set (no rest in between).
+public struct SetDrop: Equatable, Codable {
+    public var loadGrams: Int
+    public var reps: Int
+
+    public init(loadGrams: Int, reps: Int) {
+        self.loadGrams = loadGrams
+        self.reps = reps
+    }
+
+    var jsonObject: [String: Any] { ["load_grams": loadGrams, "reps": reps] }
+}
+
 /// The values of one logged set (`set_logged`, `set_corrected`, commands).
 public struct SetValues: Equatable {
     public var setId: String
@@ -36,11 +52,13 @@ public struct SetValues: Equatable {
     public var durationSeconds: Int?
     public var loadGrams: Int?
     public var rpe: Double?
+    /// Events only: up to 5 drops of a working reps set; commands and state never carry them.
+    public var drops: [SetDrop]
 
     public init(
         setId: String, exerciseId: String, position: Int, kind: String = "working",
         inputUnit: String = "kg", reps: Int? = nil, durationSeconds: Int? = nil,
-        loadGrams: Int? = nil, rpe: Double? = nil
+        loadGrams: Int? = nil, rpe: Double? = nil, drops: [SetDrop] = []
     ) {
         self.setId = setId
         self.exerciseId = exerciseId
@@ -51,12 +69,29 @@ public struct SetValues: Equatable {
         self.durationSeconds = durationSeconds
         self.loadGrams = loadGrams
         self.rpe = rpe
+        self.drops = drops
     }
 
     static let requiredKeys: Set<String> = ["set_id", "exercise_id", "position", "kind", "input_unit"]
     static let optionalKeys: Set<String> = ["reps", "duration_seconds", "load_grams", "rpe"]
 
-    static func read(_ o: StrictObject, requireRepsOrSeconds: Bool = true) throws -> SetValues {
+    static let eventOptionalKeys: Set<String> = optionalKeys.union(["drops"])
+
+    private static func readDrops(_ o: StrictObject) throws -> [SetDrop] {
+        let items = try o.array("drops", max: maxSetDrops)
+        if items.isEmpty { throw ContractError("invalid_value") }
+        return try items.map { item in
+            let d = try StrictObject(item, required: ["load_grams", "reps"])
+            return SetDrop(
+                loadGrams: try d.int("load_grams", max: 100_000_000),
+                reps: try d.int("reps", min: 1, max: 10_000))
+        }
+    }
+
+    static func read(
+        _ o: StrictObject, requireRepsOrSeconds: Bool = true, allowDrops: Bool = false
+    ) throws -> SetValues {
+        let drops = allowDrops && o.has("drops") ? try readDrops(o) : []
         let values = SetValues(
             setId: try o.uuid("set_id"),
             exerciseId: try o.string("exercise_id", max: 128),
@@ -66,7 +101,12 @@ public struct SetValues: Equatable {
             reps: try o.optionalInt("reps"),
             durationSeconds: try o.optionalInt("duration_seconds", min: 1),
             loadGrams: try o.optionalInt("load_grams"),
-            rpe: try o.optionalRpe("rpe"))
+            rpe: try o.optionalRpe("rpe"), drops: drops)
+        if !drops.isEmpty
+            && (values.kind != "working" || values.reps == nil || values.durationSeconds != nil)
+        {
+            throw ContractError("invalid_value")
+        }
         if requireRepsOrSeconds && values.reps == nil && values.durationSeconds == nil {
             throw ContractError("missing_field")
         }
@@ -82,6 +122,7 @@ public struct SetValues: Equatable {
         if let durationSeconds { out["duration_seconds"] = durationSeconds }
         if let loadGrams { out["load_grams"] = loadGrams }
         if let rpe { out["rpe"] = rpe }
+        if !drops.isEmpty { out["drops"] = drops.map { $0.jsonObject } }
         return out
     }
 }
@@ -226,14 +267,14 @@ public enum WorkoutEventV2: Equatable {
                     kind: try s.oneOf("kind", ["reps", "duration"]),
                     position: try s.int("position")))
         case "set_logged":
-            let s = try StrictObject(p, required: SetValues.requiredKeys, optional: SetValues.optionalKeys)
-            self = .setLogged(header, try SetValues.read(s))
+            let s = try StrictObject(p, required: SetValues.requiredKeys, optional: SetValues.eventOptionalKeys)
+            self = .setLogged(header, try SetValues.read(s, allowDrops: true))
         case "set_corrected":
             let s = try StrictObject(
                 p, required: SetValues.requiredKeys.union(["supersedes_event_id"]),
-                optional: SetValues.optionalKeys)
+                optional: SetValues.eventOptionalKeys)
             self = .setCorrected(
-                header, try SetValues.read(s), supersedesEventId: try s.uuid("supersedes_event_id"))
+                header, try SetValues.read(s, allowDrops: true), supersedesEventId: try s.uuid("supersedes_event_id"))
         case "set_skipped":
             let s = try StrictObject(p, required: ["set_id"])
             self = .setSkipped(header, setId: try s.uuid("set_id"))

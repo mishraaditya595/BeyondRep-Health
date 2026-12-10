@@ -139,7 +139,7 @@
   },
   "expected": {
     "schema_version": 1,
-    "link_revision": 3,
+    "link_revision": 4,
     "message_id": "77777777-3333-4333-8333-0000000000a2",
     "type": "completed_workout",
     "sent_at_utc": "2026-10-23T04:50:05Z",

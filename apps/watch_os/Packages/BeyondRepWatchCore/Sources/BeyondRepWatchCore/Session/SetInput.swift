@@ -55,6 +55,37 @@ public enum SetInput {
         }
     }
 
+    /// The value of `field` (weight or reps) of one drop, in display units.
+    public static func value(of field: Field, in drop: SetDrop, unit: String) -> Double {
+        switch field {
+        case .weight: return displayWeight(grams: drop.loadGrams, unit: unit)
+        default: return Double(drop.reps)
+        }
+    }
+
+    /// `drop` with its weight or reps set to `value` (display units, clamped); a weight of 0 is 0 g.
+    public static func applying(_ value: Double, to field: Field, drop: SetDrop, unit: String) -> SetDrop {
+        var out = drop
+        let clamped = clamp(value, field, unit: unit)
+        switch field {
+        case .weight: out.loadGrams = grams(displayWeight: clamped, unit: unit) ?? 0
+        default: out.reps = Int(clamped.rounded())
+        }
+        return out
+    }
+
+    /// The drop to offer next: 80% of the weight above it (the last drop, else the main weight), rounded to
+    /// the crown step, with the reps of the line above. The same rule as the phone.
+    public static func nextDrop(after drops: [SetDrop], values: SetValues) -> SetDrop {
+        let unit = values.inputUnit
+        let aboveGrams = drops.last?.loadGrams ?? values.loadGrams
+        let step = SetInput.step(.weight, unit: unit)
+        let lighter = (displayWeight(grams: aboveGrams, unit: unit) * 0.8 / step).rounded() * step
+        return SetDrop(
+            loadGrams: grams(displayWeight: lighter, unit: unit) ?? 0,
+            reps: drops.last?.reps ?? values.reps ?? 10)
+    }
+
     /// `values` with `field` set to `value` (display units, clamped).
     public static func applying(_ value: Double, to field: Field, values: SetValues) -> SetValues {
         var out = values

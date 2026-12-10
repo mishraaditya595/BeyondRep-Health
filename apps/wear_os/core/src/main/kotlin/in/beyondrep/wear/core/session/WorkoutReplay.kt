@@ -1,5 +1,6 @@
 package `in`.beyondrep.wear.core.session
 
+import `in`.beyondrep.wear.core.contracts.SetDrop
 import `in`.beyondrep.wear.core.contracts.WorkoutEventV2
 
 data class ReplayedSet(
@@ -14,13 +15,15 @@ data class ReplayedSet(
     val rpe: Double? = null,
     /** Every event id that touched this set, in sequence order. */
     val history: List<String> = emptyList(),
+    /** Lighter loads lifted straight after the main reps; a correction replaces the whole list. */
+    val drops: List<SetDrop> = emptyList(),
 )
 
 data class ReplayedWorkout(
     /** `active`, `paused`, `completed` or `abandoned`. */
     val status: String,
     val sets: List<ReplayedSet>,
-    /** Sum of reps x load over completed working sets with reps and a load. */
+    /** Sum of reps x load (plus each drop's) over completed working sets with reps and a load. */
     val volumeGrams: Int,
     /** Completed working sets (reps or seconds). Warm-ups are not counted. */
     val completedSets: Int,
@@ -60,7 +63,7 @@ object WorkoutReplay {
             sets[values.setId] = set.copy(
                 status = "completed", kind = values.kind, reps = values.reps,
                 durationSeconds = values.durationSeconds, loadGrams = values.loadGrams, rpe = values.rpe,
-                history = set.history + eventId)
+                drops = values.drops, history = set.history + eventId)
         }
 
         for ((_, event) in unique) {
@@ -75,7 +78,7 @@ object WorkoutReplay {
                 is WorkoutEventV2.SetSkipped -> {
                     val set = touch(event.setId, "working")
                     sets[event.setId] = set.copy(
-                        status = "skipped", reps = null, durationSeconds = null, loadGrams = null, rpe = null,
+                        status = "skipped", reps = null, durationSeconds = null, loadGrams = null, rpe = null, drops = emptyList(),
                         history = set.history + eventId)
                 }
                 is WorkoutEventV2.WorkoutStarted, is WorkoutEventV2.ExerciseAdded, is WorkoutEventV2.RestStarted,
@@ -91,7 +94,9 @@ object WorkoutReplay {
                 done += 1
                 val reps = set.reps
                 val load = set.loadGrams
-                if (reps != null && load != null && load > 0) volume += reps * load
+                if (reps != null && load != null && load > 0) {
+                    volume += reps * load + set.drops.sumOf { it.reps * it.loadGrams }
+                }
             }
         }
         return ReplayedWorkout(status, ordered, volume, done, gaps)

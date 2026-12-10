@@ -116,6 +116,7 @@ class ObjectBoxWorkoutHistoryRepository implements WorkoutHistoryRepository {
                 loadGrams: set.loadGrams,
                 inputUnit: loadUnitFromStorage(set.inputUnit),
                 rpe: set.rpe,
+                drops: decodeSetDrops(set.dropsText),
                 completedAtUtc: set.completedAtMs == null
                     ? null
                     : DateTime.fromMillisecondsSinceEpoch(

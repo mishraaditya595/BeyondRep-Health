@@ -10,6 +10,7 @@ final class ReplayCaseTests: XCTestCase {
             if let v = s.durationSeconds { d["duration_seconds"] = v }
             if let v = s.loadGrams { d["load_grams"] = v }
             if let v = s.rpe { d["rpe"] = v }
+            if !s.drops.isEmpty { d["drops"] = s.drops.map { ["load_grams": $0.loadGrams, "reps": $0.reps] } }
             return d
         }
         return [

@@ -135,6 +135,7 @@ public struct SessionMachine {
     public mutating func log(set: SetValues) throws -> WorkoutEventV2 {
         try require(.active)
         guard set.reps != nil || set.durationSeconds != nil else { throw SessionError.invalidCommand }
+        try Self.requireValidDrops(set)
         if loggedSets.contains(set.setId) { return try correct(setId: set.setId, values: set) }
         let event = emit { .setLogged($0, set) }
         lastEventForSet[set.setId] = event.header.eventId
@@ -142,9 +143,19 @@ public struct SessionMachine {
         return event
     }
 
+    /// Only a working reps set may carry 1 to 5 drops, the same rule the contract and the phone enforce.
+    private static func requireValidDrops(_ set: SetValues) throws {
+        if set.drops.isEmpty { return }
+        let valid = set.kind == "working" && set.reps != nil && set.durationSeconds == nil
+            && set.drops.count <= maxSetDrops
+            && set.drops.allSatisfy { (1...10_000).contains($0.reps) && (0...100_000_000).contains($0.loadGrams) }
+        if !valid { throw SessionError.invalidCommand }
+    }
+
     public mutating func correct(setId: String, values: SetValues) throws -> WorkoutEventV2 {
         try require(.active)
         guard values.reps != nil || values.durationSeconds != nil else { throw SessionError.invalidCommand }
+        try Self.requireValidDrops(values)
         guard let previous = lastEventForSet[setId], values.setId == setId else {
             throw SessionError.unknownSet
         }

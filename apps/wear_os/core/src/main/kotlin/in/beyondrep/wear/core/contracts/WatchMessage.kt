@@ -67,7 +67,7 @@ sealed interface WatchMessageBody {
  * The `watch_link/v1` build level this app speaks. Bump it (here, in Dart and in Swift, with
  * `contracts/watch_link/v1/link_revision.json`) whenever a new message type or field is added.
  */
-const val LINK_REVISION = 3
+const val LINK_REVISION = 4
 
 /** One `watch_link/v1` message (port of WatchMessage.swift). */
 data class WatchMessage(

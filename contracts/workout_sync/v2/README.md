@@ -11,3 +11,7 @@
 - Corrections stay new events (`set_corrected` with `supersedes_event_id`); history is never mutated.
 
 No heart rate or other sensor value appears in any event; the CI test checks the valid fixtures. Fixtures use fictional synthetic identifiers only.
+
+## Drop sets (optional `drops`)
+
+`set_logged` and `set_corrected` may carry `drops`: 1 to 5 objects with exactly `load_grams` (integer 0 to 100000000) and `reps` (integer 1 to 10000), the lighter loads lifted straight after the main reps of the same set, in the set's `input_unit`. Only a working set with `reps` may carry it (not a warm-up or a timed set). The set stays one set: one position, one completion time, one rest. A correction replaces the whole set, so it carries the full list or none. Readers that do not know the key reject the event (`additionalProperties`), so phone and watches ship together.

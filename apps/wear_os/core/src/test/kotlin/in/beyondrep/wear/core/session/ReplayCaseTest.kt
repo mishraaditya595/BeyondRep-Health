@@ -29,6 +29,11 @@ class ReplayCaseTest {
             s.durationSeconds?.let { d["duration_seconds"] = JsonPrimitive(it) }
             s.loadGrams?.let { d["load_grams"] = JsonPrimitive(it) }
             s.rpe?.let { d["rpe"] = JsonPrimitive(it) }
+            if (s.drops.isNotEmpty()) {
+                d["drops"] = JsonArray(s.drops.map {
+                    JsonObject(mapOf("load_grams" to JsonPrimitive(it.loadGrams), "reps" to JsonPrimitive(it.reps)))
+                })
+            }
             JsonObject(d)
         }
         return JsonObject(

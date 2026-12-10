@@ -447,6 +447,9 @@
           "minimum": 1,
           "maximum": 10,
           "multipleOf": 0.5
+        },
+        "drops": {
+          "$ref": "#/$defs/drops"
         }
       },
       "anyOf": [
@@ -459,6 +462,36 @@
           "required": [
             "duration_seconds"
           ]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "kind": {
+                    "const": "warmup"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "duration_seconds"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "drops"
+              ]
+            }
+          }
         }
       ]
     },
@@ -520,6 +553,9 @@
         "supersedes_event_id": {
           "type": "string",
           "format": "uuid"
+        },
+        "drops": {
+          "$ref": "#/$defs/drops"
         }
       },
       "anyOf": [
@@ -532,6 +568,36 @@
           "required": [
             "duration_seconds"
           ]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "kind": {
+                    "const": "warmup"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "required": [
+                  "duration_seconds"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "drops"
+              ]
+            }
+          }
         }
       ]
     },
@@ -612,6 +678,31 @@
       "type": "object",
       "maxProperties": 0,
       "additionalProperties": false
+    },
+    "drops": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "load_grams",
+          "reps"
+        ],
+        "properties": {
+          "load_grams": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "reps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        }
+      }
     }
   }
 }

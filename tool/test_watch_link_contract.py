@@ -50,14 +50,14 @@ def reference_replay(events):
         elif t in ("set_logged", "set_corrected"):
             s = sets.setdefault(p["set_id"], {"history": []})
             s.update(status="completed", kind=p["kind"])
-            for k in ("reps", "duration_seconds", "load_grams", "rpe"):
+            for k in ("reps", "duration_seconds", "load_grams", "rpe", "drops"):
                 s.pop(k, None)
                 if k in p:
                     s[k] = p[k]
             s["history"].append(e["event_id"])
         elif t == "set_skipped":
             s = sets.setdefault(p["set_id"], {"history": [], "kind": "working"})
-            for k in ("reps", "duration_seconds", "load_grams", "rpe"):
+            for k in ("reps", "duration_seconds", "load_grams", "rpe", "drops"):
                 s.pop(k, None)
             s["status"] = "skipped"
             s["history"].append(e["event_id"])
@@ -68,6 +68,7 @@ def reference_replay(events):
             done += 1
             if "reps" in s and s.get("load_grams"):
                 volume += s["reps"] * s["load_grams"]
+                volume += sum(d["reps"] * d["load_grams"] for d in s.get("drops", []))
     return {
         "status": status,
         "sets": out,
@@ -343,6 +344,28 @@ class WatchLinkContractTest(unittest.TestCase):
         data = load(LINK / "fixtures/valid/completed_workout.json")
         data["body"]["workout"]["exercises"][0]["sets"][0]["duration_seconds"] = 30
         self.assertTrue(list(self.validator.iter_errors(data)))
+
+    def test_completed_set_drops_follow_the_set_rules(self):
+        good = {"load_grams": 50000, "reps": 4}
+        cases = {
+            "empty": ({"drops": []}, False),
+            "six": ({"drops": [good] * 6}, False),
+            "extra key": ({"drops": [{**good, "rpe": 8}]}, False),
+            "zero reps": ({"drops": [{"load_grams": 1, "reps": 0}]}, False),
+            "warm-up": ({"kind": "warmup", "drops": [good]}, False),
+            "timed": ({"duration_seconds": 30, "drops": [good]}, False),
+            "one drop": ({"drops": [good]}, True),
+            "five drops": ({"drops": [good] * 5}, True),
+        }
+        for name, (change, valid) in cases.items():
+            with self.subTest(name):
+                data = load(LINK / "fixtures/valid/completed_workout.json")
+                data["body"]["workout"]["exercises"][0]["sets"][0].update(change)
+                if "duration_seconds" in change:
+                    data["body"]["workout"]["exercises"][0]["sets"][0].pop("reps")
+                self.assertEqual(
+                    not list(self.validator.iter_errors(data)), valid
+                )
 
     def test_completed_workout_muscles_are_the_17_name_vocabulary(self):
         vocabulary = [
