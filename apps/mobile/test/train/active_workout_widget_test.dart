@@ -633,7 +633,7 @@ void main() {
     await tester.enterText(setFields().at(0), 'x');
     await tester.enterText(setFields().at(1), '8');
     await saveSet(tester);
-    expect(find.text('Weight must be a number.'), findsOneWidget);
+    expect(find.text('Weight must be a valid number.'), findsOneWidget);
   });
 
   testWidgets('an effort that is not a number says so', (tester) async {
