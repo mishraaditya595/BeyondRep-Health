@@ -40,26 +40,27 @@ void main() {
     expect(p.bandColor, Colors.red.withValues(alpha: 0.12));
   });
 
-  testWidgets('connectGaps draws across null slots but defaults to gaps', (
-    tester,
-  ) async {
-    Future<int> alphaAtMidpoint({required bool connectGaps}) async {
-      await tester.pumpWidget(
-        _host(
-          NsLineChart(
-            values: const [80, null, null, 79, null, 78],
-            semanticsLabel: 'Weight',
-            color: Colors.pink,
-            connectGaps: connectGaps,
-            height: 40,
-          ),
+  Future<int> alphaAtMidpoint(
+    WidgetTester tester, {
+    required bool connectGaps,
+  }) async {
+    await tester.pumpWidget(
+      _host(
+        NsLineChart(
+          values: const [80, null, null, 79, null, 78],
+          semanticsLabel: 'Weight',
+          color: Colors.pink,
+          connectGaps: connectGaps,
+          height: 40,
         ),
-      );
-      final painter = tester
-          .widgetList<CustomPaint>(find.byType(CustomPaint))
-          .map((customPaint) => customPaint.painter)
-          .whereType<CustomPainter>()
-          .first;
+      ),
+    );
+    final painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((customPaint) => customPaint.painter)
+        .whereType<CustomPainter>()
+        .first;
+    return tester.runAsync(() async {
       final recorder = PictureRecorder();
       painter.paint(Canvas(recorder), const Size(100, 40));
       final picture = recorder.endRecording();
@@ -67,13 +68,21 @@ void main() {
       final bytes = await image.toByteData(format: ImageByteFormat.rawRgba);
       image.dispose();
       picture.dispose();
-      // Midpoint of the first-to-second recorded segment. It falls between
-      // null slots, away from the measurement markers at either endpoint.
+      // Midpoint of the first-to-second recorded segment, between null slots.
       return bytes!.getUint8((13 * 100 + 32) * 4 + 3);
-    }
+    });
+  }
 
-    expect(await alphaAtMidpoint(connectGaps: true), greaterThan(0));
-    expect(await alphaAtMidpoint(connectGaps: false), 0);
+  testWidgets('connectGaps draws across null slots', (tester) async {
+    expect(
+      await alphaAtMidpoint(tester, connectGaps: true),
+      greaterThan(0),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('line chart keeps gaps by default', (tester) async {
+    expect(await alphaAtMidpoint(tester, connectGaps: false), 0);
     expect(tester.takeException(), isNull);
   });
 
