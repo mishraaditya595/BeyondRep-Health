@@ -96,29 +96,30 @@ void main() {
         loadGrams: grams,
         completedAtUtc: DateTime.utc(2026, 10, 24, 10),
       );
-    expect(
-      () => repository.saveSet(
+      expect(
+        () => repository.saveSet(
+          sessionUuid: active.uuid,
+          set: set(),
+          expectedRevision: active.revision,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => repository.saveSet(
+          sessionUuid: active.uuid,
+          set: set(grams: 0),
+          expectedRevision: active.revision,
+        ),
+        throwsArgumentError,
+      );
+      repository.saveSet(
         sessionUuid: active.uuid,
-        set: set(),
+        set: set(grams: 60000),
         expectedRevision: active.revision,
-      ),
-      throwsArgumentError,
-    );
-    expect(
-      () => repository.saveSet(
-        sessionUuid: active.uuid,
-        set: set(grams: 0),
-        expectedRevision: active.revision,
-      ),
-      throwsArgumentError,
-    );
-    repository.saveSet(
-      sessionUuid: active.uuid,
-      set: set(grams: 60000),
-      expectedRevision: active.revision,
-    );
-    expect(repository.getSession(active.uuid)!.sets.single.loadGrams, 60000);
-  });
+      );
+      expect(repository.getSession(active.uuid)!.sets.single.loadGrams, 60000);
+    },
+  );
 
   test('bodyweight rep exercise remains valid without added load', () {
     final active = start(
