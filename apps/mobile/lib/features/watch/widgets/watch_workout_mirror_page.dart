@@ -718,6 +718,7 @@ class _ExerciseCard extends StatelessWidget {
                   enabled: enabled,
                   timed: exercise.isTimed,
                   restSeconds: 0,
+                  allowDrops: false,
                   onSave: (updated, _) => onSave(updated),
                 ),
               ),

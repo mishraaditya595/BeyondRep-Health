@@ -579,6 +579,40 @@ void main() {
       h.dispose();
     });
 
+    testWidgets('a watch correction keeps the drops logged on the phone', (
+      tester,
+    ) async {
+      final h = _Harness(tester, store: store);
+      await h.start();
+      final seeded = await h.seed();
+      h.sessionUuid = seeded.uuid;
+      final first = seeded.sets[0];
+      h.link.receive(h.command('log_set', set: h.setPayload(first)));
+      final logged = h.session.sets.firstWhere((s) => s.uuid == first.uuid);
+      h.repo.saveSet(
+        sessionUuid: h.session.uuid,
+        expectedRevision: h.session.revision,
+        set: WorkoutSetRecord(
+          uuid: logged.uuid,
+          exerciseUuid: logged.exerciseUuid,
+          position: logged.position,
+          kind: logged.kind,
+          status: logged.status,
+          reps: logged.reps,
+          loadGrams: logged.loadGrams,
+          completedAtUtc: logged.completedAtUtc,
+          drops: const [SetDrop(loadGrams: 50000, reps: 4)],
+        ),
+      );
+      h.link.receive(
+        h.command('correct_set', set: h.setPayload(first, reps: 9)),
+      );
+      final set = h.session.sets.firstWhere((s) => s.uuid == first.uuid);
+      expect(set.reps, 9);
+      expect(set.drops, const [SetDrop(loadGrams: 50000, reps: 4)]);
+      h.dispose();
+    });
+
     testWidgets('a set with no reps or seconds is rejected as invalid', (
       tester,
     ) async {

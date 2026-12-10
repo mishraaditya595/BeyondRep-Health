@@ -874,6 +874,7 @@ class SetEditorTile extends StatefulWidget {
     this.timed = false,
     this.askEffort = false,
     this.effortEditable = false,
+    this.allowDrops = true,
     this.now = DateTime.now,
     super.key,
   });
@@ -911,6 +912,10 @@ class SetEditorTile extends StatefulWidget {
   /// The effort pills may show and save, and the tag reopens them. Only the
   /// logger page sets it; elsewhere the tag is read-only and nothing asks.
   final bool effortEditable;
+
+  /// Drops may be added to this set. The watch mirror turns it off: a
+  /// watch-led set cannot carry drops yet.
+  final bool allowDrops;
 
   /// Wall-clock source for the stopwatch.
   final DateTime Function() now;
@@ -984,6 +989,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
   }
 
   bool get _canDrop =>
+      widget.allowDrops &&
       widget.enabled &&
       !widget.timed &&
       kind == WorkoutSetKind.working &&
@@ -1462,6 +1468,16 @@ class _SetEditorTileState extends State<SetEditorTile> {
                       if (entered != null && entered >= 0 && entered.isFinite) {
                         final grams = LoadUnits.toGrams(entered, unit);
                         weight.text = _savedWeightText(grams, next);
+                      }
+                      // Drop weights are typed in the same unit as the set.
+                      for (final d in _drops) {
+                        final typed = double.tryParse(d.weight.text.trim());
+                        if (typed != null && typed >= 0 && typed.isFinite) {
+                          d.weight.text = _savedWeightText(
+                            LoadUnits.toGrams(typed, unit),
+                            next,
+                          );
+                        }
                       }
                       setState(() => unit = next);
                       refresh(() {});

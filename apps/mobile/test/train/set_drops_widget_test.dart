@@ -1,5 +1,6 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/inputs.dart';
+import 'package:beyondrep/core/units/load_units.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter/material.dart';
@@ -187,5 +188,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(writes.single.$1.kind, WorkoutSetKind.warmup);
     expect(writes.single.$1.drops, isEmpty);
+  });
+
+  testWidgets('changing the load unit converts the drop weights too', (
+    tester,
+  ) async {
+    await pump(tester, _set(drops: const [_drop]));
+    await openOptions(tester);
+    await tester.tap(find.text('Kilograms (kg)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pounds (lb)').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Update set 2'));
+    await tester.pumpAndSettle();
+    final saved = writes.single.$1;
+    expect(saved.inputUnit, LoadUnit.lb);
+    expect(saved.loadGrams, 60000);
+    expect(saved.drops.single.loadGrams, 50000);
+  });
+
+  testWidgets('allowDrops false hides every drop control', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BeyondRepTheme.build(Brightness.light),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SizedBox(
+              width: 400,
+              child: SetEditorTile(
+                record: _set(),
+                enabled: true,
+                allowDrops: false,
+                onSave: (s, r) => writes.add((s, r)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Add drop'), findsNothing);
+    await openOptions(tester);
+    expect(find.text('Add a drop'), findsNothing);
   });
 }
