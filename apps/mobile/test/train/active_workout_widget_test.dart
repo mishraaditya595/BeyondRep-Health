@@ -981,10 +981,7 @@ void main() {
     const question = 'How hard was that? (optional)';
 
     Future<void> tick(WidgetTester tester, int index) async {
-      await tester.enterText(
-        find.byKey(ValueKey('weight-set-$index')),
-        '60',
-      );
+      await tester.enterText(find.byKey(ValueKey('weight-set-$index')), '60');
       await tester.enterText(find.byKey(ValueKey('reps-set-$index')), '5');
       await tester.ensureVisible(find.byTooltip('Save set ${index + 1}'));
       await tester.pumpAndSettle();
