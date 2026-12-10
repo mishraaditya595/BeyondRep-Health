@@ -1,6 +1,6 @@
 # Exercise history and records page (design)
 
-Date 2026-12-10. Requested by Adi. Status: Adi asked 2026-12-10 to drop the How to tab and keep Summary and History; built on that.
+Date 2026-12-10. Requested by Adi. Status: Adi asked 2026-12-10 to drop the How to tab and the technique section; Summary and History only.
 
 ## Why
 In Hevy, tapping an exercise during a workout or in a past workout shows its past sets, a progress chart and personal records. Adi wants the same in BeyondRep, in BeyondRep's own copper look.
@@ -42,7 +42,7 @@ In Hevy, tapping an exercise during a workout or in a past workout shows its pas
 ```
 **History tab**: newest first, one card per past session that has a completed set of this exercise: workout name, date and time, then rows `Set | Weight & reps`. Warm-ups are labelled "Warm-up". Drops show under their set like the existing history. Tapping a card opens `/progress/workouts/:id`. Empty: "No sets logged yet."
 
-**No How to tab** (Adi's call). The existing technique cues stay at the bottom of Summary under a "Technique" heading (my call: removing them would lose content the page has today). Custom exercises: "Custom exercise. Edit it to choose its muscles."
+**No How to tab and no technique cues** (Adi's call, 2026-12-10). Custom exercise without muscles: "Custom exercise. Edit it to choose its muscles."
 
 **Entry points**: the exercise title in the active workout card and in the finished-workout detail card becomes tappable (opens the page on top, back returns to the workout). Nothing changes while logging a set.
 

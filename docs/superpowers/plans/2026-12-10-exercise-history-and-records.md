@@ -20,7 +20,7 @@
 - Only branch `claude/project-thread-8v3ms0`; never merge; run `dart format`, `flutter analyze`, `flutter test` before PR. Local tests need `libobjectbox.so` (see `mobile_ci.yml`).
 
 ## Review Focus
-- Exercise never logged: Summary shows muscles and cues plus "No sets logged yet", History shows the same text, no crash.
+- Exercise never logged: Summary shows muscles plus "No sets logged yet", History shows the same text, no crash.
 - One session only: chart shows one point and a number, not an empty graph.
 - Sets in both kg and lb across sessions: values convert to the latest set's unit and ties are compared in grams.
 - Timed exercise (durationSeconds, no load) and bodyweight (no load): no weight or 1RM rows; time or reps rows instead.
@@ -61,9 +61,9 @@
 - Consumes: `exercisePerformance`, `completedWorkoutHistoryProvider`.
 - Produces: `final exercisePerformanceProvider = Provider.family<AsyncValue<ExercisePerformance>, String>` (loading/error pass through from `completedWorkoutHistoryProvider`); `NsTabs({required List<String> labels, required int index, required ValueChanged<int> onChanged})` (selected tab copper underline, `Semantics(selected)` per tab, 48 dp targets).
 
-- [ ] **Step 1: Write failing tests:** `NsTabs` renders labels, calls `onChanged`, marks the selected tab semantically. Detail page shows tabs "Summary" and "History" (and no "How to"), starts on Summary, switches to History on tap, still shows favourite star and the existing muscles/cues, and for an unknown id still shows "This exercise isn't available.".
+- [ ] **Step 1: Write failing tests:** `NsTabs` renders labels, calls `onChanged`, marks the selected tab semantically. Detail page shows tabs "Summary" and "History" (and no "How to"), starts on Summary, switches to History on tap, still shows favourite star and the existing muscles, and no longer shows the Technique section, and for an unknown id still shows "This exercise isn't available.".
 - [ ] **Step 2: Run** both files -> FAIL.
-- [ ] **Step 3: Implement** `NsTabs`, the provider, and restructure `_Detail` so the page body is `NsTabs` plus `IndexedStack`-free switching between `_SummaryTab` (existing content, moved) and `_HistoryTab` (placeholder text for now). Keep existing technique cues at the bottom of Summary.
+- [ ] **Step 3: Implement** `NsTabs`, the provider, and restructure `_Detail` so the page body is `NsTabs` plus `IndexedStack`-free switching between `_SummaryTab` (existing content, moved) and `_HistoryTab` (placeholder text for now). Remove the technique cues section (Adi's call); `cues` is no longer shown anywhere on this page.
 - [ ] **Step 4: Run** both files and `flutter test test/design_kit_guard_test.dart` -> PASS.
 - [ ] **Step 5: Commit** `feat(train): exercise page tabs`.
 
