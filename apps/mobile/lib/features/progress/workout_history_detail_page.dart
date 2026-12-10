@@ -733,18 +733,19 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         metric: best ? NsMetric.training : null,
       );
     }
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
+    // Keep effort and drop information in predictable rows below the
+    // performance value. A trailing PR tag must never change where RPE wraps.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         value,
-        if (set.rpe != null) Text(' · RPE ${set.rpe}', style: muted),
+        if (set.rpe != null)
+          Text('RPE ${set.rpe}', style: muted),
         if (set.drops.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: Text(
-              '↓ ${set.drops.map((d) => '${_load(d.loadGrams, set.inputUnit)} × ${d.reps}').join(', ')}',
-              style: muted,
-            ),
+          Text(
+            '↓ ${set.drops.map((d) => '${_load(d.loadGrams, set.inputUnit)} × ${d.reps}').join(', ')}',
+            style: muted,
           ),
       ],
     );
