@@ -20,6 +20,7 @@ import '../workouts/domain/workout_library_models.dart';
 import '../workouts/domain/live_workout_engine.dart';
 import '../workouts/domain/workout_models.dart';
 import '../programs/application/program_providers.dart';
+import '../progress/domain/bodyweight_volume.dart';
 import '../progress/workout_history_state.dart';
 import '../watch/application/phone_live_session.dart';
 import '../watch/application/watch_status_provider.dart';
@@ -722,9 +723,12 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
           );
     final clock = ref.watch(timedSetClockProvider);
     final units = widget.sets.map((e) => e.inputUnit).toSet();
-    final loadHeader = units.length > 1
+    final bodyweight = !timed && bodyweightShare(widget.exercise) != null;
+    final unitHeader = units.length > 1
         ? 'Load'
         : (units.firstOrNull == LoadUnit.lb ? 'lb' : 'kg');
+    // Added weight is optional on bodyweight exercises; the body counts too.
+    final loadHeader = bodyweight ? '+$unitHeader' : unitHeader;
     var working = 0;
     final numbers = <String, int>{};
     for (final set in widget.sets) {
@@ -775,6 +779,15 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
               ],
             ),
             const SizedBox(height: 12),
+            if (bodyweight && widget.sets.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                child: Text(
+                  'Added weight is optional. Leave it empty for bodyweight.',
+                  key: ValueKey('added-weight-note-${widget.exercise.uuid}'),
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+              ),
             if (widget.sets.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),

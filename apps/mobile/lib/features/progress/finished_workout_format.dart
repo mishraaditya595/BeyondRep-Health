@@ -6,6 +6,7 @@ import '../../core/units/load_units.dart';
 import '../health/domain/outside_workouts.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/workout_models.dart';
+import 'domain/bodyweight_volume.dart';
 import 'domain/workout_history_models.dart';
 
 /// "Tue 24 Nov · 18:05–18:52 · iPhone". Day and times are in the offset the
@@ -47,10 +48,14 @@ Headline _timeHeadline(Duration elapsed) => (
 
 /// Strength: loaded volume. Activity with distance: kilometres. Otherwise
 /// elapsed time.
-Headline sessionHeadline(WorkoutSessionRecord s, LoadUnit unit) {
+Headline sessionHeadline(
+  WorkoutSessionRecord s,
+  LoadUnit unit, {
+  int? bodyGrams,
+}) {
   final activity = s.activity;
   if (activity == null) {
-    var volume = 0;
+    var volume = bodyweightExtraGrams(s, bodyGrams);
     for (final set in s.sets) {
       final load = set.loadGrams;
       if (set.kind != WorkoutSetKind.working ||

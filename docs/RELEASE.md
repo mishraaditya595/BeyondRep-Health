@@ -1561,3 +1561,17 @@ Implemented in source, **not released or device-verified**. Phone only: no DB jo
 | Drops sit under their set and count towards PR set; every set, warm-ups and timed sets included, is listed | not run |
 | How it felt: a pencil button (48 dp, "Edit how it felt") at the top right opens the same sheet; with nothing logged the card shows one "Add how it felt" line | not run |
 | Light, dark, tablet (840 dp and wider), 200% text and a screen reader on a workout with all cards | not run |
+
+## Bodyweight volume (device checks, none run)
+
+Implemented in source, **not released or device-verified**. Phone only: no DB job, no migration, no watch or contract change. The latest body weight is read from Apple Health / Health Connect when volume is shown and held in memory only; nothing is stored or synced. Design: [bodyweight volume](superpowers/specs/2026-12-10-bodyweight-volume-design.md).
+
+| Check | Evidence |
+| --- | --- |
+| With a logged weight in Health, a workout of pull-ups with no added weight shows volume (about body weight x reps) on its page, in the history list and in the week overview | not run |
+| Push-ups count 65% of body weight, inverted rows 60%, pull-ups and dips 100%; added weight is added on top | not run |
+| With no weight in Health, Health not connected or access denied, a pull-up-only workout shows no volume, as before | not run |
+| In the logger a bodyweight exercise shows "+kg" above the weight field and the note "Added weight is optional"; a weighted exercise shows "kg" and no note; saving with the field empty works | not run |
+| Warm-ups and timed sets add no body weight | not run |
+| Light, dark, tablet and 200% text for the logger note | not run |
+
