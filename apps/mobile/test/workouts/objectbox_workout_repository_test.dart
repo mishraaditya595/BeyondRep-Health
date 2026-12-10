@@ -69,27 +69,33 @@ void main() {
     return repository.getSession(id)!;
   }
 
-  test('weighted exercise requires a positive load at the persistence boundary', () {
-    final active = start(id: 'weighted-session', exerciseId: 'weighted-exercise', withDefinition: true);
-    store.box<ExerciseDefinitionEntity>().put(
-      ExerciseDefinitionEntity(
-        uuid: 'weighted-exercise',
-        name: 'Bench press',
-        inputMode: 'reps_load',
-        createdAtMs: 1,
-        updatedAtMs: 1,
-      ),
-    );
-    WorkoutSetRecord set({int? grams}) => WorkoutSetRecord(
-      uuid: 'weighted-set',
-      exerciseUuid: 'weighted-exercise',
-      position: 0,
-      kind: WorkoutSetKind.working,
-      status: WorkoutSetStatus.completed,
-      reps: 8,
-      loadGrams: grams,
-      completedAtUtc: DateTime.utc(2026, 10, 24, 10),
-    );
+  test(
+    'weighted exercise requires a positive load at the persistence boundary',
+    () {
+      final active = start(
+        id: 'weighted-session',
+        exerciseId: 'weighted-exercise',
+        withDefinition: true,
+      );
+      store.box<ExerciseDefinitionEntity>().put(
+        ExerciseDefinitionEntity(
+          uuid: 'weighted-exercise',
+          name: 'Bench press',
+          inputMode: 'reps_load',
+          createdAtMs: 1,
+          updatedAtMs: 1,
+        ),
+      );
+      WorkoutSetRecord set({int? grams}) => WorkoutSetRecord(
+        uuid: 'weighted-set',
+        exerciseUuid: 'weighted-exercise',
+        position: 0,
+        kind: WorkoutSetKind.working,
+        status: WorkoutSetStatus.completed,
+        reps: 8,
+        loadGrams: grams,
+        completedAtUtc: DateTime.utc(2026, 10, 24, 10),
+      );
     expect(
       () => repository.saveSet(
         sessionUuid: active.uuid,
