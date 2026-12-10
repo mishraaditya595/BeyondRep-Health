@@ -1,6 +1,6 @@
 # Exercise history and records page (design)
 
-Date 2026-12-10. Requested by Adi. Status: awaiting Adi's okay.
+Date 2026-12-10. Requested by Adi. Status: Adi asked 2026-12-10 to drop the How to tab and keep Summary and History; built on that.
 
 ## Why
 In Hevy, tapping an exercise during a workout or in a past workout shows its past sets, a progress chart and personal records. Adi wants the same in BeyondRep, in BeyondRep's own copper look.
@@ -12,7 +12,7 @@ In Hevy, tapping an exercise during a workout or in a past workout shows its pas
 - The catalogue has **no exercise photos or animations**, so the Hevy image is replaced by the existing body map.
 
 ## Goals
-- One exercise page with three tabs: **Summary**, **History**, **How to**.
+- One exercise page with two tabs: **Summary** and **History**.
 - Reachable by tapping the exercise name in an active workout and in a past workout, and still from the library.
 - All numbers computed on the phone from existing data.
 
@@ -24,7 +24,7 @@ In Hevy, tapping an exercise during a workout or in a past workout shows its pas
 **Summary tab**
 ```
  <  Lat Pulldown (Cable)            *       (star = favourite)
- [ Summary ]  History   How to
+ [ Summary ]  History
  Primary: Lats   Secondary: Upper back, Biceps
  [ body map front / back ]
  50 kg  Nov 30                 [ Last 3 months v ]
@@ -42,7 +42,7 @@ In Hevy, tapping an exercise during a workout or in a past workout shows its pas
 ```
 **History tab**: newest first, one card per past session that has a completed set of this exercise: workout name, date and time, then rows `Set | Weight & reps`. Warm-ups are labelled "Warm-up". Drops show under their set like the existing history. Tapping a card opens `/progress/workouts/:id`. Empty: "No sets logged yet."
 
-**How to tab**: the existing technique cues. Custom exercises: "Custom exercise. Edit it to choose its muscles."
+**No How to tab** (Adi's call). The existing technique cues stay at the bottom of Summary under a "Technique" heading (my call: removing them would lose content the page has today). Custom exercises: "Custom exercise. Edit it to choose its muscles."
 
 **Entry points**: the exercise title in the active workout card and in the finished-workout detail card becomes tappable (opens the page on top, back returns to the workout). Nothing changes while logging a set.
 
@@ -54,7 +54,7 @@ In Hevy, tapping an exercise during a workout or in a past workout shows its pas
 - **Units:** values are converted to the unit of your most recent set of this exercise (kg or lb). Stored grams never change.
 - **Timed exercises:** metrics become Longest time and Best session time, no weight records. **Bodyweight (no load):** Most reps in a set and Most reps in a session.
 - **Chart range:** 1M, 3M (default), 6M, 1Y, All. One point per session. The big number above it is the latest point's value and date.
-- **Tablet (840 dp+):** two columns on Summary (chart and records left, muscles and set records right); History and How to stay single column.
+- **Tablet (840 dp+):** two columns on Summary (chart and records left, muscles and set records right); History stays single column.
 - Light and dark, text scaling, screen-reader labels for chart and tables, reduced motion, uses only kit widgets (a tab control is added to the kit if missing).
 
 ## Approaches
