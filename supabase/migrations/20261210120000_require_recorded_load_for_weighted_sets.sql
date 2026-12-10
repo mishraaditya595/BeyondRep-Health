@@ -366,8 +366,8 @@ begin
         and pg_catalog.length(pg_catalog.btrim(v_e->>'equipment')) > 0
         and not exists (
           select 1
-          from pg_catalog.unnest(pg_catalog.string_to_array(v_e->>'equipment', ',')) as item
-          where pg_catalog.lower(pg_catalog.btrim(item)) = 'bodyweight'
+          from pg_catalog.unnest(pg_catalog.string_to_array(v_e->>'equipment', ',')) as equipment_item(value)
+          where pg_catalog.lower(pg_catalog.btrim(equipment_item.value)) = 'bodyweight'
         )
         and (
           pg_catalog.jsonb_typeof(v_s->'load_grams') is distinct from 'number'
