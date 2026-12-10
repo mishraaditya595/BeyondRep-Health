@@ -32,6 +32,7 @@ import 'timed_sets.dart';
 import 'program_swaps.dart';
 import 'train_library_state.dart';
 import 'active_workout_state.dart';
+import 'exercise_name_link.dart';
 import 'rest_bar.dart';
 import 'finish_reflection_fields.dart';
 import 'finish_swaps_sheet.dart';
@@ -750,8 +751,9 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          widget.exercise.nameSnapshot,
+                        ExerciseNameLink(
+                          name: widget.exercise.nameSnapshot,
+                          definitionUuid: widget.exercise.definitionUuid,
                           style: theme.textTheme.titleMedium,
                         ),
                         if (widget.exercise.equipmentSnapshot.isNotEmpty)

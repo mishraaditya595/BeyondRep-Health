@@ -81,6 +81,12 @@ void main() {
           path: '/train/workout',
           builder: (_, _) => const ActiveWorkoutPage(),
         ),
+        GoRoute(
+          path: '/train/exercises/:id',
+          builder: (_, state) => Scaffold(
+            body: Text('exercise page ${state.pathParameters['id']}'),
+          ),
+        ),
       ],
     );
   });
@@ -315,6 +321,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.box<WorkoutSetEntity>().count(), 0);
   });
+
+  testWidgets(
+    'tapping the exercise name opens its page and back keeps typing',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await showApp(tester);
+      await tester.tap(find.text('Quick workout'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start workout'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add exercise'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Barbell bench press').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Add 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add set'));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(
+        of: find.byType(SetEditorTile),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(1), '8');
+      await tester.pumpAndSettle();
+
+      final definition = store
+          .box<WorkoutExerciseEntity>()
+          .getAll()
+          .single
+          .definitionUuid!;
+      expect(find.bySemanticsLabel('Open Barbell bench press'), findsOneWidget);
+      final target = find.ancestor(
+        of: find.text('Barbell bench press'),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(target.first).height, greaterThanOrEqualTo(48));
+
+      await tester.tap(find.text('Barbell bench press'));
+      await tester.pumpAndSettle();
+      expect(
+        router.routerDelegate.currentConfiguration.last.matchedLocation,
+        '/train/exercises/${Uri.encodeComponent(definition)}',
+      );
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('logger-finish')), findsOneWidget);
+      expect(find.text('8'), findsOneWidget);
+      handle.dispose();
+    },
+  );
 
   testWidgets('warm-up sets do not shift the working-set numbers', (
     tester,

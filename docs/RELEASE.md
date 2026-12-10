@@ -1527,3 +1527,21 @@ Implemented in source, **not released or device-verified**. Needs PR 1's databas
 | Apple Watch or Wear OS following a phone workout: no "+ Drop" is offered; a drop logged on the phone survives when the watch logs the next set | not run |
 | Log a set with a drop on a watch, then fix its reps from the phone's mirror of the watch workout: the drop stays | not run |
 | Old phone with new watch (or the reverse): the update prompt shows and nothing is lost | not run |
+
+## Exercise history and records (device checks, none run)
+
+Implemented in source, **not released or device-verified**. UI only: no DB job, no watch change, no new permission, storage or sync. Everything is computed on the phone from completed workouts already stored. Design: [exercise history and records](superpowers/specs/2026-12-10-exercise-history-and-records-design.md).
+
+| Check | Evidence |
+| --- | --- |
+| Tap an exercise name in an active workout: its page opens with Summary and History tabs; back returns to the workout with typed set values intact | not run |
+| Tap an exercise name in a past workout (Progress, history detail): same page; an exercise without a library entry is plain, untappable text | not run |
+| Summary chart: range pills 1M, 3M, 6M, 1Y, All and the three metric pills change the line and the big number; one session shows one point and a number | not run |
+| A warm-up set is in History (labelled Warm-up) but in no record and not in the chart | not run |
+| A drop set raises Best set volume and Best session volume but not Heaviest weight, est. 1RM or Set records | not run |
+| An exercise logged in lb shows lb (the unit of the latest set); a mix of kg and lb sessions compares correctly | not run |
+| A timed exercise shows Longest time and Best session time, no weight rows; a bodyweight exercise shows Most reps | not run |
+| An exercise never logged shows "No sets logged yet." on both tabs; the technique cues no longer appear on the exercise page | not run |
+| History card tap opens that workout; with the history read failing, "Try again" reloads without blocking the page | not run |
+| Tablet (840 dp and wider): Summary in two columns; light and dark; large text; a screen reader reads the tabs as selected or not and the chart summary | not run |
+

@@ -1,11 +1,16 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/tabs.dart';
+import 'package:beyondrep/features/train/favourite_star.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/catalog_providers.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
+import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/muscle_map.dart';
+import 'package:beyondrep/features/workouts/domain/workout_models.dart';
+import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/progress/muscle_recovery.dart';
 import 'package:beyondrep/features/train/exercise_catalog_page.dart';
 import 'package:beyondrep/features/train/exercise_detail_page.dart';
@@ -81,6 +86,9 @@ void main() {
     double textScale = 1,
     Size size = const Size(390, 844),
     List<Override> overrides = const [],
+    bool embedded = false,
+    double? paneWidth,
+    WorkoutHistorySnapshot history = const WorkoutHistorySnapshot(sessions: []),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -96,6 +104,7 @@ void main() {
           catalogRepositoryProvider.overrideWithValue(
             StubCatalogRepository(catalog, directory),
           ),
+          completedWorkoutHistoryProvider.overrideWith((ref) async => history),
           ...overrides,
         ],
         child: MaterialApp(
@@ -105,14 +114,20 @@ void main() {
                 .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
           ),
-          home: ExerciseDetailPage(exerciseId: id),
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: paneWidth,
+              child: ExerciseDetailPage(exerciseId: id, embedded: embedded),
+            ),
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a catalogue exercise shows muscles, details and cues', (
+  testWidgets('a catalogue exercise shows muscles and details, no cues', (
     tester,
   ) async {
     await open(tester, rdl.id, size: const Size(390, 2400));
@@ -127,9 +142,33 @@ void main() {
     expect(find.text('Barbell'), findsOneWidget);
     expect(find.text('Hinge'), findsOneWidget);
     expect(find.text('Reps and weight'), findsOneWidget);
-    expect(find.text('Push the hips back'), findsOneWidget);
-    expect(find.text('Keep the bar close'), findsOneWidget);
+    expect(find.text('Push the hips back'), findsNothing);
+    expect(find.text('Keep the bar close'), findsNothing);
+    expect(find.text('Technique'), findsNothing);
     expect(find.byType(MuscleMap), findsNWidgets(2));
+  });
+
+  testWidgets('the page has Summary and History tabs and no How to', (
+    tester,
+  ) async {
+    await open(tester, rdl.id, size: const Size(390, 2400));
+    expect(find.byType(NsTabs), findsOneWidget);
+    expect(find.text('Summary'), findsOneWidget);
+    expect(find.text('History'), findsOneWidget);
+    expect(find.text('How to'), findsNothing);
+    // Starts on Summary.
+    expect(find.text('Primary'), findsOneWidget);
+    expect(find.text('No sets logged yet.'), findsOneWidget);
+    expect(find.byType(FavouriteStar), findsOneWidget);
+
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.text('Primary'), findsNothing);
+    expect(find.byType(FavouriteStar), findsOneWidget);
+
+    await tester.tap(find.text('Summary'));
+    await tester.pumpAndSettle();
+    expect(find.text('Primary'), findsOneWidget);
   });
 
   testWidgets('a load error is an InsightCard and Try again re-reads', (
@@ -208,6 +247,58 @@ void main() {
     expect(find.text('Primary'), findsNothing);
   });
 
+  testWidgets('the embedded pane of a wide window shows one column', (
+    tester,
+  ) async {
+    final history = WorkoutHistorySnapshot(
+      sessions: [
+        WorkoutSessionRecord(
+          uuid: 's',
+          name: 'Legs',
+          status: WorkoutStatus.completed,
+          startedAtUtc: DateTime.utc(2026, 12, 1, 11),
+          completedAtUtc: DateTime.utc(2026, 12, 1, 12),
+          originalOffsetMinutes: 0,
+          revision: 1,
+          exercises: [
+            WorkoutExerciseRecord(
+              uuid: 'e',
+              sessionUuid: 's',
+              definitionUuid: rdl.id,
+              nameSnapshot: 'Romanian deadlift',
+              position: 0,
+            ),
+          ],
+          sets: [
+            WorkoutSetRecord(
+              uuid: 'a',
+              exerciseUuid: 'e',
+              position: 0,
+              kind: WorkoutSetKind.working,
+              status: WorkoutSetStatus.completed,
+              reps: 5,
+              loadGrams: 100000,
+              completedAtUtc: DateTime.utc(2026, 12, 1, 12),
+            ),
+          ],
+        ),
+      ],
+    );
+    await open(
+      tester,
+      rdl.id,
+      size: const Size(1000, 2400),
+      embedded: true,
+      paneWidth: 450,
+      history: history,
+    );
+    final records = tester.getTopLeft(find.text('Personal records')).dx;
+    final primary = tester.getTopLeft(find.text('Primary')).dx;
+    // Same column: left edges differ only by the card padding.
+    expect(records - primary, lessThan(40));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('an unknown id says it is not available', (tester) async {
     await open(tester, 'builtin.v1.nope');
     expect(find.text("This exercise isn't available."), findsOneWidget);
@@ -220,7 +311,10 @@ void main() {
           '${brightness.name}, $id', (tester) async {
         await open(tester, id, brightness: brightness, textScale: 2.0);
         expect(tester.takeException(), isNull);
-        await tester.drag(find.byType(ListView), const Offset(0, -2000));
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -2000),
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       });
@@ -246,6 +340,9 @@ void main() {
       ProviderScope(
         overrides: [
           objectBoxStoreProvider.overrideWithValue(store),
+          completedWorkoutHistoryProvider.overrideWith(
+            (ref) async => const WorkoutHistorySnapshot(sessions: []),
+          ),
           catalogRepositoryProvider.overrideWithValue(
             StubCatalogRepository(
               CatalogState(
@@ -267,6 +364,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Primary'), findsOneWidget);
-    expect(find.text('Push the hips back'), findsOneWidget);
+    expect(find.text('Summary'), findsOneWidget);
+    expect(find.text('Push the hips back'), findsNothing);
   });
 }
