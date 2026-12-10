@@ -238,4 +238,86 @@ void main() {
     expect(p.series(ExerciseMetric.oneRepMax), isEmpty);
     expect(p.series(ExerciseMetric.heaviestWeight), hasLength(1));
   });
+
+  test('kind: any timed set makes it timed, any load makes it weighted', () {
+    // Newest session has no load, an older one did: still weighted.
+    final weighted = perf([
+      session('s1', nov, [set('a', 0, reps: 5, grams: 20000)]),
+      session('s2', dec, [set('b', 0, reps: 10)]),
+    ]);
+    expect(weighted.kind, ExerciseKind.weighted);
+    expect(weighted.heaviestGrams, 20000);
+    // Newest set is a plain rep set but an older one was timed.
+    final timed = perf([
+      session('s1', nov, [set('a', 0, seconds: 30)]),
+      session('s2', dec, [set('b', 0, reps: 5)]),
+    ]);
+    expect(timed.kind, ExerciseKind.timed);
+  });
+
+  test('sets with zero reps never count', () {
+    final p = perf([
+      session('s1', nov, [
+        set('a', 0, reps: 0, grams: 90000),
+        set('b', 1, reps: 5, grams: 40000),
+      ]),
+    ]);
+    expect(p.heaviestGrams, 40000);
+    expect(p.setRecords, {5: 40000});
+    final bw = perf([
+      session('s1', nov, [set('a', 0, reps: 0), set('b', 1, reps: 7)]),
+    ]);
+    expect(bw.kind, ExerciseKind.bodyweight);
+    expect(bw.mostReps, 7);
+  });
+
+  test('the display unit is that of the newest loaded set', () {
+    final p = perf([
+      session('s1', nov, [
+        set('a', 0, reps: 5, grams: 45359, unit: LoadUnit.lb),
+      ]),
+      session('s2', dec, [
+        set('b', 0, reps: 5, grams: 40000),
+        set('c', 1, reps: 10, unit: LoadUnit.lb),
+      ]),
+    ]);
+    expect(p.unit, LoadUnit.kg);
+  });
+
+  test('the same exercise twice in one workout stays separate', () {
+    final s = WorkoutSessionRecord(
+      uuid: 'twice',
+      name: 'Pull day',
+      status: WorkoutStatus.completed,
+      startedAtUtc: dec.subtract(const Duration(hours: 1)),
+      completedAtUtc: dec,
+      originalOffsetMinutes: 0,
+      revision: 1,
+      exercises: const [
+        WorkoutExerciseRecord(
+          uuid: 'second',
+          sessionUuid: 'twice',
+          definitionUuid: def,
+          nameSnapshot: 'Lat Pulldown',
+          position: 3,
+        ),
+        WorkoutExerciseRecord(
+          uuid: 'first',
+          sessionUuid: 'twice',
+          definitionUuid: def,
+          nameSnapshot: 'Lat Pulldown',
+          position: 0,
+        ),
+      ],
+      sets: [
+        set('b', 0, reps: 8, grams: 30000, exercise: 'second'),
+        set('a', 0, reps: 8, grams: 50000, exercise: 'first'),
+      ],
+    );
+    final p = perf([s]);
+    expect(p.sessions.map((e) => e.sets.single.uuid), ['a', 'b']);
+    // One session: one chart point, volume summed across both blocks.
+    expect(p.series(ExerciseMetric.heaviestWeight), hasLength(1));
+    expect(p.bestSessionVolumeGrams, 50000 * 8 + 30000 * 8);
+  });
 }

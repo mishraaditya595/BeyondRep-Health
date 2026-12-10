@@ -34,10 +34,10 @@ bool _counts(WorkoutSetRecord s) =>
     s.status == WorkoutSetStatus.completed && s.kind == WorkoutSetKind.working;
 
 bool _isLoaded(WorkoutSetRecord s) =>
-    _counts(s) && s.reps != null && (s.loadGrams ?? 0) > 0;
+    _counts(s) && (s.reps ?? 0) >= 1 && (s.loadGrams ?? 0) > 0;
 
 bool _isRepsOnly(WorkoutSetRecord s) =>
-    _counts(s) && s.reps != null && (s.loadGrams ?? 0) == 0;
+    _counts(s) && (s.reps ?? 0) >= 1 && (s.loadGrams ?? 0) == 0;
 
 bool _isTimed(WorkoutSetRecord s) => _counts(s) && s.durationSeconds != null;
 
@@ -64,6 +64,19 @@ class ExercisePerformance {
   double toDisplay(int grams) => LoadUnits.fromGrams(grams, unit);
 
   Iterable<WorkoutSetRecord> get _allSets => sessions.expand((s) => s.sets);
+
+  /// Sets per workout, newest first. A workout that used the exercise twice
+  /// has two entries; its records and chart point are one.
+  List<({DateTime at, List<WorkoutSetRecord> sets})> get _perSession {
+    final groups = <String, ({DateTime at, List<WorkoutSetRecord> sets})>{};
+    for (final e in sessions) {
+      groups
+          .putIfAbsent(e.sessionUuid, () => (at: e.completedAtUtc, sets: []))
+          .sets
+          .addAll(e.sets);
+    }
+    return groups.values.toList();
+  }
 
   Iterable<WorkoutSetRecord> get _loaded => _allSets.where(_isLoaded);
 
@@ -100,7 +113,7 @@ class ExercisePerformance {
   int? get bestSessionVolumeGrams {
     if (kind != ExerciseKind.weighted) return null;
     final totals = [
-      for (final s in sessions)
+      for (final s in _perSession)
         s.sets.where(_isLoaded).fold(0, (sum, set) => sum + set.volumeGrams),
     ].where((v) => v > 0);
     return totals.isEmpty ? null : _max(totals);
@@ -127,7 +140,7 @@ class ExercisePerformance {
   int? get mostRepsInSession {
     if (kind != ExerciseKind.bodyweight) return null;
     final totals = [
-      for (final s in sessions)
+      for (final s in _perSession)
         s.sets.where(_isRepsOnly).fold(0, (sum, set) => sum + set.reps!),
     ].where((v) => v > 0);
     return totals.isEmpty ? null : _max(totals);
@@ -141,7 +154,7 @@ class ExercisePerformance {
   int? get bestSessionSeconds {
     if (kind != ExerciseKind.timed) return null;
     final totals = [
-      for (final s in sessions)
+      for (final s in _perSession)
         s.sets
             .where(_isTimed)
             .fold(0, (sum, set) => sum + set.durationSeconds!),
@@ -157,24 +170,24 @@ class ExercisePerformance {
     DateTime? since,
   }) {
     final points = <({DateTime at, double value})>[];
-    for (final session in sessions.reversed) {
-      if (since != null && session.completedAtUtc.isBefore(since)) continue;
-      final value = _sessionValue(session, metric);
-      if (value != null) points.add((at: session.completedAtUtc, value: value));
+    for (final session in _perSession.reversed) {
+      if (since != null && session.at.isBefore(since)) continue;
+      final value = _sessionValue(session.sets, metric);
+      if (value != null) points.add((at: session.at, value: value));
     }
     return points;
   }
 
-  double? _sessionValue(ExerciseSessionEntry session, ExerciseMetric metric) {
+  double? _sessionValue(List<WorkoutSetRecord> all, ExerciseMetric metric) {
     switch (kind) {
       case ExerciseKind.timed:
-        final v = session.sets.where(_isTimed).map((s) => s.durationSeconds!);
+        final v = all.where(_isTimed).map((s) => s.durationSeconds!);
         return v.isEmpty ? null : _max(v).toDouble();
       case ExerciseKind.bodyweight:
-        final v = session.sets.where(_isRepsOnly).map((s) => s.reps!);
+        final v = all.where(_isRepsOnly).map((s) => s.reps!);
         return v.isEmpty ? null : _max(v).toDouble();
       case ExerciseKind.weighted:
-        final sets = session.sets.where(_isLoaded).toList();
+        final sets = all.where(_isLoaded).toList();
         if (sets.isEmpty) return null;
         switch (metric) {
           case ExerciseMetric.heaviestWeight:
@@ -202,54 +215,71 @@ ExercisePerformance exercisePerformance(
   for (final session in snapshot.sessions) {
     final finished = session.completedAtUtc;
     if (session.status != WorkoutStatus.completed || finished == null) continue;
-    final ids = {
-      for (final e in session.exercises)
-        if (e.definitionUuid == definitionUuid) e.uuid,
-    };
-    if (ids.isEmpty) continue;
-    final sets =
-        session.sets
-            .where(
-              (s) =>
-                  ids.contains(s.exerciseUuid) &&
-                  s.status == WorkoutSetStatus.completed,
-            )
+    // One entry per use of the exercise, in workout order, so a workout that
+    // repeats it keeps each block (and its set numbers) apart.
+    final used =
+        session.exercises
+            .where((e) => e.definitionUuid == definitionUuid)
             .toList()
           ..sort((a, b) => a.position.compareTo(b.position));
-    if (sets.isEmpty) continue;
-    entries.add(
-      ExerciseSessionEntry(
-        sessionUuid: session.uuid,
-        sessionName: session.name,
-        completedAtUtc: finished,
-        originalOffsetMinutes: session.originalOffsetMinutes,
-        sets: List.unmodifiable(sets),
-      ),
-    );
-  }
-  entries.sort((a, b) => b.completedAtUtc.compareTo(a.completedAtUtc));
-
-  var kind = ExerciseKind.weighted;
-  WorkoutSetRecord? counted;
-  for (final entry in entries) {
-    final working = entry.sets.where(_counts);
-    if (working.isNotEmpty) {
-      counted = working.last;
-      break;
+    for (final exercise in used) {
+      final sets =
+          session.sets
+              .where(
+                (s) =>
+                    s.exerciseUuid == exercise.uuid &&
+                    s.status == WorkoutSetStatus.completed,
+              )
+              .toList()
+            ..sort((a, b) => a.position.compareTo(b.position));
+      if (sets.isEmpty) continue;
+      entries.add(
+        ExerciseSessionEntry(
+          sessionUuid: session.uuid,
+          sessionName: session.name,
+          completedAtUtc: finished,
+          originalOffsetMinutes: session.originalOffsetMinutes,
+          sets: List.unmodifiable(sets),
+        ),
+      );
     }
   }
-  if (counted != null) {
-    kind = _isTimed(counted)
-        ? ExerciseKind.timed
-        : (counted.loadGrams ?? 0) > 0
-        ? ExerciseKind.weighted
-        : ExerciseKind.bodyweight;
+  // List.sort is not stable: break ties by the original order.
+  final order = {for (var i = 0; i < entries.length; i++) entries[i]: i};
+  entries.sort((a, b) {
+    final byTime = b.completedAtUtc.compareTo(a.completedAtUtc);
+    return byTime != 0 ? byTime : order[a]!.compareTo(order[b]!);
+  });
+
+  final counted = entries.expand((e) => e.sets).where(_counts).toList();
+  final ExerciseKind kind;
+  if (counted.any(_isTimed)) {
+    kind = ExerciseKind.timed;
+  } else if (counted.any((s) => (s.loadGrams ?? 0) > 0)) {
+    kind = ExerciseKind.weighted;
+  } else if (counted.isNotEmpty) {
+    kind = ExerciseKind.bodyweight;
+  } else {
+    kind = ExerciseKind.weighted;
   }
-  var unit = LoadUnit.kg;
-  if (entries.isNotEmpty) {
-    final u = entries.first.sets.last.inputUnit;
-    if (u != LoadUnit.unknown) unit = u;
+
+  // Newest loaded set, else newest counted set, else newest completed set.
+  LoadUnit? unitOf(bool Function(WorkoutSetRecord) test) {
+    for (final entry in entries) {
+      for (final set in entry.sets.reversed) {
+        if (test(set) && set.inputUnit != LoadUnit.unknown) {
+          return set.inputUnit;
+        }
+      }
+    }
+    return null;
   }
+
+  final unit =
+      unitOf((s) => _counts(s) && (s.loadGrams ?? 0) > 0) ??
+      unitOf(_counts) ??
+      unitOf((_) => true) ??
+      LoadUnit.kg;
   return ExercisePerformance._(
     kind: kind,
     unit: unit,
