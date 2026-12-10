@@ -5,7 +5,6 @@ import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/card_title.dart';
 import '../../core/design/charts/line_chart.dart';
 import '../../core/design/inputs.dart';
-import '../../core/design/layout.dart';
 import '../../core/design/metric_colors.dart';
 import '../../core/design/metric_value.dart';
 import '../../core/design/page_header.dart';
@@ -144,12 +143,17 @@ class _ExercisePerformanceSectionState
     ),
   );
 
-  Widget _row(String key, String label, String value) {
+  Widget _row(
+    String key,
+    String label,
+    String value, {
+    String? semanticsLabel,
+  }) {
     final theme = Theme.of(context);
     return Semantics(
       container: true,
       excludeSemantics: true,
-      label: '$label, $value',
+      label: semanticsLabel ?? '$label, $value',
       child: Padding(
         key: ValueKey(key),
         padding: const EdgeInsets.symmetric(vertical: 6),
@@ -277,7 +281,8 @@ class _ExercisePerformanceSectionState
             _row(
               'record-set-volume',
               'Best set volume',
-              '${_grams(set.loadGrams)} × ${set.reps}',
+              '${_grams(set.loadGrams)} × ${set.reps}'
+                  '${set.drops == 0 ? '' : ' + ${set.drops} ${set.drops == 1 ? 'drop' : 'drops'}'}',
             ),
           );
         }
@@ -375,7 +380,14 @@ class _ExercisePerformanceSectionState
           ],
         ),
         for (final entry in records.entries)
-          _row('set-record-${entry.key}', '${entry.key}', _grams(entry.value)),
+          _row(
+            'set-record-${entry.key}',
+            '${entry.key}',
+            _grams(entry.value),
+            semanticsLabel:
+                '${entry.key} ${entry.key == 1 ? 'rep' : 'reps'}, '
+                '${_grams(entry.value)}',
+          ),
       ],
     ]);
   }
@@ -397,35 +409,41 @@ class _ExercisePerformanceSectionState
     }
     const gap = SizedBox(height: 16);
     final setRecords = _setRecordsCard();
-    if (isWideWindow(context)) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [_chartBlock(), gap, _recordsCard()],
-            ),
-          ),
-          const SizedBox(width: 24),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [?leading, ?setRecords],
-            ),
-          ),
-        ],
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ?leading,
-        _chartBlock(),
-        gap,
-        _recordsCard(),
-        if (setRecords != null) ...[gap, setRecords],
-      ],
+    // Two columns by the width the section really has (a list's detail pane
+    // is narrow in a wide window), not by the window.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 600) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [_chartBlock(), gap, _recordsCard()],
+                ),
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [?leading, ?setRecords],
+                ),
+              ),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?leading,
+            _chartBlock(),
+            gap,
+            _recordsCard(),
+            if (setRecords != null) ...[gap, setRecords],
+          ],
+        );
+      },
     );
   }
 }

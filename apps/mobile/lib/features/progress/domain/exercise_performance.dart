@@ -95,7 +95,7 @@ class ExercisePerformance {
 
   /// The set with the most volume, drops included. [loadGrams] and [reps] are
   /// the main entry.
-  ({int loadGrams, int reps, int volumeGrams})? get bestSet {
+  ({int loadGrams, int reps, int volumeGrams, int drops})? get bestSet {
     if (kind != ExerciseKind.weighted) return null;
     WorkoutSetRecord? best;
     for (final s in _loaded) {
@@ -107,6 +107,7 @@ class ExercisePerformance {
             loadGrams: best.loadGrams!,
             reps: best.reps!,
             volumeGrams: best.volumeGrams,
+            drops: best.drops.length,
           );
   }
 

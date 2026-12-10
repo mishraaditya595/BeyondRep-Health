@@ -24,6 +24,7 @@ WorkoutSetRecord set(
   double? kg,
   double? lb,
   WorkoutSetKind kind = WorkoutSetKind.working,
+  List<SetDrop> drops = const [],
 }) => WorkoutSetRecord(
   uuid: id,
   exerciseUuid: 'e1',
@@ -39,6 +40,7 @@ WorkoutSetRecord set(
       : null,
   inputUnit: lb != null ? LoadUnit.lb : LoadUnit.kg,
   completedAtUtc: DateTime.utc(2026, 1, 1),
+  drops: drops,
 );
 
 WorkoutSessionRecord session(
@@ -82,6 +84,7 @@ Future<void> pump(
   WidgetTester tester,
   List<WorkoutSessionRecord> sessions, {
   double width = 400,
+  double? paneWidth,
   Brightness brightness = Brightness.light,
   Widget? leading,
   List<Override> overrides = const [],
@@ -103,7 +106,10 @@ Future<void> pump(
         theme: BeyondRepTheme.build(brightness),
         home: Scaffold(
           body: SingleChildScrollView(
-            child: ExercisePerformanceView(exerciseId: def, leading: leading),
+            child: SizedBox(
+              width: paneWidth,
+              child: ExercisePerformanceView(exerciseId: def, leading: leading),
+            ),
           ),
         ),
       ),
@@ -364,6 +370,71 @@ void main() {
     await tester.pumpAndSettle();
     expect(reads, 2);
     expect(find.text('No sets logged yet.'), findsOneWidget);
+  });
+
+  testWidgets('a narrow pane in a wide window keeps one column', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      pulldownHistory(),
+      width: 900,
+      paneWidth: 420,
+      leading: const Text('LEADING'),
+    );
+    expect(
+      cardLeft(tester, 'Personal records'),
+      tester.getTopLeft(find.text('LEADING')).dx,
+    );
+  });
+
+  testWidgets('best set volume says how many drops it includes', (
+    tester,
+  ) async {
+    await pump(tester, [
+      session('s', DateTime.utc(2026, 12, 1, 12), [
+        set(
+          'a',
+          0,
+          reps: 8,
+          kg: 45,
+          drops: const [SetDrop(loadGrams: 35000, reps: 4)],
+        ),
+        set('b', 1, reps: 8, kg: 40),
+      ]),
+    ]);
+    expect(inKey('record-set-volume', '45 kg × 8 + 1 drop'), findsOneWidget);
+  });
+
+  testWidgets('best set volume pluralises drops', (tester) async {
+    await pump(tester, [
+      session('s', DateTime.utc(2026, 12, 1, 12), [
+        set(
+          'a',
+          0,
+          reps: 8,
+          kg: 45,
+          drops: const [
+            SetDrop(loadGrams: 35000, reps: 4),
+            SetDrop(loadGrams: 30000, reps: 4),
+          ],
+        ),
+      ]),
+    ]);
+    expect(inKey('record-set-volume', '45 kg × 8 + 2 drops'), findsOneWidget);
+  });
+
+  testWidgets('set record rows read as a sentence', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, [
+      session('s', DateTime.utc(2026, 12, 1, 12), [
+        set('a', 0, reps: 6, kg: 50),
+        set('b', 1, reps: 1, kg: 60),
+      ]),
+    ]);
+    expect(find.bySemanticsLabel('6 reps, 50 kg'), findsOneWidget);
+    expect(find.bySemanticsLabel('1 rep, 60 kg'), findsOneWidget);
+    handle.dispose();
   });
 
   for (final brightness in Brightness.values) {

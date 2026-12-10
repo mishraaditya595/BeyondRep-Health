@@ -9,6 +9,7 @@ import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_models.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/muscle_map.dart';
+import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/progress/muscle_recovery.dart';
 import 'package:beyondrep/features/train/exercise_catalog_page.dart';
@@ -85,6 +86,9 @@ void main() {
     double textScale = 1,
     Size size = const Size(390, 844),
     List<Override> overrides = const [],
+    bool embedded = false,
+    double? paneWidth,
+    WorkoutHistorySnapshot history = const WorkoutHistorySnapshot(sessions: []),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -100,9 +104,7 @@ void main() {
           catalogRepositoryProvider.overrideWithValue(
             StubCatalogRepository(catalog, directory),
           ),
-          completedWorkoutHistoryProvider.overrideWith(
-            (ref) async => const WorkoutHistorySnapshot(sessions: []),
-          ),
+          completedWorkoutHistoryProvider.overrideWith((ref) async => history),
           ...overrides,
         ],
         child: MaterialApp(
@@ -112,7 +114,13 @@ void main() {
                 .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
           ),
-          home: ExerciseDetailPage(exerciseId: id),
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: paneWidth,
+              child: ExerciseDetailPage(exerciseId: id, embedded: embedded),
+            ),
+          ),
         ),
       ),
     );
@@ -237,6 +245,58 @@ void main() {
     expect(find.text('Sled'), findsOneWidget);
     expect(find.byType(MuscleMap), findsNothing);
     expect(find.text('Primary'), findsNothing);
+  });
+
+  testWidgets('the embedded pane of a wide window shows one column', (
+    tester,
+  ) async {
+    final history = WorkoutHistorySnapshot(
+      sessions: [
+        WorkoutSessionRecord(
+          uuid: 's',
+          name: 'Legs',
+          status: WorkoutStatus.completed,
+          startedAtUtc: DateTime.utc(2026, 12, 1, 11),
+          completedAtUtc: DateTime.utc(2026, 12, 1, 12),
+          originalOffsetMinutes: 0,
+          revision: 1,
+          exercises: [
+            WorkoutExerciseRecord(
+              uuid: 'e',
+              sessionUuid: 's',
+              definitionUuid: rdl.id,
+              nameSnapshot: 'Romanian deadlift',
+              position: 0,
+            ),
+          ],
+          sets: [
+            WorkoutSetRecord(
+              uuid: 'a',
+              exerciseUuid: 'e',
+              position: 0,
+              kind: WorkoutSetKind.working,
+              status: WorkoutSetStatus.completed,
+              reps: 5,
+              loadGrams: 100000,
+              completedAtUtc: DateTime.utc(2026, 12, 1, 12),
+            ),
+          ],
+        ),
+      ],
+    );
+    await open(
+      tester,
+      rdl.id,
+      size: const Size(1000, 2400),
+      embedded: true,
+      paneWidth: 450,
+      history: history,
+    );
+    final records = tester.getTopLeft(find.text('Personal records')).dx;
+    final primary = tester.getTopLeft(find.text('Primary')).dx;
+    // Same column: left edges differ only by the card padding.
+    expect(records - primary, lessThan(40));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('an unknown id says it is not available', (tester) async {
