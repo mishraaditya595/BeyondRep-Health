@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(5);
+select plan(8);
 
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-0000000000f1','northstar-load-check@example.invalid');
@@ -71,6 +71,15 @@ select is(pg_temp.try_sync(
  '00000000-0000-4000-8000-0000000000fb',
  pg_temp.doc('00000000-0000-4000-8000-0000000000fb','Bodyweight','{}'::jsonb)
 ), 'applied', 'bodyweight rep set without added load is accepted');
+select is((select completed_working_sets::text from public.workout_records
+ where workout_id='00000000-0000-4000-8000-0000000000fb'),
+ '1', 'bodyweight set counts as a completed working set');
+select is((select loaded_working_sets::text from public.workout_records
+ where workout_id='00000000-0000-4000-8000-0000000000fb'),
+ '0', 'bodyweight set without added load is not a loaded set');
+select is((select loaded_volume_gram_reps is null from public.workout_records
+ where workout_id='00000000-0000-4000-8000-0000000000fb'),
+ true, 'bodyweight set does not invent external volume');
 
 select is(pg_temp.try_sync(
  '00000000-0000-4000-8000-0000000000fc',
