@@ -1282,6 +1282,67 @@ void main() {
       },
     );
 
+    group('drops', () {
+      Map<String, dynamic> setOf(Map<String, dynamic> raw) =>
+          ((raw['exercises'] as List).single['sets'] as List).single
+              as Map<String, dynamic>;
+
+      test('parseWorkout reads a set\'s drops', () {
+        final raw = mutableSnapshot();
+        setOf(raw)['drops'] = [
+          {'load_grams': 12000, 'reps': 4},
+        ];
+        final parsed = WorkoutRestorePage.parseWorkout(
+          raw,
+          workoutId: workoutId,
+        );
+        expect(parsed.sets.single.drops, const [
+          SetDrop(loadGrams: 12000, reps: 4),
+        ]);
+      });
+
+      test('a set without drops has none', () {
+        final parsed = WorkoutRestorePage.parseWorkout(
+          mutableSnapshot(),
+          workoutId: workoutId,
+        );
+        expect(parsed.sets.single.drops, isEmpty);
+      });
+
+      for (final (name, bad) in <(String, Object)>[
+        ('not a list', 'x'),
+        ('an item that is not a map', [1]),
+        (
+          'an extra key',
+          [
+            {'load_grams': 1, 'reps': 1, 'rpe': 8},
+          ],
+        ),
+        (
+          'zero reps',
+          [
+            {'load_grams': 1, 'reps': 0},
+          ],
+        ),
+        (
+          'a fractional load',
+          [
+            {'load_grams': 1.5, 'reps': 1},
+          ],
+        ),
+        ('six drops', List.filled(6, {'load_grams': 1, 'reps': 1})),
+      ]) {
+        test('parseWorkout rejects drops that are $name', () {
+          final raw = mutableSnapshot();
+          setOf(raw)['drops'] = bad;
+          expect(
+            () => WorkoutRestorePage.parseWorkout(raw, workoutId: workoutId),
+            throwsA(isA<RestoreContractException>()),
+          );
+        });
+      }
+    });
+
     test('WorkoutOrigin.fromWire maps only the two wire values', () {
       expect(WorkoutOrigin.fromWire('northstar_phone'), WorkoutOrigin.phone);
       expect(WorkoutOrigin.fromWire('beyondrep_watch'), WorkoutOrigin.watch);

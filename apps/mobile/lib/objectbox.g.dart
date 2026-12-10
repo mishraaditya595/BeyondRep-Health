@@ -572,7 +572,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(7, 8818928578441733620),
     name: 'WorkoutSetEntity',
-    lastPropertyId: const obx_int.IdUid(13, 3924655003473968995),
+    lastPropertyId: const obx_int.IdUid(14, 8864193905022588765),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -653,6 +653,12 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(13, 3924655003473968995),
         name: 'durationSeconds',
         type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(14, 8864193905022588765),
+        name: 'dropsText',
+        type: 9,
         flags: 0,
       ),
     ],
@@ -2377,7 +2383,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final kindOffset = fbb.writeString(object.kind);
         final statusOffset = fbb.writeString(object.status);
         final inputUnitOffset = fbb.writeString(object.inputUnit);
-        fbb.startTable(14);
+        final dropsTextOffset = object.dropsText == null
+            ? null
+            : fbb.writeString(object.dropsText!);
+        fbb.startTable(15);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, uuidOffset);
         fbb.addOffset(2, exerciseUuidOffset);
@@ -2391,6 +2400,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(10, object.completedAtMs);
         fbb.addInt64(11, object.updatedAtMs);
         fbb.addInt64(12, object.durationSeconds);
+        fbb.addOffset(13, dropsTextOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -2450,6 +2460,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           26,
           0,
         );
+        final dropsTextParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 30);
         final object = WorkoutSetEntity(
           id: idParam,
           uuid: uuidParam,
@@ -2464,6 +2476,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rpe: rpeParam,
           completedAtMs: completedAtMsParam,
           updatedAtMs: updatedAtMsParam,
+          dropsText: dropsTextParam,
         );
 
         return object;
@@ -4277,6 +4290,11 @@ class WorkoutSetEntity_ {
   /// See [WorkoutSetEntity.durationSeconds].
   static final durationSeconds = obx.QueryIntegerProperty<WorkoutSetEntity>(
     _entities[6].properties[12],
+  );
+
+  /// See [WorkoutSetEntity.dropsText].
+  static final dropsText = obx.QueryStringProperty<WorkoutSetEntity>(
+    _entities[6].properties[13],
   );
 }
 

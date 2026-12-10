@@ -1,6 +1,6 @@
 # Drop sets inside one set (design)
 
-Date 2026-12-10. Requested by Adi. Status: awaiting approval.
+Date 2026-12-10. Requested by Adi. Status: approved by Adi 2026-12-10.
 
 ## Why
 After 5-6 reps Adi cannot lift the weight, drops it and keeps going for 4-5 more reps with no rest. Today that needs a second set row and a rest timer starts between them. A drop is decided on the day, not planned. It must stay one set.
@@ -24,8 +24,8 @@ Adi picked mockup A (drop lines under the set, mockups in `/mnt/project-files/dr
 
 ## Design
 - **Model.** `WorkoutSetRecord.drops: List<SetDrop>` (`loadGrams` 0..100,000,000, `reps` 1..10,000), at most 5, working sets with reps only. Drops use the set's load unit. Default empty, so old sets and old app versions are unaffected.
-- **Phone UI.** "Add a drop" in the set options sheet and a "+ Drop" button under the set. Each drop is an indented line with weight and reps and a remove button. New drop prefills 80% of the previous load rounded to the plate step and the last reps. Drops are drafts until the set is ticked (as typed values are today); on an already ticked set, edits save like a correction. Uses existing kit widgets only.
-- **Volume and recovery.** Every volume sum (finished workout format, history, energy tuning, widget snapshot, muscle recovery sets) adds `load x reps` of each drop. A set with drops still counts as one set.
+- **Phone UI.** "Add a drop" in the set options sheet and a "+ Drop" button under the set. Each drop is an indented line with weight and reps and a remove button. A new drop's weight starts at 80% of the line above (the main weight for the first), rounded to a 2.5 kg or 5 lb step; reps start empty. "Add drop" shows once reps are typed or a drop exists. Tapping Previous also fills its drops. Drops are drafts until the set is ticked (as typed values are today); on an already ticked set, edits save like a correction. Uses existing kit widgets only.
+- **Volume and recovery.** Every volume sum (finished workout format, history, energy tuning, widget snapshot, muscle recovery sets) adds `load x reps` of each drop (muscle recovery adds 25% of the set's stimulus per drop, builder's call). A set with drops still counts as one set.
 - **Previous column.** Shows `60x8` with a second line `down 50x4`.
 - **History.** The set row shows its drops under it.
 - **Sync.** The set payload gets an optional `drops` array. A server migration lets the sync functions accept, validate and return it and the volume check count it. **A `supabase-database` Codemagic job is needed before any app build that uploads drops.**

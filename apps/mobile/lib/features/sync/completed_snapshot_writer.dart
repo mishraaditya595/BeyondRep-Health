@@ -1,5 +1,6 @@
 import '../../objectbox.g.dart';
 import '../workouts/data/workout_entities.dart';
+import '../workouts/domain/workout_models.dart' show encodeSetDrops;
 import 'objectbox_workout_restore_importer.dart' show RestoreImportException;
 import 'workout_restore_feed.dart';
 
@@ -124,6 +125,7 @@ int writeCompletedSnapshot(
         loadGrams: set.loadGrams,
         inputUnit: set.inputUnit.name,
         rpe: set.rpe,
+        dropsText: encodeSetDrops(set.drops),
         completedAtMs: set.completedAtUtc?.millisecondsSinceEpoch,
         updatedAtMs: nowMs,
       ),

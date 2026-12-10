@@ -302,6 +302,7 @@ const _setFields = <String>{
   'duration_seconds',
   'load_grams',
   'rpe',
+  'drops',
   'completed_at_utc',
 };
 
@@ -620,6 +621,7 @@ class WorkoutRestorePage {
                 completion == null)) {
           _invalid('invalid_set_completion');
         }
+        final drops = _drops(row['drops']);
         final workoutSet = WorkoutSetRecord(
           uuid: setId,
           exerciseUuid: exerciseId,
@@ -635,6 +637,7 @@ class WorkoutRestorePage {
               : _integer(row['load_grams'], max: 100000000),
           inputUnit: unit,
           rpe: rpe,
+          drops: drops,
           completedAtUtc: completion,
         );
         try {
@@ -704,4 +707,22 @@ class WorkoutRemoteReview {
       change: decoded.changes.single,
     );
   }
+}
+
+List<SetDrop> _drops(Object? raw) {
+  if (raw == null) return const [];
+  if (raw is! List || raw.length > maxSetDrops) _invalid('invalid_set_drops');
+  return [
+    for (final item in raw)
+      if (item is Map &&
+          item.length == 2 &&
+          item['load_grams'] is int &&
+          item['reps'] is int)
+        SetDrop(
+          loadGrams: _integer(item['load_grams'], max: 100000000),
+          reps: _integer(item['reps'], min: 1, max: 10000),
+        )
+      else
+        _invalid('invalid_set_drops'),
+  ];
 }

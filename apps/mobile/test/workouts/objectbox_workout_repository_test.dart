@@ -67,6 +67,39 @@ void main() {
     return repository.getSession(id)!;
   }
 
+  test('drops survive a reopen and a change in drops is a real edit', () {
+    final first = start();
+    WorkoutSetRecord withDrops(List<SetDrop> drops) => WorkoutSetRecord(
+      uuid: 'set-1',
+      exerciseUuid: 'exercise-1',
+      position: 0,
+      kind: WorkoutSetKind.working,
+      status: WorkoutSetStatus.completed,
+      reps: 6,
+      loadGrams: 60000,
+      completedAtUtc: DateTime.utc(2026, 10, 24, 10),
+      drops: drops,
+    );
+    repository.saveSet(
+      sessionUuid: first.uuid,
+      set: withDrops(const []),
+      expectedRevision: first.revision,
+    );
+    final rev = repository.getSession('session-1')!.revision;
+    repository.saveSet(
+      sessionUuid: first.uuid,
+      set: withDrops(const [SetDrop(loadGrams: 50000, reps: 4)]),
+      expectedRevision: rev,
+    );
+    expect(repository.getSession('session-1')!.revision, rev + 1);
+    store.close();
+    store = Store(getObjectBoxModel(), directory: directory.path);
+    repository = ObjectBoxWorkoutRepository(store);
+    expect(repository.getSession('session-1')!.sets.single.drops, const [
+      SetDrop(loadGrams: 50000, reps: 4),
+    ]);
+  });
+
   test(
     'native DB reopens with all acknowledged sets, nulls and units intact',
     () {

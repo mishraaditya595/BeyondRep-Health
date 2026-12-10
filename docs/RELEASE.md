@@ -1499,3 +1499,17 @@ Implemented in source, **not released or device-verified**. No database change, 
 | Wear OS own workout and following an Android phone workout, screen off: short pulse at 10 s left, long pulse at 0; phone silent while following | not run |
 
 Android posts the two buzzes on two notification channels, "Rest ending soon" (short vibration) and "Rest over" (long vibration), with a monochrome small icon; the user can change either in the system notification settings.
+
+## Drop sets (PR 1 phone and cloud, device checks, none run)
+
+Implemented in source, **not released or device-verified**. **A database migration is needed:** run the manual `supabase-database` Codemagic job with the full merge commit SHA (`20261210100000_set_drops.sql`) **before** any app build that uploads drops. The watch apps (PR 2) are not part of this change. Design: [drop sets](superpowers/specs/2026-12-10-drop-sets-design.md).
+
+| Check | Evidence |
+| --- | --- |
+| Logger: type reps on a working set, tap "Add drop" (or the badge, then "Add a drop"): a drop line appears with 80% of the weight; fill reps; tick the set: one set row, one rest timer for the whole set | not run |
+| A set with 5 drops hides the add buttons; a drop with weight but no reps refuses to save and says why; the x removes a line | not run |
+| Warm-up and timed sets do not offer drops; changing a set with drops to Warm-up removes them | not run |
+| Next session: the Previous column shows "60 x 6" with "↓ 50 x 4" under it; tapping it fills the drops too | not run |
+| Workout history, Progress volume and the muscle recovery map count the drops (volume goes up by load x reps of each drop) | not run |
+| After the DB job: finish a workout with a drop, sign in on a second phone or reinstall: the drop restores on the set; before the job the upload is refused and stays queued | not run |
+| Light, dark, tablet width and large text: drop lines stay aligned with the weight and reps columns | not run |

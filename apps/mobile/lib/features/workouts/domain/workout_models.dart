@@ -27,6 +27,43 @@ enum WorkoutSetKind { warmup, working, unknown }
 
 enum WorkoutSetStatus { planned, completed, skipped, unknown }
 
+/// A lighter load lifted straight after the main reps of the same set, with
+/// no rest. It shares the set's input unit and is never a set of its own.
+class SetDrop {
+  const SetDrop({required this.loadGrams, required this.reps});
+
+  final int loadGrams;
+  final int reps;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SetDrop && other.loadGrams == loadGrams && other.reps == reps;
+
+  @override
+  int get hashCode => Object.hash(loadGrams, reps);
+}
+
+const maxSetDrops = 5;
+
+/// Compact disk text, for example `50000x4,42500x3`; null when no drops.
+String? encodeSetDrops(List<SetDrop> drops) => drops.isEmpty
+    ? null
+    : drops.map((d) => '${d.loadGrams}x${d.reps}').join(',');
+
+/// Unreadable text (a future format) reads as no drops, never a crash.
+List<SetDrop> decodeSetDrops(String? text) {
+  if (text == null || text.isEmpty) return const [];
+  final result = <SetDrop>[];
+  for (final part in text.split(',')) {
+    final pieces = part.split('x');
+    final load = pieces.length == 2 ? int.tryParse(pieces[0]) : null;
+    final reps = pieces.length == 2 ? int.tryParse(pieces[1]) : null;
+    if (load == null || reps == null) return const [];
+    result.add(SetDrop(loadGrams: load, reps: reps));
+  }
+  return List.unmodifiable(result);
+}
+
 class WorkoutSetRecord {
   const WorkoutSetRecord({
     required this.uuid,
@@ -40,6 +77,7 @@ class WorkoutSetRecord {
     this.inputUnit = LoadUnit.kg,
     this.rpe,
     this.completedAtUtc,
+    this.drops = const [],
   });
 
   final String uuid;
@@ -55,6 +93,14 @@ class WorkoutSetRecord {
   final LoadUnit inputUnit;
   final double? rpe;
   final DateTime? completedAtUtc;
+
+  /// Lighter loads lifted straight after the main reps, still this one set.
+  final List<SetDrop> drops;
+
+  /// Load times reps of the main entry plus every drop, in gram-reps.
+  int get volumeGrams =>
+      (loadGrams ?? 0) * (reps ?? 0) +
+      drops.fold(0, (sum, d) => sum + d.loadGrams * d.reps);
 
   void validate() {
     if (uuid.isEmpty || exerciseUuid.isEmpty || position < 0) {
@@ -81,6 +127,20 @@ class WorkoutSetRecord {
     if (rpe != null &&
         (!rpe!.isFinite || rpe! < 0 || rpe! > 10 || (rpe! * 2) % 1 != 0)) {
       throw ArgumentError.value(rpe, 'rpe');
+    }
+    if (drops.isNotEmpty && (kind != WorkoutSetKind.working || reps == null)) {
+      throw ArgumentError('Only a working set with reps can have drops');
+    }
+    if (drops.length > maxSetDrops) {
+      throw ArgumentError.value(drops.length, 'drops');
+    }
+    for (final d in drops) {
+      if (d.reps < 1 ||
+          d.reps > 10000 ||
+          d.loadGrams < 0 ||
+          d.loadGrams > 100000000) {
+        throw ArgumentError.value(d, 'drops');
+      }
     }
     if (status == WorkoutSetStatus.unknown || kind == WorkoutSetKind.unknown) {
       throw ArgumentError(

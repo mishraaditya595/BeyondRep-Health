@@ -137,6 +137,17 @@ completed set needs `completed_at_utc` and either `reps` or `duration_seconds`.
   seconds, so every rep set keeps exactly the payload and request hash it had
   before. `schema_version` stays 1. The export passes the stored payload
   through unchanged.
+- `drops` (drop sets): an optional array of 1 to 5 objects with exactly
+  `load_grams` (integer 0 to 100000000, in the set's `input_unit`) and `reps`
+  (integer 1 to 10000), the lighter loads lifted straight after the main reps
+  of the same set. Only a working set with `reps` may carry it; the server
+  (`invalid drops`) and the restore parser (code `invalid_set_drops`) reject
+  any other shape. The phone sends the key only when the set has drops, so
+  other sets keep their payload; `schema_version` stays 1. A set that counts
+  as loaded adds each drop's load times reps to the stored volume. Deploy
+  order: migration `20261210100000_set_drops.sql` (manual `supabase-database`
+  job) before any app build that uploads `drops`; older builds refuse the
+  unknown key when restoring.
 - A completed timed set counts as a completed working set. Loaded volume and
   loaded-set counts use only sets with `reps`, so a timed set with a
   `load_grams` (accepted for a later weighted-carry mode) adds no volume.

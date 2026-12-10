@@ -165,7 +165,7 @@ WorkoutHistorySummary calculateWorkoutHistory(
       }
       loadedWorking++;
       // int arithmetic: no floating-point rounding and no estimated 1RM.
-      volume += set.loadGrams! * set.reps!;
+      volume += set.volumeGrams;
       final exercise = exercises[set.exerciseUuid];
       if (exercise == null) continue;
       final identified = exercise.definitionUuid;

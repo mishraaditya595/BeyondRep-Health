@@ -667,6 +667,14 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       children: [
         value,
         if (set.rpe != null) Text(' · RPE ${set.rpe}', style: muted),
+        if (set.drops.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: Text(
+              '↓ ${set.drops.map((d) => '${_load(d.loadGrams, set.inputUnit)} × ${d.reps}').join(', ')}',
+              style: muted,
+            ),
+          ),
       ],
     );
   }

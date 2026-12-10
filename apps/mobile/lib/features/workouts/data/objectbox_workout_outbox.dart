@@ -7,7 +7,8 @@ import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../objectbox.g.dart';
 import '../domain/activity.dart';
 import '../domain/muscles.dart';
-import '../domain/workout_models.dart' show WorkoutOrigin;
+import '../domain/workout_models.dart'
+    show WorkoutOrigin, decodeSetDrops, maxSetDrops;
 import '../domain/workout_reflection.dart';
 import 'activity_entity_mapper.dart';
 import 'activity_route_store.dart';
@@ -391,6 +392,7 @@ class ObjectBoxWorkoutOutbox {
                     set.reps != null)) ||
             (set.loadGrams != null &&
                 (set.loadGrams! < 0 || set.loadGrams! > 100000000)) ||
+            !_validDrops(set) ||
             (set.rpe != null &&
                 (!set.rpe!.isFinite ||
                     set.rpe! < 0 ||
@@ -415,6 +417,12 @@ class ObjectBoxWorkoutOutbox {
           'load_grams': set.loadGrams,
           'input_unit': set.inputUnit,
           'rpe': set.rpe,
+          // Sent only when the set has drops so other sets keep their payload.
+          if (set.dropsText != null)
+            'drops': [
+              for (final d in decodeSetDrops(set.dropsText))
+                {'load_grams': d.loadGrams, 'reps': d.reps},
+            ],
           'completed_at_utc': set.completedAtMs == null
               ? null
               : DateTime.fromMillisecondsSinceEpoch(
@@ -993,4 +1001,25 @@ class ObjectBoxWorkoutOutbox {
     }
     return true;
   });
+}
+
+/// Drops must decode cleanly, be at most [maxSetDrops], and only a working
+/// reps set may have them (the same rule as WorkoutSetRecord.validate).
+bool _validDrops(WorkoutSetEntity set) {
+  final text = set.dropsText;
+  if (text == null) return true;
+  final drops = decodeSetDrops(text);
+  if (drops.isEmpty ||
+      drops.length > maxSetDrops ||
+      set.kind != 'working' ||
+      set.reps == null) {
+    return false;
+  }
+  return drops.every(
+    (d) =>
+        d.reps >= 1 &&
+        d.reps <= 10000 &&
+        d.loadGrams >= 0 &&
+        d.loadGrams <= 100000000,
+  );
 }

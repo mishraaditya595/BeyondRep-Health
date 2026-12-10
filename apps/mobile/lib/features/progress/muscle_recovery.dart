@@ -137,6 +137,10 @@ class MuscleRecovery {
         ];
   }
 
+  /// Each drop adds this share of its set's stimulus: the drop is done on
+  /// tired muscle with no rest, but is shorter than a set of its own.
+  static const _dropShare = 0.25;
+
   /// Per completed working set: a reps weight (unknown, as for a timed set,
   /// or 5 and up 1.0, 0 to 4 reps 0.7, so heavy low-rep work still counts)
   /// times an effort
@@ -145,7 +149,9 @@ class MuscleRecovery {
     final reps = set.reps;
     final repsFactor = reps == null || reps >= 5 ? 1.0 : 0.7;
     final rpe = set.rpe;
-    return repsFactor * (rpe == null ? 0.8 : _rpeWeight(rpe));
+    return repsFactor *
+        (rpe == null ? 0.8 : _rpeWeight(rpe)) *
+        (1 + _dropShare * set.drops.length);
   }
 
   /// RPE 8+ 1.0, 6-8 0.75, below 6 0.5.
