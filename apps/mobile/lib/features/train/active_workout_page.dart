@@ -829,7 +829,10 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                 askEffort: widget.sets[index].uuid == widget.askEffortSetUuid,
                 effortEditable: true,
                 timed: timed,
-                requiresLoad: definitions[widget.exercise.definitionUuid]?.inputMode == 'reps_load',
+                requiresLoad: exerciseRequiresExternalLoad(
+                  inputMode: definitions[widget.exercise.definitionUuid]?.inputMode ?? '',
+                  equipment: widget.exercise.equipmentSnapshot,
+                ),
                 now: clock,
                 restSeconds: rest,
                 onSave: widget.onSave,
