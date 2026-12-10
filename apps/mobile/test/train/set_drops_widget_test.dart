@@ -246,6 +246,33 @@ void main() {
     expect(saved.drops.single.loadGrams, 50000);
   });
 
+  testWidgets('no new drop is offered once a later set is done', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BeyondRepTheme.build(Brightness.light),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SizedBox(
+              width: 400,
+              child: SetEditorTile(
+                record: _set(drops: const [_drop]),
+                enabled: true,
+                laterSetDone: true,
+                onSave: (s, r) => writes.add((s, r)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Add drop'), findsNothing);
+    // The drop it already has stays visible.
+    expect(find.text('Drop'), findsOneWidget);
+  });
+
   testWidgets('allowDrops false hides every drop control', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

@@ -841,6 +841,9 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                 enabled: widget.enabled,
                 askEffort: widget.sets[index].uuid == widget.askEffortSetUuid,
                 effortEditable: true,
+                laterSetDone: widget.sets
+                    .skip(index + 1)
+                    .any((s) => s.status == WorkoutSetStatus.completed),
                 timed: timed,
                 now: clock,
                 restSeconds: rest,
@@ -890,6 +893,7 @@ class SetEditorTile extends StatefulWidget {
     this.askEffort = false,
     this.effortEditable = false,
     this.allowDrops = true,
+    this.laterSetDone = false,
     this.now = DateTime.now,
     super.key,
   });
@@ -931,6 +935,10 @@ class SetEditorTile extends StatefulWidget {
   /// Drops may be added to this set. The watch mirror turns it off: a
   /// watch-led set cannot carry drops yet.
   final bool allowDrops;
+
+  /// A later set of the exercise is already done: the person has moved on, so
+  /// no new drop is offered on this one (drops it already has stay visible).
+  final bool laterSetDone;
 
   /// Wall-clock source for the stopwatch.
   final DateTime Function() now;
@@ -1005,6 +1013,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
 
   bool get _canDrop =>
       widget.allowDrops &&
+      !widget.laterSetDone &&
       widget.enabled &&
       !widget.timed &&
       kind == WorkoutSetKind.working &&
