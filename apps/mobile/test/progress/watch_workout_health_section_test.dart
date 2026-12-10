@@ -57,6 +57,19 @@ WorkoutSessionRecord _session(WorkoutOrigin origin) => WorkoutSessionRecord(
   origin: origin,
 );
 
+/// Health with a drawable heart rate graph: a card would show if it was read.
+OwnWorkoutHealth _withSamples({double? kcal}) => OwnWorkoutHealth(
+  averageBpm: 128,
+  maxBpm: 161,
+  minBpm: 98,
+  activeKcal: kcal,
+  samples: [
+    (at: DateTime.utc(2026, 11, 20, 9, 5), bpm: 98),
+    (at: DateTime.utc(2026, 11, 20, 9, 15), bpm: 128),
+    (at: DateTime.utc(2026, 11, 20, 9, 25), bpm: 161),
+  ],
+);
+
 void main() {
   late FakeHealthReader fake;
 
@@ -144,9 +157,10 @@ void main() {
   testWidgets('shows no section for a phone workout without a receipt', (
     tester,
   ) async {
-    fake.ownWorkout = const SeriesData(OwnWorkoutHealth(averageBpm: 128));
+    fake.ownWorkout = SeriesData(_withSamples(kcal: 90));
     await show(tester, origin: WorkoutOrigin.phone, receipt: false);
     expect(find.text('From Apple Health'), findsNothing);
+    expect(find.text('Heart rate'), findsNothing);
     expect(fake.ownWorkoutCalls, isEmpty);
   });
 
@@ -154,11 +168,11 @@ void main() {
     'on Android a watch workout without a receipt shows the Watch tag and '
     'no heart rate row',
     (tester) async {
-      fake.ownWorkout = const SeriesData(OwnWorkoutHealth(averageBpm: 128));
+      fake.ownWorkout = SeriesData(_withSamples(kcal: 90));
       await show(tester, receipt: false, ios: false);
       expect(find.text('Watch'), findsOneWidget);
       expect(find.text('Apple Watch'), findsNothing);
-      expect(find.textContaining('Avg heart rate'), findsNothing);
+      expect(find.text('Heart rate'), findsNothing);
       expect(find.text('From Health Connect'), findsNothing);
       expect(fake.ownWorkoutCalls, isEmpty);
     },
@@ -179,12 +193,10 @@ void main() {
     'on Android a phone workout is never read back, even with an export '
     'receipt (a watch workout overlapping it would show its heart rate)',
     (tester) async {
-      fake.ownWorkout = const SeriesData(
-        OwnWorkoutHealth(averageBpm: 128, maxBpm: 161, activeKcal: 212),
-      );
+      fake.ownWorkout = SeriesData(_withSamples(kcal: 212));
       await show(tester, origin: WorkoutOrigin.phone, ios: false);
       expect(find.text('From Health Connect'), findsNothing);
-      expect(find.textContaining('Avg heart rate'), findsNothing);
+      expect(find.text('Heart rate'), findsNothing);
       expect(find.textContaining('Calories'), findsNothing);
       expect(fake.ownWorkoutCalls, isEmpty);
     },

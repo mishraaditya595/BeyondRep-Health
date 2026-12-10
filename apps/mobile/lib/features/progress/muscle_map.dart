@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/card_title.dart';
 import '../../core/design/metric_colors.dart';
-import '../workouts/domain/workout_models.dart';
 import 'muscle_recovery.dart';
 
 /// Which side of the body a [MuscleMap] draws.
@@ -436,19 +435,17 @@ class MuscleRecoveryCard extends ConsumerWidget {
 }
 
 /// "Muscles worked" card of one finished strength workout: what that session
-/// trained, with the same maths as Progress (age zero, so no fade). Build it
-/// only for a session whose [MuscleRecovery.groups] is not empty.
+/// trained, with the same maths as Progress. Pass `MuscleRecovery.fromWorkouts`
+/// of that one session at its completion time (age zero, so no fade), and
+/// build it only when [MuscleRecovery.groups] is not empty.
 class WorkoutMusclesCard extends StatelessWidget {
-  const WorkoutMusclesCard(this.session, {super.key});
+  const WorkoutMusclesCard(this.recovery, {super.key});
 
-  final WorkoutSessionRecord session;
+  final MuscleRecovery recovery;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final recovery = MuscleRecovery.fromWorkouts([
-      session,
-    ], session.completedAtUtc!);
     final byLevel = _groupsByLevel(recovery);
     final lines = [
       for (final e in byLevel.entries)

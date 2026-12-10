@@ -185,8 +185,19 @@ void main() {
         completedAtUtc: DateTime.utc(2026, 11, 1),
       ),
     ]);
-    final now = _session('now', 5, [_set('n', load: 90000, reps: 5)]);
-    expect(_badges([lb, now], now), isEmpty);
+    // 91 kg beats 200 lb (90.718 kg) only when compared in grams; the raw
+    // numbers (91 against 200) would say otherwise.
+    final now = _session('now', 5, [_set('n', load: 91000, reps: 5)]);
+    expect(_badges([lb, now], now)['n'], contains(PrKind.weight));
+  });
+
+  test('sessions completed at the same instant are not history of each '
+      'other', () {
+    final a = _session('a', 5, [_set('a1', load: 90000, reps: 5)]);
+    final b = _session('b', 5, [_set('b1', load: 80000, reps: 5)]);
+    expect(_badges([past, a, b], a)['a1'], contains(PrKind.weight));
+    expect(_badges([a, b], a), isEmpty);
+    expect(_badges([a, b], b), isEmpty);
   });
 
   test('exercises without a definition earn nothing', () {

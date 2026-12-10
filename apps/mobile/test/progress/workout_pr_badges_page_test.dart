@@ -1,4 +1,6 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/metric_colors.dart';
+import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/workout_history_detail_page.dart';
@@ -119,9 +121,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('first time, ties and later sessions earn no badge', (
-    tester,
-  ) async {
+  testWidgets('first time and ties earn no badge', (tester) async {
     final first = _session('now', 5, [
       _set('n1', 'e1', 0, load: 90000, reps: 5),
     ]);
@@ -130,6 +130,26 @@ void main() {
     final tie = _session('now', 5, [_set('n1', 'e1', 0, load: 80000, reps: 5)]);
     await show(tester, [_past, tie]);
     expect(find.textContaining('PR '), findsNothing);
+  });
+
+  testWidgets('a later, heavier workout is not history', (tester) async {
+    final now = _session('now', 5, [_set('n1', 'e1', 0, load: 90000, reps: 5)]);
+    final later = _session('later', 9, [
+      _set('l1', 'e1', 0, load: 120000, reps: 5),
+    ]);
+    await show(tester, [later, now]);
+    expect(find.textContaining('PR '), findsNothing);
+  });
+
+  testWidgets('a later workout does not take away an earlier PR', (
+    tester,
+  ) async {
+    final now = _session('now', 5, [_set('n1', 'e1', 0, load: 90000, reps: 5)]);
+    final later = _session('later', 9, [
+      _set('l1', 'e1', 0, load: 120000, reps: 5),
+    ]);
+    await show(tester, [_past, later, now]);
+    expect(tag('PR weight'), findsOneWidget);
   });
 
   testWidgets('warm-ups are listed but never badged', (tester) async {
@@ -173,6 +193,12 @@ void main() {
     );
     await show(tester, [plankPast, now]);
     expect(tag('PR time'), findsOneWidget);
+    final held = tester.widget<NsMetricValue>(
+      find.byWidgetPredicate(
+        (w) => w is NsMetricValue && w.value == '1 min 15 s',
+      ),
+    );
+    expect(held.metric, NsMetric.training);
   });
 
   testWidgets('two exercises in one session are badged separately', (

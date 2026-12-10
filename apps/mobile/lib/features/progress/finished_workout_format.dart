@@ -95,35 +95,6 @@ Headline outsideHeadline(OutsideWorkout w) {
   return _timeHeadline(w.end.difference(w.start));
 }
 
-/// The completed working set with the highest load, then more reps, then the
-/// lower position. Null when no set has a load above zero.
-String? bestSetUuid(Iterable<WorkoutSetRecord> sets) {
-  WorkoutSetRecord? best;
-  for (final set in sets) {
-    final load = set.loadGrams;
-    if (set.kind != WorkoutSetKind.working ||
-        set.status != WorkoutSetStatus.completed ||
-        set.durationSeconds != null ||
-        load == null ||
-        load <= 0) {
-      continue;
-    }
-    final current = best;
-    if (current == null) {
-      best = set;
-      continue;
-    }
-    final byLoad = load.compareTo(current.loadGrams!);
-    final byReps = (set.reps ?? 0).compareTo(current.reps ?? 0);
-    if (byLoad > 0 ||
-        (byLoad == 0 && byReps > 0) ||
-        (byLoad == 0 && byReps == 0 && set.position < current.position)) {
-      best = set;
-    }
-  }
-  return best?.uuid;
-}
-
 /// "5:12 /km" becomes ("5:12", "/km"). Null for null.
 ({String value, String unit})? paceParts(String? formatted) {
   if (formatted == null) return null;

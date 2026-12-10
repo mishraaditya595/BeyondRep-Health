@@ -150,6 +150,10 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               )
               .value;
     final kcal = health?.activeKcal;
+    // Computed once for the card and its visibility; none for an activity.
+    final muscles = activity == null
+        ? MuscleRecovery.fromWorkouts([session], finished)
+        : null;
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 8, 16, navClearedBottomPadding(context)),
       children: [
@@ -288,12 +292,9 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
             session.name,
             session.activity!,
           ),
-        if (activity == null &&
-            MuscleRecovery.fromWorkouts([
-              session,
-            ], finished).groups.isNotEmpty) ...[
+        if (muscles != null && muscles.groups.isNotEmpty) ...[
           const SizedBox(height: 10),
-          WorkoutMusclesCard(session),
+          WorkoutMusclesCard(muscles),
         ],
         if (hasHeartRateGraph(health)) ...[
           const SizedBox(height: 10),
@@ -709,6 +710,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       value = NsMetricValue(
         formatDurationSeconds(seconds),
         size: NsMetricSize.small,
+        metric: best ? NsMetric.training : null,
       );
     } else if (load == null) {
       value = NsMetricValue(

@@ -1553,7 +1553,8 @@ Implemented in source, **not released or device-verified**. Phone only: no DB jo
 | Check | Evidence |
 | --- | --- |
 | A watch workout shows, in order: Workout details, Muscles worked, Heart rate (graph with start and end time, Low, Avg and High in bpm, source line), How it felt, Exercises | not run |
-| A phone-only strength workout shows Muscles worked but no Heart rate card (and no Active energy row) | not run |
+| On Android, or on iOS without a Health receipt, a phone strength workout shows Muscles worked but no Heart rate card and no Active energy row | not run |
+| A watch walk or run shows the Heart rate card (it used to show avg and max in the details grid) but no Muscles worked and no sets | not run |
 | A walk or run shows neither Muscles worked nor sets; its own facts stay | not run |
 | Workout details: Volume, Working sets and Exercises in one row, a divider, then a full-width Active energy row with a heart icon (Calories on Android); the row is missing without health data | not run |
 | A set that beats every earlier completed working set of the exercise shows one PR badge (PR weight, PR 1RM, PR set or, for a timed hold, PR time) and a screen reader lists all kinds earned; a tie, the first time doing an exercise and warm-ups show none | not run |

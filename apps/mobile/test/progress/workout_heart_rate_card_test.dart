@@ -13,6 +13,7 @@ import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/core/formats.dart';
 import 'package:beyondrep/core/design/charts/line_chart.dart';
+import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,37 +60,39 @@ OwnWorkoutHealth _health(List<int> bpm, {int? avg}) => OwnWorkoutHealth(
   ],
 );
 
-WorkoutSessionRecord _session() => WorkoutSessionRecord(
-  uuid: 'w-1',
-  name: 'Synthetic push',
-  status: WorkoutStatus.completed,
-  startedAtUtc: _at,
-  completedAtUtc: _end,
-  originalOffsetMinutes: 0,
-  revision: 1,
-  origin: WorkoutOrigin.watch,
-  exercises: const [
-    WorkoutExerciseRecord(
-      uuid: 'e',
-      sessionUuid: 'w-1',
-      nameSnapshot: 'Bench press',
-      muscleSnapshot: 'Chest',
-      position: 0,
-    ),
-  ],
-  sets: [
-    WorkoutSetRecord(
-      uuid: 's0',
-      exerciseUuid: 'e',
-      position: 0,
-      kind: WorkoutSetKind.working,
-      status: WorkoutSetStatus.completed,
-      reps: 10,
-      loadGrams: 60000,
+WorkoutSessionRecord _session({ActivitySummary? activity}) =>
+    WorkoutSessionRecord(
+      activity: activity,
+      uuid: 'w-1',
+      name: 'Synthetic push',
+      status: WorkoutStatus.completed,
+      startedAtUtc: _at,
       completedAtUtc: _end,
-    ),
-  ],
-);
+      originalOffsetMinutes: 0,
+      revision: 1,
+      origin: WorkoutOrigin.watch,
+      exercises: const [
+        WorkoutExerciseRecord(
+          uuid: 'e',
+          sessionUuid: 'w-1',
+          nameSnapshot: 'Bench press',
+          muscleSnapshot: 'Chest',
+          position: 0,
+        ),
+      ],
+      sets: [
+        WorkoutSetRecord(
+          uuid: 's0',
+          exerciseUuid: 'e',
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.completed,
+          reps: 10,
+          loadGrams: 60000,
+          completedAtUtc: _end,
+        ),
+      ],
+    );
 
 void main() {
   late FakeHealthReader fake;
@@ -101,6 +104,7 @@ void main() {
     double width = 800,
     double textScale = 1,
     Brightness brightness = Brightness.light,
+    ActivitySummary? activity,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 3000);
@@ -110,7 +114,7 @@ void main() {
       ProviderScope(
         overrides: [
           workoutHistoryRepositoryProvider.overrideWithValue(
-            _History([_session()]),
+            _History([_session(activity: activity)]),
           ),
           workoutSyncFlagsProvider.overrideWithValue(const {}),
           healthReaderProvider.overrideWithValue(fake),
@@ -171,7 +175,7 @@ void main() {
     );
   });
 
-  testWidgets('the card sits after Muscles worked... and before How it felt', (
+  testWidgets('the card sits after Muscles worked and before How it felt', (
     tester,
   ) async {
     fake.ownWorkout = SeriesData(_health([98, 128, 161]));
@@ -179,8 +183,28 @@ void main() {
     final heart = tester.getTopLeft(find.text('Heart rate')).dy;
     final felt = tester.getTopLeft(find.text('How it felt')).dy;
     final details = tester.getTopLeft(find.text('Workout details')).dy;
-    expect(details, lessThan(heart));
+    final muscles = tester.getTopLeft(find.text('Muscles worked')).dy;
+    expect(details, lessThan(muscles));
+    expect(muscles, lessThan(heart));
     expect(heart, lessThan(felt));
+  });
+
+  testWidgets('a watch walk with samples shows the card, no muscles or sets', (
+    tester,
+  ) async {
+    fake.ownWorkout = SeriesData(_health([98, 128, 161]));
+    await show(
+      tester,
+      activity: const ActivitySummary(
+        kind: ActivityKind.walk,
+        indoor: true,
+        movingSeconds: 1800,
+      ),
+    );
+    expect(find.text('Heart rate'), findsOneWidget);
+    expect(find.text('Muscles worked'), findsNothing);
+    expect(find.text('Exercises'), findsNothing);
+    expect(find.textContaining('Working sets'), findsNothing);
   });
 
   testWidgets('Android names Health Connect as the source', (tester) async {

@@ -52,6 +52,8 @@ class WorkoutHeartRateCard extends StatelessWidget {
             children: [
               const NsCardTitle('Heart rate'),
               const SizedBox(height: 12),
+              // The x-axis is by sample index, not time: samples are spaced
+              // evenly and the labels name only the first and last time.
               NsLineChart(
                 values: [for (final s in samples) s.bpm.toDouble()],
                 // A flat muted line at the average is the reference.
