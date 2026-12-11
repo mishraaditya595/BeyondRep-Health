@@ -1,3 +1,4 @@
+import 'package:beyondrep/core/design/exercise_image.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/workout_history_detail_page.dart';
@@ -126,5 +127,12 @@ void main() {
     );
     expect(tester.getSize(target.first).height, greaterThanOrEqualTo(48));
     handle.dispose();
+  });
+
+  testWidgets('each exercise card shows its picture beside the name', (
+    tester,
+  ) async {
+    await mount(tester);
+    expect(find.byType(NsExerciseImage), findsNWidgets(2));
   });
 }

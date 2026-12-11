@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design/exercise_image.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
@@ -330,6 +331,10 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                             icon: choice.isCustom
                                 ? Icons.edit_note
                                 : Icons.fitness_center,
+                            thumbnail: NsExerciseImage(
+                              exerciseId: choice.id,
+                              size: 40,
+                            ),
                             title: choice.name,
                             subtitle: [
                               choice.muscleGroup,

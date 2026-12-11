@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/design/exercise_image.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
 import '../workouts/domain/workout_library_models.dart';
@@ -122,7 +123,18 @@ class _ExerciseSheetBodyState extends State<_ExerciseSheetBody> {
             MediaQuery.viewInsetsOf(context).bottom,
       ),
       children: [
-        Text(widget.name, style: Theme.of(context).textTheme.titleMedium),
+        Row(
+          children: [
+            NsExerciseImage(exerciseId: widget.row.exerciseUuid, size: 44),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                widget.name,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
         NsStepper(
           label: 'Sets',

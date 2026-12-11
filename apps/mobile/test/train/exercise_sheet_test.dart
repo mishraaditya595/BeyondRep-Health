@@ -3,6 +3,7 @@ import 'package:beyondrep/features/train/exercise_sheet.dart';
 import 'package:beyondrep/features/train/row_targets_sheet.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PlanExerciseRecord _row({
@@ -40,24 +41,26 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
-        ),
-        theme: BeyondRepTheme.build(Brightness.light),
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () async => result = await showExerciseSheet(
-                context,
-                exerciseName: 'Move',
-                row: row,
-                timed: timed,
-                canSwap: canSwap,
+      ProviderScope(
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          theme: BeyondRepTheme.build(Brightness.light),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async => result = await showExerciseSheet(
+                  context,
+                  exerciseName: 'Move',
+                  row: row,
+                  timed: timed,
+                  canSwap: canSwap,
+                ),
+                child: const Text('open'),
               ),
-              child: const Text('open'),
             ),
           ),
         ),

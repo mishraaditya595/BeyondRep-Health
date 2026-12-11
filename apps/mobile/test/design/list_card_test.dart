@@ -36,4 +36,103 @@ void main() {
       greaterThan(trailing.width),
     );
   });
+
+  Future<void> show(
+    WidgetTester tester,
+    Widget body, {
+    double width = 320,
+  }) async {
+    tester.view.physicalSize = Size(width, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BeyondRepTheme.build(Brightness.light),
+        home: Scaffold(body: body),
+      ),
+    );
+  }
+
+  const tile = SizedBox.square(key: Key('thumb'), dimension: 44);
+
+  testWidgets('a card thumbnail replaces the glyph box', (tester) async {
+    await show(
+      tester,
+      const NsListCard(
+        icon: Icons.fitness_center,
+        title: 'Face pull',
+        subtitle: 'Shoulders',
+        thumbnail: tile,
+      ),
+    );
+    expect(find.byKey(const Key('thumb')), findsOneWidget);
+    expect(find.byIcon(Icons.fitness_center), findsNothing);
+  });
+
+  testWidgets('a card thumbnail sits after the action', (tester) async {
+    await show(
+      tester,
+      const NsListCard(
+        icon: Icons.fitness_center,
+        title: 'Face pull',
+        subtitle: 'Shoulders',
+        action: Icon(Icons.star_border, key: Key('star')),
+        thumbnail: tile,
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const Key('star'))).dx,
+      lessThan(tester.getTopLeft(find.byKey(const Key('thumb'))).dx),
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const Key('thumb'))).dx,
+      lessThan(tester.getTopLeft(find.text('Face pull')).dx),
+    );
+  });
+
+  testWidgets('a row thumbnail replaces the glyph, or follows leading/action', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      const NsListRow(
+        icon: Icons.fitness_center,
+        title: 'Face pull',
+        subtitle: 'Shoulders',
+        thumbnail: tile,
+      ),
+    );
+    expect(find.byIcon(Icons.fitness_center), findsNothing);
+    expect(find.byKey(const Key('thumb')), findsOneWidget);
+
+    await show(
+      tester,
+      const NsListRow(
+        leading: Text('1', key: Key('number')),
+        title: 'Face pull',
+        subtitle: 'Shoulders',
+        thumbnail: tile,
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const Key('number'))).dx,
+      lessThan(tester.getTopLeft(find.byKey(const Key('thumb'))).dx),
+    );
+
+    await show(
+      tester,
+      const NsListRow(
+        icon: Icons.fitness_center,
+        title: 'Face pull',
+        subtitle: 'Shoulders',
+        action: Icon(Icons.star_border, key: Key('star')),
+        thumbnail: tile,
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const Key('star'))).dx,
+      lessThan(tester.getTopLeft(find.byKey(const Key('thumb'))).dx),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
