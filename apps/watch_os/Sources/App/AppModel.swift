@@ -324,8 +324,12 @@ final class AppModel: ObservableObject {
     /// The file the complications read (`ComplicationStore`): deleted when
     /// no account is bound or the journal did not open (so an earlier run's
     /// values never stay on the face), rewritten only when its content
-    /// changed, and then the timelines reload. Errors are ignored and
-    /// nothing is logged: the file holds health values.
+    /// changed, and then only the timelines whose content changed reload
+    /// (`ComplicationRefresh.changedKinds`): watchOS gives background reloads
+    /// a daily budget, and steps change on most background reads, so
+    /// reloading all 10 kinds each time could freeze the face later in the
+    /// day. Errors are ignored and nothing is logged: the file holds health
+    /// values.
     private func publishComplications() {
         guard let directory = ComplicationStore.groupDirectory() else { return }
         let store = ComplicationStore(directory: directory)
@@ -338,7 +342,14 @@ final class AppModel: ObservableObject {
             accountKey: account.accountKey, healthBody: healthBody(accountKey: account.accountKey, now: now),
             plansBody: plansBody(), watch: held?.ifCurrent(boundKey: account.accountKey),
             session: complicationSession(), now: now, timeZone: .current, uses24h: Self.uses24HourClock)
-        if (try? store.update(snapshot)) == true { WidgetCenter.shared.reloadAllTimelines() }
+        let previous = store.read()
+        guard (try? store.update(snapshot)) == true else { return }
+        let kinds = ComplicationRefresh.changedKinds(old: previous, new: snapshot, now: now, timeZone: .current)
+        if kinds.count == WatchWidgetKind.allCases.count {
+            WidgetCenter.shared.reloadAllTimelines()
+        } else {
+            for kind in kinds { WidgetCenter.shared.reloadTimelines(ofKind: kind.widgetKind) }
+        }
     }
 
     /// Today's muscle groups from the phone's training summary; nil when
@@ -400,11 +411,12 @@ final class AppModel: ObservableObject {
         healthReadId += 1
         let id = healthReadId
         let now = Date()
-        let read = await healthReader.read(now: now, timeZone: .current, phoneAsOfUtc: phoneHealthAsOf(now: now))
+        let phoneAsOf = phoneHealthAsOf(now: now)
+        let read = await healthReader.read(now: now, timeZone: .current, phoneAsOfUtc: phoneAsOf)
         // A newer read started, or the account changed while HealthKit worked.
         guard id == healthReadId, boundAccount?.accountKey == key else { return }
         let before = held ?? HeldWatchHealth(accountKey: key, health: read.health)
-        held = before.updated(accountKey: key, read: read.health, failed: read.failed)
+        held = before.updated(accountKey: key, read: read.health, failed: read.failed, phoneAsOfUtc: phoneAsOf)
         refresh()
     }
 

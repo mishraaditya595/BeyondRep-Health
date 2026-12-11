@@ -65,7 +65,7 @@ final class HealthGlanceReader {
     /// [phoneAsOfUtc] is today's phone snapshot `as_of_utc`: when it lies in today so far, the
     /// watch's steps up to it are read too (the steps baseline), so the steps since the phone
     /// counted can be added to the phone's count. A failed baseline query leaves only the
-    /// baseline out; it fails no field.
+    /// baseline out; it fails no field (the app keeps its held baseline for the same count).
     func read(now: Date, timeZone: TimeZone, phoneAsOfUtc: String?) async
         -> (health: WatchHealth, failed: Set<WatchHealthField>)
     {

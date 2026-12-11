@@ -130,7 +130,12 @@ class WatchStepsBaselineTest(unittest.TestCase):
 
     def test_model_passes_todays_phone_count_time(self):
         refresh = body_of(APP_MODEL, "func refreshWatchHealth()")
-        self.assertIn("phoneAsOfUtc: phoneHealthAsOf(now: now)", refresh)
+        self.assertIn("let phoneAsOf = phoneHealthAsOf(now: now)", refresh)
+        self.assertIn("read(now: now, timeZone: .current, phoneAsOfUtc: phoneAsOf)", refresh)
+        # A failed baseline query keeps the held baseline for the same phone count.
+        self.assertIn(
+            "before.updated(accountKey: key, read: read.health, failed: read.failed, phoneAsOfUtc: phoneAsOf)",
+            refresh)
         helper = body_of(APP_MODEL, "private func phoneHealthAsOf(now: Date)")
         self.assertIn("healthBody(accountKey: key, now: now)", helper)
         self.assertIn('["as_of_utc"] as? String', helper)
@@ -140,6 +145,40 @@ class WatchStepsBaselineTest(unittest.TestCase):
         user_info = body_of(APP_MODEL, "func receive(userInfo: [String: Any])")
         self.assertIn("phoneHealthAsOf(now: Date())", user_info)
         self.assertIn("refreshWatchHealth()", user_info)
+
+
+class WatchComplicationReloadBudgetTest(unittest.TestCase):
+    """Steps change on most background reads: reloading all 10 kinds each time spends watchOS's
+    background reload budget and freezes the face later in the day. Only the kinds whose
+    content changed reload (ComplicationRefresh.changedKinds, tested in XCTest)."""
+
+    WIDGETS = (SOURCES / "Widgets" / "ComplicationWidgets.swift").read_text(encoding="utf-8")
+    PROVIDER = (SOURCES / "Widgets" / "ComplicationProvider.swift").read_text(encoding="utf-8")
+    CONTENT = (SOURCES.parent / "Packages" / "BeyondRepWatchCore" / "Sources" / "BeyondRepWatchCore"
+               / "Complication" / "WatchWidgetContent.swift").read_text(encoding="utf-8")
+
+    def test_publish_reloads_only_the_kinds_that_changed(self):
+        publish = body_of(APP_MODEL, "private func publishComplications()")
+        self.assertIn("let previous = store.read()", publish)
+        self.assertLess(publish.index("let previous = store.read()"), publish.index("store.update(snapshot)"))
+        self.assertIn(
+            "ComplicationRefresh.changedKinds(old: previous, new: snapshot, now: now, timeZone: .current)", publish)
+        self.assertIn("for kind in kinds { WidgetCenter.shared.reloadTimelines(ofKind: kind.widgetKind) }", publish)
+        # Every kind changed (no earlier file, another account, other entry dates): one reload of all.
+        self.assertIn("if kinds.count == WatchWidgetKind.allCases.count {", publish)
+        # The signed-out deletion and the all-kinds case are the only full reloads here.
+        self.assertEqual(publish.count("reloadAllTimelines()"), 2)
+        self.assertIn("if (try? store.update(nil)) == true { WidgetCenter.shared.reloadAllTimelines() }", publish)
+
+    def test_kind_strings_have_one_source(self):
+        self.assertIn('public var widgetKind: String { "in.beyondrep.watch.\\(rawValue)" }', self.CONTENT)
+        self.assertIn("StaticConfiguration(kind: kind.widgetKind, provider: provider)", self.WIDGETS)
+        self.assertNotIn('"in.beyondrep.watch.', self.WIDGETS)
+
+    def test_provider_shares_the_low_band_rule(self):
+        self.assertIn("lowBand: WatchWidgetContent.isLowBand(kind, content: content, snapshot: snapshot)",
+                      self.PROVIDER)
+        self.assertNotIn('energyBand == "low"', self.PROVIDER)
 
 
 class WatchComplicationWriterTest(unittest.TestCase):

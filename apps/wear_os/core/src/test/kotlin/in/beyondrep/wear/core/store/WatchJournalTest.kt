@@ -14,6 +14,7 @@ import `in`.beyondrep.wear.core.activity.ActivityKind
 import `in`.beyondrep.wear.core.link.PhoneInbox
 import `in`.beyondrep.wear.core.session.SessionMachine
 import `in`.beyondrep.wear.core.session.WorkoutReplay
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.AfterEach
@@ -1202,6 +1203,94 @@ class WatchJournalTest {
         } finally {
             files.close()
         }
+    }
+
+    @Test
+    fun snapshotFirstPassiveBatchLaterTakesTheBatchAsBaseline() {
+        // Morning: the phone's count arrives before the watch's first passive batch of the day.
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        journal.saveHealth(TestMessages.health(asOf = "2026-10-23T01:40:00Z"))
+        assertEquals(0, baselineRows())
+        // A batch without steps takes no baseline.
+        journal.savePassive(TestMessages.keyA, healthDay, null, 72, 1_000)
+        assertEquals(0, baselineRows())
+        // The first batch with steps is the baseline (it may undercount, never double-count).
+        journal.savePassive(TestMessages.keyA, healthDay, 3000, null, null)
+        assertEquals(
+            PassiveToday(TestMessages.keyA, healthDay, 3000, 72, 1_000, StepsBaseline("2026-10-23T01:40:00Z", 3000)),
+            journal.passiveToday(TestMessages.keyA, healthDay),
+        )
+        journal.savePassive(TestMessages.keyA, healthDay, 3600, null, null)
+        assertEquals(StepsBaseline("2026-10-23T01:40:00Z", 3000), open().passiveToday(TestMessages.keyA, healthDay)?.stepsBaseline)
+    }
+
+    @Test
+    fun aBatchTakesNoBaselineFromHealthOfAnotherAccountOrDate() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        journal.saveHealth(TestMessages.health(key = TestMessages.keyB))
+        journal.savePassive(TestMessages.keyA, healthDay, 3000, null, null)
+        assertEquals(0, baselineRows(), "health for another account")
+        journal.saveHealth(TestMessages.health())
+        journal.savePassive(TestMessages.keyA, "2026-10-24", 10, null, null)
+        assertNull(journal.passiveToday(TestMessages.keyA, "2026-10-24")?.stepsBaseline, "health for another date")
+    }
+
+    @Test
+    fun laterBatchesNeverReplaceTheBaselineForTheSameAsOf() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        // Taken when the snapshot arrived ...
+        journal.savePassive(TestMessages.keyA, healthDay, 3000, null, null)
+        journal.saveHealth(TestMessages.health(asOf = "2026-10-23T01:40:00Z"))
+        for (steps in listOf(3500, 4000)) journal.savePassive(TestMessages.keyA, healthDay, steps, null, null)
+        assertEquals(StepsBaseline("2026-10-23T01:40:00Z", 3000), journal.passiveToday(TestMessages.keyA, healthDay)?.stepsBaseline)
+        // ... and taken by the first batch after it.
+        val files = JournalFiles()
+        try {
+            val second = WatchJournal(files.db())
+            second.saveBinding(TestMessages.binding())
+            second.saveHealth(TestMessages.health(asOf = "2026-10-23T01:40:00Z"))
+            for (steps in listOf(3000, 3500, 4000)) second.savePassive(TestMessages.keyA, healthDay, steps, null, null)
+            assertEquals(
+                PassiveToday(TestMessages.keyA, healthDay, 4000, null, null, StepsBaseline("2026-10-23T01:40:00Z", 3000)),
+                second.passiveToday(TestMessages.keyA, healthDay),
+            )
+        } finally {
+            files.close()
+        }
+    }
+
+    @Test
+    fun aBatchAfterASnapshotWithoutABaselineUsesTheStepsStoredBeforeIt() {
+        // A snapshot stored before the baseline existed (a version 5 journal) with passive steps already there.
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        journal.savePassive(TestMessages.keyA, healthDay, 3000, null, null)
+        db().execute(
+            "INSERT INTO health(account_key, local_date, json) VALUES(?,?,?)",
+            listOf(SqlValue.Text(TestMessages.keyA), SqlValue.Text(healthDay), SqlValue.Text(TestMessages.health().encode())))
+        assertNull(journal.passiveToday(TestMessages.keyA, healthDay)?.stepsBaseline)
+        journal.savePassive(TestMessages.keyA, healthDay, 3500, null, null)
+        assertEquals(StepsBaseline("2026-10-23T01:40:00Z", 3000), journal.passiveToday(TestMessages.keyA, healthDay)?.stepsBaseline)
+    }
+
+    @Test
+    fun aNullAsOfTakesNoBaseline() {
+        val noAsOf = TestMessages.health(extra = mapOf("as_of_utc" to JsonNull))
+        // Passive steps first, then the snapshot.
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        journal.savePassive(TestMessages.keyA, healthDay, 3000, null, null)
+        journal.saveHealth(noAsOf)
+        assertEquals(0, baselineRows(), "passive first")
+        // The snapshot first, then passive steps.
+        val second = WatchJournal(JdbcSqlDatabase(dir.resolve("second.sqlite")).also { opened.add(it) })
+        second.saveBinding(TestMessages.binding())
+        second.saveHealth(noAsOf)
+        second.savePassive(TestMessages.keyA, healthDay, 3000, null, null)
+        assertNull(second.passiveToday(TestMessages.keyA, healthDay)?.stepsBaseline, "snapshot first")
     }
 
     @Test

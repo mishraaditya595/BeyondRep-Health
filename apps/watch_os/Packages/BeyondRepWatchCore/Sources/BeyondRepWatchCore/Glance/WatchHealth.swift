@@ -145,20 +145,26 @@ public struct HeldWatchHealth: Equatable {
     /// The held values after a new read. A field in [failed] (its query
     /// returned an error, not "no data") that the read left missing keeps the
     /// value held now, when that is for the same account and local date. The
-    /// steps baseline goes with the steps value it was read with.
-    public func updated(accountKey newKey: String, read: WatchHealth, failed: Set<WatchHealthField>)
-        -> HeldWatchHealth
-    {
+    /// steps baseline goes with the steps value it was read with; a read
+    /// without one (its query failed) keeps the held baseline when that was
+    /// taken for [phoneAsOfUtc], the phone count this read measured against
+    /// (nil: no phone count today). The merge ignores a baseline for another
+    /// phone count anyway.
+    public func updated(
+        accountKey newKey: String, read: WatchHealth, failed: Set<WatchHealthField>, phoneAsOfUtc: String? = nil
+    ) -> HeldWatchHealth {
         guard newKey == accountKey, read.localDate == health.localDate else {
             return HeldWatchHealth(accountKey: newKey, health: read)
         }
+        let keepsBaseline = (read.steps == nil && failed.contains(.steps))
+            || (phoneAsOfUtc != nil && health.stepsBaseline?.phoneAsOfUtc == phoneAsOfUtc)
         let merged = WatchHealth(
             localDate: read.localDate,
             asleepMinutes: read.asleepMinutes ?? (failed.contains(.asleep) ? health.asleepMinutes : nil),
             restingHrBpm: read.restingHrBpm ?? (failed.contains(.restingHr) ? health.restingHrBpm : nil),
             hrvMs: read.hrvMs ?? (failed.contains(.hrv) ? health.hrvMs : nil),
             steps: read.steps ?? (failed.contains(.steps) ? health.steps : nil),
-            stepsBaseline: read.steps == nil && failed.contains(.steps) ? health.stepsBaseline : read.stepsBaseline)
+            stepsBaseline: read.stepsBaseline ?? (keepsBaseline ? health.stepsBaseline : nil))
         return HeldWatchHealth(accountKey: newKey, health: merged)
     }
 }

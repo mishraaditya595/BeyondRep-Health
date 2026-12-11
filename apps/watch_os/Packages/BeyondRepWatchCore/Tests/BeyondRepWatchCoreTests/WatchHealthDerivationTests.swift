@@ -99,7 +99,10 @@ final class WatchHealthDerivationTests: XCTestCase {
         XCTAssertEqual(end("2026-12-08T05:00:00Z"), TestMessages.date("2026-12-08T05:00:00Z"), "local midnight")
         XCTAssertEqual(end("2026-12-08T14:00:00Z"), now)
         XCTAssertNil(end("2026-12-08T04:59:59Z"), "yesterday's count")
-        XCTAssertNil(end("2026-12-08T14:00:01Z"), "a phone clock ahead of the watch")
+        // A phone clock slightly ahead of the watch's: measured to now, up to 5 minutes ahead.
+        XCTAssertEqual(end("2026-12-08T14:00:01Z"), now, "a phone clock ahead of the watch")
+        XCTAssertEqual(end("2026-12-08T14:05:00Z"), now, "5 minutes ahead")
+        XCTAssertNil(end("2026-12-08T14:05:01Z"), "more than 5 minutes ahead")
         XCTAssertNil(end("not a time"))
         XCTAssertNil(end(nil))
     }
