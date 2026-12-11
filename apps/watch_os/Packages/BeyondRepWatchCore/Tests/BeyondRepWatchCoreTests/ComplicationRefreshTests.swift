@@ -83,4 +83,92 @@ final class ComplicationRefreshTests: XCTestCase {
             relevance(.nextWorkout, running, "2026-12-08T14:00:00Z"),
             relevance(.nextWorkout, idle, "2026-12-08T14:00:00Z"))
     }
+
+    // MARK: Which kinds to reload (the watchOS reload budget)
+
+    /// Synthetic snapshot with health and a plan, Tuesday 2026-12-08 09:00 in New York.
+    private func health(
+        account: String = TestMessages.keyA, steps: Int = 6400, score: Int = 72, band: String = "good",
+        planDate: String = "2026-12-08", planLabel: String = "Upper A",
+        session: ComplicationSnapshot.Session? = nil
+    ) -> ComplicationSnapshot {
+        let body: [String: Any] = [
+            "local_date": "2026-12-08", "as_of_utc": "2026-12-08T13:42:00Z", "steps": steps,
+            "readiness": ["score": score, "band": band] as [String: Any],
+        ]
+        let plans: [String: Any] = [
+            "generated_at_utc": "2026-12-08T13:00:00Z", "plans": [] as [Any], "recent_exercises": [] as [Any],
+            "today": [
+                "plan_id": "plan-synthetic-1", "program_id": "program-synthetic-1", "local_date": planDate,
+                "label": planLabel,
+            ],
+        ]
+        return ComplicationSnapshot.make(
+            accountKey: account, healthBody: body, plansBody: plans, watch: nil, session: session,
+            now: date("2026-12-08T14:00:00Z"), timeZone: newYork, uses24h: false)
+    }
+
+    private func changed(_ old: ComplicationSnapshot?, _ new: ComplicationSnapshot) -> [WatchWidgetKind] {
+        ComplicationRefresh.changedKinds(old: old, new: new, now: date("2026-12-08T14:05:00Z"), timeZone: newYork)
+    }
+
+    func testNoEarlierFileReloadsEveryKind() {
+        XCTAssertEqual(changed(nil, health()), WatchWidgetKind.allCases)
+    }
+
+    func testTheSameContentReloadsNothing() {
+        XCTAssertEqual(changed(health(), health()), [])
+    }
+
+    func testNewStepsReloadOnlySteps() {
+        XCTAssertEqual(changed(health(steps: 6400), health(steps: 6500)), [.steps])
+    }
+
+    func testAnotherAccountReloadsEveryKind() {
+        XCTAssertEqual(changed(health(), health(account: TestMessages.keyB)), WatchWidgetKind.allCases)
+    }
+
+    func testOtherEntryDatesReloadEveryKind() {
+        // A session that started adds its 6 hour cutoff to the timeline.
+        let session = ComplicationSnapshot.Session(title: "Upper A", startedAtUtc: "2026-12-08T14:01:00Z")
+        XCTAssertEqual(changed(health(), health(session: session)), WatchWidgetKind.allCases)
+    }
+
+    func testAnOlderDaysFileReloadsEveryKind() {
+        let yesterday = ComplicationSnapshot.make(
+            accountKey: TestMessages.keyA, healthBody: nil, plansBody: nil, watch: nil, session: nil,
+            now: date("2026-12-07T14:00:00Z"), timeZone: newYork, uses24h: false)
+        XCTAssertEqual(changed(yesterday, health()), WatchWidgetKind.allCases)
+    }
+
+    func testALowEnergyBandReloadsEnergy() {
+        XCTAssertEqual(changed(health(band: "fair"), health(band: "low")), [.energy])
+        XCTAssertTrue(
+            WatchWidgetContent.isLowBand(
+                .energy, content: WatchWidgetContent.content(
+                    .energy, snapshot: health(band: "low"), now: date("2026-12-08T14:05:00Z"), timeZone: newYork),
+                snapshot: health(band: "low")))
+        XCTAssertFalse(
+            WatchWidgetContent.isLowBand(
+                .steps, content: WatchWidgetContent.content(
+                    .steps, snapshot: health(band: "low"), now: date("2026-12-08T14:05:00Z"), timeZone: newYork),
+                snapshot: health(band: "low")))
+    }
+
+    func testAChangeShownOnlyAtALaterEntryIsReloaded() {
+        // Tomorrow's plan shows from the midnight entry on; now both read "open to update".
+        let old = health(planDate: "2026-12-09", planLabel: "Upper A")
+        let new = health(planDate: "2026-12-09", planLabel: "Lower B")
+        XCTAssertEqual(
+            WatchWidgetContent.content(.nextWorkout, snapshot: old, now: date("2026-12-08T14:05:00Z"), timeZone: newYork),
+            WatchWidgetContent.content(.nextWorkout, snapshot: new, now: date("2026-12-08T14:05:00Z"), timeZone: newYork))
+        XCTAssertEqual(changed(old, new), [.nextWorkout])
+    }
+
+    func testWidgetKindsAreTheExtensionsKindStrings() {
+        XCTAssertEqual(WatchWidgetKind.steps.widgetKind, "in.beyondrep.watch.steps")
+        XCTAssertEqual(WatchWidgetKind.nextWorkout.widgetKind, "in.beyondrep.watch.next_workout")
+        XCTAssertEqual(WatchWidgetKind.restingHr.widgetKind, "in.beyondrep.watch.resting_hr")
+        XCTAssertEqual(Set(WatchWidgetKind.allCases.map(\.widgetKind)).count, WatchWidgetKind.allCases.count)
+    }
 }

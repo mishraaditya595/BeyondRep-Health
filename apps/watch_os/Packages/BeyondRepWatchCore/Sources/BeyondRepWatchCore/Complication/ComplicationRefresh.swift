@@ -45,4 +45,39 @@ public enum ComplicationRefresh {
         }
         return 0.8
     }
+
+    /// The kinds whose timeline differs between the file before (`old`) and after (`new`) a
+    /// write, so the app reloads only those: watchOS gives background reloads a daily budget,
+    /// and steps change on most background reads. Every kind when there was no earlier file,
+    /// the account differs or the timeline's entry dates differ (a session started or ended,
+    /// another day's file); otherwise the kinds whose content, low band or relevance differs
+    /// at any of the entry dates (so a change that only shows from midnight on counts too).
+    public static func changedKinds(
+        old: ComplicationSnapshot?, new: ComplicationSnapshot, now: Date, timeZone: TimeZone
+    ) -> [WatchWidgetKind] {
+        let all = WatchWidgetKind.allCases
+        guard let old, old.accountKey == new.accountKey else { return all }
+        let dates = entryDates(snapshot: new, now: now, timeZone: timeZone)
+        guard entryDates(snapshot: old, now: now, timeZone: timeZone) == dates else { return all }
+        return all.filter { kind in
+            dates.contains { date in
+                Rendered(kind, snapshot: old, at: date, timeZone: timeZone)
+                    != Rendered(kind, snapshot: new, at: date, timeZone: timeZone)
+            }
+        }
+    }
+
+    /// What one timeline entry of one kind shows (`ComplicationProvider.entry`).
+    private struct Rendered: Equatable {
+        let content: ComplicationContent
+        let lowBand: Bool
+        let relevance: Float
+
+        init(_ kind: WatchWidgetKind, snapshot: ComplicationSnapshot, at date: Date, timeZone: TimeZone) {
+            let shown = WatchWidgetContent.content(kind, snapshot: snapshot, now: date, timeZone: timeZone)
+            content = shown
+            lowBand = WatchWidgetContent.isLowBand(kind, content: shown, snapshot: snapshot)
+            relevance = ComplicationRefresh.relevance(kind, snapshot: snapshot, now: date, timeZone: timeZone)
+        }
+    }
 }

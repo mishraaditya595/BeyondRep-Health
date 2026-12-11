@@ -71,6 +71,116 @@ class WatchComplicationBackgroundRefreshTest(unittest.TestCase):
         self.assertIn("startBackgroundHealth()", body_of(APP_MODEL, "func homeAppeared()"))
 
 
+class WatchComplicationRefreshChainTest(unittest.TestCase):
+    """The background refresh chain must not break (fresh-watch-complications plan): the next
+    refresh is asked for before the read, each task completes exactly once, and a
+    WatchConnectivity wake re-reads health."""
+
+    APP = (SOURCES / "App" / "BeyondRepWatchApp.swift").read_text(encoding="utf-8")
+    HANDLER = body_of(APP, "func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>)")
+
+    def branch(self, start: str, end: str) -> str:
+        begin = self.HANDLER.index(start)
+        return self.HANDLER[begin : self.HANDLER.index(end, begin)]
+
+    def refresh_branch(self) -> str:
+        return self.branch("task is WKApplicationRefreshBackgroundTask",
+                           "task is WKWatchConnectivityRefreshBackgroundTask")
+
+    def connectivity_branch(self) -> str:
+        return self.branch("task is WKWatchConnectivityRefreshBackgroundTask", "} else {")
+
+    def test_refresh_task_schedules_the_next_one_before_reading(self):
+        branch = self.refresh_branch()
+        self.assertLess(branch.index("scheduleRefresh()"), branch.index("backgroundHealthRefresh()"))
+
+    def test_connectivity_task_rereads_health_after_the_transfers(self):
+        branch = self.connectivity_branch()
+        self.assertIn("hasContentPending", branch)
+        self.assertLess(branch.index("hasContentPending"), branch.index("backgroundHealthRefresh()"))
+
+    def test_both_tasks_complete_once_through_the_guard(self):
+        done = "if completion.claim() { task.setTaskCompletedWithSnapshot(false) }"
+        for branch in (self.refresh_branch(), self.connectivity_branch()):
+            self.assertIn("let completion = TaskCompletion()", branch)
+            # Both the expiration handler and the normal end, and nothing else, complete the task.
+            self.assertEqual(branch.count("setTaskCompletedWithSnapshot"), 2)
+            self.assertEqual(branch.count(done), 2)
+            handler = branch[branch.index("expirationHandler = {"):]
+            self.assertTrue(handler.startswith("expirationHandler = {\n" + " " * 20 + done), handler[:120])
+            self.assertLess(branch.index("backgroundHealthRefresh()"), branch.rindex(done))
+        guard = body_of(self.APP, "final class TaskCompletion")
+        self.assertIn("guard !done else { return false }", guard)
+        self.assertIn("lock.lock()", guard)
+
+
+class WatchStepsBaselineTest(unittest.TestCase):
+    """The watch's steps at the phone's as_of_utc (the baseline) is read with the steps, so the
+    complication adds the watch's steps since the phone counted."""
+
+    READER = (SOURCES / "HealthKit" / "HealthGlanceReader.swift").read_text(encoding="utf-8")
+
+    def test_reader_reads_the_baseline_at_the_phone_count(self):
+        read = body_of(self.READER, "func read(now: Date, timeZone: TimeZone, phoneAsOfUtc: String?)")
+        self.assertRegex(read, r"WatchHealthDerivation\.stepsBaselineEnd\(\s*phoneAsOfUtc: phoneAsOfUtc")
+        self.assertIn("stepCount(from: midnight, upTo: baselineEnd)", read)
+        self.assertIn("stepsBaseline:", read)
+        # A failed baseline read adds no failed field: only the steps query can fail the steps.
+        self.assertEqual(read.count("failed.insert(.steps)"), 1)
+
+    def test_model_passes_todays_phone_count_time(self):
+        refresh = body_of(APP_MODEL, "func refreshWatchHealth()")
+        self.assertIn("let phoneAsOf = phoneHealthAsOf(now: now)", refresh)
+        self.assertIn("read(now: now, timeZone: .current, phoneAsOfUtc: phoneAsOf)", refresh)
+        # A failed baseline query keeps the held baseline for the same phone count.
+        self.assertIn(
+            "before.updated(accountKey: key, read: read.health, failed: read.failed, phoneAsOfUtc: phoneAsOf)",
+            refresh)
+        helper = body_of(APP_MODEL, "private func phoneHealthAsOf(now: Date)")
+        self.assertIn("healthBody(accountKey: key, now: now)", helper)
+        self.assertIn('["as_of_utc"] as? String', helper)
+
+    def test_a_received_phone_count_starts_a_read(self):
+        self.assertIn("refreshWatchHealth()", body_of(APP_MODEL, "func receive(applicationContext: [String: Any])"))
+        user_info = body_of(APP_MODEL, "func receive(userInfo: [String: Any])")
+        self.assertIn("phoneHealthAsOf(now: Date())", user_info)
+        self.assertIn("refreshWatchHealth()", user_info)
+
+
+class WatchComplicationReloadBudgetTest(unittest.TestCase):
+    """Steps change on most background reads: reloading all 10 kinds each time spends watchOS's
+    background reload budget and freezes the face later in the day. Only the kinds whose
+    content changed reload (ComplicationRefresh.changedKinds, tested in XCTest)."""
+
+    WIDGETS = (SOURCES / "Widgets" / "ComplicationWidgets.swift").read_text(encoding="utf-8")
+    PROVIDER = (SOURCES / "Widgets" / "ComplicationProvider.swift").read_text(encoding="utf-8")
+    CONTENT = (SOURCES.parent / "Packages" / "BeyondRepWatchCore" / "Sources" / "BeyondRepWatchCore"
+               / "Complication" / "WatchWidgetContent.swift").read_text(encoding="utf-8")
+
+    def test_publish_reloads_only_the_kinds_that_changed(self):
+        publish = body_of(APP_MODEL, "private func publishComplications()")
+        self.assertIn("let previous = store.read()", publish)
+        self.assertLess(publish.index("let previous = store.read()"), publish.index("store.update(snapshot)"))
+        self.assertIn(
+            "ComplicationRefresh.changedKinds(old: previous, new: snapshot, now: now, timeZone: .current)", publish)
+        self.assertIn("for kind in kinds { WidgetCenter.shared.reloadTimelines(ofKind: kind.widgetKind) }", publish)
+        # Every kind changed (no earlier file, another account, other entry dates): one reload of all.
+        self.assertIn("if kinds.count == WatchWidgetKind.allCases.count {", publish)
+        # The signed-out deletion and the all-kinds case are the only full reloads here.
+        self.assertEqual(publish.count("reloadAllTimelines()"), 2)
+        self.assertIn("if (try? store.update(nil)) == true { WidgetCenter.shared.reloadAllTimelines() }", publish)
+
+    def test_kind_strings_have_one_source(self):
+        self.assertIn('public var widgetKind: String { "in.beyondrep.watch.\\(rawValue)" }', self.CONTENT)
+        self.assertIn("StaticConfiguration(kind: kind.widgetKind, provider: provider)", self.WIDGETS)
+        self.assertNotIn('"in.beyondrep.watch.', self.WIDGETS)
+
+    def test_provider_shares_the_low_band_rule(self):
+        self.assertIn("lowBand: WatchWidgetContent.isLowBand(kind, content: content, snapshot: snapshot)",
+                      self.PROVIDER)
+        self.assertNotIn('energyBand == "low"', self.PROVIDER)
+
+
 class WatchComplicationWriterTest(unittest.TestCase):
     def test_publish_runs_at_the_end_of_refresh_and_in_did_act(self):
         refresh = body_of(APP_MODEL, "func refresh()")

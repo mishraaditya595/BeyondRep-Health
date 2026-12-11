@@ -24,20 +24,30 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
         ) { _ in }
     }
 
-    /// Background refresh: re-read the watch's HealthKit values (which rewrites the complication
-    /// file and reloads the timelines), schedule the next one and finish the task.
+    /// Background refresh: schedule the next one first (so the chain goes on even when this task
+    /// expires or the app is suspended mid-read), re-read the watch's HealthKit values (which
+    /// rewrites the complication file and reloads the timelines) and finish the task. A
+    /// WatchConnectivity wake also re-reads once the phone's transfers are in: the wake is free,
+    /// and a new phone count needs a new steps baseline.
     func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
         for task in backgroundTasks {
             if task is WKApplicationRefreshBackgroundTask {
+                Self.scheduleRefresh()
+                let completion = TaskCompletion()
                 // The system ends the app if a read outlasts the task; finish cleanly instead.
-                task.expirationHandler = { task.setTaskCompletedWithSnapshot(false) }
+                task.expirationHandler = {
+                    if completion.claim() { task.setTaskCompletedWithSnapshot(false) }
+                }
                 Task { @MainActor in
                     Self.model?.startBackgroundHealth()
                     await Self.model?.backgroundHealthRefresh()
-                    Self.scheduleRefresh()
-                    task.setTaskCompletedWithSnapshot(false)
+                    if completion.claim() { task.setTaskCompletedWithSnapshot(false) }
                 }
             } else if task is WKWatchConnectivityRefreshBackgroundTask {
+                let completion = TaskCompletion()
+                task.expirationHandler = {
+                    if completion.claim() { task.setTaskCompletedWithSnapshot(false) }
+                }
                 // Keep it until the phone's pending transfers are delivered (PhoneLink handles them).
                 Task { @MainActor in
                     var waited = 0
@@ -45,7 +55,8 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
                         try? await Task.sleep(nanoseconds: 500_000_000)
                         waited += 1
                     }
-                    task.setTaskCompletedWithSnapshot(false)
+                    await Self.model?.backgroundHealthRefresh()
+                    if completion.claim() { task.setTaskCompletedWithSnapshot(false) }
                 }
             } else {
                 task.setTaskCompletedWithSnapshot(false)
@@ -57,6 +68,22 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
         Task { @MainActor in
             await Self.model?.joinPhoneWorkout(configuration: workoutConfiguration)
         }
+    }
+}
+
+/// Lets a background task be completed exactly once: its expiration handler and the normal end
+/// of the work can both get there, and WatchKit must be told only once. Only the first `claim()`
+/// returns true. The expiration handler may run on any thread, so a lock guards the flag.
+final class TaskCompletion: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+
+    func claim() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !done else { return false }
+        done = true
+        return true
     }
 }
 

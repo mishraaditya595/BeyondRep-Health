@@ -7,11 +7,18 @@ package `in`.beyondrep.wear.core.complication
 class UpdateThrottle(private val minIntervalMs: Long = 600_000) {
     private var lastMs: Long? = null
 
+    /**
+     * Null means request now (and starts a new window). Otherwise the milliseconds until the
+     * current window ends: the caller asks again then, so the last batch inside a window still
+     * reaches the face instead of being dropped. A delayed answer does not move the window.
+     */
     @Synchronized
-    fun shouldRequest(nowMs: Long): Boolean {
+    fun decide(nowMs: Long): Long? {
         val last = lastMs
-        if (last != null && nowMs >= last && nowMs - last < minIntervalMs) return false
+        if (last != null && nowMs >= last && nowMs - last < minIntervalMs) return minIntervalMs - (nowMs - last)
         lastMs = nowMs
-        return true
+        return null
     }
+
+    fun shouldRequest(nowMs: Long): Boolean = decide(nowMs) == null
 }
