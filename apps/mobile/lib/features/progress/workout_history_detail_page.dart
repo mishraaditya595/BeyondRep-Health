@@ -740,8 +740,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         value,
-        if (set.rpe != null)
-          Text('RPE ${set.rpe}', style: muted),
+        if (set.rpe != null) Text('RPE ${set.rpe}', style: muted),
         if (set.drops.isNotEmpty)
           Text(
             '↓ ${set.drops.map((d) => '${_load(d.loadGrams, set.inputUnit)} × ${d.reps}').join(', ')}',
