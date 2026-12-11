@@ -18,6 +18,8 @@ FEDB = [
     {"id": "Face_Pull", "name": "Face Pull", "images": TWO},
     {"id": "Stretch_X", "name": "Stretch X", "images": TWO},
     {"id": "Halo", "name": "Halo", "images": []},
+    {"id": "Wide-Grip_Lat_Pulldown", "name": "Wide-Grip Lat Pulldown", "images": TWO},
+    {"id": "Full_Lat_Pulldown", "name": "Full Lat Pulldown", "images": TWO},
 ]
 
 
@@ -38,6 +40,13 @@ class MappingTest(unittest.TestCase):
         self.assertEqual(
             eib.build_mapping(coverage, FEDB, ids),
             {"builtin.v1.pull-up": "Pullups", "builtin.v1.face-pull": "Face_Pull"},
+        )
+
+    def test_owner_chosen_drawing_beats_the_coverage_match(self):
+        coverage = [row("Full Lat Pulldown", "covered", "builtin.v1.lat-pulldown")]
+        self.assertEqual(
+            eib.build_mapping(coverage, FEDB, {"builtin.v1.lat-pulldown"}),
+            {"builtin.v1.lat-pulldown": "Wide-Grip_Lat_Pulldown"},
         )
 
     def test_alias_only_target_is_mapped(self):

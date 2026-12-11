@@ -34,6 +34,8 @@ CACHE_CONTROL = "public, max-age=31536000, immutable"
 INDEX_CACHE_CONTROL = "public, max-age=300"
 PREFERRED = ("covered", "new")
 USED = PREFERRED + ("alias",)
+# Drawings the owner picked by hand; they beat the coverage match.
+OVERRIDES = {"builtin.v1.lat-pulldown": "Wide-Grip_Lat_Pulldown"}
 
 
 def build_mapping(coverage, fedb, exercise_ids):
@@ -55,6 +57,9 @@ def build_mapping(coverage, fedb, exercise_ids):
             source_id = by_name.get(item["source"])
             if source_id and target not in chosen:
                 chosen[target] = source_id
+    for target, source_id in OVERRIDES.items():
+        if target in exercise_ids and source_id in {e["id"] for e in fedb}:
+            chosen[target] = source_id
     return dict(sorted(chosen.items()))
 
 

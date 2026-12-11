@@ -1591,6 +1591,7 @@ Implemented in source in stages, **not released, deployed or device-verified**. 
 | Airplane mode switched on mid-download leaves no broken image; the next view retries | not run |
 | Starting a workout, going offline, then opening it still shows its exercises' images | not run |
 | Custom exercises and the 55 exercises without a drawing show the tile | not run |
+| Lat pulldown shows the Wide-Grip Lat Pulldown drawing (needs a fresh `supabase-storage` run after this change merges) | not run |
 | Light, dark, tablet, 200% text and reduced motion (frame 0 only) | not run |
 
 | Check (logger stats strip) | Evidence |
