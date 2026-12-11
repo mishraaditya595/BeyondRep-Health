@@ -10,7 +10,7 @@ The owner wants to recognise an exercise by a picture in the workout logger and 
 
 ## Decision
 
-1. The app shows the Free Exercise DB drawings for catalogue exercises, with a muscle-coloured fallback tile for every other exercise and whenever an image is unavailable.
+1. The app shows the Free Exercise DB drawings for catalogue exercises, with a tinted fallback tile for every other exercise and whenever an image is unavailable.
 2. Images are re-encoded (360 px WebP, two frames per exercise) from a pinned dataset commit and hosted in the project's Supabase Storage in a **public** bucket `exercise-images` under `v1/`, with `v1/index.json` listing which exercises have images. Clients cannot write to the bucket.
 3. The phone downloads an image only when it is shown (and when a workout starts, for that workout's exercises), caches it in the OS cache directory and works without network after that. A missing, failed or corrupt download is the fallback tile, never an error.
 4. The bucket is created by a migration (`supabase-database` job); the images are built and uploaded by the manual `supabase-storage` Codemagic job with a service key fetched for that run. No image is committed to Git. The exercise-to-drawing mapping is `catalog/images/mapping.json`.

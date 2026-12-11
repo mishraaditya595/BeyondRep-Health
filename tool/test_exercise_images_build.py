@@ -65,6 +65,15 @@ class EncodeTest(unittest.TestCase):
         self.assertLessEqual(len(out), 40 * 1024)
 
 
+class UploadHeadersTest(unittest.TestCase):
+    def test_frames_are_immutable_but_the_index_is_not(self):
+        frame = eib.upload_headers("t", "image/webp")
+        index = eib.upload_headers("t", "application/json")
+        self.assertIn("immutable", frame["Cache-Control"])
+        self.assertNotIn("immutable", index["Cache-Control"])
+        self.assertEqual(index["Cache-Control"], "public, max-age=300")
+
+
 class IndexTest(unittest.TestCase):
     def test_index_shape(self):
         self.assertEqual(

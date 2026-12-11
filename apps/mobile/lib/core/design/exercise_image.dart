@@ -87,6 +87,10 @@ class _FramesState extends State<_Frames> with SingleTickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: 2400),
   );
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _controller,
+    curve: const _HoldFade(),
+  );
   bool _animating = false;
 
   @override
@@ -100,6 +104,12 @@ class _FramesState extends State<_Frames> with SingleTickerProviderStateMixin {
       _controller.stop();
     }
     _animating = animate;
+  }
+
+  @override
+  void didUpdateWidget(_Frames old) {
+    super.didUpdateWidget(old);
+    if (old.frames.length != widget.frames.length) didChangeDependencies();
   }
 
   @override
@@ -123,16 +133,16 @@ class _FramesState extends State<_Frames> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final first = _image(widget.frames.first);
-    if (!_animating) return ColoredBox(color: Colors.white, child: first);
-    // Hold each position for a moment, then fade to the other and back.
-    final fade = CurvedAnimation(parent: _controller, curve: const _HoldFade());
+    if (!_animating || widget.frames.length < 2) {
+      return ColoredBox(color: Colors.white, child: first);
+    }
     return ColoredBox(
       color: Colors.white,
       child: Stack(
         fit: StackFit.expand,
         children: [
           first,
-          FadeTransition(opacity: fade, child: _image(widget.frames[1])),
+          FadeTransition(opacity: _fade, child: _image(widget.frames[1])),
         ],
       ),
     );

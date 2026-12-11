@@ -1587,7 +1587,7 @@ Implemented in source in stages, **not released, deployed or device-verified**. 
 | Bucket `exercise-images` is public, accepts only WebP and JSON, and an anonymous client cannot upload | not run |
 | `https://<project>.supabase.co/storage/v1/object/public/exercise-images/v1/index.json` opens without a login | not run |
 | First view of an exercise online shows the drawing; the same exercise offline later shows the cached one | not run |
-| Airplane mode on first view shows the muscle-coloured tile, no error or spinner loop | not run |
+| Airplane mode on first view shows the tinted tile, no error or spinner loop | not run |
 | Airplane mode switched on mid-download leaves no broken image; the next view retries | not run |
 | Starting a workout, going offline, then opening it still shows its exercises' images | not run |
 | Custom exercises and the 55 exercises without a drawing show the tile | not run |

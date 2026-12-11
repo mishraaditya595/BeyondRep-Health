@@ -30,6 +30,8 @@ QUALITY = 72
 MAX_FRAME_BYTES = 40 * 1024
 FRAMES = 2
 CACHE_CONTROL = "public, max-age=31536000, immutable"
+# The index changes whenever drawings are added: phones revalidate it daily.
+INDEX_CACHE_CONTROL = "public, max-age=300"
 PREFERRED = ("covered", "new")
 USED = PREFERRED + ("alias",)
 
@@ -45,7 +47,7 @@ def build_mapping(coverage, fedb, exercise_ids):
         if len(entry.get("images", [])) >= FRAMES
     }
     chosen = {}
-    for rank, outcomes in enumerate((PREFERRED, ("alias",))):
+    for outcomes in (PREFERRED, ("alias",)):
         for item in coverage:
             target = item.get("target")
             if item["outcome"] not in outcomes or target not in exercise_ids:
@@ -115,18 +117,25 @@ def cmd_build(args):
     print(f"built {len(mapping)} exercises, {total / 1e6:.1f} MB")
 
 
+def upload_headers(token, kind):
+    """Headers for one object; only the index may change after upload."""
+    return {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": kind,
+        "Cache-Control": INDEX_CACHE_CONTROL
+        if kind == "application/json"
+        else CACHE_CONTROL,
+        "x-upsert": "true",
+    }
+
+
 def _upload(base, key, path, kind):
     url = f"{base}/storage/v1/object/{BUCKET}/{urllib.parse.quote(path)}"
     request = urllib.request.Request(
         url,
         data=key["body"],
         method="POST",
-        headers={
-            "Authorization": f"Bearer {key['token']}",
-            "Content-Type": kind,
-            "Cache-Control": CACHE_CONTROL,
-            "x-upsert": "true",
-        },
+        headers=upload_headers(key["token"], kind),
     )
     urllib.request.urlopen(request, timeout=60).read()
 
