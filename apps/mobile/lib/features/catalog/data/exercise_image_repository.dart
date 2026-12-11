@@ -8,11 +8,17 @@ import 'package:http/http.dart' as http;
 
 import '../domain/exercise_image_index.dart';
 
-/// True for bytes that start like a WebP file ("RIFF" size "WEBP").
-bool looksLikeWebp(Uint8List bytes) =>
-    bytes.length > 12 &&
-    ascii.decode(bytes.sublist(0, 4), allowInvalid: true) == 'RIFF' &&
-    ascii.decode(bytes.sublist(8, 12), allowInvalid: true) == 'WEBP';
+/// True for bytes that start like a WebP file: the ASCII tags `R I F F` and,
+/// after a 4-byte size, `W E B P`.
+bool looksLikeWebp(Uint8List bytes) {
+  if (bytes.length <= 12) return false;
+  const riff = [0x52, 0x49, 0x46, 0x46];
+  const webp = [0x57, 0x45, 0x42, 0x50];
+  for (var i = 0; i < 4; i++) {
+    if (bytes[i] != riff[i] || bytes[8 + i] != webp[i]) return false;
+  }
+  return true;
+}
 
 /// Downloads exercise drawings on demand from the public Supabase Storage
 /// bucket and keeps them in [cacheDir] (ADR-0025). Never throws: anything that

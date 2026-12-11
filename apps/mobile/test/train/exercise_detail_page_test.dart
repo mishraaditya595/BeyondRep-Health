@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/exercise_image.dart';
+import 'package:beyondrep/features/catalog/application/exercise_image_providers.dart';
 import 'package:beyondrep/core/design/tabs.dart';
 import 'package:beyondrep/features/train/favourite_star.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
@@ -87,6 +89,7 @@ void main() {
     Size size = const Size(390, 844),
     List<Override> overrides = const [],
     bool embedded = false,
+    bool disableAnimations = false,
     double? paneWidth,
     WorkoutHistorySnapshot history = const WorkoutHistorySnapshot(sessions: []),
   }) async {
@@ -110,8 +113,10 @@ void main() {
         child: MaterialApp(
           theme: BeyondRepTheme.build(brightness),
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(textScale)),
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(textScale),
+              disableAnimations: disableAnimations,
+            ),
             child: child!,
           ),
           home: Align(
@@ -146,6 +151,44 @@ void main() {
     expect(find.text('Keep the bar close'), findsNothing);
     expect(find.text('Technique'), findsNothing);
     expect(find.byType(MuscleMap), findsNWidgets(2));
+  });
+
+  testWidgets('a drawing shows large above the name with its credit', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('detail-img');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final frames = [
+      for (var i = 0; i < 2; i++)
+        File('${dir.path}/$i.webp')..writeAsBytesSync([0]),
+    ];
+    await open(
+      tester,
+      rdl.id,
+      size: const Size(390, 2400),
+      // The crossfade repeats forever, so pumpAndSettle needs it off.
+      disableAnimations: true,
+      overrides: [
+        exerciseImageFramesProvider.overrideWith(
+          (ref, id) async => id == rdl.id ? frames : <File>[],
+        ),
+      ],
+    );
+    expect(find.byType(NsExerciseImage), findsOneWidget);
+    expect(
+      find.text('Exercise drawings: Free Exercise DB, public domain'),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.byType(NsExerciseImage)).dy,
+      lessThan(tester.getTopLeft(find.text('Romanian deadlift').first).dy),
+    );
+  });
+
+  testWidgets('no drawing means no image area and no credit', (tester) async {
+    await open(tester, rdl.id, size: const Size(390, 2400));
+    expect(find.byType(NsExerciseImage), findsNothing);
+    expect(find.textContaining('Free Exercise DB'), findsNothing);
   });
 
   testWidgets('the page has Summary and History tabs and no How to', (
