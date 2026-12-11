@@ -509,6 +509,45 @@ workflows:
         script: |
           bash scripts/codemagic_supabase.sh database
 
+  supabase-storage:
+    name: "MANUAL - Supabase - Exercise images upload"
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    working_directory: .
+    # Manual only: no webhook, schedule, publishing or artifacts. Run after the
+    # supabase-database job has created the exercise-images bucket.
+    inputs:
+      action:
+        description: "Preview only (build the images), or deploy (upload them)?"
+        type: choice
+        options: [preview, deploy]
+        default: preview
+      confirm_project_ref:
+        description: "For DEPLOY, replace NOT_SET with the exact protected project ref"
+        type: string
+        default: "NOT_SET"
+      confirm_commit_sha:
+        description: "For DEPLOY, replace NOT_SET with the full reviewed 40-character SHA"
+        type: string
+        default: "NOT_SET"
+      fedb_sha:
+        description: "Free Exercise DB commit to take the drawings from (full 40-character SHA, see catalog/PROVENANCE.md)"
+        type: string
+        default: "1932bd844ae839ec2d9bcdc95be43f49636ee0d4"
+    environment:
+      node: v22.11.0
+      groups:
+        - ns_supabase_deploy
+      vars:
+        NS_SUPABASE_ACTION: "${{ inputs.action }}"
+        NS_SUPABASE_CONFIRM_PROJECT_ID: "${{ inputs.confirm_project_ref }}"
+        NS_SUPABASE_CONFIRM_COMMIT_SHA: "${{ inputs.confirm_commit_sha }}"
+        NS_FEDB_SHA: "${{ inputs.fedb_sha }}"
+    scripts:
+      - name: "Build and upload exercise images"
+        script: |
+          bash scripts/codemagic_supabase_storage.sh
+
   supabase-functions:
     name: "MANUAL - Supabase - Edge Functions"
     instance_type: mac_mini_m2
