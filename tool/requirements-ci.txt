@@ -3,3 +3,4 @@ rfc3339-validator==0.1.4
 six==1.17.0
 PyYAML==6.0.2
 defusedxml==0.7.1
+Pillow==13.0.0
