@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' show Tristate;
 
+import 'package:beyondrep/core/design/exercise_image.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/inputs.dart';
 import 'package:beyondrep/core/design/page_header.dart';
@@ -722,7 +723,7 @@ void main() {
     );
   }
 
-  testWidgets('shows at least 5 exercises with the keyboard up', (
+  testWidgets('shows at least 4 exercises with the keyboard up', (
     tester,
   ) async {
     await keyboardUp(tester);
@@ -732,7 +733,9 @@ void main() {
       final rect = tester.getRect(find.byElementPredicate((e) => e == row));
       if (rect.top >= listTop && rect.bottom <= 844 - 336) visible++;
     }
-    expect(visible, greaterThanOrEqualTo(5));
+    // The picture takes 52 dp of the text column; the test font is wider
+    // than real fonts, so names wrap to two lines here (73 dp rows).
+    expect(visible, greaterThanOrEqualTo(4));
   });
 
   for (final brightness in Brightness.values) {
@@ -874,4 +877,16 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('picker rows show the exercise picture', (tester) async {
+    await open(tester, ready());
+    final row = find.ancestor(
+      of: find.text('Hip thrust'),
+      matching: find.byType(NsListRow),
+    );
+    expect(
+      find.descendant(of: row, matching: find.byType(NsExerciseImage)),
+      findsOneWidget,
+    );
+  });
 }

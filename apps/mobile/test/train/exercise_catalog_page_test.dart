@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:beyondrep/core/design/exercise_image.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/dialogs.dart';
 import 'package:beyondrep/core/design/inputs.dart';
@@ -607,6 +608,19 @@ void main() {
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       'synthetic',
+    );
+  });
+
+  testWidgets('every row carries an exercise picture slot', (tester) async {
+    await open(tester, ready(), size: const Size(800, 2000));
+    expect(find.byType(NsExerciseImage), findsWidgets);
+    final card = find.ancestor(
+      of: find.text('Hip thrust'),
+      matching: find.byType(NsListCard),
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(NsExerciseImage)),
+      findsOneWidget,
     );
   });
 }

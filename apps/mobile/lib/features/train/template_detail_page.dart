@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/design/exercise_image.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/layout.dart';
@@ -179,6 +180,7 @@ class _Detail extends StatelessWidget {
                 '/train/exercises/${Uri.encodeComponent(row.exerciseId)}',
               ),
               icon: Icons.fitness_center,
+              thumbnail: NsExerciseImage(exerciseId: row.exerciseId, size: 44),
               title: names[row.exerciseId] ?? row.exerciseId,
               subtitle: [
                 '${prescriptionLabel(row)} · ${restLabel(row.restSeconds)}',

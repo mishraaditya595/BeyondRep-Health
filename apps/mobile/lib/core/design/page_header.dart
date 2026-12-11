@@ -105,6 +105,7 @@ class NsListCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.action,
+    this.thumbnail,
     this.trailing,
     this.onTap,
     super.key,
@@ -113,6 +114,10 @@ class NsListCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+
+  /// A picture (for example an exercise drawing, about 44 dp) in place of the
+  /// glyph box, or after [action] when there is one.
+  final Widget? thumbnail;
 
   /// A control (for example a star button) in the leading position in place
   /// of the glyph box; [icon] is not shown. It gets a 48 dp slot.
@@ -125,6 +130,12 @@ class NsListCard extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final muted = theme.mutedColor;
+    // Beside the 48 dp action the picture would squeeze the text at large
+    // type, so it gives way.
+    final thumbnail =
+        action != null && MediaQuery.textScalerOf(context).scale(1) > 1.5
+        ? null
+        : this.thumbnail;
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
@@ -144,6 +155,13 @@ class NsListCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
+                if (thumbnail case final picture?) ...[
+                  picture,
+                  const SizedBox(width: 12),
+                ],
+              ] else if (thumbnail case final picture?) ...[
+                picture,
+                const SizedBox(width: 14),
               ] else ...[
                 Container(
                   width: 42,
@@ -204,6 +222,7 @@ class NsListRow extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.action,
+    this.thumbnail,
     this.trailing,
     this.onTap,
     this.selected,
@@ -229,6 +248,10 @@ class NsListRow extends StatelessWidget {
   /// place of the glyph box, outside the row's tap target and with its own
   /// semantics. It gets a 48 dp slot and [icon] is not shown.
   final Widget? action;
+
+  /// A picture (for example an exercise drawing, 40 dp so the row stays 56 dp): it replaces the
+  /// glyph box, or follows [leading] or [action].
+  final Widget? thumbnail;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -258,6 +281,9 @@ class NsListRow extends StatelessWidget {
           if (subtitle.isNotEmpty)
             Text(
               subtitle,
+              // A picture narrows the text; one line keeps the row compact.
+              maxLines: thumbnail == null ? null : 1,
+              overflow: thumbnail == null ? null : TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.mutedColor,
               ),
@@ -291,22 +317,30 @@ class NsListRow extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    leading ??
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: dark
-                                ? BeyondRepPalette.accentSoftDark
-                                : BeyondRepPalette.accentSoftLight,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            icon,
-                            size: 18,
-                            color: theme.colorScheme.primary,
-                          ),
+                    if (leading != null) ...[
+                      leading!,
+                      if (thumbnail case final picture?) ...[
+                        const SizedBox(width: 10),
+                        picture,
+                      ],
+                    ] else if (thumbnail case final picture?)
+                      picture
+                    else
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: dark
+                              ? BeyondRepPalette.accentSoftDark
+                              : BeyondRepPalette.accentSoftLight,
+                          borderRadius: BorderRadius.circular(10),
                         ),
+                        child: Icon(
+                          icon,
+                          size: 18,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
                     const SizedBox(width: 12),
                     text,
                     ?trailing,
@@ -353,7 +387,16 @@ class NsListRow extends StatelessWidget {
                     heightFactor: 1,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(0, 8, 16, 8),
-                      child: Row(children: [text, ?trailing]),
+                      child: Row(
+                        children: [
+                          if (thumbnail case final picture?) ...[
+                            picture,
+                            const SizedBox(width: 12),
+                          ],
+                          text,
+                          ?trailing,
+                        ],
+                      ),
                     ),
                   ),
                 ),

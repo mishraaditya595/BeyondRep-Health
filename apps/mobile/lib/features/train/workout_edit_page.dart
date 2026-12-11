@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/design/exercise_image.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/layout.dart';
@@ -361,6 +362,7 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
             ),
           ),
         ),
+        thumbnail: NsExerciseImage(exerciseId: row.exerciseUuid, size: 40),
         title: _exerciseName(row),
         subtitle: rowTargetsLabel(row),
         customSemanticsActions: {

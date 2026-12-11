@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:beyondrep/core/design/exercise_image.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/section.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
@@ -224,4 +225,9 @@ void main() {
       },
     );
   }
+
+  testWidgets('each exercise row shows its picture', (tester) async {
+    await open(tester);
+    expect(find.byType(NsExerciseImage), findsWidgets);
+  });
 }

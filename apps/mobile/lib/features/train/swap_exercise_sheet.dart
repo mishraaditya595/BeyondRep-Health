@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design/exercise_image.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
 import '../../core/design/page_header.dart';
@@ -199,6 +200,7 @@ class _SwapSheetState extends State<_SwapSheet> {
               padding: const EdgeInsets.only(bottom: 10),
               child: NsListCard(
                 icon: Icons.fitness_center,
+                thumbnail: NsExerciseImage(exerciseId: e.id, size: 44),
                 title: e.name,
                 subtitle: _subtitle(e),
                 onTap: () => Navigator.pop(context, e),

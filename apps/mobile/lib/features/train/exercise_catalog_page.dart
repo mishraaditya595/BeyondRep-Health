@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/design/exercise_image.dart';
 import '../../core/design/inputs.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/dialogs.dart';
@@ -148,6 +149,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
         select: () => setState(() => _selectedId = choice.id),
       ),
       icon: choice.isCustom ? Icons.edit_note : Icons.fitness_center,
+      thumbnail: NsExerciseImage(exerciseId: choice.id, size: 44),
       title: choice.name,
       subtitle: [
         choice.muscleGroup,

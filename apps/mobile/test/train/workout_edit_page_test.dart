@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/clock.dart';
+import 'package:beyondrep/core/design/exercise_image.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/design/dialogs.dart';
 import 'package:beyondrep/core/design/page_header.dart';
@@ -561,6 +562,26 @@ void main() {
     expect(
       tester.getSize(find.byType(ReorderableListView)).width,
       lessThanOrEqualTo(900),
+    );
+  });
+
+  testWidgets('exercise rows show the exercise picture after the number', (
+    tester,
+  ) async {
+    seed();
+    await pump(tester, plan: _id(2));
+    final row = find.ancestor(
+      of: find.text('Synthetic move 1'),
+      matching: find.byType(NsListRow),
+    );
+    final image = find.descendant(
+      of: row,
+      matching: find.byType(NsExerciseImage),
+    );
+    expect(image, findsOneWidget);
+    expect(
+      tester.getTopLeft(find.descendant(of: row, matching: find.text('1'))).dx,
+      lessThan(tester.getTopLeft(image).dx),
     );
   });
 }

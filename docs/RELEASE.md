@@ -1600,3 +1600,9 @@ Implemented in source in stages, **not released, deployed or device-verified**. 
 | Pull-ups with a logged weight in Health add body weight to Volume; drops add to Volume | not run |
 | Walk, run and other timed activities show no strip | not run |
 | At 200% text the strip drops the body map and nothing overflows (320 dp, light, dark, tablet) | not run |
+
+| Check (pictures beside exercises everywhere) | Evidence |
+| --- | --- |
+| The drawing shows beside the name in the Exercise library, the Add exercises picker, Swap, a workout's edit page, a template, a finished workout and the exercise options sheet | not run |
+| Rows stay compact in the picker with the keyboard up; at 200% text the library card drops the picture and nothing overflows | not run |
+| Exercises without a drawing and custom ones show the tinted tile in each place | not run |
