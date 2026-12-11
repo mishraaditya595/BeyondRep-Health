@@ -1592,3 +1592,11 @@ Implemented in source in stages, **not released, deployed or device-verified**. 
 | Starting a workout, going offline, then opening it still shows its exercises' images | not run |
 | Custom exercises and the 55 exercises without a drawing show the tile | not run |
 | Light, dark, tablet, 200% text and reduced motion (frame 0 only) | not run |
+
+| Check (logger stats strip) | Evidence |
+| --- | --- |
+| A new strength workout shows Volume 0, Sets 0 and an empty body map at the top of the logger list; the strip scrolls away with the list | not run |
+| Ticking a working set updates Volume and Sets and shades the worked muscles (secondary lighter); warm-ups and unticked sets change nothing | not run |
+| Pull-ups with a logged weight in Health add body weight to Volume; drops add to Volume | not run |
+| Walk, run and other timed activities show no strip | not run |
+| At 200% text the strip drops the body map and nothing overflows (320 dp, light, dark, tablet) | not run |

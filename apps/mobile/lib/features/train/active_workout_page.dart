@@ -34,6 +34,7 @@ import 'program_swaps.dart';
 import 'train_library_state.dart';
 import 'active_workout_state.dart';
 import 'exercise_name_link.dart';
+import 'session_stats_strip.dart';
 import 'rest_bar.dart';
 import 'finish_reflection_fields.dart';
 import 'finish_swaps_sheet.dart';
@@ -553,6 +554,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
               ref.invalidate(activeWorkoutProvider);
             },
           ),
+        SessionStatsStrip(session: session),
         for (final exercise in session.exercises) ...[
           _ExerciseCard(
             key: ValueKey(exercise.uuid),

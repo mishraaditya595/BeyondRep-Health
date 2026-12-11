@@ -39,3 +39,22 @@ int bodyweightExtraGrams(WorkoutSessionRecord session, int? bodyGrams) {
   }
   return total;
 }
+
+/// A strength session's volume in gram-reps: the body part of bodyweight
+/// exercises plus every completed working set with reps and a positive load,
+/// drops included. Warm-ups, timed and unticked sets add nothing.
+int strengthVolumeGrams(WorkoutSessionRecord session, int? bodyGrams) {
+  var volume = bodyweightExtraGrams(session, bodyGrams);
+  for (final set in session.sets) {
+    final load = set.loadGrams;
+    if (set.kind != WorkoutSetKind.working ||
+        set.status != WorkoutSetStatus.completed ||
+        set.reps == null ||
+        load == null ||
+        load <= 0) {
+      continue;
+    }
+    volume += set.volumeGrams;
+  }
+  return volume;
+}

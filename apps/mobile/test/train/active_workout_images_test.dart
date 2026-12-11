@@ -7,6 +7,7 @@ import 'package:beyondrep/features/catalog/application/exercise_image_providers.
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/catalog/data/exercise_image_repository.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
+import 'package:beyondrep/features/train/session_stats_strip.dart';
 import 'package:beyondrep/features/train/train_page.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/material.dart';
@@ -129,5 +130,14 @@ void main() {
       requested.every((u) => u.path.contains('exercise-images/v1/')),
       isTrue,
     );
+  });
+
+  testWidgets('the logger shows the stats strip at the top of the list', (
+    tester,
+  ) async {
+    await startWorkoutWith(tester);
+    expect(find.byType(SessionStatsStrip), findsOneWidget);
+    expect(find.text('Volume'), findsOneWidget);
+    expect(find.text('Sets'), findsOneWidget);
   });
 }
