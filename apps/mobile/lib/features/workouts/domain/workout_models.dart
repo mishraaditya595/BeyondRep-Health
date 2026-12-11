@@ -27,6 +27,20 @@ enum WorkoutSetKind { warmup, working, unknown }
 
 enum WorkoutSetStatus { planned, completed, skipped, unknown }
 
+/// Whether a rep-based exercise requires an explicitly recorded external load.
+/// Bodyweight movements remain valid without an added load; timed exercises
+/// never require one.
+bool exerciseRequiresExternalLoad({
+  required String inputMode,
+  required String equipment,
+}) {
+  if (inputMode != 'reps_load') return false;
+  final equipmentItems = equipment
+      .split(',')
+      .map((item) => item.trim().toLowerCase());
+  return !equipmentItems.contains('bodyweight');
+}
+
 /// A lighter load lifted straight after the main reps of the same set, with
 /// no rest. It shares the set's input unit and is never a set of its own.
 class SetDrop {

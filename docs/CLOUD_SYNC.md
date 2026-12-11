@@ -62,7 +62,7 @@ Replay compares SHA-256 of a canonical JSON request tuple (workout ID, expected 
 
 ## Processing and missing values
 
-For *completed* workouts only, the server calculates completed working sets, loaded working sets and loaded volume (positive recorded grams times recorded reps). Warmups, non-performed sets, missing/zero loads and unknown states are excluded from loaded volume. A known workout with **no positive recorded weight** stores NULL loaded volume, never a fictional zero. Processing is synchronous in P2-01; no asynchronous worker is implemented yet.
+For *completed* workouts only, the server calculates completed working sets, loaded working sets and loaded volume (positive recorded grams times recorded reps). Warmups, non-performed sets, missing/zero loads and unknown states are excluded from loaded volume. A known workout with **no positive recorded weight** stores NULL loaded volume, never a fictional zero. When exercise equipment metadata is present, the server rejects completed rep sets with missing or zero load unless the equipment includes `Bodyweight`; timed sets remain weightless and bodyweight sets count as working sets without inventing body mass. Legacy payloads without equipment metadata remain accepted. Migration `20261210120000_require_recorded_load_for_weighted_sets.sql` must be deployed through the manual `supabase-database` job before the next app release. Processing is synchronous in P2-01; no asynchronous worker is implemented yet.
 
 ## Retention, deletion, restore and backward compatibility
 

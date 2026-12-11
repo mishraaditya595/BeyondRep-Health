@@ -128,6 +128,18 @@ Set: `id`, `position`, `kind` (`working|warmup`), `status`
 `reps`, `duration_seconds`, `load_grams`, `rpe`, `completed_at_utc`. A
 completed set needs `completed_at_utc` and either `reps` or `duration_seconds`.
 
+- When exercise equipment metadata is present, a completed rep set requires a
+  positive `load_grams`, except when one equipment item is `Bodyweight`.
+  Bodyweight reps may be recorded without added load; if added load is entered,
+  only that external load contributes to loaded volume. Timed sets remain
+  weightless.
+- Legacy exercise snapshots without equipment metadata remain compatible; no
+  missing historical load is reconstructed. The phone enforces the exercise
+  definition's mode and equipment, and the server enforces the rule whenever
+  equipment metadata is present. Deploy
+  `20261210120000_require_recorded_load_for_weighted_sets.sql` through the
+  manual `supabase-database` job before the next app release.
+
 - `duration_seconds` (timed exercises such as plank) is an integer from 1 to
   86400. A set never carries both `reps` and `duration_seconds`; the server
   (`invalid set duration`, `set has both reps and duration`), the restore

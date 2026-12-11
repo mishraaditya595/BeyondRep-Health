@@ -845,6 +845,18 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
                     .skip(index + 1)
                     .any((s) => s.status == WorkoutSetStatus.completed),
                 timed: timed,
+                requiresLoad:
+                    !timed &&
+                    exerciseRequiresExternalLoad(
+                      inputMode:
+                          definitions[widget.exercise.definitionUuid]
+                              ?.inputMode ??
+                          'reps_load',
+                      equipment:
+                          definitions[widget.exercise.definitionUuid]
+                              ?.equipment ??
+                          widget.exercise.equipmentSnapshot,
+                    ),
                 now: clock,
                 restSeconds: rest,
                 onSave: widget.onSave,
@@ -890,6 +902,7 @@ class SetEditorTile extends StatefulWidget {
     this.previous,
     this.restSeconds = 90,
     this.timed = false,
+    this.requiresLoad = false,
     this.askEffort = false,
     this.effortEditable = false,
     this.allowDrops = true,
@@ -923,6 +936,9 @@ class SetEditorTile extends StatefulWidget {
 
   /// A timed exercise logs seconds with a stopwatch instead of reps and load.
   final bool timed;
+
+  /// A completed rep set for this exercise must carry a positive external load.
+  final bool requiresLoad;
 
   /// Show the optional effort question under this set. Only the logger page
   /// sets it; the watch mirror never asks.
@@ -1233,8 +1249,13 @@ class _SetEditorTileState extends State<SetEditorTile> {
         ? 'Enter the reps.'
         : count == null || count < 0
         ? 'Reps must be a whole number.'
-        : weight.text.trim().isNotEmpty && load == null
-        ? 'Weight must be a number.'
+        : widget.requiresLoad && weight.text.trim().isEmpty
+        ? 'Enter a weight greater than zero.'
+        : weight.text.trim().isNotEmpty &&
+              (load == null || !load.isFinite || load < 0)
+        ? 'Weight must be a valid number.'
+        : widget.requiresLoad && load! <= 0
+        ? 'Enter a weight greater than zero.'
         : !dropsOk
         ? 'Give each drop a weight and reps, or remove it.'
         : rpe.text.trim().isNotEmpty && effort == null

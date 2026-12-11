@@ -49,6 +49,7 @@ void main() {
   WorkoutSessionRecord start({
     String id = 'session-1',
     String exerciseId = 'exercise-1',
+    bool withDefinition = false,
   }) {
     repository.createSession(
       uuid: id,
@@ -62,10 +63,128 @@ void main() {
         sessionUuid: id,
         nameSnapshot: 'Bench press',
         position: 0,
+        definitionUuid: withDefinition ? exerciseId : null,
       ),
     );
     return repository.getSession(id)!;
   }
+
+  test(
+    'weighted exercise requires a positive load at the persistence boundary',
+    () {
+      final active = start(
+        id: 'weighted-session',
+        exerciseId: 'weighted-exercise',
+        withDefinition: true,
+      );
+      store.box<ExerciseDefinitionEntity>().put(
+        ExerciseDefinitionEntity(
+          uuid: 'weighted-exercise',
+          name: 'Bench press',
+          inputMode: 'reps_load',
+          createdAtMs: 1,
+          updatedAtMs: 1,
+        ),
+      );
+      WorkoutSetRecord set({int? grams}) => WorkoutSetRecord(
+        uuid: 'weighted-set',
+        exerciseUuid: 'weighted-exercise',
+        position: 0,
+        kind: WorkoutSetKind.working,
+        status: WorkoutSetStatus.completed,
+        reps: 8,
+        loadGrams: grams,
+        completedAtUtc: DateTime.utc(2026, 10, 24, 10),
+      );
+      expect(
+        () => repository.saveSet(
+          sessionUuid: active.uuid,
+          set: set(),
+          expectedRevision: active.revision,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => repository.saveSet(
+          sessionUuid: active.uuid,
+          set: set(grams: 0),
+          expectedRevision: active.revision,
+        ),
+        throwsArgumentError,
+      );
+      repository.saveSet(
+        sessionUuid: active.uuid,
+        set: set(grams: 60000),
+        expectedRevision: active.revision,
+      );
+      expect(repository.getSession(active.uuid)!.sets.single.loadGrams, 60000);
+    },
+  );
+
+  test('bodyweight rep exercise remains valid without added load', () {
+    final active = start(
+      id: 'bodyweight-session',
+      exerciseId: 'bodyweight-exercise',
+      withDefinition: true,
+    );
+    store.box<ExerciseDefinitionEntity>().put(
+      ExerciseDefinitionEntity(
+        uuid: 'bodyweight-exercise',
+        name: 'Push-up',
+        equipment: 'Bodyweight',
+        inputMode: 'reps_load',
+        createdAtMs: 1,
+        updatedAtMs: 1,
+      ),
+    );
+    final bodyweight = WorkoutSetRecord(
+      uuid: 'bodyweight-set',
+      exerciseUuid: 'bodyweight-exercise',
+      position: 0,
+      kind: WorkoutSetKind.working,
+      status: WorkoutSetStatus.completed,
+      reps: 12,
+      completedAtUtc: DateTime.utc(2026, 10, 24, 10),
+    );
+    repository.saveSet(
+      sessionUuid: active.uuid,
+      set: bodyweight,
+      expectedRevision: active.revision,
+    );
+    expect(repository.getSession(active.uuid)!.sets.single.loadGrams, isNull);
+  });
+
+  test('timed exercise remains valid without external load', () {
+    final active = start(
+      id: 'timed-session',
+      exerciseId: 'timed-exercise',
+      withDefinition: true,
+    );
+    store.box<ExerciseDefinitionEntity>().put(
+      ExerciseDefinitionEntity(
+        uuid: 'timed-exercise',
+        name: 'Plank',
+        inputMode: 'duration',
+        createdAtMs: 1,
+        updatedAtMs: 1,
+      ),
+    );
+    final timed = WorkoutSetRecord(
+      uuid: 'timed-set',
+      exerciseUuid: 'timed-exercise',
+      position: 0,
+      kind: WorkoutSetKind.working,
+      status: WorkoutSetStatus.completed,
+      durationSeconds: 45,
+      completedAtUtc: DateTime.utc(2026, 10, 24, 10),
+    );
+    repository.saveSet(
+      sessionUuid: active.uuid,
+      set: timed,
+      expectedRevision: active.revision,
+    );
+    expect(repository.getSession(active.uuid)!.sets.single.loadGrams, isNull);
+  });
 
   test('drops survive a reopen and a change in drops is a real edit', () {
     final first = start();

@@ -35,7 +35,7 @@ void main() {
   late List<(WorkoutSetRecord, int?)> writes;
   late StateSetter redraw;
 
-  Future<void> render(WidgetTester tester) async {
+  Future<void> render(WidgetTester tester, {bool requiresLoad = true}) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -48,6 +48,7 @@ void main() {
                   record: current,
                   enabled: true,
                   onSave: (value, rest) => writes.add((value, rest)),
+                  requiresLoad: requiresLoad,
                 );
               },
             ),
@@ -189,6 +190,49 @@ void main() {
     expect(writes.single.$1.loadGrams, 101250);
   });
 
+  testWidgets('weighted set cannot be recorded without a load', (tester) async {
+    await render(tester);
+    await tester.enterText(find.byKey(const ValueKey('reps-set-a')), '8');
+    await tester.tap(find.byTooltip('Save set 1'));
+    await tester.pump();
+    expect(writes, isEmpty);
+    expect(find.text('Enter a weight greater than zero.'), findsOneWidget);
+  });
+
+  testWidgets('weighted set rejects a zero load', (tester) async {
+    await render(tester);
+    await tester.enterText(find.byKey(const ValueKey('reps-set-a')), '8');
+    await tester.enterText(find.byKey(const ValueKey('weight-set-a')), '0');
+    await tester.tap(find.byTooltip('Save set 1'));
+    await tester.pump();
+    expect(writes, isEmpty);
+    expect(find.text('Enter a weight greater than zero.'), findsOneWidget);
+  });
+
+  testWidgets('bodyweight set can be recorded without added load', (
+    tester,
+  ) async {
+    await render(tester, requiresLoad: false);
+    await tester.enterText(find.byKey(const ValueKey('reps-set-a')), '12');
+    await tester.tap(find.byTooltip('Save set 1'));
+    await tester.pump();
+    expect(writes, hasLength(1));
+    expect(writes.single.$1.reps, 12);
+    expect(writes.single.$1.loadGrams, isNull);
+  });
+
+  testWidgets('weighted set records an explicitly entered positive load', (
+    tester,
+  ) async {
+    await render(tester);
+    await tester.enterText(find.byKey(const ValueKey('reps-set-a')), '8');
+    await tester.enterText(find.byKey(const ValueKey('weight-set-a')), '60');
+    await tester.tap(find.byTooltip('Save set 1'));
+    await tester.pump();
+    expect(writes, hasLength(1));
+    expect(writes.single.$1.loadGrams, 60000);
+  });
+
   testWidgets('completed set cannot be skipped without confirmation', (
     tester,
   ) async {
@@ -221,6 +265,7 @@ void main() {
     redraw(() => current = planned);
     await tester.pump();
     await tester.enterText(find.byKey(const ValueKey('reps-set-a')), '8');
+    await tester.enterText(find.byKey(const ValueKey('weight-set-a')), '60');
     await tester.tap(find.byTooltip('Save set 1'));
     expect(writes, hasLength(1));
     expect(writes.single.$2, 90);

@@ -447,6 +447,7 @@ void main() {
           kind: planned.kind,
           status: WorkoutSetStatus.completed,
           reps: 5,
+          loadGrams: 60000,
           completedAtUtc: DateTime.now().toUtc(),
         ),
       );

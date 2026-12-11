@@ -95,6 +95,7 @@ void main() {
     int? reps = 8,
     int? seconds,
     bool warmup = false,
+    bool bodyweight = false,
     DateTime? startedAtUtc,
     List<WorkoutSetRecord Function(String exerciseUuid)> extraSets = const [],
   }) {
@@ -124,9 +125,10 @@ void main() {
       WorkoutExerciseRecord(
         uuid: movementId,
         sessionUuid: sessionId,
-        definitionUuid: 'builtin.v1.bench-press',
-        nameSnapshot: 'Bench press',
+        definitionUuid: bodyweight ? null : 'builtin.v1.bench-press',
+        nameSnapshot: bodyweight ? 'Push-up' : 'Bench press',
         muscleSnapshot: 'Chest',
+        equipmentSnapshot: bodyweight ? 'Bodyweight' : '',
         position: 0,
       ),
     );
@@ -724,6 +726,7 @@ void main() {
     writeWorkout(
       'wk',
       loadGrams: null,
+      bodyweight: true,
       startedAtUtc: DateTime.utc(2026, 10, 22, 10),
     );
     await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
@@ -1048,7 +1051,7 @@ void main() {
     'completed unloaded session shows missing volume instead of zero',
     (tester) async {
       tallView(tester);
-      writeWorkout('unloaded', loadGrams: null);
+      writeWorkout('unloaded', loadGrams: null, bodyweight: true);
       await showProgress(tester);
       // Missing volume shows as a dash wherever it appears, never as zero.
       expect(find.text('—'), findsWidgets);
@@ -1065,14 +1068,8 @@ void main() {
     },
   );
 
-  testWidgets('completed zero-load session has no best-weight claim', (
-    tester,
-  ) async {
-    tallView(tester);
-    writeWorkout('zero', loadGrams: 0);
-    await showProgress(tester);
-    expect(find.textContaining('recorded with 0 kg'), findsOneWidget);
-    expect(find.text('Best logged load'), findsNothing);
+  test('a zero-load weighted set is rejected before entering history', () {
+    expect(() => writeWorkout('zero', loadGrams: 0), throwsArgumentError);
   });
 
   testWidgets('date and reps are visible on trend, with an lb toggle', (

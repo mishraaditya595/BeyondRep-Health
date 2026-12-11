@@ -365,6 +365,24 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           throw ArgumentError('Rep exercise takes reps, not seconds');
         }
       }
+      final requiresLoad = definition == null
+          ? set.reps != null &&
+                exerciseRequiresExternalLoad(
+                  inputMode: 'reps_load',
+                  equipment: exercise.equipmentSnapshot,
+                )
+          : exerciseRequiresExternalLoad(
+              inputMode: definition.inputMode,
+              equipment: definition.equipment,
+            );
+      if (requiresLoad &&
+          set.status == WorkoutSetStatus.completed &&
+          set.reps != null &&
+          (set.loadGrams == null || set.loadGrams! <= 0)) {
+        throw ArgumentError(
+          'Weighted exercise requires a positive recorded load',
+        );
+      }
       final prior = _one(_sets, WorkoutSetEntity_.uuid, set.uuid);
       if (prior != null && prior.exerciseUuid != set.exerciseUuid) {
         throw StateError('Set UUID already belongs to another exercise');

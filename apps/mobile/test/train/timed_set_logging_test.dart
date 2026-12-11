@@ -383,6 +383,10 @@ void main() {
     expect(find.byKey(const ValueKey('weight-set-squat')), findsOneWidget);
     expect(find.byKey(const ValueKey('seconds-set-squat')), findsNothing);
     await tester.enterText(find.byKey(const ValueKey('reps-set-squat')), '5');
+    await tester.enterText(
+      find.byKey(const ValueKey('weight-set-squat')),
+      '60',
+    );
     await tester.tap(find.byTooltip('Save set 1').last);
     await tester.pumpAndSettle();
     expect(saved('set-squat').reps, 5);
