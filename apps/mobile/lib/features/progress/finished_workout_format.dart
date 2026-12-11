@@ -55,18 +55,7 @@ Headline sessionHeadline(
 }) {
   final activity = s.activity;
   if (activity == null) {
-    var volume = bodyweightExtraGrams(s, bodyGrams);
-    for (final set in s.sets) {
-      final load = set.loadGrams;
-      if (set.kind != WorkoutSetKind.working ||
-          set.status != WorkoutSetStatus.completed ||
-          set.reps == null ||
-          load == null ||
-          load <= 0) {
-        continue;
-      }
-      volume += set.volumeGrams;
-    }
+    final volume = strengthVolumeGrams(s, bodyGrams);
     if (volume > 0) {
       return (
         value: formatLoadAmount(volume, unit),

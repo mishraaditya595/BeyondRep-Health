@@ -7,6 +7,7 @@ import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/programs/data/objectbox_program_repository.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
+import 'package:beyondrep/features/train/session_stats_strip.dart';
 import 'package:beyondrep/features/train/active_workout_state.dart';
 import 'package:beyondrep/features/watch/application/watch_status_provider.dart';
 import 'package:beyondrep/features/watch/domain/watch_status.dart';
@@ -166,6 +167,9 @@ void main() {
     );
     await tester.enterText(fields.at(0), '60');
     await tester.enterText(fields.at(1), '5');
+    // The stats strip and the drawing push the table down on small screens.
+    await tester.ensureVisible(find.byTooltip('Save set 1').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Save set 1').first);
     await tester.pumpAndSettle();
   }
@@ -183,9 +187,12 @@ void main() {
     expect(find.textContaining('Rest timer'), findsNothing);
     expect(find.textContaining('Rest:'), findsNothing);
     expect(find.byTooltip('Reload workout'), findsNothing);
+    // Only the session stats strip sits above the first exercise.
     final body = tester.getTopLeft(find.text('Name of $_press')).dy;
+    final strip = tester.getBottomLeft(find.byType(SessionStatsStrip)).dy;
     final bar = tester.getBottomLeft(find.byType(AppBar)).dy;
-    expect(body - bar, lessThan(60));
+    expect(strip - bar, lessThan(100));
+    expect(body - strip, lessThan(60));
   });
 
   testWidgets('Finish in the top bar opens the finish confirmation', (

@@ -10,6 +10,7 @@ before activating account sync or deletion on real devices.
 | --- | --- | --- |
 | `supabase-database` | action: preview/deploy; project ref and reviewed full commit SHA confirmations | Only when deploy |
 | `supabase-functions` | action: preview/deploy; project ref and reviewed full commit SHA confirmations; space-separated Function **names** | Only when deploy |
+| `supabase-storage` | action: preview/deploy; project ref and reviewed full commit SHA confirmations; Free Exercise DB commit | Only when deploy |
 
 Both are **manual-only**: no push, PR, cron or publishing triggers.
 They require a manually started build on `main` and a trusted initiator.

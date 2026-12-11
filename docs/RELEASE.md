@@ -1577,3 +1577,26 @@ Implemented in source, **not released or device-verified**. Phone only: no DB jo
 | Warm-ups and timed sets add no body weight | not run |
 | Light, dark, tablet and 200% text for the logger note | not run |
 
+
+## Exercise images and logger stats (ADR-0025)
+
+Implemented in source in stages, **not released, deployed or device-verified**. **Deploy order:** (1) the `supabase-database` job applies `20261211100000_exercise_images_bucket.sql`; (2) the `supabase-storage` job (preview, then deploy with the full reviewed commit SHA) builds and uploads about 8 MB of drawings; (3) only then an app build that shows images. Until the upload exists the app shows fallback tiles. No watch change.
+
+| Check | Evidence |
+| --- | --- |
+| Bucket `exercise-images` is public, accepts only WebP and JSON, and an anonymous client cannot upload | not run |
+| `https://<project>.supabase.co/storage/v1/object/public/exercise-images/v1/index.json` opens without a login | not run |
+| First view of an exercise online shows the drawing; the same exercise offline later shows the cached one | not run |
+| Airplane mode on first view shows the tinted tile, no error or spinner loop | not run |
+| Airplane mode switched on mid-download leaves no broken image; the next view retries | not run |
+| Starting a workout, going offline, then opening it still shows its exercises' images | not run |
+| Custom exercises and the 55 exercises without a drawing show the tile | not run |
+| Light, dark, tablet, 200% text and reduced motion (frame 0 only) | not run |
+
+| Check (logger stats strip) | Evidence |
+| --- | --- |
+| A new strength workout shows Volume 0, Sets 0 and an empty body map at the top of the logger list; the strip scrolls away with the list | not run |
+| Ticking a working set updates Volume and Sets and shades the worked muscles (secondary lighter); warm-ups and unticked sets change nothing | not run |
+| Pull-ups with a logged weight in Health add body weight to Volume; drops add to Volume | not run |
+| Walk, run and other timed activities show no strip | not run |
+| At 200% text the strip drops the body map and nothing overflows (320 dp, light, dark, tablet) | not run |

@@ -1,0 +1,107 @@
+"""Tests for scripts/exercise_images_build.py (exercise drawings pipeline)."""
+import io
+import json
+import sys
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import exercise_images_build as eib  # noqa: E402
+
+TWO = ["0.jpg", "1.jpg"]
+FEDB = [
+    {"id": "Pullups", "name": "Pullups", "images": TWO},
+    {"id": "Wide-Grip_Pullup", "name": "Wide-Grip Pullup", "images": TWO},
+    {"id": "Face_Pull", "name": "Face Pull", "images": TWO},
+    {"id": "Stretch_X", "name": "Stretch X", "images": TWO},
+    {"id": "Halo", "name": "Halo", "images": []},
+]
+
+
+def row(source, outcome, target):
+    return {"source": source, "outcome": outcome, "target": target}
+
+
+class MappingTest(unittest.TestCase):
+    def test_covered_beats_alias_and_unknown_or_skipped_are_dropped(self):
+        coverage = [
+            row("Wide-Grip Pullup", "alias", "builtin.v1.pull-up"),
+            row("Pullups", "covered", "builtin.v1.pull-up"),
+            row("Face Pull", "new", "builtin.v1.face-pull"),
+            row("Stretch X", "stage2", None),
+            row("Pullups", "covered", "builtin.v1.gone"),
+        ]
+        ids = {"builtin.v1.pull-up", "builtin.v1.face-pull"}
+        self.assertEqual(
+            eib.build_mapping(coverage, FEDB, ids),
+            {"builtin.v1.pull-up": "Pullups", "builtin.v1.face-pull": "Face_Pull"},
+        )
+
+    def test_alias_only_target_is_mapped(self):
+        coverage = [row("Wide-Grip Pullup", "alias", "builtin.v1.pull-up")]
+        self.assertEqual(
+            eib.build_mapping(coverage, FEDB, {"builtin.v1.pull-up"}),
+            {"builtin.v1.pull-up": "Wide-Grip_Pullup"},
+        )
+
+
+class NoDrawingsTest(unittest.TestCase):
+    def test_dataset_entry_without_drawings_is_not_mapped(self):
+        coverage = [row("Halo", "covered", "builtin.v1.halo")]
+        self.assertEqual(eib.build_mapping(coverage, FEDB, {"builtin.v1.halo"}), {})
+
+
+class EncodeTest(unittest.TestCase):
+    def test_frame_is_small_webp(self):
+        src = io.BytesIO()
+        Image.effect_noise((850, 567), 40).convert("RGB").save(src, "JPEG")
+        out = eib.encode_frame(src.getvalue())
+        image = Image.open(io.BytesIO(out))
+        self.assertEqual(image.format, "WEBP")
+        self.assertLessEqual(max(image.size), 360)
+        self.assertLessEqual(len(out), 40 * 1024)
+
+
+class UploadHeadersTest(unittest.TestCase):
+    def test_frames_are_immutable_but_the_index_is_not(self):
+        frame = eib.upload_headers("t", "image/webp")
+        index = eib.upload_headers("t", "application/json")
+        self.assertIn("immutable", frame["Cache-Control"])
+        self.assertNotIn("immutable", index["Cache-Control"])
+        self.assertEqual(index["Cache-Control"], "public, max-age=300")
+
+
+class IndexTest(unittest.TestCase):
+    def test_index_shape(self):
+        self.assertEqual(
+            eib.build_index({"builtin.v1.a": "A", "builtin.v1.b": "B"}),
+            {"version": 1, "frames": {"builtin.v1.a": 2, "builtin.v1.b": 2}},
+        )
+
+
+class CommittedMappingTest(unittest.TestCase):
+    def test_committed_mapping_matches_coverage(self):
+        coverage = json.loads(
+            (ROOT / "catalog/coverage/free-exercise-db.json").read_text("utf-8")
+        )
+        expected = {
+            r["target"]
+            for r in coverage
+            if r["outcome"] in ("covered", "alias", "new") and r["target"]
+        }
+        # Three exercises have no drawings upstream and stay on the fallback.
+        expected -= {
+            "builtin.v1.kb-halo",
+            "builtin.v1.kb-overhead-triceps-extension",
+            "builtin.v1.kettlebell-halo-overhead-extension",
+        }
+        mapping = json.loads((ROOT / "catalog/images/mapping.json").read_text("utf-8"))
+        self.assertEqual(set(mapping), expected)
+        self.assertTrue(all(v and "/" not in v for v in mapping.values()))
+
+
+if __name__ == "__main__":
+    unittest.main()

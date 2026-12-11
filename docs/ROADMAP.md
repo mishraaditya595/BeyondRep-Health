@@ -57,6 +57,10 @@ Apple HealthKit and Android Health Connect for supported types; distinct per-fea
 
 PR 1 (foundation) is implemented in source, not released or device-verified: ADR-0024, the `contracts/widget_snapshot/v1` contract, the Dart snapshot builder and publisher, the Android snapshot file and `beyondrep://open` links (Flutter's own deep linking stays off), and iOS link delivery. No widget is visible yet and no `supabase-database` job is needed. PR 2 (13 Android Jetpack Glance widgets, the Metric widget setup screen and JVM unit tests run in `mobile_ci`) is implemented in source, not released or device-verified. PR 3 (iPhone and iPad WidgetKit widgets, Lock Screen accessories and StandBy, the `BeyondRepWidgetCore` Swift package and the App Group snapshot bridge) is implemented in source, not released or device-verified. PR 4 (Apple Watch complications and Smart Stack widgets, Wear OS complications and Tiles, watch link build level 3) is implemented in source, not released or device-verified. The next TestFlight build from main needs the owner's Apple setup first (widget extension App IDs for iPhone and watch, an App Group, provisioning profiles; the owner-approved `codemagic.yaml` lines are in source). Device checks: [RELEASE.md](RELEASE.md).
 
+## Exercise images (ADR-0025)
+
+Source only, in stages: (1) hosting, build script, bucket migration and `supabase-storage` job; (2) app image widget, cache, logger thumbnails and exercise page hero; (3) logger stats strip. Not released, deployed or device-verified.
+
 ## Phase 4 — Apple Watch companion and tablet layouts
 
 Apple Watch recording plus wide-window layouts for tablets, designed together in the [Phase 4 design](superpowers/specs/2026-11-26-phase-4-watch-and-tablet-design.md) and built in stages that each ship and are reviewed on their own. Watch scope: record sets/reps/load, rest haptics and a native watchOS HealthKit workout session; local offline journal, phone pairing, reconnection ACK and app-background recovery; physical-device spikes may begin earlier in parallel to avoid late architecture surprises. No production dependency on an experimental engine without real tests.

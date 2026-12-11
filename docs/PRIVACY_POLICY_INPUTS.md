@@ -232,6 +232,10 @@ The policy and the app must show that:
 6. **Email change:** not supported. The policy tells users to export, delete the account and sign up again.
 7. **Controller:** Aditya Mishra, Brahmapur, Odisha, India. The privacy contact is the owner's Zoho Mail address until privacy@beyondrep.in routing is set up; then switch `privacyEmail` in `apps/website/src/site.ts`.
 
+## 10b. Exercise images (ADR-0025)
+
+Exercise drawings are downloaded from the project's public Supabase Storage bucket when shown. The request has no token or account id, but Supabase sees the IP address and which exercise images are fetched. No health or workout values. Mention in the policy under Supabase; no change to Data safety categories beyond what Supabase already receives.
+
 ## 11. Change triggers
 
 Update the policy, the App Privacy answers and the Data safety form before shipping any of: Phase 3 health reads (this branch), Cloudflare Turnstile (#53), Firebase Crashlytics/Analytics, Phase 4 health write-back, Phase 5 saving workouts to Apple Health / Health Connect (ADR-0014), watch workout recording, standalone watch activities and paired route copying (ADR-0022, ADR-0023), watch complications and Tiles (ADR-0024 and the ADR-0012/0015 amendments), a new processor, a new map tile provider (OpenFreeMap now, or a self-hosted source later), or a change to what is synced.

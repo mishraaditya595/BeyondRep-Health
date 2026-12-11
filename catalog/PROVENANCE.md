@@ -2,7 +2,9 @@
 
 - All exercise, template and program text in `catalog/` is original BeyondRep writing.
 - Licence: MPL-2.0 (the repository licence).
-- No third-party text, images, animations or video are included.
+- No third-party text, animations or video are included in `catalog/`.
+- Exercise drawings (images) are the one exception, and live outside the
+  catalogue snapshot: see "Exercise drawings (ADR-0025)" below.
 - If a public-domain or openly licensed exercise list is ever used as a checklist
   of what to cover, it must be named here with its licence before that content is
   published. Its text is still not copied.
@@ -23,3 +25,16 @@
   one landed; no instructions, muscle tags or other text were copied. Every
   exercise name, alias, cue and muscle assignment added in release 6 is
   original BeyondRep writing.
+
+## Exercise drawings (ADR-0025)
+
+- Free Exercise DB, github.com/yuhonas/free-exercise-db, Unlicense (public
+  domain), commit `1932bd844ae839ec2d9bcdc95be43f49636ee0d4`. The two drawings
+  per exercise are re-encoded (360 px WebP) and hosted in Supabase Storage, not
+  in this repository. `catalog/images/mapping.json` records which drawing
+  belongs to which exercise; 462 of the 517 exercises have one.
+- The dataset does not document the original artist of the drawings; its
+  public-domain status is the upstream maintainer's claim, accepted by the
+  owner on 2026-12-11. No text from the dataset is used.
+- Rebuild: `python3 scripts/exercise_images_build.py mapping --fedb-sha <sha>`,
+  then the manual `supabase-storage` Codemagic job.

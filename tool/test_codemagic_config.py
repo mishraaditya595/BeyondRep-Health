@@ -30,6 +30,29 @@ SUPABASE_WORKFLOWS = {
 }
 
 
+class SupabaseStorageWorkflowTest(unittest.TestCase):
+    def test_storage_workflow_is_manual_with_confirmations(self):
+        workflow = yaml.safe_load(FILE.read_text(encoding="utf-8"))["workflows"][
+            "supabase-storage"
+        ]
+        for forbidden in ("triggering", "publishing", "artifacts"):
+            self.assertNotIn(forbidden, workflow)
+        self.assertEqual(workflow["environment"]["groups"], ["ns_supabase_deploy"])
+        inputs = workflow["inputs"]
+        self.assertEqual(inputs["action"]["default"], "preview")
+        self.assertEqual(inputs["confirm_project_ref"]["default"], "NOT_SET")
+        self.assertEqual(inputs["confirm_commit_sha"]["default"], "NOT_SET")
+        self.assertRegex(inputs["fedb_sha"]["default"], r"^[0-9a-f]{40}$")
+        for value in workflow["environment"]["vars"].values():
+            self.assertTrue(value.startswith("${{ inputs."))
+        self.assertEqual(
+            workflow["scripts"][0]["script"].strip(),
+            "bash scripts/codemagic_supabase_storage.sh",
+        )
+        for secret in ("SERVICE_ROLE", "ACCESS_TOKEN", "DB_PASSWORD"):
+            self.assertNotIn(secret, str(workflow))
+
+
 class CodemagicTemplateTest(unittest.TestCase):
     def test_templates_are_manual_inert_and_refer_to_real_directories(self):
         self.assertTrue(FILE.is_file())
@@ -39,6 +62,7 @@ class CodemagicTemplateTest(unittest.TestCase):
         self.assertEqual(
             set(EXPECTED)
             | set(SUPABASE_WORKFLOWS)
+            | {"supabase-storage"}
             | {"mobile-ios-testflight", "mobile-android-release"},
             set(document["workflows"]),
         )

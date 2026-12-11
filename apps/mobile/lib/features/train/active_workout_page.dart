@@ -34,12 +34,14 @@ import 'program_swaps.dart';
 import 'train_library_state.dart';
 import 'active_workout_state.dart';
 import 'exercise_name_link.dart';
+import 'session_stats_strip.dart';
 import 'rest_bar.dart';
 import 'finish_reflection_fields.dart';
 import 'finish_swaps_sheet.dart';
 import 'swap_exercise_sheet.dart';
 import '../catalog/application/catalog_providers.dart';
 import '../catalog/application/exercise_choices_provider.dart';
+import '../catalog/application/exercise_image_providers.dart';
 import '../catalog/domain/exercise_swap.dart';
 import 'activity_session_body.dart';
 import 'exercise_picker_sheet.dart';
@@ -55,6 +57,25 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
   bool _busy = false;
   bool _activityFinishing = false;
   String? _error;
+  final _prefetched = <String>{};
+
+  /// Warms the drawing cache for this workout's exercises, so they still show
+  /// when the phone has no signal.
+  void _prefetchImages(WorkoutSessionRecord? session) {
+    if (session == null) return;
+    final ids = {
+      for (final e in session.exercises)
+        if (e.definitionUuid != null) e.definitionUuid!,
+    }..removeAll(_prefetched);
+    if (ids.isEmpty) return;
+    _prefetched.addAll(ids);
+    unawaited(
+      prefetchExerciseImages(
+        ref.read(exerciseImageRepositoryProvider.future),
+        ids,
+      ),
+    );
+  }
 
   /// Runs one local write. Returns true once it committed.
   Future<bool> _perform(
@@ -418,6 +439,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
   @override
   Widget build(BuildContext context) {
     final active = ref.watch(activeWorkoutProvider);
+    _prefetchImages(active.value?.session);
     return Scaffold(
       appBar: _appBar(active.value?.session),
       body: Center(
@@ -532,6 +554,7 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
               ref.invalidate(activeWorkoutProvider);
             },
           ),
+        SessionStatsStrip(session: session),
         for (final exercise in session.exercises) ...[
           _ExerciseCard(
             key: ValueKey(exercise.uuid),
@@ -749,6 +772,12 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, right: 12),
+                  child: ExerciseThumbnailLink(
+                    definitionUuid: widget.exercise.definitionUuid,
+                  ),
+                ),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 8),

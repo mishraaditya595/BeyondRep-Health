@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/beyondrep_theme.dart';
+import '../../core/design/exercise_image.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
 import '../../core/design/tabs.dart';
 import '../catalog/application/exercise_choices_provider.dart';
+import '../catalog/application/exercise_image_providers.dart';
 import '../catalog/domain/exercise_choices.dart';
 import '../progress/muscle_map.dart';
 import '../progress/muscle_recovery.dart';
@@ -111,6 +113,7 @@ class _DetailState extends State<_Detail> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _Hero(exerciseId: choice.id, name: choice.name),
           SectionHeading(choice.name),
           if (choice.aliases.isNotEmpty)
             Padding(
@@ -130,6 +133,41 @@ class _DetailState extends State<_Detail> {
             _SummaryTab(choice: choice)
           else
             ExerciseHistoryView(exerciseId: choice.id),
+        ],
+      ),
+    );
+  }
+}
+
+/// The large drawing above the name. Absent (not a placeholder) when the
+/// exercise has none, is still loading or the phone is offline.
+class _Hero extends ConsumerWidget {
+  const _Hero({required this.exerciseId, required this.name});
+
+  final String exerciseId;
+  final String name;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final frames = ref.watch(exerciseImageFramesProvider(exerciseId));
+    if (frames.asData?.value.isEmpty ?? true) return const SizedBox.shrink();
+    final muted = Theme.of(context).mutedColor;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NsExerciseImage(
+            exerciseId: exerciseId,
+            semanticLabel: 'Drawing of $name, start and finish position',
+            hero: true,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Exercise drawings: Free Exercise DB, public domain',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: muted),
+          ),
         ],
       ),
     );

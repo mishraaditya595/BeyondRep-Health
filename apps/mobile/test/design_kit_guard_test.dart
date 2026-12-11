@@ -22,6 +22,8 @@ void main() {
       'ScaffoldMessenger': 'showNsMessage',
       'Switch(': 'NsSwitchRow',
       'SwitchListTile(': 'NsSwitchRow',
+      'Image.network(': 'NsExerciseImage (drawings) or the kit',
+      'Image.file(': 'NsExerciseImage',
     };
     final offences = <String>[];
     for (final file in Directory('lib/features').listSync(recursive: true)) {
