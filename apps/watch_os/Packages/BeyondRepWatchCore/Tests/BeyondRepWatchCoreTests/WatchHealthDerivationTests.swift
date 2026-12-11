@@ -89,6 +89,39 @@ final class WatchHealthDerivationTests: XCTestCase {
         XCTAssertEqual(steps(9450.5), 9451)
     }
 
+    func testStepsBaselineIsMeasuredAtThePhoneCountInsideToday() {
+        let now = TestMessages.date("2026-12-08T14:00:00Z")  // 09:00 in New York
+        let newYork = TimeZone(identifier: "America/New_York")!
+        func end(_ asOf: String?) -> Date? {
+            WatchHealthDerivation.stepsBaselineEnd(phoneAsOfUtc: asOf, now: now, timeZone: newYork)
+        }
+        XCTAssertEqual(end("2026-12-08T13:42:00Z"), TestMessages.date("2026-12-08T13:42:00Z"))
+        XCTAssertEqual(end("2026-12-08T05:00:00Z"), TestMessages.date("2026-12-08T05:00:00Z"), "local midnight")
+        XCTAssertEqual(end("2026-12-08T14:00:00Z"), now)
+        XCTAssertNil(end("2026-12-08T04:59:59Z"), "yesterday's count")
+        XCTAssertNil(end("2026-12-08T14:00:01Z"), "a phone clock ahead of the watch")
+        XCTAssertNil(end("not a time"))
+        XCTAssertNil(end(nil))
+    }
+
+    func testStepsBaselineIsRoundedAndZeroIsKept() {
+        let now = TestMessages.date("2026-11-20T09:30:00Z")
+        let utc = TimeZone(secondsFromGMT: 0)!
+        func baseline(_ value: Double) -> StepsBaseline? {
+            WatchHealthDerivation.today(
+                sleep: [], hrv: [], restingHr: [], steps: 9000, now: now, timeZone: utc,
+                stepsBaseline: (phoneAsOfUtc: "2026-11-20T08:00:00Z", steps: value)
+            ).stepsBaseline
+        }
+        XCTAssertEqual(baseline(4200.5), StepsBaseline(phoneAsOfUtc: "2026-11-20T08:00:00Z", steps: 4201))
+        XCTAssertEqual(baseline(0), StepsBaseline(phoneAsOfUtc: "2026-11-20T08:00:00Z", steps: 0), "0 is a baseline")
+        XCTAssertNil(baseline(.nan))
+        XCTAssertNil(baseline(-1))
+        XCTAssertNil(
+            WatchHealthDerivation.today(sleep: [], hrv: [], restingHr: [], steps: 9000, now: now, timeZone: utc)
+                .stepsBaseline)
+    }
+
     func testZeroMinuteNightIsMissingOnTheWatch() {
         // 30 s asleep ending after 03:00: the phone shows 0 min, the watch has no night value.
         let night = [

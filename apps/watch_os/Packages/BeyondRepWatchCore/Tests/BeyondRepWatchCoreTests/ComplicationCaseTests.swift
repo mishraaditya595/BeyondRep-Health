@@ -17,7 +17,12 @@ final class ComplicationCaseTests: XCTestCase {
         let device = (input["device"] as? [String: Any]).map {
             WatchHealth(
                 localDate: $0["local_date"] as? String ?? "", asleepMinutes: int($0["asleep_minutes"]),
-                restingHrBpm: int($0["resting_hr_bpm"]), hrvMs: int($0["hrv_ms"]), steps: int($0["steps"]))
+                restingHrBpm: int($0["resting_hr_bpm"]), hrvMs: int($0["hrv_ms"]), steps: int($0["steps"]),
+                stepsBaseline: ($0["steps_baseline"] as? [String: Any]).map { baseline in
+                    StepsBaseline(
+                        phoneAsOfUtc: baseline["phone_as_of_utc"] as? String ?? "",
+                        steps: int(baseline["steps"]) ?? -1)
+                })
         }
         let session = (input["session"] as? [String: Any]).map {
             ComplicationSnapshot.Session(

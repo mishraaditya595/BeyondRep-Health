@@ -62,7 +62,13 @@ final class HealthGlanceReader {
 
     private var observers: [HKObserverQuery] = []
 
-    func read(now: Date, timeZone: TimeZone) async -> (health: WatchHealth, failed: Set<WatchHealthField>) {
+    /// [phoneAsOfUtc] is today's phone snapshot `as_of_utc`: when it lies in today so far, the
+    /// watch's steps up to it are read too (the steps baseline), so the steps since the phone
+    /// counted can be added to the phone's count. A failed baseline query leaves only the
+    /// baseline out; it fails no field.
+    func read(now: Date, timeZone: TimeZone, phoneAsOfUtc: String?) async
+        -> (health: WatchHealth, failed: Set<WatchHealthField>)
+    {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let midnight = calendar.startOfDay(for: now)
@@ -74,11 +80,15 @@ final class HealthGlanceReader {
         async let hrvSamples = self.samples(HKQuantityType(.heartRateVariabilitySDNN), from: noonYesterday, to: now)
         async let rhrSamples = self.samples(HKQuantityType(.restingHeartRate), from: midnight, to: now)
         async let steps = self.stepCount(from: midnight, to: now)
+        let baselineEnd = WatchHealthDerivation.stepsBaselineEnd(
+            phoneAsOfUtc: phoneAsOfUtc, now: now, timeZone: timeZone)
+        async let baselineSteps = self.stepCount(from: midnight, upTo: baselineEnd)
 
         let sleepRead = await sleepSamples
         let hrvRead = await hrvSamples
         let rhrRead = await rhrSamples
         let stepsRead = await steps
+        let baselineRead = await baselineSteps
         // The HRV rule needs the night, so a failed sleep read fails both.
         var failed = Set<WatchHealthField>()
         if sleepRead == nil { failed.formUnion([.asleep, .hrv]) }
@@ -98,7 +108,8 @@ final class HealthGlanceReader {
             sleep: sleep,
             hrv: Self.values(hrvRead ?? [], unit: .secondUnit(with: .milli)),
             restingHr: Self.values(rhrRead ?? [], unit: .count().unitDivided(by: .minute())),
-            steps: stepsRead, now: now, timeZone: timeZone)
+            steps: stepsRead, now: now, timeZone: timeZone,
+            stepsBaseline: phoneAsOfUtc.flatMap { asOf in baselineRead.map { (phoneAsOfUtc: asOf, steps: $0) } })
         return (health, failed)
     }
 
@@ -134,6 +145,12 @@ final class HealthGlanceReader {
             }
             store.execute(query)
         }
+    }
+
+    /// The steps from `start` to `end`; nil without an end (no baseline to read).
+    private func stepCount(from start: Date, upTo end: Date?) async -> Double? {
+        guard let end else { return nil }
+        return await stepCount(from: start, to: end)
     }
 
     /// HealthKit's own sum (it merges overlapping sources); 0 when there are no

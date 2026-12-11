@@ -71,6 +71,77 @@ class WatchComplicationBackgroundRefreshTest(unittest.TestCase):
         self.assertIn("startBackgroundHealth()", body_of(APP_MODEL, "func homeAppeared()"))
 
 
+class WatchComplicationRefreshChainTest(unittest.TestCase):
+    """The background refresh chain must not break (fresh-watch-complications plan): the next
+    refresh is asked for before the read, each task completes exactly once, and a
+    WatchConnectivity wake re-reads health."""
+
+    APP = (SOURCES / "App" / "BeyondRepWatchApp.swift").read_text(encoding="utf-8")
+    HANDLER = body_of(APP, "func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>)")
+
+    def branch(self, start: str, end: str) -> str:
+        begin = self.HANDLER.index(start)
+        return self.HANDLER[begin : self.HANDLER.index(end, begin)]
+
+    def refresh_branch(self) -> str:
+        return self.branch("task is WKApplicationRefreshBackgroundTask",
+                           "task is WKWatchConnectivityRefreshBackgroundTask")
+
+    def connectivity_branch(self) -> str:
+        return self.branch("task is WKWatchConnectivityRefreshBackgroundTask", "} else {")
+
+    def test_refresh_task_schedules_the_next_one_before_reading(self):
+        branch = self.refresh_branch()
+        self.assertLess(branch.index("scheduleRefresh()"), branch.index("backgroundHealthRefresh()"))
+
+    def test_connectivity_task_rereads_health_after_the_transfers(self):
+        branch = self.connectivity_branch()
+        self.assertIn("hasContentPending", branch)
+        self.assertLess(branch.index("hasContentPending"), branch.index("backgroundHealthRefresh()"))
+
+    def test_both_tasks_complete_once_through_the_guard(self):
+        done = "if completion.claim() { task.setTaskCompletedWithSnapshot(false) }"
+        for branch in (self.refresh_branch(), self.connectivity_branch()):
+            self.assertIn("let completion = TaskCompletion()", branch)
+            # Both the expiration handler and the normal end, and nothing else, complete the task.
+            self.assertEqual(branch.count("setTaskCompletedWithSnapshot"), 2)
+            self.assertEqual(branch.count(done), 2)
+            handler = branch[branch.index("expirationHandler = {"):]
+            self.assertTrue(handler.startswith("expirationHandler = {\n" + " " * 20 + done), handler[:120])
+            self.assertLess(branch.index("backgroundHealthRefresh()"), branch.rindex(done))
+        guard = body_of(self.APP, "final class TaskCompletion")
+        self.assertIn("guard !done else { return false }", guard)
+        self.assertIn("lock.lock()", guard)
+
+
+class WatchStepsBaselineTest(unittest.TestCase):
+    """The watch's steps at the phone's as_of_utc (the baseline) is read with the steps, so the
+    complication adds the watch's steps since the phone counted."""
+
+    READER = (SOURCES / "HealthKit" / "HealthGlanceReader.swift").read_text(encoding="utf-8")
+
+    def test_reader_reads_the_baseline_at_the_phone_count(self):
+        read = body_of(self.READER, "func read(now: Date, timeZone: TimeZone, phoneAsOfUtc: String?)")
+        self.assertRegex(read, r"WatchHealthDerivation\.stepsBaselineEnd\(\s*phoneAsOfUtc: phoneAsOfUtc")
+        self.assertIn("stepCount(from: midnight, upTo: baselineEnd)", read)
+        self.assertIn("stepsBaseline:", read)
+        # A failed baseline read adds no failed field: only the steps query can fail the steps.
+        self.assertEqual(read.count("failed.insert(.steps)"), 1)
+
+    def test_model_passes_todays_phone_count_time(self):
+        refresh = body_of(APP_MODEL, "func refreshWatchHealth()")
+        self.assertIn("phoneAsOfUtc: phoneHealthAsOf(now: now)", refresh)
+        helper = body_of(APP_MODEL, "private func phoneHealthAsOf(now: Date)")
+        self.assertIn("healthBody(accountKey: key, now: now)", helper)
+        self.assertIn('["as_of_utc"] as? String', helper)
+
+    def test_a_received_phone_count_starts_a_read(self):
+        self.assertIn("refreshWatchHealth()", body_of(APP_MODEL, "func receive(applicationContext: [String: Any])"))
+        user_info = body_of(APP_MODEL, "func receive(userInfo: [String: Any])")
+        self.assertIn("phoneHealthAsOf(now: Date())", user_info)
+        self.assertIn("refreshWatchHealth()", user_info)
+
+
 class WatchComplicationWriterTest(unittest.TestCase):
     def test_publish_runs_at_the_end_of_refresh_and_in_did_act(self):
         refresh = body_of(APP_MODEL, "func refresh()")

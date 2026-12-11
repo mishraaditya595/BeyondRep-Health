@@ -141,11 +141,14 @@ final class AppModel: ObservableObject {
     }
 
     func receive(userInfo: [String: Any]) {
+        let asOfBefore = phoneHealthAsOf(now: Date())
         let outcomes = try? inbox?.receive(userInfo: userInfo)
         refresh()
         if processRouteCleanups() { acknowledge(outcomes) }
         // An ack removes a sent workout; a new binding may free queued ones.
         sendQueued()
+        // A new phone count needs a steps baseline for its as_of_utc; read ours again.
+        if phoneHealthAsOf(now: Date()) != asOfBefore { Task { await refreshWatchHealth() } }
     }
 
     /// Tells the phone what the watch stored. An ack carries ids and a result
@@ -396,12 +399,20 @@ final class AppModel: ObservableObject {
         guard let key = boundAccount?.accountKey else { return }
         healthReadId += 1
         let id = healthReadId
-        let read = await healthReader.read(now: Date(), timeZone: .current)
+        let now = Date()
+        let read = await healthReader.read(now: now, timeZone: .current, phoneAsOfUtc: phoneHealthAsOf(now: now))
         // A newer read started, or the account changed while HealthKit worked.
         guard id == healthReadId, boundAccount?.accountKey == key else { return }
         let before = held ?? HeldWatchHealth(accountKey: key, health: read.health)
         held = before.updated(accountKey: key, read: read.health, failed: read.failed)
         refresh()
+    }
+
+    /// When the phone counted today's values (`as_of_utc` of today's snapshot for the bound
+    /// account); the watch reads its steps baseline up to it. Nil without one.
+    private func phoneHealthAsOf(now: Date) -> String? {
+        guard let key = boundAccount?.accountKey else { return nil }
+        return healthBody(accountKey: key, now: now)?["as_of_utc"] as? String
     }
 
     /// The Home is showing: asks for the HealthKit permission once (when

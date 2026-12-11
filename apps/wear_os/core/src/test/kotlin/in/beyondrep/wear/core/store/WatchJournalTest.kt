@@ -410,12 +410,12 @@ class WatchJournalTest {
     }
 
     @Test
-    fun schemaVersionIsFiveAndReopeningKeepsRows() {
+    fun schemaVersionIsSixAndReopeningKeepsRows() {
         val journal = open()
         journal.saveBinding(TestMessages.binding())
         val reopened = open()
         assertEquals(TestMessages.keyA, reopened.binding()?.accountKey)
-        assertEquals(SqlValue.Int64(5), db().query("PRAGMA user_version").first().first())
+        assertEquals(SqlValue.Int64(6), db().query("PRAGMA user_version").first().first())
     }
 
     // Heart rate and calories of a finished workout (stage 3b)
@@ -562,7 +562,7 @@ class WatchJournalTest {
         val journal = open()
         assertEquals(key, journal.binding()?.accountKey)
         assertEquals("delivered", journal.delivery(session))
-        assertEquals(SqlValue.Int64(5), db().query("PRAGMA user_version").first().first())
+        assertEquals(SqlValue.Int64(6), db().query("PRAGMA user_version").first().first())
         journal.saveWorkoutHealth(session, key, healthMessage(), endedMs)
         assertEquals(1, journal.pendingWorkoutHealth(key, 10).size)
     }
@@ -1088,9 +1088,117 @@ class WatchJournalTest {
             val db = files.db()
             val journal = WatchJournal(db)
             assertEquals(TestMessages.keyA, journal.binding()?.accountKey)
-            assertEquals(SqlValue.Int64(5), db.query("PRAGMA user_version").first().first())
+            assertEquals(SqlValue.Int64(6), db.query("PRAGMA user_version").first().first())
             assertTrue(journal.savePassive(TestMessages.keyA, today, 6400, null, null))
             assertEquals(6400, journal.passiveToday(TestMessages.keyA, today)?.steps)
+        } finally {
+            files.close()
+        }
+    }
+
+    // The watch's steps when the phone's count arrived (steps baseline for the complications)
+
+    private val healthDay = "2026-10-23"
+
+    private fun baselineRows(): Int =
+        (db().query("SELECT COUNT(*) FROM passive_baseline").first().first() as SqlValue.Int64).v.toInt()
+
+    @Test
+    fun savingTodaysHealthRecordsTheWatchsStepsAsBaseline() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        journal.savePassive(TestMessages.keyA, healthDay, 3000, 72, 1_000)
+        journal.saveHealth(TestMessages.health(asOf = "2026-10-23T01:40:00Z"))
+        assertEquals(
+            PassiveToday(TestMessages.keyA, healthDay, 3000, 72, 1_000, StepsBaseline("2026-10-23T01:40:00Z", 3000)),
+            journal.passiveToday(TestMessages.keyA, healthDay),
+        )
+        journal.savePassive(TestMessages.keyA, healthDay, 3500, null, null)
+        assertEquals(StepsBaseline("2026-10-23T01:40:00Z", 3000), open().passiveToday(TestMessages.keyA, healthDay)?.stepsBaseline, "survives reopen")
+        // The same phone count sent again keeps the baseline taken when it first arrived.
+        journal.saveHealth(TestMessages.health(asOf = "2026-10-23T01:40:00Z"))
+        assertEquals(StepsBaseline("2026-10-23T01:40:00Z", 3000), journal.passiveToday(TestMessages.keyA, healthDay)?.stepsBaseline)
+        // A newer phone count takes a new baseline.
+        journal.saveHealth(TestMessages.health(asOf = "2026-10-23T02:40:00Z"))
+        assertEquals(StepsBaseline("2026-10-23T02:40:00Z", 3500), journal.passiveToday(TestMessages.keyA, healthDay)?.stepsBaseline)
+        assertEquals(1, baselineRows())
+    }
+
+    @Test
+    fun noBaselineWithoutTheWatchsStepsForThatDayAndAccount() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        journal.saveHealth(TestMessages.health())
+        assertEquals(0, baselineRows(), "no passive row")
+        journal.savePassive(TestMessages.keyA, healthDay, null, 72, 1_000)
+        journal.saveHealth(TestMessages.health(asOf = "2026-10-23T02:40:00Z"))
+        assertEquals(0, baselineRows(), "no passive steps")
+        journal.savePassive(TestMessages.keyA, "2026-10-22", 3000, null, null)
+        journal.saveHealth(TestMessages.health(asOf = "2026-10-23T03:40:00Z"))
+        assertEquals(0, baselineRows(), "passive steps for another date")
+        journal.saveHealth(TestMessages.health(key = TestMessages.keyB, asOf = "2026-10-23T04:40:00Z"))
+        assertEquals(0, baselineRows(), "health for another account")
+        assertNull(journal.passiveToday(TestMessages.keyA, healthDay)?.stepsBaseline)
+    }
+
+    @Test
+    fun baselineIsDeletedForAnotherDateAndNotCarriedToANewDay() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        journal.savePassive(TestMessages.keyA, healthDay, 3000, null, null)
+        journal.saveHealth(TestMessages.health())
+        assertEquals(1, baselineRows())
+        journal.savePassive(TestMessages.keyA, "2026-10-24", 10, null, null)
+        assertEquals(PassiveToday(TestMessages.keyA, "2026-10-24", 10, null, null), journal.passiveToday(TestMessages.keyA, "2026-10-24"))
+        assertEquals(0, baselineRows())
+    }
+
+    @Test
+    fun baselineGoesWithTheAccount() {
+        val journal = open()
+        journal.saveBinding(TestMessages.binding())
+        journal.savePassive(TestMessages.keyA, healthDay, 3000, null, null)
+        journal.saveHealth(TestMessages.health())
+        journal.clearAccount(TestMessages.keyB, wipeUnsent = false)
+        assertEquals(1, baselineRows(), "another key's clear keeps the row")
+        journal.clearAccount(TestMessages.keyA, wipeUnsent = false)
+        assertEquals(0, baselineRows())
+    }
+
+    @Test
+    fun baselineIsSavedWithTheHealthSnapshotOrNotAtAll() {
+        val files = JournalFiles()
+        try {
+            val first = files.db()
+            val journal = WatchJournal(first)
+            journal.saveBinding(TestMessages.binding())
+            journal.savePassive(TestMessages.keyA, healthDay, 3000, null, null)
+            first.execute("DROP TABLE passive_baseline")
+            assertFailsWith<Exception> { journal.saveHealth(TestMessages.health()) }
+            assertNull(journal.health(TestMessages.keyA, healthDay), "the snapshot rolled back with the baseline")
+        } finally {
+            files.close()
+        }
+    }
+
+    @Test
+    fun version5DatabaseGainsBaselineTable() {
+        val files = JournalFiles()
+        try {
+            val first = files.db()
+            val old = WatchJournal(first)
+            old.saveBinding(TestMessages.binding())
+            old.savePassive(TestMessages.keyA, healthDay, 3000, null, null)
+            first.execute("DROP TABLE passive_baseline")
+            first.execute("PRAGMA user_version = 5")
+            first.close()
+
+            val db = files.db()
+            val journal = WatchJournal(db)
+            assertEquals(SqlValue.Int64(6), db.query("PRAGMA user_version").first().first())
+            assertEquals(3000, journal.passiveToday(TestMessages.keyA, healthDay)?.steps)
+            journal.saveHealth(TestMessages.health())
+            assertEquals(StepsBaseline("2026-10-23T01:40:00Z", 3000), journal.passiveToday(TestMessages.keyA, healthDay)?.stepsBaseline)
         } finally {
             files.close()
         }

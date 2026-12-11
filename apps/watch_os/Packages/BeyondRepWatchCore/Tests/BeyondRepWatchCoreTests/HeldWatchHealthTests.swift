@@ -26,6 +26,43 @@ final class HeldWatchHealthTests: XCTestCase {
         XCTAssertEqual(after.health.steps, 300)
     }
 
+    private let baseline = StepsBaseline(phoneAsOfUtc: "2026-10-23T01:40:00Z", steps: 80)
+
+    func testTheStepsBaselineIsTakenFromTheNewRead() {
+        let before = HeldWatchHealth(
+            accountKey: TestMessages.keyA,
+            health: WatchHealth(localDate: "2026-10-23", steps: 100, stepsBaseline: baseline))
+        let newer = StepsBaseline(phoneAsOfUtc: "2026-10-23T03:00:00Z", steps: 120)
+        let read = WatchHealth(localDate: "2026-10-23", steps: 300, stepsBaseline: newer)
+        XCTAssertEqual(before.updated(accountKey: TestMessages.keyA, read: read, failed: []).health, read)
+        let noBaseline = WatchHealth(localDate: "2026-10-23", steps: 300)
+        XCTAssertNil(
+            before.updated(accountKey: TestMessages.keyA, read: noBaseline, failed: []).health.stepsBaseline,
+            "a read without a baseline drops the held one")
+    }
+
+    func testAFailedStepsReadKeepsTheHeldStepsAndBaseline() {
+        let before = HeldWatchHealth(
+            accountKey: TestMessages.keyA,
+            health: WatchHealth(localDate: "2026-10-23", steps: 100, stepsBaseline: baseline))
+        let read = WatchHealth(localDate: "2026-10-23", hrvMs: 50)
+        let after = before.updated(accountKey: TestMessages.keyA, read: read, failed: [.steps])
+        XCTAssertEqual(after.health.steps, 100)
+        XCTAssertEqual(after.health.stepsBaseline, baseline)
+    }
+
+    func testTheHeldBaselineIsNotKeptAcrossAccountOrDate() {
+        let before = HeldWatchHealth(
+            accountKey: TestMessages.keyA,
+            health: WatchHealth(localDate: "2026-10-23", steps: 100, stepsBaseline: baseline))
+        let nextDay = WatchHealth(localDate: "2026-10-24")
+        XCTAssertNil(
+            before.updated(accountKey: TestMessages.keyA, read: nextDay, failed: [.steps]).health.stepsBaseline)
+        let sameDay = WatchHealth(localDate: "2026-10-23")
+        XCTAssertNil(
+            before.updated(accountKey: TestMessages.keyB, read: sameDay, failed: [.steps]).health.stepsBaseline)
+    }
+
     func testFailedFieldIsNotKeptAcrossAccountOrDate() {
         let before = HeldWatchHealth(accountKey: TestMessages.keyA, health: full)
         let read = WatchHealth(localDate: "2026-10-24")

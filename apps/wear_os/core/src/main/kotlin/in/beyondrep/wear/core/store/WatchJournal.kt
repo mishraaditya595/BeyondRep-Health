@@ -60,7 +60,21 @@ class JournalException(message: String) : Exception(message)
  * `HEART_RATE_BPM`) for one account. Shown only on complications and Tiles; never sent, queued
  * or logged. Missing is null, never 0.
  */
-data class PassiveToday(val accountKey: String, val localDate: String, val steps: Int?, val bpm: Int?, val bpmAtMs: Long?)
+data class PassiveToday(
+    val accountKey: String,
+    val localDate: String,
+    val steps: Int?,
+    val bpm: Int?,
+    val bpmAtMs: Long?,
+    val stepsBaseline: StepsBaseline? = null,
+)
+
+/**
+ * The watch's own step total for today when the phone's `health_snapshot` with [phoneAsOfUtc]
+ * arrived. The complications add the watch's steps since then to the phone's count, so steps keep
+ * moving while the phone app is closed (contract README, "Complication cases").
+ */
+data class StepsBaseline(val phoneAsOfUtc: String, val steps: Int)
 
 /** The running session a complication shows as Resume: its title and start. */
 data class SessionLine(val title: String, val startedAt: Instant)
@@ -79,6 +93,9 @@ data class SessionLine(val title: String, val startedAt: Instant)
  * replaced on each update, never summed, is not returned for another local date (and deleted then),
  * and goes with the account on sign-out, an account change and a dropped binding (`clearAccount`).
  * It never enters the outbox or any message.
+ * `user_version` 6 adds `passive_baseline`: the watch's passive steps at the moment a phone
+ * `health_snapshot` for the same account and date was stored, keyed by that snapshot's
+ * `as_of_utc` ([StepsBaseline]). It lives and goes exactly like `passive_today`.
  */
 class WatchJournal(
     private val db: SqlDatabase,
@@ -104,7 +121,8 @@ class WatchJournal(
             db.execute("CREATE TABLE IF NOT EXISTS activity_route_points(account_key TEXT NOT NULL, activity_id TEXT NOT NULL, ordinal INTEGER NOT NULL, segment INTEGER NOT NULL, lat INTEGER NOT NULL, lon INTEGER NOT NULL, elapsed INTEGER NOT NULL, accuracy INTEGER NOT NULL, PRIMARY KEY(activity_id, ordinal))")
             db.execute("CREATE TABLE IF NOT EXISTS activity_route_breaks(activity_id TEXT PRIMARY KEY, min_ms INTEGER NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS passive_today(slot INTEGER PRIMARY KEY CHECK(slot = 1), account_key TEXT NOT NULL, local_date TEXT NOT NULL, steps INTEGER, bpm INTEGER, bpm_at_ms INTEGER)")
-            db.execute("PRAGMA user_version = 5")
+            db.execute("CREATE TABLE IF NOT EXISTS passive_baseline(slot INTEGER PRIMARY KEY CHECK(slot = 1), account_key TEXT NOT NULL, local_date TEXT NOT NULL, phone_as_of_utc TEXT NOT NULL, steps INTEGER NOT NULL)")
+            db.execute("PRAGMA user_version = 6")
         }
     }
 
@@ -500,7 +518,30 @@ class WatchJournal(
             db.execute(
                 "INSERT OR REPLACE INTO health(account_key, local_date, json) VALUES(?,?,?)",
                 listOf(text(message.accountKey), text(body.localDate), text(message.encode())))
+            saveStepsBaseline(message.accountKey, body)
         }
+    }
+
+    /**
+     * Takes the watch's passive steps now as the baseline for this phone count, so the complications
+     * add only the steps the watch records after it. Taken when the snapshot arrives, slightly after
+     * the phone's `as_of_utc`, so the few steps in between are not added. The same `as_of_utc` sent
+     * again keeps the first baseline; without passive steps for that account and date there is none.
+     */
+    private fun saveStepsBaseline(accountKey: String, body: WatchMessageBody.HealthSnapshot) {
+        val asOf = (body.raw["as_of_utc"] as? JsonPrimitive)?.content ?: return
+        val steps = db.query(
+            "SELECT steps FROM passive_today WHERE slot = 1 AND account_key = ? AND local_date = ?",
+            listOf(text(accountKey), text(body.localDate)),
+        ).firstOrNull()?.let { intAt(it, 0) } ?: return
+        val stored = db.query(
+            "SELECT phone_as_of_utc FROM passive_baseline WHERE slot = 1 AND account_key = ? AND local_date = ?",
+            listOf(text(accountKey), text(body.localDate)),
+        ).firstOrNull()?.let { textAt(it, 0) }
+        if (stored == asOf) return
+        db.execute(
+            "INSERT OR REPLACE INTO passive_baseline(slot, account_key, local_date, phone_as_of_utc, steps) VALUES(1,?,?,?,?)",
+            listOf(text(accountKey), text(body.localDate), text(asOf), int(steps)))
     }
 
     /**
@@ -538,14 +579,26 @@ class WatchJournal(
         true
     }
 
-    /** Today's passive values of [accountKey]; a row for another date is deleted first and never returned. */
+    /**
+     * Today's passive values of [accountKey] with their steps baseline; rows for another date are
+     * deleted first and never returned.
+     */
     fun passiveToday(accountKey: String, localDate: String): PassiveToday? {
         db.execute("DELETE FROM passive_today WHERE local_date != ?", listOf(text(localDate)))
+        db.execute("DELETE FROM passive_baseline WHERE local_date != ?", listOf(text(localDate)))
         val row = db.query(
             "SELECT steps, bpm, bpm_at_ms FROM passive_today WHERE slot = 1 AND account_key = ? AND local_date = ?",
             listOf(text(accountKey), text(localDate)),
         ).firstOrNull() ?: return null
-        return PassiveToday(accountKey, localDate, intAt(row, 0)?.toInt(), intAt(row, 1)?.toInt(), intAt(row, 2))
+        val baseline = db.query(
+            "SELECT phone_as_of_utc, steps FROM passive_baseline WHERE slot = 1 AND account_key = ? AND local_date = ?",
+            listOf(text(accountKey), text(localDate)),
+        ).firstOrNull()?.let { b ->
+            val asOf = textAt(b, 0)
+            val steps = intAt(b, 1)
+            if (asOf != null && steps != null) StepsBaseline(asOf, steps.toInt()) else null
+        }
+        return PassiveToday(accountKey, localDate, intAt(row, 0)?.toInt(), intAt(row, 1)?.toInt(), intAt(row, 2), baseline)
     }
 
     /**
@@ -580,6 +633,7 @@ class WatchJournal(
             db.execute("DELETE FROM plans WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM health WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM passive_today WHERE account_key = ?", listOf(text(key)))
+            db.execute("DELETE FROM passive_baseline WHERE account_key = ?", listOf(text(key)))
             db.execute("DELETE FROM session_health WHERE account_key = ?", listOf(text(key)))
             // The received time belongs to the bound account, so it goes with it.
             db.execute("DELETE FROM link_state WHERE EXISTS (SELECT 1 FROM binding WHERE account_key = ?)", listOf(text(key)))
