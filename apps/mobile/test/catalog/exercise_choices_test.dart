@@ -266,6 +266,31 @@ void main() {
     }
   });
 
+  group('visibleEquipment', () {
+    test('drops Other in any position and keeps the order', () {
+      expect(visibleEquipment('Bodyweight, Other'), 'Bodyweight');
+      expect(visibleEquipment('Other, Barbell, Bench'), 'Barbell, Bench');
+      expect(visibleEquipment('Barbell, Other, Bench'), 'Barbell, Bench');
+    });
+
+    test('drops Other whatever its case', () {
+      expect(visibleEquipment('Bodyweight, other'), 'Bodyweight');
+      expect(visibleEquipment('OTHER, Barbell'), 'Barbell');
+      expect(visibleEquipment('oThEr'), '');
+    });
+
+    test('is empty for Other alone or nothing', () {
+      expect(visibleEquipment('Other'), '');
+      expect(visibleEquipment(''), '');
+    });
+
+    test('leaves other labels unchanged', () {
+      expect(visibleEquipment('Barbell, Bench'), 'Barbell, Bench');
+      expect(visibleEquipment('Pull-up bar'), 'Pull-up bar');
+      expect(visibleEquipment(' Barbell ,  Bench '), 'Barbell, Bench');
+    });
+  });
+
   test('catalogue choices carry the snapshot release', () {
     final choices = buildExerciseChoices(
       local: [local('custom-1', 'Sled push', builtIn: false)],

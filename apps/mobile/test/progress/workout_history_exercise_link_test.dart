@@ -3,6 +3,7 @@ import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/workout_history_detail_page.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
+import 'package:beyondrep/features/train/exercise_name_link.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,7 @@ void main() {
         sessionUuid: 'wk',
         definitionUuid: 'builtin.v1.lat pulldown',
         nameSnapshot: 'Lat Pulldown',
+        equipmentSnapshot: 'Cable, Other',
         position: 0,
       ),
       WorkoutExerciseRecord(
@@ -134,5 +136,17 @@ void main() {
   ) async {
     await mount(tester);
     expect(find.byType(NsExerciseImage), findsNWidgets(2));
+  });
+
+  testWidgets('each exercise card uses the exercise header at 44 dp', (
+    tester,
+  ) async {
+    await mount(tester);
+    expect(find.byType(ExerciseHeader), findsNWidgets(2));
+    for (final element in find.byType(NsExerciseImage).evaluate()) {
+      expect(element.size, const Size(44, 44));
+    }
+    expect(find.text('Cable'), findsOneWidget);
+    expect(find.textContaining('Other'), findsNothing);
   });
 }

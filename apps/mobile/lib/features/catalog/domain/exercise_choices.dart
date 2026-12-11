@@ -54,6 +54,20 @@ const loggableModes = {'reps_load', 'duration'};
 String equipmentLabel(List<String> equipment) =>
     equipment.map((id) => _equipmentLabels[id] ?? id).join(', ');
 
+/// The equipment line of the workout card header (`ExerciseHeader`) only: a
+/// stored equipment label (see [equipmentLabel]) without the catch-all
+/// `Other` entry, in any case; the rest keep their order. The exercise is
+/// already under way there, so `Other` tells the lifter nothing. Everywhere
+/// people choose exercises (library, picker, filter, exercise page) shows the
+/// label as stored, because there `Other` warns that the exercise needs
+/// equipment outside the list (docs/CATALOG.md). Display only: the stored
+/// label is never changed.
+String visibleEquipment(String label) => label
+    .split(',')
+    .map((entry) => entry.trim())
+    .where((entry) => entry.isNotEmpty && entry.toLowerCase() != 'other')
+    .join(', ');
+
 /// One pickable exercise: a catalogue exercise, a local built-in or a custom
 /// exercise. [local] is the account's copy, null until first used.
 class ExerciseChoice {
