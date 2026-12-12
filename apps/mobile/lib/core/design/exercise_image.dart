@@ -30,6 +30,38 @@ class NsExerciseImage extends ConsumerWidget {
 
   static const aspect = 3 / 2;
 
+  static const darkSaturation = 0.7;
+  static const darkBrightness = 0.85;
+
+  /// A 4x5 colour matrix that scales saturation (Rec. 709 luminance weights)
+  /// and then brightness; alpha is unchanged and there are no offsets.
+  @visibleForTesting
+  static List<double> dimMatrix({
+    required double saturation,
+    required double brightness,
+  }) {
+    const luminance = [0.2126, 0.7152, 0.0722];
+    return [
+      for (var row = 0; row < 3; row++) ...[
+        for (var col = 0; col < 3; col++)
+          brightness *
+              ((1 - saturation) * luminance[col] +
+                  (row == col ? saturation : 0)),
+        0,
+        0,
+      ],
+      0,
+      0,
+      0,
+      1,
+      0,
+    ];
+  }
+
+  static final _darkFilter = ColorFilter.matrix(
+    dimMatrix(saturation: darkSaturation, brightness: darkBrightness),
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = exerciseId;
@@ -38,9 +70,20 @@ class NsExerciseImage extends ConsumerWidget {
         : ref.watch(exerciseImageFramesProvider(id)).asData?.value ??
               const <File>[];
     final radius = BorderRadius.circular(hero ? 16 : 12);
-    final Widget child = frames.isEmpty
-        ? _FallbackTile(radius: radius)
-        : _Frames(frames: frames, hero: hero, size: size);
+    final Widget child;
+    if (frames.isEmpty) {
+      child = _FallbackTile(radius: radius);
+    } else {
+      final drawn = _Frames(frames: frames, hero: hero, size: size);
+      final dim = !hero && Theme.of(context).brightness == Brightness.dark;
+      child = dim
+          ? ColorFiltered(
+              key: const Key('exercise-image-dim'),
+              colorFilter: _darkFilter,
+              child: drawn,
+            )
+          : drawn;
+    }
     final sized = hero
         ? AspectRatio(aspectRatio: aspect, child: child)
         : SizedBox.square(dimension: size, child: child);

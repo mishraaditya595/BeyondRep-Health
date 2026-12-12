@@ -157,6 +157,8 @@ Feature-level (not kit) widgets: `showDaySheet` in `features/train/workout_sourc
 
 Primary actions are `FilledButton`, secondary `OutlinedButton`, tertiary `TextButton` (all themed). Dispose `TextEditingController`s you create for a dialog or an `NsInputSheet` with `disposeAfterDialog` (`core/ui/`); `showNsTextInput` owns its controller.
 
+Exercise pictures (`NsExerciseImage` in `core/design/exercise_image.dart`): in dark mode the thumbnails have saturation kept at 70% and brightness at 85% so the photographs sit quietly. The white backing is dimmed with the photo, and a picture that fails to load (shown as the fallback tile) is dimmed too. The hero picture on the exercise page is shown as is.
+
 ## Layout and acceptance
 320–599: single-column, nav bottom, 2-column metric cards only if text fits. 600–839: side rail and constrained content. 840+: side rail, up to ~1120dp dashboard and optional secondary panel. Don't stretch content just because tablet width is available. Test 320, 390, 700, 1024, 1366 logical widths in light/dark, landscape, split screen and 200% text scale.
 
