@@ -141,6 +141,36 @@ final class ComplicationRefreshTests: XCTestCase {
         XCTAssertEqual(changed(yesterday, health()), WatchWidgetKind.allCases)
     }
 
+    /// A file with nothing in it but the date it was written for, in New York.
+    private func bare(_ written: String) -> ComplicationSnapshot {
+        ComplicationSnapshot.make(
+            accountKey: TestMessages.keyA, healthBody: nil, plansBody: nil, watch: nil, session: nil,
+            now: date(written), timeZone: newYork, uses24h: false)
+    }
+
+    func testAWeekdaysNewFileReloadsEveryKind() {
+        // Wednesday 18:00 to Thursday 07:00: the new file's expiry (Friday 00:00) is a new entry date.
+        let now = date("2026-12-10T12:00:00Z")
+        XCTAssertEqual(
+            ComplicationRefresh.changedKinds(
+                old: bare("2026-12-09T23:00:00Z"), new: bare("2026-12-10T12:00:00Z"), now: now, timeZone: newYork),
+            WatchWidgetKind.allCases)
+    }
+
+    func testFridaysFileOnSaturdayReloadsEveryKind() {
+        // Friday 18:00 to Saturday 07:00: the old file's expiry (Saturday 00:00) is past, and the new
+        // file's (Sunday 00:00) is the weekly Sunday entry, so both timelines have the same dates.
+        let now = date("2026-12-12T12:00:00Z")
+        let old = bare("2026-12-11T23:00:00Z")
+        let new = bare("2026-12-12T12:00:00Z")
+        XCTAssertEqual(
+            ComplicationRefresh.entryDates(snapshot: old, now: now, timeZone: newYork),
+            ComplicationRefresh.entryDates(snapshot: new, now: now, timeZone: newYork))
+        XCTAssertEqual(
+            ComplicationRefresh.changedKinds(old: old, new: new, now: now, timeZone: newYork),
+            WatchWidgetKind.allCases)
+    }
+
     func testALowEnergyBandReloadsEnergy() {
         XCTAssertEqual(changed(health(band: "fair"), health(band: "low")), [.energy])
         XCTAssertTrue(

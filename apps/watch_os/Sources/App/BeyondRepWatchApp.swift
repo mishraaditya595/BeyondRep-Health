@@ -104,7 +104,11 @@ struct BeyondRepWatchApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(model: model)
-                .onChange(of: scenePhase) { _, phase in
+                // `initial`: also once at launch, so a cold launch straight into
+                // .active counts as the foreground (no change would follow).
+                .onChange(of: scenePhase, initial: true) { oldPhase, phase in
+                    // Before the calls below, so their complication reloads know the phase.
+                    model.isForeground = phase == .active
                     if phase == .active {
                         model.pruneStale()
                         model.refresh()
@@ -112,7 +116,10 @@ struct BeyondRepWatchApp: App {
                         model.startPeriodicHealthRefresh()
                         model.startBackgroundHealth()
                         Task { await model.refreshWatchHealth() }
-                    } else {
+                    } else if phase != oldPhase {
+                        // Leaving .active. The launch call in .inactive or .background
+                        // (both phases equal) does nothing more: nothing periodic runs
+                        // yet, and applicationDidFinishLaunching scheduled the refresh.
                         model.stopPeriodicHealthRefresh()
                         if phase == .background { WatchAppDelegate.scheduleRefresh() }
                     }

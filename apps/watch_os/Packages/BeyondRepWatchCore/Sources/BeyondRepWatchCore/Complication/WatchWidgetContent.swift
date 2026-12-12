@@ -102,6 +102,12 @@ public enum WatchWidgetContent {
         kind == .energy && content.gauge != nil && snapshot?.health?.energyBand == "low"
     }
 
+    /// False when the complication shows no value: the open-app state (no file) and the
+    /// missing state ("—", whose accessibility label says the value is not available).
+    public static func showsValue(_ kind: WatchWidgetKind, content: ComplicationContent) -> Bool {
+        content.state == .ready && content.description != text(.labelNotAvailable, label(kind))
+    }
+
     /// The session while it is still running at `now`.
     static func activeSession(_ snapshot: ComplicationSnapshot?, now: Date) -> ComplicationSnapshot.Session? {
         guard let session = snapshot?.session, let started = WatchTimestamp.date(session.startedAtUtc),
