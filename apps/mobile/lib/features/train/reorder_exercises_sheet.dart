@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/dialogs.dart';
@@ -36,7 +35,6 @@ class _ReorderSheetState extends State<_ReorderSheet> {
 
   Widget _row(int position, WorkoutExerciseRecord exercise) {
     final scheme = Theme.of(context).colorScheme;
-    final last = _order.length - 1;
     return ReorderableDelayedDragStartListener(
       index: position,
       child: NsListRow(
@@ -70,25 +68,21 @@ class _ReorderSheetState extends State<_ReorderSheet> {
         ),
         title: exercise.nameSnapshot,
         subtitle: exercise.equipmentSnapshot,
-        trailing: ReorderableDragStartListener(
-          index: position,
-          child: Tooltip(
-            message: 'Drag to move ${exercise.nameSnapshot}',
-            child: const SizedBox(
-              width: 48,
-              height: 48,
-              child: Icon(Icons.drag_handle),
+        // The list gives each row Move up, Move down, Move to the start and
+        // Move to the end for screen readers, so the handle stays silent.
+        trailing: ExcludeSemantics(
+          child: ReorderableDragStartListener(
+            index: position,
+            child: Tooltip(
+              message: 'Drag to move ${exercise.nameSnapshot}',
+              child: const SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(Icons.drag_handle),
+              ),
             ),
           ),
         ),
-        customSemanticsActions: {
-          if (position > 0)
-            const CustomSemanticsAction(label: 'Move up'): () =>
-                _move(position, position - 1),
-          if (position < last)
-            const CustomSemanticsAction(label: 'Move down'): () =>
-                _move(position, position + 1),
-        },
       ),
     );
   }

@@ -134,33 +134,79 @@ void main() {
     expect(result, isNull);
   });
 
-  testWidgets('Move up and Move down are offered to a screen reader and '
-      'move the row', (tester) async {
+  testWidgets('a screen reader gets the list Move actions once per row and '
+      'they move the row', (tester) async {
     final semantics = tester.ensureSemantics();
     await open(tester);
-    SemanticsNode node(String name) => tester.getSemantics(find.text(name));
-    Set<String> actionsOf(String name) => {
-      for (final id
-          in node(name).getSemanticsData().customSemanticsActionIds ??
-              const <int>[])
-        CustomSemanticsAction.getAction(id)!.label ?? '',
-    };
-    expect(actionsOf('Synthetic press'), {'Move down'});
-    expect(actionsOf('Synthetic row'), {'Move up', 'Move down'});
-    expect(actionsOf('Synthetic squat'), {'Move up'});
-    final squat = node('Synthetic squat');
-    squat.owner!.performAction(
-      squat.id,
-      SemanticsAction.customAction,
-      CustomSemanticsAction.getIdentifier(
-        const CustomSemanticsAction(label: 'Move up'),
-      ),
-    );
-    await tester.pumpAndSettle();
+
+    /// Each custom action label on the row's node and its ancestors, with
+    /// the node that carries it.
+    List<(String, SemanticsNode)> actionsOf(String name) {
+      final found = <(String, SemanticsNode)>[];
+      for (
+        SemanticsNode? node = tester.getSemantics(find.text(name));
+        node != null;
+        node = node.parent
+      ) {
+        for (final id
+            in node.getSemanticsData().customSemanticsActionIds ??
+                const <int>[]) {
+          found.add((CustomSemanticsAction.getAction(id)!.label ?? '', node));
+        }
+      }
+      return found;
+    }
+
+    List<String> labels(String name) =>
+        [for (final a in actionsOf(name)) a.$1]..sort();
+
+    Future<void> perform(String name, String label) async {
+      final node = actionsOf(name).singleWhere((a) => a.$1 == label).$2;
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          CustomSemanticsAction(label: label),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    expect(labels('Synthetic press'), ['Move down', 'Move to the end']);
+    expect(labels('Synthetic row'), [
+      'Move down',
+      'Move to the end',
+      'Move to the start',
+      'Move up',
+    ]);
+    expect(labels('Synthetic squat'), ['Move to the start', 'Move up']);
+
+    await perform('Synthetic squat', 'Move up');
     expect(shownOrder(tester), ['a', 'c', 'b']);
+    await perform('Synthetic press', 'Move down');
+    expect(shownOrder(tester), ['c', 'a', 'b']);
+    await perform('Synthetic row', 'Move to the start');
+    expect(shownOrder(tester), ['b', 'c', 'a']);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(result, ['a', 'c', 'b']);
+    expect(result, ['b', 'c', 'a']);
+    semantics.dispose();
+  });
+
+  testWidgets('the drag handle is not read as row text', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester);
+    final row = tester
+        .getSemantics(find.text('Synthetic squat'))
+        .getSemanticsData();
+    expect(row.label, isNot(contains('Drag to move')));
+    expect(row.tooltip, isNot(contains('Drag to move')));
+    expect(
+      find.semantics.byPredicate(
+        (node) => node.getSemanticsData().tooltip.contains('Drag to move'),
+      ),
+      findsNothing,
+    );
     semantics.dispose();
   });
 }
