@@ -679,7 +679,13 @@ class _ExerciseCard extends ConsumerStatefulWidget {
   ConsumerState<_ExerciseCard> createState() => _ExerciseCardState();
 }
 
-class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
+class _ExerciseCardState extends ConsumerState<_ExerciseCard>
+    with AutomaticKeepAliveClientMixin {
+  /// Typed set drafts and the rest choice live in this card, so it stays
+  /// alive when scrolled or reordered off screen.
+  @override
+  bool get wantKeepAlive => true;
+
   /// The planned rest of a plan or template row; 90 s without one.
   late int rest = widget.exercise.restSeconds ?? 90;
 
@@ -712,6 +718,10 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
   }
 
   Future<void> _menu(SwapSubject? swapSubject) async {
+    // Leave the set fields: a field that is focused when a menu opens gets
+    // focus back when it closes, and after a reorder its card may be off
+    // screen with no place to scroll to.
+    FocusManager.instance.primaryFocus?.unfocus();
     final choice = await showNsActionSheet<String>(
       context,
       title: widget.exercise.nameSnapshot,
@@ -752,6 +762,7 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     final muted = theme.mutedColor;
     final previous = ref.watch(
