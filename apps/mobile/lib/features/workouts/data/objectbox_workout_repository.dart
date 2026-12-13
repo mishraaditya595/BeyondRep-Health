@@ -141,6 +141,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
               restSeconds: e.restSeconds,
               swappedFromDefinitionUuid: e.swappedFromDefinitionUuid,
               planExerciseUuid: e.planExerciseUuid,
+              addedSequence: e.id,
             ),
           )
           .toList(growable: false);

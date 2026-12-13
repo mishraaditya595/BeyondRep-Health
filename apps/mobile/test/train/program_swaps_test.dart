@@ -44,6 +44,7 @@ WorkoutExerciseRecord ex(
   String? definition,
   String? from,
   String? row,
+  int added = 0,
 }) => WorkoutExerciseRecord(
   uuid: uuid,
   sessionUuid: 's',
@@ -52,6 +53,7 @@ WorkoutExerciseRecord ex(
   position: position,
   swappedFromDefinitionUuid: from,
   planExerciseUuid: row,
+  addedSequence: added,
 );
 
 WorkoutSessionRecord session(List<WorkoutExerciseRecord> exercises) =>
@@ -90,6 +92,21 @@ void main() {
       ]);
       final swaps = programSwapsFor(s, plan());
       expect(swaps.map((e) => e.toDefinitionUuid), ['C']);
+    });
+
+    test('the exercise added last wins over a higher position', () {
+      final moved = session([
+        ex('e2', 0, definition: 'C', from: 'A', row: _row1, added: 9),
+        ex('e1', 1, definition: 'B', from: 'A', row: _row1, added: 5),
+      ]);
+      expect(programSwapsFor(moved, plan()).map((e) => e.toDefinitionUuid), [
+        'C',
+      ]);
+      final swappedBack = session([
+        ex('e2', 0, definition: 'A', row: _row1, added: 9),
+        ex('e1', 1, definition: 'B', from: 'A', row: _row1, added: 5),
+      ]);
+      expect(programSwapsFor(swappedBack, plan()), isEmpty);
     });
 
     test('skips a row that is gone or changed', () {
