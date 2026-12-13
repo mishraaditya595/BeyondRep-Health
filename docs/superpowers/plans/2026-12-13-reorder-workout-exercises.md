@@ -8,8 +8,9 @@ third to the top. Hold and drag was suggested; a better option was welcome.
 A **Reorder exercises** action in each exercise card's ⋯ menu (shown when the
 workout has two or more exercises) opens a sheet with a compact, numbered list
 of the workout's exercises. Rows move by long-press drag anywhere on the row or
-by an immediate drag on the trailing drag handle; Move up and Move down are
-custom semantics actions for screen readers and switch access. **Done** saves
+by an immediate drag on the trailing drag handle; screen readers and switch
+access use the list's own Move up, Move down, Move to the start and Move to
+the end actions. **Done** saves
 the new order in one local commit; closing the sheet any other way changes
 nothing.
 
@@ -65,23 +66,43 @@ Templates and program workouts already reorder (`workout_edit_page.dart`,
    (`buildDefaultDragHandles: false`) of `NsListRow`s (number badge as
    `leading`, `NsExerciseImage` 40 dp thumbnail, name as title, equipment or
    empty subtitle, trailing `ReorderableDragStartListener` drag-handle icon
-   with tooltip/semantics "Drag to move <name>"), each row wrapped in
-   `ReorderableDelayedDragStartListener`, Move up / Move down semantics
-   actions, and a full-width copper `Done` returning the UUIDs in order.
+   with tooltip "Drag to move <name>", kept out of the row's semantics), each
+   row wrapped in `ReorderableDelayedDragStartListener`, and a full-width
+   copper `Done` returning the UUIDs in order. Screen readers use the Move
+   actions `ReorderableListView` gives each row; the row adds none of its own.
    Check: widget test drags the third row to the top and Done returns the new
-   order; closing without Done returns null; semantics actions move rows.
+   order; closing without Done returns null; the list's Move actions appear
+   once per row and move it.
 4. **Page** `active_workout_page.dart`: `_ExerciseCard` gets
    `VoidCallback? onReorder` (null with fewer than two exercises); its ⋯ menu
    shows `Reorder exercises` (icon `Icons.swap_vert`) after Swap. The page
    opens the sheet and, when the order changed, runs `_perform` with
    `reorderExercises` on the latest session from `activeWorkoutProvider`.
-   Check: `test/train/active_workout_reorder_test.dart` — three exercises,
-   reorder the third to first, cards render in the new order, a typed but
-   unsaved weight and the chosen rest stay with their exercise, menu has no
-   Reorder with one exercise, closing the sheet leaves the order.
-5. **Watch mirror** Check: one test in `test/watch/phone_live_session_test.dart`
-   that after a reorder the session state lists exercises in the new order.
-6. `dart format`, `flutter analyze`, full `flutter test`; Opus review; PR.
+   Exercise cards keep themselves alive (`AutomaticKeepAliveClientMixin`), so
+   a card moved beyond the list's cache extent keeps its typed set drafts and
+   rest choice; opening a card's ⋯ menu unfocuses the set fields, so closing
+   a sheet never returns focus to a field whose card has no layout position.
+   Check: `test/train/active_workout_reorder_test.dart` — on a 390x844 phone
+   with five exercises, scroll to the third, type a weight and set the rest,
+   reorder it to first: the typed weight and rest stay with it; the same with
+   the field still focused, and moving the first to the end with its field
+   focused (no exception, draft kept); menu has no Reorder with one exercise;
+   closing the sheet leaves the order.
+5. **Program swap ordering** `programSwapsFor` picked the latest swap of a
+   plan row by position, which a reorder breaks. `WorkoutExerciseRecord`
+   gains a local-only `addedSequence` (the exercise's ObjectBox id, filled in
+   `ObjectBoxWorkoutRepository.getSession`, 0 when unknown); the latest swap
+   is picked by it when both are known and differ, else by position. No
+   schema change. Check: `test/train/program_swaps_test.dart` and
+   `test/train/swap_actions_test.dart` (a swap after a recorded set, an A to
+   B to C chain and a swap back, each followed by a reorder).
+6. **Watch mirror** The watch follows the phone's order: after a reorder the
+   session state lists exercises in the new order and its current set is the
+   first planned set of the new first exercise. Check: one test in
+   `test/watch/phone_live_session_test.dart`.
+7. `dart format`, `flutter analyze`, full `flutter test`; Opus review; PR.
 
 Deferred: drag cards directly on the workout screen; a Reorder entry in the
-workout's top ⋯ menu.
+workout's top ⋯ menu; scrolling the moved card into view after Done (a card
+kept alive outside the laid-out range has no layout offset, so
+`Scrollable.ensureVisible` on it throws or scrolls to a stale place).
