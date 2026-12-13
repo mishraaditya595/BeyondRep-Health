@@ -492,6 +492,35 @@ void main() {
       h.dispose();
     });
 
+    testWidgets('reordering exercises resends session_state in the new '
+        'order', (tester) async {
+      final h = _Harness(tester, store: store);
+      await h.start();
+      final seeded = await h.seed();
+      h.repo.addExercise(
+        WorkoutExerciseRecord(
+          uuid: _x2,
+          sessionUuid: seeded.uuid,
+          nameSnapshot: 'Synthetic row',
+          position: 1,
+        ),
+      );
+      h.container.invalidate(activeWorkoutProvider);
+      h.container.read(activeWorkoutProvider);
+      await tester.pump();
+      final before = h.link.states.length;
+
+      h.actions.reorderExercises(h.session, [_x2, _x1]);
+      h.container.invalidate(activeWorkoutProvider);
+      h.container.read(activeWorkoutProvider);
+      await tester.pump();
+
+      expect(h.link.states.length, greaterThan(before));
+      final order = h.lastState.exercises.cast<Map>();
+      expect(order.map((e) => e['exercise_id']), [_x2, _x1]);
+      h.dispose();
+    });
+
     testWidgets('broadcasts every 30 s while linked and not without a link', (
       tester,
     ) async {
