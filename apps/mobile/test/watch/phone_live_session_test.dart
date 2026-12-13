@@ -505,10 +505,23 @@ void main() {
           position: 1,
         ),
       );
+      h.actions.addPlannedSet(
+        h.session,
+        h.session.exercises.firstWhere((e) => e.uuid == _x2),
+      );
       h.container.invalidate(activeWorkoutProvider);
       h.container.read(activeWorkoutProvider);
       await tester.pump();
       final before = h.link.states.length;
+      String firstPlannedOf(String exerciseUuid) => h.session.sets
+          .where(
+            (s) =>
+                s.exerciseUuid == exerciseUuid &&
+                s.status == WorkoutSetStatus.planned,
+          )
+          .reduce((a, b) => a.position <= b.position ? a : b)
+          .uuid;
+      expect(h.lastState.currentSetId, firstPlannedOf(_x1));
 
       h.actions.reorderExercises(h.session, [_x2, _x1]);
       h.container.invalidate(activeWorkoutProvider);
@@ -518,6 +531,9 @@ void main() {
       expect(h.link.states.length, greaterThan(before));
       final order = h.lastState.exercises.cast<Map>();
       expect(order.map((e) => e['exercise_id']), [_x2, _x1]);
+      // The watch follows the phone's order: its current set is the first
+      // planned set of the new first exercise.
+      expect(h.lastState.currentSetId, firstPlannedOf(_x2));
       h.dispose();
     });
 
