@@ -1463,6 +1463,35 @@ void main() {
       expect(positions(session.uuid).first, ('exercise-1', 0));
     });
 
+    test('reorders a paused session', () {
+      final session = seedThreeExercises();
+      final box = store.box<WorkoutSessionEntity>();
+      box.put(box.getAll().single..status = WorkoutStatus.paused.name);
+      repository.reorderExercises(
+        sessionUuid: session.uuid,
+        orderedExerciseUuids: ['exercise-3', 'exercise-1', 'exercise-2'],
+        expectedRevision: session.revision,
+      );
+      final after = repository.getSession(session.uuid)!;
+      expect(after.status, WorkoutStatus.paused);
+      expect(after.revision, session.revision + 1);
+      expect(positions(session.uuid).first, ('exercise-3', 0));
+    });
+
+    test('moves the checkpoint savedAtMs forward, even past a clock that is '
+        'behind it', () {
+      final session = seedThreeExercises();
+      final box = store.box<WorkoutSessionStateEntity>();
+      final ahead = DateTime.now().toUtc().millisecondsSinceEpoch + 3600000;
+      box.put(box.getAll().single..savedAtMs = ahead);
+      repository.reorderExercises(
+        sessionUuid: session.uuid,
+        orderedExerciseUuids: ['exercise-3', 'exercise-1', 'exercise-2'],
+        expectedRevision: session.revision,
+      );
+      expect(box.getAll().single.savedAtMs, greaterThan(ahead));
+    });
+
     test('no outbox entry is written', () {
       final session = seedThreeExercises();
       repository.reorderExercises(
