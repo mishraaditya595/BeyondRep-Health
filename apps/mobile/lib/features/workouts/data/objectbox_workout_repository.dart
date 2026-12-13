@@ -671,6 +671,63 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
   }
 
   @override
+  void reorderExercises({
+    required String sessionUuid,
+    required List<String> orderedExerciseUuids,
+    required int expectedRevision,
+  }) {
+    if (expectedRevision < 1) throw ArgumentError.value(expectedRevision);
+    _store.runInTransaction(TxMode.write, () {
+      final session = _one(_sessions, WorkoutSessionEntity_.uuid, sessionUuid);
+      if (session == null || session.deletedAtMs != null) {
+        throw StateError('Session does not exist or was deleted');
+      }
+      final exercises = _matching(
+        _exercises,
+        WorkoutExerciseEntity_.sessionUuid,
+        sessionUuid,
+      )..sort((a, b) => a.position.compareTo(b.position));
+      final byUuid = {for (final e in exercises) e.uuid: e};
+      if (orderedExerciseUuids.length != exercises.length ||
+          orderedExerciseUuids.toSet().length != exercises.length ||
+          !orderedExerciseUuids.every(byUuid.containsKey)) {
+        throw StateError('Order does not match the session exercises');
+      }
+      var unchanged = true;
+      for (var i = 0; i < exercises.length; i++) {
+        if (exercises[i].uuid != orderedExerciseUuids[i]) unchanged = false;
+      }
+      if (unchanged) return; // Exact retry or no change.
+      if (session.status != WorkoutStatus.inProgress.name &&
+          session.status != WorkoutStatus.paused.name) {
+        throw StateError('No editable session');
+      }
+      if (session.revision != expectedRevision) {
+        throw WorkoutRevisionConflict(expectedRevision, session.revision);
+      }
+      for (var i = 0; i < orderedExerciseUuids.length; i++) {
+        final exercise = byUuid[orderedExerciseUuids[i]]!;
+        if (exercise.position == i) continue;
+        exercise.position = i;
+        _exercises.put(exercise);
+      }
+      _touch(session);
+      final checkpoint = _one(
+        _checkpoints,
+        WorkoutSessionStateEntity_.sessionUuid,
+        sessionUuid,
+      );
+      if (checkpoint == null) throw StateError('Missing checkpoint');
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      checkpoint.checkpointRevision = session.revision;
+      checkpoint.savedAtMs = now > checkpoint.savedAtMs
+          ? now
+          : checkpoint.savedAtMs + 1;
+      _checkpoints.put(checkpoint);
+    });
+  }
+
+  @override
   void swapExercise({
     required String sessionUuid,
     required String oldExerciseUuid,
