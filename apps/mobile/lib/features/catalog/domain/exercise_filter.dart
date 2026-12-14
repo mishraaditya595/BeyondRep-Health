@@ -5,12 +5,17 @@ import 'exercise_choices.dart';
 class ExerciseFilter {
   const ExerciseFilter({
     this.group,
+    this.mobility = false,
     this.equipment,
     this.favouritesOnly = false,
     this.favourites = const {},
   });
 
+  /// A muscle group shows training exercises only.
   final String? group;
+
+  /// When true only warm-up and other non-training exercises match.
+  final bool mobility;
 
   /// One equipment label, for example `Dumbbell`.
   final String? equipment;
@@ -22,8 +27,10 @@ class ExerciseFilter {
 
   bool matches(ExerciseChoice c) {
     if (favouritesOnly && !favourites.contains(c.id)) return false;
+    if (mobility && !c.nonTraining) return false;
     final group = this.group;
-    if (group != null && c.muscleGroup.toLowerCase() != group.toLowerCase()) {
+    if (group != null &&
+        (c.nonTraining || c.muscleGroup.toLowerCase() != group.toLowerCase())) {
       return false;
     }
     final equipment = this.equipment;

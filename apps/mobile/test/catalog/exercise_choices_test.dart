@@ -11,18 +11,32 @@ CatalogExercise cat(
   List<String> equipment = const ['barbell'],
   String mode = 'reps_load',
   bool retired = false,
+  String category = 'squat',
+  List<String> primary = const ['quads'],
+  List<String> targets = const [],
 }) => CatalogExercise(
   id: id,
   name: name,
   aliases: aliases,
   muscleGroup: group,
-  primaryMuscles: const ['quads'],
+  primaryMuscles: primary,
   secondaryMuscles: const [],
   equipment: equipment,
-  category: 'squat',
+  category: category,
   mode: mode,
   cues: const [],
   retired: retired,
+  targetMuscles: targets,
+);
+
+CatalogExercise stretch() => cat(
+  'builtin.v1.hamstring-stretch',
+  'Standing hamstring stretch',
+  equipment: const ['bodyweight'],
+  mode: 'duration',
+  category: 'mobility',
+  primary: const [],
+  targets: const ['hamstrings'],
 );
 
 CatalogSnapshot snapshotOf(List<CatalogExercise> exercises) => CatalogSnapshot(
@@ -44,12 +58,13 @@ ExerciseRecord local(
   String group = 'Legs',
   String equipment = 'Barbell',
   String mode = 'reps_load',
+  String category = 'Squat',
 }) => ExerciseRecord(
   uuid: id,
   name: name,
   muscleGroup: group,
   equipment: equipment,
-  movementCategory: 'Squat',
+  movementCategory: category,
   inputMode: mode,
   isBuiltIn: builtIn,
   updatedAtMs: 1,
@@ -57,6 +72,59 @@ ExerciseRecord local(
 );
 
 void main() {
+  group('non-training choices', () {
+    test('a catalogue mobility exercise is a non-training choice', () {
+      final choices = buildExerciseChoices(
+        local: const [],
+        catalog: snapshotOf([stretch(), cat('builtin.v1.squat', 'Squat')]),
+      );
+      final byId = {for (final c in choices) c.id: c};
+      expect(byId['builtin.v1.hamstring-stretch']!.nonTraining, isTrue);
+      expect(byId['builtin.v1.hamstring-stretch']!.targetMuscles, [
+        'hamstrings',
+      ]);
+      expect(byId['builtin.v1.squat']!.nonTraining, isFalse);
+      expect(byId['builtin.v1.squat']!.targetMuscles, isEmpty);
+    });
+
+    test('a local Mobility built-in without the catalogue is non-training, '
+        'a custom exercise never is', () {
+      final choices = buildExerciseChoices(
+        local: [
+          local(
+            'builtin.v1.warm-up',
+            'Warm-up',
+            mode: 'duration',
+            category: 'Mobility',
+          ),
+          local(
+            'custom-1',
+            'My stretch',
+            builtIn: false,
+            mode: 'duration',
+            category: 'Mobility',
+          ),
+        ],
+      );
+      final byId = {for (final c in choices) c.id: c};
+      expect(byId['builtin.v1.warm-up']!.nonTraining, isTrue);
+      expect(byId['custom-1']!.nonTraining, isFalse);
+    });
+
+    test('search finds a stretch by its target muscle and by "mobility"', () {
+      final choices = buildExerciseChoices(
+        local: const [],
+        catalog: snapshotOf([stretch(), cat('builtin.v1.squat', 'Squat')]),
+      );
+      final byId = {for (final c in choices) c.id: c};
+      final hamstring = byId['builtin.v1.hamstring-stretch']!;
+      final squat = byId['builtin.v1.squat']!;
+      expect(matchesExerciseQuery(hamstring, 'hamstrings'), isTrue);
+      expect(matchesExerciseQuery(hamstring, 'mobility'), isTrue);
+      expect(matchesExerciseQuery(squat, 'mobility'), isFalse);
+    });
+  });
+
   test('merges catalogue and local by id', () {
     final choices = buildExerciseChoices(
       local: [local('builtin.v1.squat', 'Barbell back squat')],

@@ -1,4 +1,5 @@
 import '../../workouts/domain/muscles.dart';
+import '../../workouts/domain/non_training.dart';
 import '../../workouts/domain/workout_library_models.dart';
 import 'catalog_models.dart';
 
@@ -81,6 +82,8 @@ class ExerciseChoice {
     required this.mode,
     required this.isCustom,
     this.primaryMuscles = const [],
+    this.nonTraining = false,
+    this.targetMuscles = const [],
     this.catalog,
     this.release,
     this.local,
@@ -97,6 +100,14 @@ class ExerciseChoice {
   /// Primary muscle ids (for example `hamstrings`); empty for custom
   /// exercises. Used by search.
   final List<String> primaryMuscles;
+
+  /// A warm-up, stretch or other non-training exercise (see
+  /// `non_training.dart`); never a custom exercise.
+  final bool nonTraining;
+
+  /// Muscles a non-training exercise stretches or works, for search and
+  /// display only.
+  final List<String> targetMuscles;
   final CatalogExercise? catalog;
 
   /// Release of the snapshot [catalog] came from; null without a catalogue
@@ -131,6 +142,8 @@ List<ExerciseChoice> buildExerciseChoices({
         mode: exercise.mode,
         isCustom: false,
         primaryMuscles: exercise.primaryMuscles,
+        nonTraining: exercise.nonTraining,
+        targetMuscles: exercise.targetMuscles,
         catalog: exercise,
         release: catalog!.release,
         local: record,
@@ -149,6 +162,7 @@ List<ExerciseChoice> buildExerciseChoices({
         mode: record.inputMode,
         isCustom: !record.isBuiltIn,
         primaryMuscles: record.primaryMuscles,
+        nonTraining: record.isNonTraining,
         local: record,
       ),
     );
@@ -165,8 +179,9 @@ String _compact(String text) =>
     text.toLowerCase().replaceAll(_nonWordChars, '');
 
 /// True when every word of [query] appears in the name, an alias, the muscle
-/// group, the equipment or a primary muscle. Case, spaces and punctuation
-/// inside words are ignored and the words may come in any order.
+/// group, the equipment, a primary muscle, a non-training exercise's target
+/// muscle or, for non-training exercises, "Mobility". Case, spaces and
+/// punctuation inside words are ignored and the words may come in any order.
 bool matchesExerciseQuery(ExerciseChoice choice, String query) {
   final words = query
       .split(_nonWordChars)
@@ -179,6 +194,8 @@ bool matchesExerciseQuery(ExerciseChoice choice, String query) {
     choice.muscleGroup,
     choice.equipment,
     ...choice.primaryMuscles.map(muscleDisplayName),
+    ...choice.targetMuscles.map(muscleDisplayName),
+    if (choice.nonTraining) nonTrainingCategoryLabel,
   ].map(_compact).toList();
   return words.every((word) => fields.any((field) => field.contains(word)));
 }

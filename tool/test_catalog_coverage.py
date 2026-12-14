@@ -57,7 +57,7 @@ EQUIPMENT_LABELS = {
     "machine": "Machine", "cable": "Cable", "band": "Band",
     "bodyweight": "Bodyweight", "bench": "Bench", "pull_up_bar": "Pull-up bar",
     "ez_bar": "EZ bar", "trap_bar": "Trap bar", "plate": "Plate", "box": "Box",
-    "rings": "Rings", "other": "Other",
+    "rings": "Rings", "foam_roller": "Foam roller", "other": "Other",
 }
 MUSCLE_NAMES = {
     "chest": "Chest", "shoulders": "Shoulders", "biceps": "Biceps",
@@ -77,7 +77,8 @@ def compact(text):
 def matches_exercise_query(ex, query):
     """Port of `matchesExerciseQuery` in exercise_choices.dart: every word of
     the query is contained in the name, an alias, the muscle group, the
-    equipment label or a primary muscle name."""
+    equipment label, a primary or target muscle name or, for non-training
+    (mobility) exercises, "Mobility"."""
     words = [compact(w) for w in _NON_WORD.split(query)]
     words = [w for w in words if w]
     if not words:
@@ -88,6 +89,8 @@ def matches_exercise_query(ex, query):
         ex["muscleGroup"],
         ", ".join(EQUIPMENT_LABELS[e] for e in ex["equipment"]),
         *(MUSCLE_NAMES[m] for m in ex["primaryMuscles"]),
+        *(MUSCLE_NAMES[m] for m in ex.get("targetMuscles", [])),
+        *(["Mobility"] if ex.get("category") == "mobility" else []),
     ]
     fields = [compact(f) for f in fields]
     return all(any(w in f for f in fields) for w in words)
@@ -101,6 +104,34 @@ def normalize(text):
 
 
 class CoverageMapTest(unittest.TestCase):
+    def test_query_port_matches_non_training_rows(self):
+        stretch = {
+            "name": "Foam roller quads",
+            "aliases": [],
+            "muscleGroup": "Legs",
+            "equipment": ["foam_roller"],
+            "primaryMuscles": [],
+            "targetMuscles": ["quads"],
+            "category": "mobility",
+        }
+        squat = dict(stretch, name="Squat", equipment=["barbell"],
+                     primaryMuscles=["glutes"], category="squat")
+        del squat["targetMuscles"]
+        self.assertTrue(matches_exercise_query(stretch, "quads"))
+        self.assertTrue(matches_exercise_query(stretch, "mobility"))
+        self.assertTrue(matches_exercise_query(stretch, "foam roller"))
+        self.assertFalse(matches_exercise_query(squat, "mobility"))
+
+    def test_equipment_labels_match_the_app(self):
+        dart = (
+            ROOT / "apps/mobile/lib/features/catalog/domain/exercise_choices.dart"
+        ).read_text(encoding="utf-8")
+        start = dart.index("const _equipmentLabels = {")
+        body = dart[start : dart.index("};", start)]
+        self.assertEqual(
+            dict(re.findall(r"'([a-z_]+)': '([^']+)'", body)), EQUIPMENT_LABELS
+        )
+
     def test_coverage_rows_are_well_formed(self):
         rows = coverage_rows()
         sources = set()
