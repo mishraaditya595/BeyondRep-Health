@@ -132,6 +132,7 @@ A non-training exercise's sets are always `kind: warmup`, with no load, RPE or d
 ### 5. Definition-based features
 
 - `plan_fit.dart`: skip non-training rows and their target sets.
+- Home-screen widget next workout (`widget_snapshot_builder.dart`): muscle groups and set count skip non-training rows; the exercise count keeps them.
 - `exercise_swap.dart`: candidates keep the same non-training status; non-training subjects match first by target muscle, then group.
 - `watch_snapshots.dart`: a non-training row sends every set as `warmup` and omits `muscle`; the recent list skips non-training exercises.
 - Watches: Swift `WorkoutTemplate.addSet` and Kotlin `addingSet` give a new set `"warmup"` when every existing set of that exercise is `"warmup"`. No contract change.
