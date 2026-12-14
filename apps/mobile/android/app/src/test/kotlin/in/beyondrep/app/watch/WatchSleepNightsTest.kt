@@ -72,7 +72,7 @@ class WatchSleepNightsTest {
                         .put("awake_minutes", last.awakeMinutes),
                 )
             }
-            assertEquals(file.name, case.getJSONObject("expected").toMap(), out.toMap())
+            assertEquals(file.name, case.getJSONObject("expected").toPlain(), out.toPlain())
         }
     }
 

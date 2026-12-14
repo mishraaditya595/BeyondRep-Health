@@ -122,7 +122,7 @@ class WatchHealthPatchTest {
         val nights = listOf(night("2026-12-14", asleep = 400, light = 0))
         val sleep = body(patch(dartMessage("2026-12-14", withSleep = false), WatchHealthReadings(null, null, nights, null)))
             .getJSONObject("sleep")
-        assertEquals(setOf("asleep_minutes"), sleep.keySet())
+        assertEquals(setOf("asleep_minutes"), sleep.keyNames())
     }
 
     @Test
@@ -151,7 +151,7 @@ class WatchHealthPatchTest {
         assertEquals("2026-12-14", body.getString("local_date"))
         assertEquals(
             setOf("local_date", "as_of_utc", "sleep", "steps", "active_energy_kcal", "week"),
-            body.keySet(),
+            body.keyNames(),
         )
         assertEquals(420, body.getJSONObject("sleep").getInt("asleep_minutes"))
         val week = body.getJSONArray("week")
@@ -160,8 +160,8 @@ class WatchHealthPatchTest {
             listOf("2026-12-08", "2026-12-13", "2026-12-14"),
             (0 until week.length()).map { week.getJSONObject(it).getString("local_date") },
         )
-        assertEquals(setOf("local_date", "asleep_minutes", "steps"), week.getJSONObject(0).keySet())
-        assertEquals(setOf("local_date", "steps"), week.getJSONObject(1).keySet())
+        assertEquals(setOf("local_date", "asleep_minutes", "steps"), week.getJSONObject(0).keyNames())
+        assertEquals(setOf("local_date", "steps"), week.getJSONObject(1).keyNames())
         assertEquals(300, week.getJSONObject(2).getInt("steps"))
         assertEquals(420, week.getJSONObject(2).getInt("asleep_minutes"))
     }
