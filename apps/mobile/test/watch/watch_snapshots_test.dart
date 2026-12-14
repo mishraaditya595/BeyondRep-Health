@@ -879,6 +879,147 @@ void main() {
       });
     });
 
+    group('phone-only exercises', () {
+      ExerciseRecord carry(String uuid, String mode) => ExerciseRecord(
+        uuid: uuid,
+        name: 'Synthetic $mode',
+        muscleGroup: 'Legs',
+        equipment: 'other',
+        movementCategory: 'Carry',
+        inputMode: mode,
+        isBuiltIn: false,
+        updatedAtMs: 0,
+      );
+
+      PlanExerciseRecord row(String uuid, String exercise, int position) =>
+          PlanExerciseRecord(
+            uuid: uuid,
+            exerciseUuid: exercise,
+            position: position,
+            targetSets: 3,
+          );
+
+      test('plans leave out carry and sled rows; an emptied plan is dropped, '
+          'and with it today', () {
+        final mixed = WorkoutPlanRecord(
+          uuid: 'mixed',
+          name: 'Mixed',
+          description: '',
+          updatedAtMs: 0,
+          exercises: [
+            row('a', 'sled', 0),
+            row('b', 'ex-0', 1),
+            row('c', 'hold', 2),
+          ],
+        );
+        final strongman = WorkoutPlanRecord(
+          uuid: 'strongman',
+          name: 'Strongman',
+          description: '',
+          updatedAtMs: 0,
+          exercises: [row('d', 'sled', 0), row('e', 'hold', 1)],
+        );
+        final m = buildPlansSnapshot(
+          accountKey: _key,
+          library: WorkoutLibrarySnapshot(
+            exercises: [
+              _exercise(0),
+              carry('sled', 'distance_load'),
+              carry('hold', 'duration_load'),
+            ],
+            plans: const [],
+          ),
+          routine: _routine([strongman, mixed]),
+          localNow: _localNow,
+          recentSessions: const [],
+          nowUtc: _now,
+          messageId: _id,
+        );
+        expect([for (final p in m.plans) (p! as Map)['plan_id']], ['mixed']);
+        final rows = (m.plans.single! as Map)['exercises']! as List;
+        expect([for (final r in rows) (r as Map)['exercise_id']], ['ex-0']);
+        expect(m.today, isNull);
+        _roundTrip(m);
+      });
+
+      test('recent exercises leave out carries, sleds and loaded holds', () {
+        WorkoutSessionRecord logged(
+          String uuid,
+          String? definition,
+          WorkoutSetRecord Function(String exercise) set,
+        ) => WorkoutSessionRecord(
+          uuid: uuid,
+          name: 'Session $uuid',
+          status: WorkoutStatus.completed,
+          startedAtUtc: DateTime.utc(2026, 11, 20, 9),
+          originalOffsetMinutes: 0,
+          revision: 1,
+          completedAtUtc: DateTime.utc(2026, 11, 20, 10),
+          exercises: [
+            WorkoutExerciseRecord(
+              uuid: '$uuid-we',
+              sessionUuid: uuid,
+              definitionUuid: definition,
+              nameSnapshot: 'Synthetic carry',
+              muscleSnapshot: 'Legs',
+              position: 0,
+            ),
+          ],
+          sets: [set('$uuid-we')],
+        );
+        WorkoutSetRecord done(
+          String exercise, {
+          int? metres,
+          int? seconds,
+          int? grams,
+        }) => WorkoutSetRecord(
+          uuid: '$exercise-s',
+          exerciseUuid: exercise,
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.completed,
+          distanceMeters: metres,
+          durationSeconds: seconds,
+          loadGrams: grams,
+          completedAtUtc: DateTime.utc(2026, 11, 20, 10),
+        );
+        final m = buildPlansSnapshot(
+          accountKey: _key,
+          library: WorkoutLibrarySnapshot(
+            exercises: [
+              _exercise(1),
+              carry('sled', 'distance_load'),
+              carry('hold', 'duration_load'),
+            ],
+            plans: const [],
+          ),
+          routine: null,
+          localNow: _localNow,
+          recentSessions: [
+            // By definition, even before a value is logged.
+            logged('sled', 'sled', (e) => done(e, seconds: 30)),
+            logged('hold', 'hold', (e) => done(e, seconds: 30)),
+            // Without a definition (a restored workout), by the sets.
+            logged('farmer', null, (e) => done(e, metres: 40, grams: 60000)),
+            logged('plate', null, (e) => done(e, seconds: 45, grams: 20000)),
+            logged('plank', null, (e) => done(e, seconds: 45)),
+            _session(
+              'lift',
+              planUuid: null,
+              completedAt: DateTime.utc(2026, 11, 19),
+            ),
+          ],
+          nowUtc: _now,
+          messageId: _id,
+        );
+        expect(
+          [for (final e in m.recentExercises) (e! as Map)['exercise_id']],
+          ['plank-we', 'ex-1'],
+        );
+        _roundTrip(m);
+      });
+    });
+
     test('recent exercises are the last 30 distinct, newest first', () {
       final sessions = [
         for (var i = 0; i < 40; i++)

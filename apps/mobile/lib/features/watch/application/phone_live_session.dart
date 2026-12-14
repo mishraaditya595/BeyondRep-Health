@@ -25,6 +25,7 @@ import '../../workouts/domain/workout_repository.dart';
 import '../data/watch_live_link.dart';
 import '../domain/watch_status.dart';
 import '../domain/watch_account_key.dart';
+import '../domain/watch_exercise_modes.dart';
 import '../domain/watch_message.dart';
 import 'live_watch_workout.dart';
 import 'watch_status_provider.dart';
@@ -81,7 +82,8 @@ String _cap(String text, int max) {
 /// Turns the phone's active workout into a `session_state` with owner
 /// `phone`. Pure: ids, time and the timed-exercise rule are passed in. The
 /// workout's ObjectBox revision is its `last_sequence`. Nothing here is a
-/// health value.
+/// health value. Exercises [leftOut] decides are phone-only (carries, sleds,
+/// loaded holds) are not sent, and none of their sets is the current set.
 SessionState buildPhoneSessionState({
   required String accountKey,
   required ActiveWorkoutView view,
@@ -90,6 +92,11 @@ SessionState buildPhoneSessionState({
     List<WorkoutSetRecord> sets,
   )
   isTimed,
+  required bool Function(
+    WorkoutExerciseRecord exercise,
+    List<WorkoutSetRecord> sets,
+  )
+  leftOut,
   required DateTime nowUtc,
   required String messageId,
   DateTime? pausedAt,
@@ -102,15 +109,19 @@ SessionState buildPhoneSessionState({
   final session = view.session;
   final activity = session.activity;
   final paused = session.status == WorkoutStatus.paused;
-  final exercises = [...session.exercises]
+  final all = [...session.exercises]
     ..sort((a, b) => a.position.compareTo(b.position));
   final byExercise = <String, List<WorkoutSetRecord>>{
-    for (final e in exercises)
+    for (final e in all)
       e.uuid: [
         for (final s in session.sets)
           if (s.exerciseUuid == e.uuid) s,
       ]..sort((a, b) => a.position.compareTo(b.position)),
   };
+  final exercises = [
+    for (final e in all)
+      if (!leftOut(e, byExercise[e.uuid]!)) e,
+  ];
   String? current;
   for (final e in exercises) {
     for (final s in byExercise[e.uuid]!) {
@@ -538,10 +549,11 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
     }
   }
 
-  bool _isTimed(WorkoutExerciseRecord exercise, List<WorkoutSetRecord> sets) {
-    Map<String, ExerciseRecord> definitions = const {};
+  /// The stored definitions by uuid; empty when they cannot be read, so the
+  /// sets themselves decide.
+  Map<String, ExerciseRecord> _definitions() {
     try {
-      definitions = {
+      return {
         for (final e
             in ref
                 .read(workoutLibraryRepositoryProvider)
@@ -549,12 +561,26 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
           e.uuid: e,
       };
     } catch (_) {
-      // The sets themselves decide.
+      return const {};
     }
+  }
+
+  static bool _isTimed(
+    Map<String, ExerciseRecord> definitions,
+    WorkoutExerciseRecord exercise,
+    List<WorkoutSetRecord> sets,
+  ) {
     final definition = definitions[exercise.definitionUuid];
     if (definition != null) return definition.inputMode == 'duration';
     return sets.any((s) => s.durationSeconds != null);
   }
+
+  /// Carries, sleds and loaded holds stay on the phone ([isLeftOffWatch]).
+  static bool _isLeftOut(
+    Map<String, ExerciseRecord> definitions,
+    WorkoutExerciseRecord exercise,
+    List<WorkoutSetRecord> sets,
+  ) => isLeftOffWatch(definitions[exercise.definitionUuid]?.inputMode, sets);
 
   String _stateJson(ActiveWorkoutView view, {String? endReason}) {
     final key = _accountKey!;
@@ -573,10 +599,12 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
             .snapshotFor(view.session.uuid);
       }
     }
+    final definitions = _definitions();
     final state = buildPhoneSessionState(
       accountKey: key,
       view: view,
-      isTimed: _isTimed,
+      isTimed: (e, sets) => _isTimed(definitions, e, sets),
+      leftOut: (e, sets) => _isLeftOut(definitions, e, sets),
       nowUtc: now,
       outdoor: outdoor,
       messageId: _ids.newId(),
@@ -869,12 +897,26 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       return null;
     }
 
+    // The watch is never sent a carry, sled or loaded hold, so it has no
+    // business changing one.
+    bool leftOut(String exerciseUuid) {
+      final exercise = session.exercises
+          .where((e) => e.uuid == exerciseUuid)
+          .firstOrNull;
+      return exercise != null &&
+          _isLeftOut(_definitions(), exercise, [
+            for (final s in session.sets)
+              if (s.exerciseUuid == exerciseUuid) s,
+          ]);
+    }
+
     switch (c.command) {
       case 'log_set':
       case 'correct_set':
         final raw = c.set;
         final stored = setOf(raw?['set_id'] as String?);
         if (raw == null || stored == null) return 'unknown_set';
+        if (leftOut(stored.exerciseUuid)) return 'not_allowed';
         final reps = (raw['reps'] as num?)?.toInt();
         final seconds = (raw['duration_seconds'] as num?)?.toInt();
         final load = (raw['load_grams'] as num?)?.toInt();
@@ -922,6 +964,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       case 'skip_set':
         final stored = setOf(c.set?['set_id'] as String?);
         if (stored == null) return 'unknown_set';
+        if (leftOut(stored.exerciseUuid)) return 'not_allowed';
         if (stored.status == WorkoutSetStatus.skipped) return null;
         if (stored.status == WorkoutSetStatus.completed) return 'not_allowed';
         return _run(() {
@@ -933,6 +976,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
             .where((e) => e.uuid == c.exerciseId)
             .firstOrNull;
         if (exercise == null) return 'unknown_set';
+        if (leftOut(exercise.uuid)) return 'not_allowed';
         final uuid = addedSetUuid(c.commandId);
         // The same command taken again (after a relaunch) finds its set.
         if (setOf(uuid) != null) return null;
