@@ -125,8 +125,10 @@ builds reject the unknown keys when restoring.
 
 Set: `id`, `position`, `kind` (`working|warmup`), `status`
 (`planned|completed|skipped`), `input_unit` (`kg|lb`) are required; optional
-`reps`, `duration_seconds`, `load_grams`, `rpe`, `completed_at_utc`. A
-completed set needs `completed_at_utc` and either `reps` or `duration_seconds`.
+`reps`, `duration_seconds`, `distance_meters`, `load_grams`, `rpe`, `drops`,
+`completed_at_utc`. A completed set needs `completed_at_utc` and `reps`,
+`duration_seconds` or `distance_meters` (`completed set needs reps, duration
+or distance and time`).
 
 - When exercise equipment metadata is present, a completed rep set requires a
   positive `load_grams`, except when one equipment item is `Bodyweight`.
@@ -173,6 +175,29 @@ completed set needs `completed_at_utc` and either `reps` or `duration_seconds`.
   (`invalid_workout_origin`, the whole page is refused). Older builds also
   fail the whole account JSON export and conflict review once any watch
   workout exists in the cloud, so update every install.
+- `distance_meters` (carries, sleds, sprints; `distance_load` exercises) is an
+  integer from 1 to 100000 (metres, no other unit). A set never carries both
+  `reps` and `distance_meters`; `duration_seconds` may sit next to it (a
+  timed sprint; the phone logger does not write that yet). The server rejects
+  bad values (`invalid set distance`, `set has both reps and distance`). The
+  restore parser (code `invalid_set_distance`) and the phone's local check
+  come with the phone data-layer change; until then a phone build sends no
+  `distance_meters`.
+- **Omission rule:** the phone sends `distance_meters` only when the set has
+  metres, so every other set keeps exactly the payload and request hash it had
+  before. `schema_version` stays 1. The export passes the stored payload
+  through unchanged.
+- A completed distance set counts as a completed working set. It adds no
+  volume and is not a loaded set, even with a `load_grams` (carry load,
+  recorded per hand), because volume and the weighted-set load rule use only
+  sets with `reps`; so a carry or sled set on weighted equipment needs no
+  load. It cannot carry `drops`, which need `reps`.
+- Deploy order: the migration
+  `20261215090000_distance_sets_and_carry_modes.sql` (manual
+  `supabase-database` job) must be deployed before any app build that uploads
+  `distance_meters`. Older app builds reject the unknown set key when
+  restoring (`unsupported_field`, the whole page is refused), so update every
+  TestFlight and Android install before using a second device.
 
 ## Cloud program payload (phone to Supabase, schema_version 1)
 
@@ -186,7 +211,7 @@ The JSON the phone sends to `sync_program` (ADR-0017); the server stores it as v
 | Day | `day_index`, `workout_id` (UUID or `null` for a rest day) | exactly 7 days, `day_index` 0-6 unique, a non-null `workout_id` must be in `workouts` |
 | Workout | `workout_id` (UUID), `name`, `description`, `exercises` | 0-30 workouts (all-rest week = 0), name 1-100, description up to 1000, 1-100 exercises |
 | Exercise row | `row_id` (UUID), `position`, `target_sets`, `target_reps_min`, `target_reps_max`, `target_duration_seconds`, `rest_seconds`, `notes`, `exercise` | sets 1-30, reps 1-1000 with max >= min, duration 1-3600 and never together with reps, rest 0-3600, notes up to 1000 |
-| Exercise snapshot | `exercise_id` (UUID string or a `builtin.v1.*` or catalogue id, 1-128 chars), `name` (1-100), `muscle_group`, `equipment`, `movement_category` (each up to 64), `input_mode` (`reps_load` or `duration`), `primary_muscles`, `secondary_muscles` (arrays of up to 12 strings of up to 64), `is_built_in` (boolean) | |
+| Exercise snapshot | `exercise_id` (UUID string or a `builtin.v1.*` or catalogue id, 1-128 chars), `name` (1-100), `muscle_group`, `equipment`, `movement_category` (each up to 64), `input_mode` (`reps_load`, `duration`, `duration_load` or `distance_load`; the last two since `20261215090000_distance_sets_and_carry_modes.sql`), `primary_muscles`, `secondary_muscles` (arrays of up to 12 strings of up to 64), `is_built_in` (boolean) | |
 
 Not in the payload: the active flag, `activatedLocalDate`, sessions, done/missed marks, health data, local creation times. Responses use the same keys as `sync_workout` (`result` `applied|conflict`, `revision`, `change_seq`, `replay`, `processing`), plus `reason: deleted` on a write to a tombstone. Deploy order: migration `20261129090000_program_backup.sql` before any app build that uploads programs.
 
@@ -201,6 +226,8 @@ The ordered-routine form the server stores and serves (ADR-0019). Sent by the ph
 | Workout, exercise row, exercise snapshot | unchanged from v1 | see the v1 table |
 
 Errors are SQLSTATE 22023: `unsupported program schema_version` (not 1 or 2), `invalid program order`, `order refers to an unknown workout`, `workout missing from order`. Conversion from v1: `order` is the non-null `days[].workout_id` by `day_index` with repeats dropped (first kept), then any workout no day uses in `workouts` order; `days` and `first_day_weekday` are dropped. The routine position is not in the payload. Deploy: migration `20261130100000_program_routine_v2.sql` through the manual `supabase-database` job; safe at any time because v1 writes are still accepted.
+
+Input modes `duration_load` (load and time, for weighted holds) and `distance_load` (load and metres, for carries, sleds and sprints) are accepted in v1 and v2 by the shared `validate_program_workouts` from migration `20261215090000_distance_sets_and_carry_modes.sql`; any other mode (for example `timed` or the unused `reps`) raises `invalid exercise snapshot values`. The server's target rules do not change: a `duration_load` row may carry `target_duration_seconds`, and the phone writes a `distance_load` row with sets and rest only (no distance targets in plans). Fixture: `contracts/program_backup/v2/fixtures/valid_server_only/carry_and_sled_rows.json`. Deploy the migration (manual `supabase-database` job) before any app build that uploads such a program. An older phone build cannot decode the new modes: its program restore reports `invalid_change` and pauses for that account, and the pause stays after updating until the person retries, so update every install before these exercises reach a program.
 
 ## Watch link v1
 

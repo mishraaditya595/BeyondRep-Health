@@ -1634,3 +1634,12 @@ Implemented in source in stages, **not released, deployed or device-verified**. 
 | The drawing shows beside the name in the Exercise library, the Add exercises picker, Swap, a workout's edit page, a template, a finished workout and the exercise options sheet | not run |
 | Rows stay compact in the picker with the keyboard up; at 200% text the library card drops the picture and nothing overflows | not run |
 | Exercises without a drawing and custom ones show the tinted tile in each place | not run |
+
+## Carry and sled sets (server)
+
+Implemented in source, **not deployed, released or device-verified**. Server and contracts only (PR 1 of [carry, sled and sprint logging](superpowers/specs/2026-12-14-carry-sled-sprint-logging-design.md)): workout sets accept `distance_meters` (1 to 100000 m, never with reps) and program exercise snapshots accept the `duration_load` and `distance_load` input modes. No app build uploads either yet. **Deploy order:** run the manual `supabase-database` Codemagic job (preview, then deploy with the full reviewed commit SHA) with `20261215090000_distance_sets_and_carry_modes.sql` **before** any app build from the phone PRs of this stage. Then update every TestFlight and Android install to that build before using a second device: an older build refuses a restore page with a distance set (`unsupported_field`) and pauses program restore on a program with the new modes (`invalid_change`). Safe to deploy at any time: existing rep, timed and drop-set payloads and v1 and v2 programs validate as before. pgTAP ran on a local PostgreSQL 16 with pgTAP 1.3.2 and stubbed Supabase auth, storage and cron objects, not on the Supabase CLI; CI is authoritative.
+
+| Check | Evidence |
+| --- | --- |
+| Deploy order: the `supabase-database` job has applied `20261215090000_distance_sets_and_carry_modes.sql` to the project under test **before** any app build that uploads `distance_meters` or a program with `duration_load` or `distance_load` exercises | not run |
+| After the job, an existing rep, timed and drop-set workout still uploads and restores, and an existing program still backs up | not run |
