@@ -2889,10 +2889,10 @@
     "category": "conditioning",
     "mode": "reps_load",
     "cues": [
-      "Stand with your feet together and your arms down",
-      "Jump up and spread your arms and legs wide",
-      "Land softly with bent knees",
-      "Jump back to the start position"
+      "Stand with your feet about hip width apart and your arms by your sides",
+      "Sink into a quarter squat, then spring up as high as you can",
+      "Spread your arms and legs wide at the top, then bring them back in before you land",
+      "Land softly with bent knees and reset before the next jump"
     ],
     "status": "active"
   },
@@ -3437,8 +3437,8 @@
     ],
     "secondaryMuscles": [
       "glutes",
-      "chest",
-      "shoulders"
+      "shoulders",
+      "abs"
     ],
     "equipment": [
       "bodyweight"
@@ -3446,7 +3446,7 @@
     "category": "conditioning",
     "mode": "reps_load",
     "cues": [
-      "Squat down and place your hands on the floor just in front of your feet",
+      "Drop into a squat and plant both hands on the floor just ahead of your toes",
       "Step or jump your feet back to a plank, then bring them back under your hips",
       "Stand up and finish with a small jump and a soft landing"
     ],
@@ -3472,9 +3472,9 @@
     "category": "conditioning",
     "mode": "reps_load",
     "cues": [
-      "Stand with your feet together and arms at your sides",
-      "Jump your feet out wide as your arms swing up overhead",
-      "Jump back to the start and land softly on the balls of your feet"
+      "Start upright with your feet touching and your hands resting by your thighs",
+      "Hop your feet wider than your shoulders while your arms sweep up above your head",
+      "Hop back to the start and land light and quiet on your forefoot"
     ],
     "status": "active"
   },

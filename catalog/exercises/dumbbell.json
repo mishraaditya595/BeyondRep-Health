@@ -2118,7 +2118,8 @@
     "cues": [
       "Press a dumbbell in each hand overhead and lock your elbows",
       "Stack your wrists over your shoulders with your biceps near your ears and ribs down",
-      "Bring the dumbbells back to your shoulders before your arms bend or drift forward"
+      "Bring the dumbbells back to your shoulders before your arms bend or drift forward",
+      "Log the weight in one hand"
     ],
     "status": "active"
   },
@@ -2144,7 +2145,8 @@
     "cues": [
       "Stand tall and raise a light dumbbell in each hand out to the sides to shoulder height",
       "Keep your arms straight, palms down and shoulders away from your ears",
-      "Lower the dumbbells as soon as your hands drop below shoulder height"
+      "Lower the dumbbells as soon as your hands drop below shoulder height",
+      "Log the weight in one hand"
     ],
     "status": "active"
   }

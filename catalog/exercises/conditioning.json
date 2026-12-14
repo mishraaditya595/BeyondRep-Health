@@ -75,7 +75,8 @@
     "cues": [
       "Use a climbing rope hung from a secure anchor, with a mat underneath",
       "Pull hand over hand and pinch the rope between your feet to take weight off your arms",
-      "Climb only as high as you can come back down under control, and climb down hand over hand without sliding"
+      "Climb only as high as you can come back down under control, and climb down hand over hand without sliding",
+      "Each climb up and back down is one rep"
     ],
     "status": "active"
   },
@@ -99,8 +100,8 @@
     "mode": "reps_load",
     "cues": [
       "Clip a two-handled strap to a sled on a clear lane, and start with a light load",
-      "Face the sled and step back until the strap is tight, a handle in each hand",
-      "Row the handles to your ribs to pull the sled toward you, then step back to take up the slack"
+      "Take both handles and back away from the sled until the strap is taut",
+      "Row the handles to your ribs so the sled slides toward you, then back up to retake the slack"
     ],
     "status": "active"
   }

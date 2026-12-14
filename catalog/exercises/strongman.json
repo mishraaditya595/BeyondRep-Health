@@ -23,7 +23,7 @@
     "category": "hinge",
     "mode": "reps_load",
     "cues": [
-      "Use an atlas stone and a sturdy platform at about hip to chest height, and start with a light stone",
+      "Use an atlas stone and a sturdy platform at about hip to chest height on clear ground, and start with a light stone",
       "Straddle the stone, wrap your arms around it and pull it into your lap as you sit back",
       "Hug it high on your chest and drive your hips through to roll it onto the platform",
       "Let a slipping stone fall clear of your feet; never try to save it"
@@ -84,7 +84,7 @@
     "category": "hinge",
     "mode": "reps_load",
     "cues": [
-      "Use an axle, a thick bar that does not spin, loaded on the floor",
+      "Use an axle, a thick bar that does not spin, loaded light on the floor with clear space around it",
       "Set your shins close, grip just outside your legs and pull your shoulders down",
       "Push the floor away and stand tall with the bar close, then lower it with a flat back"
     ],
@@ -114,7 +114,7 @@
     "category": "hinge",
     "mode": "reps_load",
     "cues": [
-      "Use a strongman frame or rickshaw with side handles, evenly loaded, on a flat floor",
+      "Use a strongman frame or rickshaw with side handles, evenly loaded and started light, on a flat floor with clear space",
       "Stand in the middle, grip the handles at your sides and set a flat back with your hips above your knees",
       "Drive through your feet to stand tall, then lower the frame to the floor under control"
     ],
@@ -144,8 +144,8 @@
     "category": "hinge",
     "mode": "reps_load",
     "cues": [
-      "Use a tire you can stand up with good form, on flat ground with clear space where it lands",
-      "Squat down with your chest against the tire and grip under the edge, palms up",
+      "Use a light tire you can stand up with good form, on flat ground with clear space where it lands",
+      "Squat down with your chest against the tire, grip under the edge palms up and keep your arms straight",
       "Drive with your legs and hips to stand it up, then switch your hands and push it over",
       "Never get under a falling tire; step back and let it drop"
     ],
@@ -173,7 +173,7 @@
     "category": "hinge",
     "mode": "reps_load",
     "cues": [
-      "Use a closed sandbag and a sturdy platform or box at about hip to chest height",
+      "Use a closed sandbag and a sturdy platform or box at about hip to chest height, start light and clear the area around you",
       "Straddle the bag, grip it from underneath and pull it into your lap",
       "Hug it to your chest and drive your hips through to set it on the platform"
     ],
@@ -201,7 +201,7 @@
     "category": "hinge",
     "mode": "reps_load",
     "cues": [
-      "Use a filled strongman keg and a sturdy platform at about chest height, and start light",
+      "Use a filled strongman keg and a sturdy platform at about chest height on clear ground, and start light",
       "Grip the keg by its rims, pull it onto your thighs and hug it to your chest",
       "Drive your hips through and push it onto the platform, keeping your face clear of the rim"
     ],
@@ -230,9 +230,9 @@
     "category": "push_vertical",
     "mode": "reps_load",
     "cues": [
-      "Use a circus dumbbell, an oversized dumbbell with a thick handle, with clear space around you, and start light",
+      "Start light with a circus dumbbell, a single big bell with a fat grip, and clear space around you",
       "Clean it to one shoulder with both hands, then let go with the free hand",
-      "Dip and drive with your legs and press it overhead to a full lockout",
+      "Dip and drive with your legs, press it overhead to lockout, then lower it to your shoulder under control",
       "Work one side, then the other; one set covers both sides"
     ],
     "status": "active"
