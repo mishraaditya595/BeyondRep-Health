@@ -12,7 +12,9 @@ from scripts.catalog_build import (
     lock_entry,
 )
 from scripts.catalog_validate import (
+    DISTANCE_MIN_SCHEMA,
     EQUIPMENT,
+    MODES,
     MUSCLE_GROUPS,
     MUSCLES,
     validate_snapshot,
@@ -33,12 +35,69 @@ def source_exercises():
     return items
 
 
+def next_release_versions(lock, exercises):
+    """The schema versions the next release is published with: the newest
+    lock entry's, raised to schema 3 when the source holds distance content
+    (the only way it may be published)."""
+    newest = lock["releases"][-1] if lock["releases"] else {}
+    schema = newest.get("schemaVersion", 2)
+    minimum = newest.get("minAppCatalogSchema", 1)
+    if any(ex["mode"] == "distance_load" for ex in exercises):
+        schema = max(schema, DISTANCE_MIN_SCHEMA)
+        minimum = max(minimum, DISTANCE_MIN_SCHEMA)
+    return schema, minimum
+
+
 class ContentTest(unittest.TestCase):
     def test_repo_catalog_validates(self):
         lock = load_lock(ROOT / "catalog/releases.lock.json")
         nxt = 1 + max((r["release"] for r in lock["releases"]), default=0)
-        snap = assemble(ROOT / "catalog", nxt, "2026-11-26T00:00:00Z")
+        schema, minimum = next_release_versions(lock, source_exercises())
+        snap = assemble(
+            ROOT / "catalog", nxt, "2026-11-26T00:00:00Z", schema, minimum
+        )
         self.assertEqual(validate_snapshot(snap, lock), [])
+
+    def test_next_release_versions(self):
+        lock = {"releases": [{"schemaVersion": 2, "minAppCatalogSchema": 2}]}
+        reps = [{"mode": "reps_load"}, {"mode": "duration_load"}]
+        self.assertEqual(next_release_versions(lock, reps), (2, 2))
+        distance = reps + [{"mode": "distance_load"}]
+        self.assertEqual(next_release_versions(lock, distance), (3, 3))
+        lock = {"releases": [{"schemaVersion": 3, "minAppCatalogSchema": 3}]}
+        self.assertEqual(next_release_versions(lock, reps), (3, 3))
+
+    def test_every_locked_distance_exercise_is_in_a_schema_3_release(self):
+        lock = load_lock(ROOT / "catalog/releases.lock.json")
+        for entry in lock["releases"]:
+            if "distance_load" in entry["exercises"].values():
+                with self.subTest(release=entry["release"]):
+                    self.assertGreaterEqual(entry["schemaVersion"], DISTANCE_MIN_SCHEMA)
+                    self.assertGreaterEqual(
+                        entry["minAppCatalogSchema"], DISTANCE_MIN_SCHEMA
+                    )
+
+    def test_every_copy_of_the_mode_list_agrees(self):
+        schema = json.loads(
+            (ROOT / "catalog/schema/catalog.schema.json").read_text(encoding="utf-8")
+        )
+        parser = (
+            ROOT / "apps/mobile/lib/features/catalog/domain/catalog_parser.dart"
+        ).read_text(encoding="utf-8")
+        start = parser.index("const _modes = {")
+        dart = set(re.findall(r"'([a-z_]+)'", parser[start : parser.index("};", start)]))
+        self.assertEqual(set(schema["$defs"]["mode"]["enum"]), set(MODES))
+        self.assertEqual(dart, set(MODES))
+        self.assertLessEqual(LOGGABLE_MODES, set(MODES))
+        self.assertLessEqual(TEMPLATE_MODES, LOGGABLE_MODES)
+
+    def test_loggable_modes_match_the_phone(self):
+        dart = (
+            ROOT / "apps/mobile/lib/features/workouts/domain/exercise_measure.dart"
+        ).read_text(encoding="utf-8")
+        start = dart.index("const exerciseInputModes = {")
+        body = dart[start : dart.index("};", start)]
+        self.assertEqual(set(re.findall(r"'([a-z_]+)'", body)), LOGGABLE_MODES)
 
     def test_legacy_ids_present_with_same_names_and_modes(self):
         text = DART_EXERCISES.read_text(encoding="utf-8")
@@ -87,7 +146,11 @@ class ContentTest(unittest.TestCase):
         walk(source_exercises())
 
 
-LOGGABLE_MODES = {"reps_load", "duration"}
+# Every mode the phone logs (the carry, sled and sprint build added the last
+# two). Catalogue templates and programs stay with the first two: there is
+# no distance target yet, and stage 3 adds no loaded-time template rows.
+LOGGABLE_MODES = {"reps_load", "duration", "duration_load", "distance_load"}
+TEMPLATE_MODES = {"reps_load", "duration"}
 OUTCOME_CLAIM = re.compile(
     r"\b(burn\w*|fat loss|tone[sd]?|toning|prevent\w* injur\w*|cure[sd]?|"
     r"guarantee\w*|knots?|trigger points?|flush\w*|detox\w*|"
@@ -177,6 +240,32 @@ def mobility_target_errors(exercises):
                 errors.append(f"{ex['id']}: listed as having no target muscles")
         elif not 1 <= count <= 3:
             errors.append(f"{ex['id']}: needs 1 to 3 target muscles, has {count}")
+    return errors
+
+
+CARRY_LOAD_CUE = re.compile(r"^Log (the weight in one hand|the total load)\b")
+LOADED_MODES = {"duration_load", "distance_load"}
+
+
+def loaded_mode_errors(exercises):
+    """Rules for loaded holds, carries, sleds and sprints (stage 3):
+
+    - a carry is logged by time or distance with a load, never by reps
+    - a loaded hold names something to hold, not bodyweight alone
+    - a distance exercise is a carry or conditioning (sleds, sprints, rowing)
+    - a carry says in a cue whether its load is one hand or the total
+    """
+    errors = []
+    for ex in exercises:
+        eid, mode, category = ex["id"], ex["mode"], ex["category"]
+        if category == "carry" and mode not in LOADED_MODES:
+            errors.append(f"{eid}: a carry uses duration_load or distance_load")
+        if mode == "duration_load" and set(ex["equipment"]) <= {"bodyweight"}:
+            errors.append(f"{eid}: a loaded hold needs equipment to hold")
+        if mode == "distance_load" and category not in ("carry", "conditioning"):
+            errors.append(f"{eid}: a distance exercise is a carry or conditioning")
+        if category == "carry" and not any(CARRY_LOAD_CUE.match(c) for c in ex["cues"]):
+            errors.append(f"{eid}: a carry cue says to log one hand or the total load")
     return errors
 
 
@@ -311,6 +400,40 @@ class ExerciseStyleTest(unittest.TestCase):
         for label, row in cases.items():
             with self.subTest(label):
                 errors = mobility_target_errors([row])
+                self.assertTrue(any(row["id"] in e for e in errors), errors)
+
+    def test_loaded_mode_rules(self):
+        self.assertEqual(loaded_mode_errors(source_exercises()), [])
+
+    def test_loaded_mode_checks_reject_bad_fixtures(self):
+        def ex(slug, mode, category, equipment, cues):
+            return {"id": f"builtin.v1.{slug}", "mode": mode, "category": category,
+                    "equipment": equipment, "cues": cues}
+
+        hand = "Log the weight in one hand"
+        good = [
+            ex("farmer-carry", "distance_load", "carry", ["dumbbell"], [hand]),
+            ex("farmer-hold", "duration_load", "carry", ["dumbbell"], [hand]),
+            ex("yoke-carry", "distance_load", "carry", ["other"],
+               ["Log the total load on the yoke"]),
+            ex("sled-push", "distance_load", "conditioning", ["other"], ["Push"]),
+            ex("sprint", "distance_load", "conditioning", ["bodyweight"], ["Run"]),
+            ex("weighted-plank", "duration_load", "core", ["plate"], ["Brace"]),
+            ex("squat", "reps_load", "squat", ["barbell"], ["Brace"]),
+        ]
+        self.assertEqual(loaded_mode_errors(good), [])
+        cases = {
+            "carry by reps": ex("carry", "reps_load", "carry", ["dumbbell"], [hand]),
+            "carry by time alone": ex("carry", "duration", "carry", ["dumbbell"], [hand]),
+            "carry without a load cue": ex(
+                "carry", "distance_load", "carry", ["dumbbell"], ["Walk tall"]),
+            "bodyweight loaded hold": ex(
+                "hold", "duration_load", "core", ["bodyweight"], ["Brace"]),
+            "distance squat": ex("squat", "distance_load", "squat", ["barbell"], ["Go"]),
+        }
+        for label, row in cases.items():
+            with self.subTest(label):
+                errors = loaded_mode_errors([row])
                 self.assertTrue(any(row["id"] in e for e in errors), errors)
 
     def test_templates_do_not_use_non_training_exercises(self):
@@ -551,7 +674,7 @@ class TemplateContentTest(unittest.TestCase):
                 with self.subTest(msg=f"{tpl['id']} {row['exerciseId']}"):
                     ex = self.exercises[row["exerciseId"]]
                     self.assertEqual(ex["status"], "active")
-                    self.assertIn(ex["mode"], LOGGABLE_MODES)
+                    self.assertIn(ex["mode"], TEMPLATE_MODES)
 
     def test_template_shape(self):
         for tpl in source_templates():
@@ -675,7 +798,7 @@ class ProgramContentTest(unittest.TestCase):
                     for row in self.by_id[day]["exercises"]:
                         ex = self.exercises[row["exerciseId"]]
                         self.assertEqual(ex["status"], "active")
-                        self.assertIn(ex["mode"], LOGGABLE_MODES)
+                        self.assertIn(ex["mode"], TEMPLATE_MODES)
 
     def test_program_shape(self):
         self.assertEqual(program_shape_errors(self.programs, self.by_id), [])

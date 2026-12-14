@@ -15,7 +15,9 @@ MUSCLES = frozenset(
     "lowerBack triceps glutes hamstrings adductors neck hipFlexors".split()
 )
 MUSCLE_GROUPS = frozenset(["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Full body"])
-MODES = frozenset(["reps_load", "reps", "duration", "duration_load"])
+MODES = frozenset(["reps_load", "reps", "duration", "duration_load", "distance_load"])
+# Older builds reject an unknown mode, so distance content needs schema 3.
+DISTANCE_MIN_SCHEMA = 3
 EQUIPMENT = frozenset(
     "barbell dumbbell kettlebell machine cable band bodyweight bench "
     "pull_up_bar ez_bar trap_bar plate box rings foam_roller other".split()
@@ -69,6 +71,10 @@ def _check_prescription(owner, item, modes, errors):
     label = f"{owner} exercise {ex_id}"
     if ex_id not in modes:
         errors.append(f"{label}: unknown exercise reference")
+        return
+    if modes[ex_id] == "distance_load":
+        # No distance target exists yet, and the phone hides such a template.
+        errors.append(f"{label}: a distance exercise cannot be prescribed in a template")
         return
     if not _in_range(item["sets"], 1, 30):
         errors.append(f"{label}: sets must be 1 to 30")
@@ -179,6 +185,15 @@ def validate_snapshot(snapshot, lock):
             errors.append(
                 f"{ex['id']}: muscle listed as both primary and secondary: "
                 + ", ".join(both)
+            )
+
+    for ex in snapshot["exercises"]:
+        if ex["mode"] == "distance_load" and min(
+            snapshot["schemaVersion"], snapshot["minAppCatalogSchema"]
+        ) < DISTANCE_MIN_SCHEMA:
+            errors.append(
+                f"{ex['id']}: distance_load needs schema {DISTANCE_MIN_SCHEMA} and "
+                f"minAppCatalogSchema {DISTANCE_MIN_SCHEMA}"
             )
 
     kinds = {}

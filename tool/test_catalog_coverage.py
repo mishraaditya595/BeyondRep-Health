@@ -1,4 +1,4 @@
-"""Checks on the Free Exercise DB coverage map (catalogue releases 6 and 7)."""
+"""Checks on the Free Exercise DB coverage map (catalogue releases 6 to 9)."""
 import json
 import re
 import unittest
@@ -7,12 +7,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 COVERAGE = ROOT / "catalog/coverage/free-exercise-db.json"
-OUTCOMES = {"covered", "alias", "new", "deferred", "stage3", "duplicate"}
+# activity: steady-state cardio, logged as a phone activity, not a set.
+OUTCOMES = {"covered", "alias", "new", "deferred", "stage3", "duplicate", "activity"}
 CATEGORIES = {
     "strength", "powerlifting", "olympic weightlifting", "plyometrics", "stretching",
+    "strongman", "cardio",
 }
 KEYS = {"source", "category", "outcome", "target", "alias", "note", "borderline"}
-NEEDS_NOTE = {"deferred", "stage3", "duplicate"}
+NEEDS_NOTE = {"deferred", "stage3", "duplicate", "activity"}
 EXPECTED_COUNTS = {
     "strength": 584,
     "powerlifting": 38,
@@ -122,6 +124,26 @@ def normalize(text):
     return re.sub(r"\s+", " ", text)
 
 
+def row_errors(row):
+    """Shape rules for one coverage row."""
+    errors = []
+    if set(row) != KEYS:
+        return [f"keys {sorted(row)}"]
+    if row["outcome"] not in OUTCOMES:
+        errors.append(f"unknown outcome {row['outcome']}")
+    if row["category"] not in CATEGORIES:
+        errors.append(f"unknown category {row['category']}")
+    if not isinstance(row["borderline"], bool):
+        errors.append("borderline must be true or false")
+    if (row["outcome"] in NEEDS_NOTE or row["borderline"] is True) and not (
+        row["note"] or ""
+    ).strip():
+        errors.append("note required")
+    if row["outcome"] == "activity" and row["category"] != "cardio":
+        errors.append("only cardio rows are logged as an activity")
+    return errors
+
+
 class CoverageMapTest(unittest.TestCase):
     def test_query_port_matches_non_training_rows(self):
         stretch = {
@@ -156,14 +178,30 @@ class CoverageMapTest(unittest.TestCase):
         sources = set()
         for row in rows:
             with self.subTest(row.get("source")):
-                self.assertEqual(set(row), KEYS)
-                self.assertIn(row["outcome"], OUTCOMES)
-                self.assertIn(row["category"], CATEGORIES)
+                self.assertEqual(row_errors(row), [])
                 self.assertNotIn(row["source"], sources, "duplicate source")
                 sources.add(row["source"])
-                self.assertIsInstance(row["borderline"], bool)
-                if row["outcome"] in NEEDS_NOTE or row["borderline"]:
-                    self.assertTrue((row["note"] or "").strip(), "note required")
+
+    def test_row_errors_reject_bad_fixtures(self):
+        good = {
+            "source": "Treadmill", "category": "cardio", "outcome": "activity",
+            "target": None, "alias": None, "note": "Log it as a Run activity",
+            "borderline": False,
+        }
+        self.assertEqual(row_errors(good), [])
+        for change, text in (
+            ({"note": ""}, "note"),
+            ({"note": None}, "note"),
+            ({"category": "strength"}, "cardio"),
+            ({"category": "aerobics"}, "category"),
+            ({"outcome": "maybe"}, "outcome"),
+            ({"borderline": "no"}, "borderline"),
+        ):
+            with self.subTest(change=change):
+                errors = row_errors({**good, **change})
+                self.assertTrue(any(text in e for e in errors), errors)
+        extra = {**good, "extra": 1}
+        self.assertTrue(row_errors(extra))
 
     def test_coverage_targets_exist_and_carry_aliases(self):
         by_id = exercises()

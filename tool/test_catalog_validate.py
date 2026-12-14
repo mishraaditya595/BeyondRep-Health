@@ -459,6 +459,56 @@ class ValidatorTest(unittest.TestCase):
         self.assertTrue(has_error(errors, "template tpl.test"))
         self.assertTrue(has_error(errors, "non-training exercise builtin.v1.hamstring-stretch"))
 
+    def distance_snapshot(self, schema=3, minimum=3):
+        def f(s):
+            s["schemaVersion"] = schema
+            s["minAppCatalogSchema"] = minimum
+            s["exercises"].append({
+                "id": "builtin.v1.sled-push",
+                "name": "Sled push",
+                "aliases": [],
+                "muscleGroup": "Legs",
+                "primaryMuscles": ["quads", "glutes"],
+                "secondaryMuscles": [],
+                "equipment": ["other"],
+                "category": "conditioning",
+                "mode": "distance_load",
+                "cues": ["Use a sled on a clear lane"],
+                "status": "active",
+            })
+
+        return mutated(f)
+
+    def test_distance_load_is_a_known_mode_from_schema_3(self):
+        self.assertIn("distance_load", catalog_validate.MODES)
+        self.assertEqual(validate_snapshot(self.distance_snapshot(), EMPTY_LOCK), [])
+
+    def test_distance_load_needs_schema_and_min_app_schema_3(self):
+        for schema, minimum in ((2, 2), (3, 2), (2, 3)):
+            with self.subTest(schema=schema, minimum=minimum):
+                errors = validate_snapshot(
+                    self.distance_snapshot(schema, minimum), EMPTY_LOCK
+                )
+                self.assertTrue(has_error(errors, "builtin.v1.sled-push"), errors)
+                self.assertTrue(has_error(errors, "schema 3"), errors)
+
+    def test_duration_load_needs_no_bump(self):
+        snap = mutated(lambda s: s["exercises"][1].update(mode="duration_load"))
+        snap["minAppCatalogSchema"] = 2
+        self.assertEqual(validate_snapshot(snap, EMPTY_LOCK), [])
+
+    def test_template_cannot_prescribe_a_distance_exercise(self):
+        snap = self.distance_snapshot()
+        snap["templates"][0]["exercises"].append(
+            {"exerciseId": "builtin.v1.sled-push", "sets": 3, "restSeconds": 90}
+        )
+        errors = validate_snapshot(snap, EMPTY_LOCK)
+        self.assertEqual(
+            errors,
+            ["template tpl.test exercise builtin.v1.sled-push: "
+             "a distance exercise cannot be prescribed in a template"],
+        )
+
     def test_mode_change_against_lock(self):
         lock = lock_with(exercises={"builtin.v1.squat": "reps"})
         snap = valid_snapshot()
