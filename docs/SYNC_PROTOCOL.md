@@ -193,7 +193,7 @@ it; the payload and contract are unchanged.
   through unchanged.
 - A completed distance set counts as a completed working set. It adds no
   volume and is not a loaded set, even with a `load_grams` (carry load,
-  recorded per hand), because volume and the weighted-set load rule use only
+  per hand or in total as the exercise's cue says), because volume and the weighted-set load rule use only
   sets with `reps`; so a carry or sled set on weighted equipment needs no
   load. It cannot carry `drops`, which need `reps`.
 - Deploy order: the migration
