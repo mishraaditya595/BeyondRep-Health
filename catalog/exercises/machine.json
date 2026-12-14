@@ -1278,11 +1278,11 @@
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
-      "lats",
-      "quads"
+      "quads",
+      "glutes",
+      "lats"
     ],
     "secondaryMuscles": [
-      "glutes",
       "hamstrings",
       "biceps",
       "traps"
