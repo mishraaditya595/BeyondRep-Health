@@ -96,8 +96,9 @@ def _check_one(path, release, entry, lock):
             errors.append(f"{name}: {label} is {value!r}, expected {want!r}")
     expected = lock_entry(snapshot, sha)
     if entry is not None:
-        # Releases 1 to 4 predate the recorded schema versions.
-        for key in ("schemaVersion", "minAppCatalogSchema"):
+        # Releases 1 to 4 predate the recorded schema versions, and
+        # releases 1 to 6 predate the recorded non-training ids.
+        for key in ("schemaVersion", "minAppCatalogSchema", "nonTraining"):
             if key not in entry:
                 expected.pop(key)
     if entry is not None and entry != expected:
@@ -174,6 +175,13 @@ class CatalogMigrationsTest(unittest.TestCase):
         tmp = self.copy_migrations()
         lock = json.loads(json.dumps(self.lock))
         lock["releases"][2]["sha256"] = "1" * 64
+        errors = check_migrations(tmp, lock)
+        self.assertTrue(any("releases.lock.json" in e for e in errors), errors)
+
+    def test_lock_non_training_that_disagrees_is_caught(self):
+        tmp = self.copy_migrations()
+        lock = json.loads(json.dumps(self.lock))
+        lock["releases"][-1]["nonTraining"] = ["builtin.v1.squat"]
         errors = check_migrations(tmp, lock)
         self.assertTrue(any("releases.lock.json" in e for e in errors), errors)
 

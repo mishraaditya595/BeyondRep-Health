@@ -581,8 +581,9 @@ class PublishedReleaseTest(unittest.TestCase):
                 self.assertEqual(snapshot["release"], number)
                 self.assertEqual(snapshot["publishedAt"], call_at)
                 expected = lock_entry(snapshot, sha)
-                # Releases 1 to 4 predate the recorded schema versions.
-                for key in ("schemaVersion", "minAppCatalogSchema"):
+                # Releases 1 to 4 predate the recorded schema versions, and
+                # releases 1 to 6 predate the recorded non-training ids.
+                for key in ("schemaVersion", "minAppCatalogSchema", "nonTraining"):
                     if key not in entries[number]:
                         expected.pop(key)
                 self.assertEqual(expected, entries[number])

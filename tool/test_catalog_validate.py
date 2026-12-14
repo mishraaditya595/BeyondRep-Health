@@ -499,6 +499,63 @@ class ValidatorTest(unittest.TestCase):
         self.assertTrue(has_error(errors, "tpl.test"))
         self.assertTrue(has_error(errors, "kind"))
 
+    def test_training_id_cannot_become_non_training(self):
+        lock = lock_with(
+            exercises={"builtin.v1.squat": "reps_load", "builtin.v1.plank": "duration"},
+            nonTraining=[],
+        )
+        snap = mutated(lambda s: s["exercises"][1].update(
+            category="mobility", primaryMuscles=[]))
+        snap["release"] = 2
+        errors = validate_snapshot(snap, lock)
+        self.assertIn(
+            "builtin.v1.plank: non-training status changed; use a new id", errors
+        )
+
+    def test_old_lock_entries_without_the_key_lock_ids_as_training(self):
+        lock = lock_with(
+            exercises={"builtin.v1.squat": "reps_load", "builtin.v1.plank": "duration"}
+        )
+        snap = mutated(lambda s: s["exercises"][1].update(
+            category="mobility", primaryMuscles=[]))
+        snap["release"] = 2
+        errors = validate_snapshot(snap, lock)
+        self.assertIn(
+            "builtin.v1.plank: non-training status changed; use a new id", errors
+        )
+
+    def test_non_training_id_cannot_become_training(self):
+        lock = lock_with(
+            exercises={
+                "builtin.v1.squat": "reps_load",
+                "builtin.v1.plank": "duration",
+                "builtin.v1.hamstring-stretch": "duration",
+            },
+            nonTraining=["builtin.v1.hamstring-stretch"],
+        )
+        snap = with_mobility(
+            category="core", primaryMuscles=["hamstrings"], muscleGroup="Legs")
+        del snap["exercises"][2]["targetMuscles"]
+        snap["release"] = 2
+        errors = validate_snapshot(snap, lock)
+        self.assertIn(
+            "builtin.v1.hamstring-stretch: non-training status changed; use a new id",
+            errors,
+        )
+
+    def test_unchanged_non_training_status_passes_the_lock(self):
+        lock = lock_with(
+            exercises={
+                "builtin.v1.squat": "reps_load",
+                "builtin.v1.plank": "duration",
+                "builtin.v1.hamstring-stretch": "duration",
+            },
+            nonTraining=["builtin.v1.hamstring-stretch"],
+        )
+        snap = with_mobility()
+        snap["release"] = 2
+        self.assertEqual(validate_snapshot(snap, lock), [])
+
     def test_release_must_exceed_lock(self):
         lock = lock_with(
             exercises={"builtin.v1.squat": "reps_load", "builtin.v1.plank": "duration"}
