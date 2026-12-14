@@ -21,6 +21,8 @@ EXPECTED_COUNTS = {
     "olympic weightlifting": 35,
     "plyometrics": 61,
     "stretching": 123,
+    "strongman": 21,
+    "cardio": 25,
 }
 # Self-massage rows that need a stick or a ball rather than a foam roller.
 SMR_WITHOUT_FOAM_ROLLER = {"Anterior Tibialis-SMR", "Foot-SMR", "Neck-SMR"}
@@ -35,6 +37,34 @@ NEW_MUSCLE_ROWS = {
     "Lying Face Down Plate Neck Resistance": "neck",
     "Lying Face Up Plate Neck Resistance": "neck",
     "Seated Head Harness Neck Resistance": "neck",
+}
+# Left out on purpose (each row's note says why).
+DEFERRED = {
+    "Smith Machine Reverse Calf Raises",
+    "Carioca Quick Step",
+    "Heavy Bag Thrust",
+    "Kneeling Arm Drill",
+    "Linear 3-Part Start Technique",
+    "Linear Acceleration Wall Drill",
+    "London Bridges",
+    "Moving Claw Series",
+    "Single-Cone Sprint Drill",
+    "Forward Drag with Press",
+    "Power Stairs",
+}
+# Carries, sleds and rowing by distance: release 9 (schema 3) resolves them.
+WAIT_FOR_RELEASE_9 = {
+    "Backward Drag",
+    "Bear Crawl Sled Drags",
+    "Conan's Wheel",
+    "Farmer's Walk",
+    "Prowler Sprint",
+    "Rickshaw Carry",
+    "Rowing, Stationary",
+    "Sled Drag - Harness",
+    "Sled Overhead Backward Walk",
+    "Sled Push",
+    "Yoke Walk",
 }
 # Timed non-training rows from the strength and plyometrics lists.
 MOBILITY_ROWS = {"Balance Board", "Downward Facing Balance", "Isometric Chest Squeezes"}
@@ -225,7 +255,7 @@ class CoverageMapTest(unittest.TestCase):
 
     def test_coverage_is_complete(self):
         rows = coverage_rows()
-        self.assertEqual(len(rows), 841)
+        self.assertEqual(len(rows), 887)
         self.assertEqual(Counter(r["category"] for r in rows), EXPECTED_COUNTS)
 
     def test_alias_outcomes_do_not_change_grip_or_implement(self):
@@ -264,9 +294,33 @@ class CoverageMapTest(unittest.TestCase):
                 if len(ids) > 1:
                     self.assertIn(frozenset(ids), SEATED_AND_STANDING, sorted(ids))
 
-    def test_only_the_shin_raise_is_deferred(self):
+    def test_only_the_listed_rows_are_deferred(self):
         deferred = {r["source"] for r in coverage_rows() if r["outcome"] == "deferred"}
-        self.assertEqual(deferred, {"Smith Machine Reverse Calf Raises"})
+        self.assertEqual(deferred, DEFERRED)
+
+    def test_only_distance_rows_wait_for_release_9(self):
+        waiting = {r["source"] for r in coverage_rows() if r["outcome"] == "stage3"}
+        self.assertEqual(waiting, WAIT_FOR_RELEASE_9)
+
+    def test_steady_cardio_is_an_activity(self):
+        rows = [r for r in coverage_rows() if r["category"] == "cardio"]
+        activity = {r["source"] for r in rows if r["outcome"] == "activity"}
+        self.assertEqual(len(activity), 19)
+        for row in rows:
+            if row["outcome"] == "activity":
+                with self.subTest(row["source"]):
+                    self.assertRegex(row["note"], r"log it as an? [A-Z]")
+
+    def test_strongman_and_conditioning_rows_land_on_their_mode(self):
+        by_id = exercises()
+        for row in coverage_rows():
+            if row["category"] not in ("strongman", "cardio") or row["target"] is None:
+                continue
+            with self.subTest(row["source"]):
+                ex = by_id[row["target"]]
+                self.assertNotEqual(ex["category"], "mobility")
+                self.assertIn(ex["mode"], ("reps_load", "duration", "duration_load",
+                                           "distance_load"))
 
     def test_new_muscle_rows_train_that_muscle(self):
         rows = {r["source"]: r for r in coverage_rows()}
