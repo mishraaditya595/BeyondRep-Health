@@ -8,6 +8,8 @@ import 'package:beyondrep/features/catalog/domain/catalog_programs.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_templates.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'frozen_catalog_parser_2026_12.dart' as frozen;
+
 Map<String, Object?> exercise(String id, {String mode = 'reps_load'}) => {
   'id': id,
   'name': 'Name of $id',
@@ -890,12 +892,8 @@ void main() {
 
     test('older builds hide every mobility row and still accept the '
         'snapshot', () {
-      // The vocabularies and hide rule of builds before non-training
-      // exercises (catalog_parser.dart at 49dac0e).
-      const oldGroups = {'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'};
-      bool oldHides(Map<String, Object?> row) =>
-          !oldGroups.contains(row['muscleGroup']) ||
-          (row['primaryMuscles']! as List).isEmpty;
+      // Parsed by a frozen copy of the parser before non-training exercises
+      // (catalog_parser.dart at 49dac0e), as an installed older build would.
       final rows = [
         stretch(),
         stretch(extra: {'muscleGroup': 'Full body'}),
@@ -904,16 +902,31 @@ void main() {
             'equipment': ['foam_roller'],
           },
         ),
+        stretch(
+          extra: {
+            'muscleGroup': 'Full body',
+            'equipment': ['foam_roller'],
+            'targetMuscles': ['quads', 'glutes', 'calves'],
+          },
+        ),
       ];
-      for (final row in rows) {
-        expect(oldHides(row), isTrue);
-      }
-      final json = validSnapshot();
+      final json = validSnapshot()
+        ..['schemaVersion'] = 2
+        ..['minAppCatalogSchema'] = 2
+        ..['release'] = 7;
       (json['exercises']! as List).addAll(<Map<String, Object?>>[
         for (final (i, row) in rows.indexed)
           {...row, 'id': 'builtin.v1.mobility-$i'},
       ]);
-      expect(() => parseCatalogSnapshot(json), returnsNormally);
+      late final CatalogSnapshot old;
+      expect(() => old = frozen.parseCatalogSnapshot(json), returnsNormally);
+      final byId = {for (final e in old.exercises) e.id: e};
+      for (var i = 0; i < rows.length; i++) {
+        expect(byId['builtin.v1.mobility-$i']!.retired, isTrue, reason: '$i');
+      }
+      expect(byId['builtin.v1.squat']!.retired, isFalse);
+      expect(byId['builtin.v1.plank']!.retired, isFalse);
+      expect(old.templates.single.retired, isFalse);
     });
   });
 }
