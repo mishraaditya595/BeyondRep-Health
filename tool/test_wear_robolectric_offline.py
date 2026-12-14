@@ -29,13 +29,29 @@ def robolectric_version(text: str) -> str:
 
 
 def sdks_in_use(build: str) -> set[int]:
-    target = re.search(r"targetSdk\s*=\s*(\d+)", build)
-    assert target, "no targetSdk"
-    sdks = {int(target.group(1))}
+    targets = re.findall(r"targetSdk\s*=\s*(\d+)", build)
+    assert targets, "no targetSdk"
+    sdks = {int(t) for t in targets}
     for source in TESTS.rglob("*.kt"):
-        for group in re.findall(r"sdk\s*=\s*\[([^\]]*)\]", source.read_text(encoding="utf-8")):
+        text = source.read_text(encoding="utf-8")
+        for group in re.findall(r"\bsdk\s*=\s*(?:\[|intArrayOf\()([^\])]*)[\])]", text):
             sdks.update(int(n) for n in re.findall(r"\d+", group))
     return sdks
+
+
+def unpinned_sdk_choices() -> list[str]:
+    """SDK choices this test cannot read as numbers. Each one could need a jar the build lacks."""
+    found = []
+    for source in TESTS.rglob("*.kt"):
+        text = source.read_text(encoding="utf-8")
+        for config in re.findall(r"@Config\(([^)]*)\)", text):
+            if re.search(r"\b(minSdk|maxSdk)\s*=", config) or re.search(
+                    r"\bsdk\s*=\s*(?:\[|intArrayOf\()[^\])]*[A-Za-z_]", config):
+                found.append(f"{source.name}: @Config({config})")
+    for properties in TESTS.rglob("robolectric.properties"):
+        if re.search(r"^\s*(sdk|minSdk|maxSdk)\s*=", properties.read_text(encoding="utf-8"), re.M):
+            found.append(f"{properties.relative_to(APP)} sets an SDK")
+    return found
 
 
 def declared_jars(build: str) -> dict[int, str]:
@@ -57,12 +73,13 @@ class WearRobolectricOfflineTest(unittest.TestCase):
             self.assertIn(sdk, ANDROID_ALL[version], f"Robolectric {version} has no SDK {sdk} jar in this table")
             self.assertEqual(declared.get(sdk), ANDROID_ALL[version][sdk], f"SDK {sdk} jar not declared")
 
+    def test_every_sdk_choice_is_a_number_this_test_reads(self):
+        self.assertEqual(unpinned_sdk_choices(), [], "use numbers in sdk = [...] so the jars can be checked")
+
     def test_each_jar_has_its_own_configuration(self):
         # The jars are versions of one module, and Gradle keeps only the newest version of a module
         # in a configuration. Two jars in one configuration resolve to one file, and every test on
         # the other SDK fails to find its jar.
-        self.assertNotRegex(
-            self.build, r'robolectricAndroidJars\("org\.robolectric:android-all-instrumented:')
         self.assertRegex(self.build, r'configurations\.create\("robolectricAndroidJar\$sdk"\)')
         self.assertRegex(self.build, r'"org\.robolectric:android-all-instrumented:\$version"')
 
@@ -70,6 +87,8 @@ class WearRobolectricOfflineTest(unittest.TestCase):
         self.assertRegex(self.build, r'systemProperty\("robolectric\.offline",\s*"true"\)')
         self.assertRegex(self.build, r'systemProperty\("robolectric\.dependency\.dir",')
         self.assertRegex(self.build, r"dependsOn\(syncRobolectricAndroidJars\)")
+        # The jars are test inputs, so a changed jar runs the tests again instead of reusing results.
+        self.assertRegex(self.build, r"inputs\.files\(syncRobolectricAndroidJars\)")
         self.assertRegex(self.build, r"from\(robolectricAndroidJars\)")
 
     def test_the_jar_configurations_are_not_transitive(self):

@@ -160,7 +160,8 @@ class WatchScreensTest {
      * state reaches the main thread only when the test lets the main looper run. Without this wait,
      * that stale signed-out state can be the one the screens first compose with, and a link opened
      * while the sign-in screen shows is dropped (as on a real watch), so the test times out. Link
-     * tests wait until the saved data has reached the state before they open the link.
+     * tests wait until the state is signed in before they open the link. It may not hold the health
+     * yet; the screen the link opens shows it when it arrives.
      */
     private fun awaitReady() = compose.waitUntil(5_000) { viewModel.ui.value is WatchUi.Ready }
 

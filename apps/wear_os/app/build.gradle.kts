@@ -111,7 +111,7 @@ android {
 // Robolectric reads one Android jar per SDK the tests run on (targetSdk, and each
 // @Config(sdk = [...])). Left alone it downloads them from Maven Central into ~/.m2 while the
 // tests run, which CI does not cache, and a refused download fails most of the suite. Gradle
-// resolves them here instead (cached by CI with the rest of ~/.gradle) and the tests read them
+// resolves them here instead (with ~/.gradle, which CI caches from main runs) and the tests read them
 // offline. tool/test_wear_robolectric_offline.py pins the list; on a Robolectric upgrade, take the
 // versions from that release's DefaultSdkProvider.
 val robolectricAndroidAll = mapOf(
@@ -133,6 +133,9 @@ val syncRobolectricAndroidJars by tasks.registering(Sync::class) {
 }
 tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricAndroidJars)
+    // The jars are inputs, so a changed jar runs the tests again instead of reusing results.
+    inputs.files(syncRobolectricAndroidJars).withPropertyName("robolectricAndroidJars")
+        .withNormalizer(ClasspathNormalizer::class)
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricJarDir.get().asFile.absolutePath)
 }
