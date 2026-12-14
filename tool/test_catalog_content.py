@@ -731,6 +731,25 @@ class ProgramContentTest(unittest.TestCase):
         self.assertNotEqual(orphan_template_errors([], [tpl]), [])
 
 
+# Releases 1 to 4 predate the recorded schema versions, and releases 1 to 6
+# predate the recorded non-training ids; later entries must carry them.
+_LAST_RELEASE_WITHOUT = {
+    "schemaVersion": 4,
+    "minAppCatalogSchema": 4,
+    "nonTraining": 6,
+}
+
+
+def expected_lock_entry(snapshot, sha, entry):
+    """The lock entry `snapshot` should have, leaving out a key that `entry`
+    lacks only where its release predates that key."""
+    expected = lock_entry(snapshot, sha)
+    for key, last in _LAST_RELEASE_WITHOUT.items():
+        if key not in entry and snapshot["release"] <= last:
+            expected.pop(key)
+    return expected
+
+
 class PublishedReleaseTest(unittest.TestCase):
     """Each committed release migration must be exactly what the lock records."""
 
@@ -741,6 +760,25 @@ class PublishedReleaseTest(unittest.TestCase):
             self.assertNotIn(number, found, f"two migrations publish release {number}")
             found[number] = path
         return found
+
+    def test_only_releases_up_to_6_may_lack_non_training(self):
+        snapshot = {
+            "release": 6,
+            "schemaVersion": 2,
+            "minAppCatalogSchema": 1,
+            "exercises": [
+                {"id": "builtin.v1.squat", "mode": "reps_load",
+                 "status": "active", "category": "squat"},
+            ],
+            "templates": [],
+            "programs": [],
+        }
+        entry = lock_entry(snapshot, "0" * 64)
+        entry.pop("nonTraining")
+        self.assertEqual(expected_lock_entry(snapshot, "0" * 64, entry), entry)
+        seven = {**snapshot, "release": 7}
+        entry7 = {**entry, "release": 7}
+        self.assertNotEqual(expected_lock_entry(seven, "0" * 64, entry7), entry7)
 
     def test_release_migrations_match_lock_one_to_one(self):
         lock = load_lock(ROOT / "catalog/releases.lock.json")
@@ -768,13 +806,10 @@ class PublishedReleaseTest(unittest.TestCase):
                 self.assertEqual(size, int(call_size))
                 self.assertEqual(snapshot["release"], number)
                 self.assertEqual(snapshot["publishedAt"], call_at)
-                expected = lock_entry(snapshot, sha)
-                # Releases 1 to 4 predate the recorded schema versions, and
-                # releases 1 to 6 predate the recorded non-training ids.
-                for key in ("schemaVersion", "minAppCatalogSchema", "nonTraining"):
-                    if key not in entries[number]:
-                        expected.pop(key)
-                self.assertEqual(expected, entries[number])
+                self.assertEqual(
+                    expected_lock_entry(snapshot, sha, entries[number]),
+                    entries[number],
+                )
 
 
 if __name__ == "__main__":
