@@ -222,6 +222,20 @@ public struct HeldWatchWeek: Equatable {
         boundKey == accountKey ? week : nil
     }
 
+    /// Whether the app reads the week again: nothing is held for
+    /// [accountKey] and today's local date, the app opened since the last
+    /// read ([readAt] nil) or that read is [interval] old. Past days change
+    /// rarely, so the 5-minute foreground refresh does not re-read them.
+    public static func readIsDue(
+        held: HeldWatchWeek?, accountKey: String, readAt: Date?, now: Date, timeZone: TimeZone,
+        interval: TimeInterval = 15 * 60
+    ) -> Bool {
+        guard let held, let readAt, held.accountKey == accountKey,
+            held.week.localDate == LocalDay.string(now, calendar: LocalDay.calendar(timeZone))
+        else { return true }
+        return now.timeIntervalSince(readAt) >= interval
+    }
+
     /// The held week after a new read. When the sleep ([.asleep]) or steps
     /// query in [failed] returned an error, that part keeps what is held now
     /// for the same account and local date; anything else is the new read.

@@ -110,12 +110,15 @@ final class HealthGlanceReader {
     /// The detail screens' week: sleep from noon 7 days before today's
     /// midnight (the window of the oldest night shown) and each local day's
     /// steps for the 6 days before today. Never earlier than HealthKit's
-    /// `earliestPermittedSampleDate`; `WatchHealthDerivation.week` drops the
-    /// days that start before it. `failed` names a query that returned an
+    /// `earliestPermittedSampleDate`; `WatchHealthDerivation.week` drops what
+    /// could be partial because of it. `failed` names a query that returned an
     /// error (`.asleep` for sleep, `.steps`), so the app keeps what it holds.
     func readWeek(now: Date, timeZone: TimeZone) async -> (week: WatchWeek, failed: Set<WatchHealthField>) {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
+        let calendar: Calendar = {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            return calendar
+        }()
         let midnight = calendar.startOfDay(for: now)
         let oldestDay = calendar.date(byAdding: .day, value: -6, to: midnight) ?? midnight
         let dayBefore = calendar.date(byAdding: .day, value: -1, to: oldestDay) ?? oldestDay
@@ -123,7 +126,7 @@ final class HealthGlanceReader {
         let earliest = store.earliestPermittedSampleDate()
 
         async let sleepSamples = self.samples(HKCategoryType(.sleepAnalysis), from: max(noonBefore, earliest), to: now)
-        async let steps = self.dailySteps(from: oldestDay, to: midnight, calendar: calendar)
+        async let steps = self.dailySteps(from: oldestDay, to: midnight)
         let sleepRead = await sleepSamples
         let stepsRead = await steps
         var failed = Set<WatchHealthField>()
@@ -138,7 +141,7 @@ final class HealthGlanceReader {
     /// Each local day's step total from [start] to [end] (both local midnights), summed by
     /// HealthKit; a day without samples is left out. Nil when the query returned an error other
     /// than no data.
-    private func dailySteps(from start: Date, to end: Date, calendar: Calendar) async -> [DaySteps]? {
+    private func dailySteps(from start: Date, to end: Date) async -> [DaySteps]? {
         guard HKHealthStore.isHealthDataAvailable() else { return nil }
         guard start < end else { return [] }
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])

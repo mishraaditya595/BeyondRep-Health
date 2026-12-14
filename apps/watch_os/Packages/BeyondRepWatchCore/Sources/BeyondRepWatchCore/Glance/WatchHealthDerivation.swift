@@ -179,9 +179,10 @@ public enum WatchHealthDerivation {
     /// the 7 local days ending today (by `buildNights`, so the same night the
     /// phone picks), last night's stages when it has deep or REM sleep, and
     /// the steps of the 6 days before today. A 0 total is missing. With
-    /// [earliest] (HealthKit's `earliestPermittedSampleDate`), a day whose
-    /// read could start before it is left out: a night whose window (from
-    /// noon the day before) or a steps day that begins earlier may be partial.
+    /// [earliest] (HealthKit's `earliestPermittedSampleDate`), what could be
+    /// partial is left out: a night starting less than the session gap after
+    /// it (an earlier segment could have joined it) and a steps day that
+    /// begins before it.
     public static func week(
         sleep: [SleepSample], dailySteps: [DaySteps], now: Date, timeZone: TimeZone, earliest: Date? = nil
     ) -> WatchWeek {
@@ -190,23 +191,20 @@ public enum WatchHealthDerivation {
         let today = LocalDay.string(now, calendar: calendar)
         // Local date -> how many days before today, for the 7 days ending today.
         var back: [String: Int] = [:]
-        var readable: Set<String> = []
         for days in 0...6 {
             guard let start = calendar.date(byAdding: .day, value: -days, to: midnight) else { continue }
-            let key = LocalDay.string(start, calendar: calendar)
-            back[key] = days
-            let dayBefore = calendar.date(byAdding: .day, value: -1, to: start) ?? start
-            let nightWindow = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: dayBefore) ?? dayBefore
-            if earliest.map({ nightWindow >= $0 }) ?? true { readable.insert(key) }
+            back[LocalDay.string(start, calendar: calendar)] = days
         }
 
-        let nights = buildNights(sleep, calendar: calendar)
+        let nights = buildNights(sleep, calendar: calendar).filter { _, night in
+            earliest.map { night.start.addingTimeInterval(-sessionGap) >= $0 } ?? true
+        }
         var asleep: [String: Int] = [:]
-        for (date, night) in nights where back[date] != nil && readable.contains(date) {
+        for (date, night) in nights where back[date] != nil {
             if let minutes = night.asleep.nonZero { asleep[date] = minutes }
         }
         var stages: SleepStages?
-        if let last = nights[today], readable.contains(today), last.deep + last.rem > 0 {
+        if let last = nights[today], last.deep + last.rem > 0 {
             stages = SleepStages(deep: last.deep, core: last.light, rem: last.rem, awake: last.awake)
         }
 
