@@ -14,11 +14,11 @@ MUSCLES = frozenset(
     "chest shoulders biceps forearms abs obliques quads calves traps lats "
     "lowerBack triceps glutes hamstrings adductors neck hipFlexors".split()
 )
-MUSCLE_GROUPS = frozenset("Chest Back Legs Shoulders Arms Core".split())
+MUSCLE_GROUPS = frozenset(["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Full body"])
 MODES = frozenset(["reps_load", "reps", "duration", "duration_load"])
 EQUIPMENT = frozenset(
     "barbell dumbbell kettlebell machine cable band bodyweight bench "
-    "pull_up_bar ez_bar trap_bar plate box rings other".split()
+    "pull_up_bar ez_bar trap_bar plate box rings foam_roller other".split()
 )
 CATEGORIES = frozenset(
     "squat hinge lunge push_horizontal push_vertical pull_horizontal "
@@ -185,6 +185,9 @@ def validate_snapshot(snapshot, lock):
             kinds[item_id] = kind
 
     modes = {ex["id"]: ex["mode"] for ex in snapshot["exercises"]}
+    non_training = {
+        ex["id"] for ex in snapshot["exercises"] if ex["category"] == "mobility"
+    }
     retired = {ex["id"] for ex in snapshot["exercises"] if ex["status"] == "retired"}
     templates = {t["id"] for t in snapshot["templates"]}
     retired_templates = {
@@ -196,6 +199,11 @@ def validate_snapshot(snapshot, lock):
             if item["exerciseId"] in retired:
                 errors.append(
                     f"template {template['id']}: references retired exercise "
+                    f"{item['exerciseId']}"
+                )
+            if item["exerciseId"] in non_training:
+                errors.append(
+                    f"template {template['id']}: uses non-training exercise "
                     f"{item['exerciseId']}"
                 )
             _check_prescription(f"template {template['id']}", item, modes, errors)

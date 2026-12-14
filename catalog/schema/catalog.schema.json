@@ -46,14 +46,14 @@
       ]
     },
     "muscleGroup": {
-      "enum": ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core"]
+      "enum": ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Full body"]
     },
     "mode": { "enum": ["reps_load", "reps", "duration", "duration_load"] },
     "equipment": {
       "enum": [
         "barbell", "dumbbell", "kettlebell", "machine", "cable", "band",
         "bodyweight", "bench", "pull_up_bar", "ez_bar", "trap_bar", "plate",
-        "box", "rings", "other"
+        "box", "rings", "foam_roller", "other"
       ]
     },
     "category": {
@@ -83,12 +83,18 @@
         "muscleGroup": { "$ref": "#/$defs/muscleGroup" },
         "primaryMuscles": {
           "type": "array",
-          "minItems": 1,
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/muscle" }
         },
         "secondaryMuscles": {
           "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/muscle" }
+        },
+        "targetMuscles": {
+          "description": "Mobility (non-training) exercises only: muscles stretched or worked, for display and search.",
+          "type": "array",
+          "maxItems": 3,
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/muscle" }
         },
@@ -106,6 +112,24 @@
           "items": { "type": "string", "minLength": 1, "maxLength": 160 }
         },
         "status": { "enum": ["active", "retired"] }
+      },
+      "if": {
+        "properties": { "category": { "const": "mobility" } },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "mode": { "const": "duration" },
+          "primaryMuscles": { "maxItems": 0 },
+          "secondaryMuscles": { "maxItems": 0 }
+        }
+      },
+      "else": {
+        "properties": {
+          "primaryMuscles": { "minItems": 1 },
+          "muscleGroup": { "not": { "const": "Full body" } }
+        },
+        "not": { "required": ["targetMuscles"] }
       }
     },
     "prescription": {
