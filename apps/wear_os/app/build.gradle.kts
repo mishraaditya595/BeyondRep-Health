@@ -114,9 +114,17 @@ android {
 // resolves them here instead (cached by CI with the rest of ~/.gradle) and the tests read them
 // offline. tool/test_wear_robolectric_offline.py pins the list; on a Robolectric upgrade, take the
 // versions from that release's DefaultSdkProvider.
-val robolectricAndroidJars: Configuration by configurations.creating {
-    isCanBeConsumed = false
-    isTransitive = false
+val robolectricAndroidAll = mapOf(
+    34 to "14-robolectric-10818077-i7",
+    35 to "15-robolectric-12650502-i7",
+)
+// The jars are versions of one module, and Gradle keeps only the newest version of a module in a
+// configuration, so each jar gets a configuration of its own.
+val robolectricAndroidJars = robolectricAndroidAll.map { (sdk, version) ->
+    configurations.create("robolectricAndroidJar$sdk") {
+        isCanBeConsumed = false
+        isTransitive = false
+    }.also { dependencies.add(it.name, "org.robolectric:android-all-instrumented:$version") }
 }
 val robolectricJarDir = layout.buildDirectory.dir("robolectric-android-all")
 val syncRobolectricAndroidJars by tasks.registering(Sync::class) {
@@ -164,8 +172,6 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
-    robolectricAndroidJars("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
-    robolectricAndroidJars("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     testImplementation(platform("androidx.compose:compose-bom:2025.04.01"))

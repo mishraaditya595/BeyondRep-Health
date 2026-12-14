@@ -6,7 +6,7 @@ Goal: the `wear_os` job in "Mobile and Wear quality" passes on main again. It ha
 
 `:app:testDebugUnitTest` runs on Robolectric 4.14.1. On first use of each SDK it downloads `org.robolectric:android-all-instrumented` from Maven Central into `~/.m2`, which CI does not cache. Each run downloads two large jars (SDK 34 for `@Config(sdk = [34])`, SDK 35 for the rest, from `targetSdk`). When Maven Central refuses (HTTP 429 seen on 2026-12-14), 108 of 127 tests fail in `MavenArtifactFetcher`.
 
-Fix: a `robolectricAndroidJars` Gradle configuration resolves both jars, a `Sync` task copies them to `build/robolectric-android-all`, and every `Test` task depends on it and sets `robolectric.offline=true` and `robolectric.dependency.dir`. Gradle downloads them once (with its own retries) and `setup-gradle` caches them with the rest of `~/.gradle/caches`.
+Fix: one Gradle configuration per jar (`robolectricAndroidJar34`, `robolectricAndroidJar35`, from the `robolectricAndroidAll` map) resolves both jars. They are versions of one module, so a single configuration would keep only the newest one; the first CI run of this PR showed exactly that (every SDK 34 test failed in `LocalDependencyResolver`). Then a `Sync` task copies them to `build/robolectric-android-all`, and every `Test` task depends on it and sets `robolectric.offline=true` and `robolectric.dependency.dir`. Gradle downloads them once (with its own retries) and `setup-gradle` caches them with the rest of `~/.gradle/caches`.
 
 Check first: `tool/test_wear_robolectric_offline.py` pins that every SDK the tests run on (targetSdk and each `@Config(sdk = [...])`) has its jar declared for the Robolectric version in use, and that the tests run offline. Fails before the change.
 

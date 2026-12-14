@@ -38,6 +38,13 @@ def sdks_in_use(build: str) -> set[int]:
     return sdks
 
 
+def declared_jars(build: str) -> dict[int, str]:
+    """The SDK to jar-version map that the build declares (`robolectricAndroidAll`)."""
+    block = re.search(r"val robolectricAndroidAll = mapOf\(([^)]*)\)", build)
+    assert block, "no robolectricAndroidAll map in the build"
+    return {int(sdk): version for sdk, version in re.findall(r'(\d+)\s+to\s+"([^"]+)"', block.group(1))}
+
+
 class WearRobolectricOfflineTest(unittest.TestCase):
     def setUp(self):
         self.build = BUILD.read_text(encoding="utf-8")
@@ -45,11 +52,19 @@ class WearRobolectricOfflineTest(unittest.TestCase):
     def test_every_sdk_in_use_has_its_jar(self):
         version = robolectric_version(self.build)
         self.assertIn(version, ANDROID_ALL, f"add the android-all-instrumented jars of Robolectric {version}")
-        declared = set(re.findall(
-            r'robolectricAndroidJars\("org\.robolectric:android-all-instrumented:([^"]+)"\)', self.build))
+        declared = declared_jars(self.build)
         for sdk in sorted(sdks_in_use(self.build)):
             self.assertIn(sdk, ANDROID_ALL[version], f"Robolectric {version} has no SDK {sdk} jar in this table")
-            self.assertIn(ANDROID_ALL[version][sdk], declared, f"SDK {sdk} jar not declared")
+            self.assertEqual(declared.get(sdk), ANDROID_ALL[version][sdk], f"SDK {sdk} jar not declared")
+
+    def test_each_jar_has_its_own_configuration(self):
+        # The jars are versions of one module, and Gradle keeps only the newest version of a module
+        # in a configuration. Two jars in one configuration resolve to one file, and every test on
+        # the other SDK fails to find its jar.
+        self.assertNotRegex(
+            self.build, r'robolectricAndroidJars\("org\.robolectric:android-all-instrumented:')
+        self.assertRegex(self.build, r'configurations\.create\("robolectricAndroidJar\$sdk"\)')
+        self.assertRegex(self.build, r'"org\.robolectric:android-all-instrumented:\$version"')
 
     def test_tests_run_offline_from_the_synced_jars(self):
         self.assertRegex(self.build, r'systemProperty\("robolectric\.offline",\s*"true"\)')
@@ -57,9 +72,11 @@ class WearRobolectricOfflineTest(unittest.TestCase):
         self.assertRegex(self.build, r"dependsOn\(syncRobolectricAndroidJars\)")
         self.assertRegex(self.build, r"from\(robolectricAndroidJars\)")
 
-    def test_the_jar_configuration_is_not_transitive(self):
+    def test_the_jar_configurations_are_not_transitive(self):
         # The jars are whole Android platforms; their POM dependencies are not needed.
-        self.assertRegex(self.build, r"robolectricAndroidJars[^\n]*by configurations\.creating\s*\{[^}]*isTransitive\s*=\s*false")
+        self.assertRegex(
+            self.build,
+            r'configurations\.create\("robolectricAndroidJar\$sdk"\)\s*\{[^}]*isTransitive\s*=\s*false')
 
 
 if __name__ == "__main__":
