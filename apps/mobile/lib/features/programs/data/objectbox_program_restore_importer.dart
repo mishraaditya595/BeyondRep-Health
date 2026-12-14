@@ -295,21 +295,28 @@ class ObjectBoxProgramRestoreImporter {
   /// asks for the same position again; the cursor does not move. Skips,
   /// notices and outbox entries are never touched, and a pause this build
   /// records stays until the person retries. True when a pause was lifted.
-  bool liftDecodeBlock() => _store.runInTransaction(TxMode.write, () {
-    final row = _cursorEntity();
-    if (row == null || row.decoderLevel >= programRestoreDecoderLevel) {
-      return false;
+  /// A cursor already at this level is only read.
+  bool liftDecodeBlock() {
+    bool needsLift() {
+      final row = _cursorEntity();
+      return row != null && row.decoderLevel < programRestoreDecoderLevel;
     }
-    final lift = row.blockedCode == 'invalid_change';
-    if (lift) {
-      row
-        ..blockedCode = null
-        ..blockedAtMs = null;
-    }
-    row.decoderLevel = programRestoreDecoderLevel;
-    _cursors.put(row);
-    return lift;
-  });
+
+    if (!_store.runInTransaction(TxMode.read, needsLift)) return false;
+    return _store.runInTransaction(TxMode.write, () {
+      if (!needsLift()) return false;
+      final row = _cursorEntity()!;
+      final lift = row.blockedCode == 'invalid_change';
+      if (lift) {
+        row
+          ..blockedCode = null
+          ..blockedAtMs = null;
+      }
+      row.decoderLevel = programRestoreDecoderLevel;
+      _cursors.put(row);
+      return lift;
+    });
+  }
 
   /// Retry: the next pull asks for the same position again.
   void clearBlocked() => _store.runInTransaction(TxMode.write, () {

@@ -690,6 +690,33 @@ void main() {
       expect(importer.readCursor().nextCursor, 3);
     });
 
+    test('at the current level the check opens no write transaction', () {
+      store.box<WorkoutRestoreCursorEntity>().put(
+        WorkoutRestoreCursorEntity(
+          ownerAccountId: accountA,
+          cursorEpoch: epoch,
+          nextCursor: 3,
+          blockedCode: 'unsupported_field',
+          blockedAtMs: 1,
+          decoderLevel: workoutRestoreDecoderLevel,
+        ),
+      );
+      // A write transaction cannot open inside a read one, so this throws
+      // if the check writes when nothing needs lifting.
+      expect(
+        store.runInTransaction(TxMode.read, importer.liftDecodeBlock),
+        isFalse,
+      );
+      expect(importer.readCursor().blockedCode, 'unsupported_field');
+    });
+
+    test('with no cursor the check opens no write transaction', () {
+      expect(
+        store.runInTransaction(TxMode.read, importer.liftDecodeBlock),
+        isFalse,
+      );
+    });
+
     test('a fresh account\'s first pause is not lifted', () async {
       pull.handler = (_, _) =>
           throw const RestoreContractException('unsupported_field');

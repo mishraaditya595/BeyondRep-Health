@@ -1218,6 +1218,28 @@ void main() {
       },
     );
 
+    test('at the current level the check opens no write transaction', () {
+      store.box<ProgramRestoreCursorEntity>().put(
+        ProgramRestoreCursorEntity(
+          ownerAccountId: accountA,
+          blockedCode: 'invalid_change',
+          decoderLevel: programRestoreDecoderLevel,
+        ),
+      );
+      // A write transaction cannot open inside a read one, so this throws
+      // if the check writes when nothing needs lifting.
+      expect(
+        store.runInTransaction(TxMode.read, importer.liftDecodeBlock),
+        isFalse,
+      );
+      expect(importer.readCursor().blockedCode, 'invalid_change');
+      store.box<ProgramRestoreCursorEntity>().removeAll();
+      expect(
+        store.runInTransaction(TxMode.read, importer.liftDecodeBlock),
+        isFalse,
+      );
+    });
+
     test(
       'an older build\'s pause on a carry program lifts and imports it',
       () async {

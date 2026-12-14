@@ -247,25 +247,35 @@ class ObjectBoxWorkoutRestoreImporter {
   /// code), so the next pull asks for the same page again; the cursor does
   /// not move. Conflict pauses, skips and outbox entries are never touched,
   /// and a pause this build records stays until the person retries. True
-  /// when a pause was lifted.
-  bool liftDecodeBlock() => _store.runInTransaction(TxMode.write, () {
-    _checkAccount();
-    final state = _cursorEntity();
-    if (state == null || state.decoderLevel >= workoutRestoreDecoderLevel) {
-      return false;
+  /// when a pause was lifted. A cursor already at this level is only read.
+  bool liftDecodeBlock() {
+    bool needsLift() {
+      final state = _cursorEntity();
+      return state != null && state.decoderLevel < workoutRestoreDecoderLevel;
     }
-    final code = state.blockedCode;
-    final lift =
-        code != null &&
-        (code == 'unsupported_field' || code.startsWith('invalid_'));
-    if (lift) {
-      state.blockedCode = null;
-      state.blockedAtMs = null;
-    }
-    state.decoderLevel = workoutRestoreDecoderLevel;
-    _cursors.put(state);
-    return lift;
-  });
+
+    final needed = _store.runInTransaction(TxMode.read, () {
+      _checkAccount();
+      return needsLift();
+    });
+    if (!needed) return false;
+    return _store.runInTransaction(TxMode.write, () {
+      _checkAccount();
+      if (!needsLift()) return false;
+      final state = _cursorEntity()!;
+      final code = state.blockedCode;
+      final lift =
+          code != null &&
+          (code == 'unsupported_field' || code.startsWith('invalid_'));
+      if (lift) {
+        state.blockedCode = null;
+        state.blockedAtMs = null;
+      }
+      state.decoderLevel = workoutRestoreDecoderLevel;
+      _cursors.put(state);
+      return lift;
+    });
+  }
 
   /// [afterSeq] and [requestedEpoch] MUST be the arguments used for fetchPage.
   /// The only mutable input is a validated WorkoutRestorePage. This method
