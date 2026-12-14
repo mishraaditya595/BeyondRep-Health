@@ -317,10 +317,9 @@ class ExerciseStyleTest(unittest.TestCase):
 
     @unittest.skipUnless(len(source_exercises()) > 200, "full library not landed yet")
     def test_every_muscle_is_well_covered(self):
-        # Adductors, neck and hip flexors joined the vocabulary after release
-        # 6 and get their content in release 7 (docs/CATALOG.md), so the
-        # five-exercise rule applies to the original 14 muscles only.
-        counts = {m: 0 for m in MUSCLES - NEW_MUSCLES}
+        # All 17 muscles, including adductors, neck and hip flexors from
+        # release 7, are primary in at least 5 active exercises.
+        counts = {m: 0 for m in MUSCLES}
         for ex in source_exercises():
             if ex["status"] == "active":
                 for m in ex["primaryMuscles"]:

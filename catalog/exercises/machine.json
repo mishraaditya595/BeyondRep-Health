@@ -1216,5 +1216,30 @@
       "Lower slowly and finish one side first"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.hip-adduction-machine",
+    "name": "Hip adduction machine",
+    "aliases": [
+      "Thigh adductor",
+      "Seated adduction"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "adductors"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "machine"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Sit upright with the pads on the inside of your knees",
+      "Squeeze your knees together",
+      "Pause when the pads meet",
+      "Let the pads open with control and keep your back against the pad"
+    ],
+    "status": "active"
   }
 ]

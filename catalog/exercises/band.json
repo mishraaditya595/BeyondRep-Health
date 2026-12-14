@@ -646,5 +646,79 @@
       "Return slowly with control"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-hip-adduction",
+    "name": "Band hip adduction",
+    "aliases": [
+      "Band hip adductions"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "adductors"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "band"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Anchor the band low and loop it around the ankle nearest the anchor",
+      "Step away until the band is taut and hold a support",
+      "Sweep the banded leg across in front of your standing foot",
+      "Keep your torso upright and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-hip-flexion",
+    "name": "Band hip flexion",
+    "aliases": [
+      "Hip flexion with band"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hipFlexors"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "band"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Anchor the band low behind you and loop it around one ankle",
+      "Stand tall facing away from the anchor and hold a support if needed",
+      "Drive the knee up to hip height and pause",
+      "Lower with control and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.band-supine-psoas-march",
+    "name": "Band supine psoas march",
+    "aliases": [
+      "Psoas march"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hipFlexors"
+    ],
+    "secondaryMuscles": [
+      "abs"
+    ],
+    "equipment": [
+      "band"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with a mini band around your feet and both knees bent to 90 degrees",
+      "Push one leg out long while the other knee stays above your hip",
+      "Keep your lower back flat and your pelvis still",
+      "Bring the leg back and alternate sides"
+    ],
+    "status": "active"
   }
 ]
