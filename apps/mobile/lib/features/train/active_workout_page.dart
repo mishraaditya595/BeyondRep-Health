@@ -877,11 +877,20 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard>
                     SizedBox(
                       width: SetEditorTile.repsWidth,
                       child: Center(
-                        child: Text(switch (measure) {
-                          ExerciseMeasure.seconds => 'Sec',
-                          ExerciseMeasure.metres => 'm',
-                          ExerciseMeasure.reps => 'Reps',
-                        }, style: head(context)),
+                        child: Text(
+                          switch (measure) {
+                            ExerciseMeasure.seconds => 'Sec',
+                            ExerciseMeasure.metres => 'm',
+                            ExerciseMeasure.reps => 'Reps',
+                          },
+                          // Screen readers say the unit in full.
+                          semanticsLabel: switch (measure) {
+                            ExerciseMeasure.seconds => 'Seconds',
+                            ExerciseMeasure.metres => 'Metres',
+                            ExerciseMeasure.reps => null,
+                          },
+                          style: head(context),
+                        ),
                       ),
                     ),
                     const SizedBox(width: SetEditorTile.gap),

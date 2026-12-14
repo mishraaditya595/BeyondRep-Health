@@ -165,6 +165,24 @@ void main() {
     expect(set.durationSeconds, isNull);
   });
 
+  testWidgets('the m and Sec headers read as Metres and Seconds', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    seed(['farmer', 'hold']);
+    await show(tester);
+    // The header row merges into one label per card, a line per column.
+    expect(
+      tester.getSemantics(find.text('m')).label.split('\n'),
+      allOf(contains('Metres'), isNot(contains('m'))),
+    );
+    expect(
+      tester.getSemantics(find.text('Sec')).label.split('\n'),
+      allOf(contains('Seconds'), isNot(contains('Sec'))),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('a loaded hold card logs load and seconds', (tester) async {
     seed(['hold']);
     await show(tester);
