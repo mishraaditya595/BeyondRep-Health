@@ -905,7 +905,7 @@ void main() {
       expect(snapshot.release, 7);
       expect(snapshot.exercises.where((e) => e.retired), isEmpty);
       final nonTraining = snapshot.exercises.where((e) => e.nonTraining);
-      expect(nonTraining, hasLength(84));
+      expect(nonTraining, hasLength(85));
       for (final exercise in nonTraining) {
         expect(exercise.mode, 'duration', reason: exercise.id);
         expect(exercise.primaryMuscles, isEmpty, reason: exercise.id);

@@ -41,7 +41,7 @@
   domain), commit `1932bd844ae839ec2d9bcdc95be43f49636ee0d4`. The two drawings
   per exercise are re-encoded (360 px WebP) and hosted in Supabase Storage, not
   in this repository. `catalog/images/mapping.json` records which drawing
-  belongs to which exercise; 553 of the 618 exercises (release 7) have one.
+  belongs to which exercise; 549 of the 619 exercises (release 7) have one.
 - The dataset does not document the original artist of the drawings; its
   public-domain status is the upstream maintainer's claim, accepted by the
   owner on 2026-12-11. No text from the dataset is used.

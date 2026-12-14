@@ -4,8 +4,8 @@
 
 ## Release 7 (2026-12-15)
 
-- sha256: 999d5cf9598043c8d8cb3b372e820c4546b6d8e3f3c010c83aa6610f2c8ea0c5
-- 618 exercises, 38 templates, 17 programs
+- sha256: 9c04fc9c4989d681582ae44161fb754ee013423fe685df43caa15ad44673dd13
+- 619 exercises, 38 templates, 17 programs
 
 ## Release 6 (2026-12-08)
 
