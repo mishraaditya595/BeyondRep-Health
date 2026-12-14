@@ -33,6 +33,7 @@ import '../workouts/data/objectbox_workout_outbox.dart';
 import '../sync/workout_upload_coordinator.dart';
 import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/durations.dart';
+import '../workouts/domain/non_training.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/workout_models.dart';
 import 'domain/set_pr_badges.dart';
@@ -652,17 +653,30 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
             ),
             const SizedBox(height: 10),
             for (final set in sets)
-              _setRow(theme, set, badges[set.uuid] ?? const []),
+              _setRow(
+                theme,
+                set,
+                badges[set.uuid] ?? const [],
+                // A warm-up or stretch: numbered sets, never "Warm-up".
+                nonTraining: looksNonTraining(exercise, sets),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _setRow(ThemeData theme, WorkoutSetRecord set, List<PrKind> records) {
+  Widget _setRow(
+    ThemeData theme,
+    WorkoutSetRecord set,
+    List<PrKind> records, {
+    bool nonTraining = false,
+  }) {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor);
     final number = '${set.position + 1}';
+    final warmup = set.kind == WorkoutSetKind.warmup && !nonTraining;
     final leading = switch (set.kind) {
+      _ when nonTraining => Text(number, style: theme.textTheme.bodyMedium),
       WorkoutSetKind.warmup => Text('Warm-up', style: muted),
       WorkoutSetKind.working => Text(number, style: theme.textTheme.bodyMedium),
       _ => Text.rich(
@@ -677,7 +691,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       container: true,
       excludeSemantics: true,
       label:
-          '${set.kind == WorkoutSetKind.warmup ? 'Warm-up' : 'Set $number'}, '
+          '${warmup ? 'Warm-up' : 'Set $number'}, '
           '${_label(set)}'
           '${records.isEmpty ? '' : ', ${records.map((r) => r.label).join(', ')}'}',
       child: Padding(

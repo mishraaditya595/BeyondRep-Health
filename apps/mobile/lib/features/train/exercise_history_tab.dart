@@ -17,15 +17,25 @@ import '../workouts/domain/workout_models.dart';
 /// Past sessions of one exercise, read from the completed-workout history. Its
 /// loading and failure states never block the page.
 class ExerciseHistoryView extends ConsumerWidget {
-  const ExerciseHistoryView({required this.exerciseId, super.key});
+  const ExerciseHistoryView({
+    required this.exerciseId,
+    this.nonTraining = false,
+    super.key,
+  });
 
   final String exerciseId;
+
+  /// A warm-up or stretch: its sets are numbered, never "Warm-up".
+  final bool nonTraining;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(exercisePerformanceProvider(exerciseId));
     return async.when(
-      data: (performance) => ExerciseHistoryTab(performance: performance),
+      data: (performance) => ExerciseHistoryTab(
+        performance: performance,
+        nonTraining: nonTraining,
+      ),
       loading: () => const Padding(
         padding: EdgeInsets.all(24),
         child: Center(child: CircularProgressIndicator()),
@@ -44,9 +54,16 @@ class ExerciseHistoryView extends ConsumerWidget {
 /// the sets of this exercise. Warm-ups are labelled, drops sit under their
 /// set, and a tap opens the whole workout.
 class ExerciseHistoryTab extends ConsumerWidget {
-  const ExerciseHistoryTab({required this.performance, super.key});
+  const ExerciseHistoryTab({
+    required this.performance,
+    this.nonTraining = false,
+    super.key,
+  });
 
   final ExercisePerformance performance;
+
+  /// A warm-up or stretch: timed sets numbered, never "Warm-up".
+  final bool nonTraining;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -65,6 +82,7 @@ class ExerciseHistoryTab extends ConsumerWidget {
         for (final entry in performance.sessions) ...[
           _SessionCard(
             entry: entry,
+            nonTraining: nonTraining,
             when:
                 '${formatDayLabel(_recorded(entry), today: today)} · '
                 '${formatTimeOfDay(_recorded(entry), use24h: use24h)}',
@@ -82,10 +100,15 @@ class ExerciseHistoryTab extends ConsumerWidget {
 }
 
 class _SessionCard extends StatelessWidget {
-  const _SessionCard({required this.entry, required this.when});
+  const _SessionCard({
+    required this.entry,
+    required this.when,
+    required this.nonTraining,
+  });
 
   final ExerciseSessionEntry entry;
   final String when;
+  final bool nonTraining;
 
   @override
   Widget build(BuildContext context) {
@@ -109,10 +132,16 @@ class _SessionCard extends StatelessWidget {
                 Row(
                   children: [
                     SizedBox(width: 64, child: Text('Set', style: muted)),
-                    Expanded(child: Text('Weight & reps', style: muted)),
+                    Expanded(
+                      child: Text(
+                        nonTraining ? 'Time' : 'Weight & reps',
+                        style: muted,
+                      ),
+                    ),
                   ],
                 ),
-                for (final set in entry.sets) _SetRow(set: set),
+                for (final set in entry.sets)
+                  _SetRow(set: set, nonTraining: nonTraining),
               ],
             ),
           ),
@@ -123,9 +152,10 @@ class _SessionCard extends StatelessWidget {
 }
 
 class _SetRow extends StatelessWidget {
-  const _SetRow({required this.set});
+  const _SetRow({required this.set, required this.nonTraining});
 
   final WorkoutSetRecord set;
+  final bool nonTraining;
 
   String _load(int grams) => formatLoadAmount(grams, set.inputUnit);
 
@@ -144,7 +174,7 @@ class _SetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.mutedColor);
-    final warmup = set.kind == WorkoutSetKind.warmup;
+    final warmup = set.kind == WorkoutSetKind.warmup && !nonTraining;
     final drops = set.drops
         .map((d) => 'drop ${_load(d.loadGrams)} $_unit × ${d.reps}')
         .join(', ');
