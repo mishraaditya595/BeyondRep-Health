@@ -518,7 +518,7 @@
  "builtin.v1.smith-machine-incline-press": "Smith_Machine_Incline_Bench_Press",
  "builtin.v1.smith-machine-shoulder-press": "Smith_Machine_Overhead_Shoulder_Press",
  "builtin.v1.smith-machine-single-leg-split-squat": "Smith_Single-Leg_Split_Squat",
- "builtin.v1.smith-machine-speed-split-squat": "Lunge_Sprint",
+ "builtin.v1.smith-machine-split-squat": "Lunge_Sprint",
  "builtin.v1.smith-machine-squat": "Smith_Machine_Squat",
  "builtin.v1.smith-machine-stiff-leg-deadlift": "Smith_Machine_Stiff-Legged_Deadlift",
  "builtin.v1.smith-machine-upright-row": "Smith_Machine_One-Arm_Upright_Row",

@@ -3971,10 +3971,10 @@
   {
     "source": "Lunge Sprint",
     "category": "strength",
-    "outcome": "new",
-    "target": "builtin.v1.smith-machine-speed-split-squat",
+    "outcome": "covered",
+    "target": "builtin.v1.smith-machine-split-squat",
     "alias": null,
-    "note": "A fast Smith machine split squat counted in reps, not a sprint",
+    "note": "Without the jump switch, which is unsafe on a Smith machine",
     "borderline": true
   },
   {
