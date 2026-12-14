@@ -10,6 +10,7 @@ import '../../../core/ids/uuid_factory.dart';
 import '../../account/account_auth_controller.dart';
 import '../../account/account_auth_provider.dart';
 import '../../health/application/health_overview.dart';
+import '../../health/data/health_connection_repository.dart';
 import '../../progress/muscle_recovery.dart';
 import '../../progress/workout_history_state.dart';
 import '../../programs/application/program_providers.dart';
@@ -31,6 +32,21 @@ import 'watch_workout_health_inbox.dart';
 import 'watch_workout_inbox.dart';
 
 /// Ids for outgoing watch messages; tests replace it.
+/// Whether health is on in the app for an account. Wear OS keeps the
+/// phone's background-refreshed health item only while it is. False when it
+/// cannot be told (no health store, as in tests), so nothing is kept.
+final watchHealthConnectedProvider = Provider<bool Function(String)>((ref) {
+  return (ownerAccountId) {
+    try {
+      return ref
+          .read(healthConnectionRepositoryProvider)
+          .isConnected(ownerAccountId);
+    } catch (_) {
+      return false;
+    }
+  };
+});
+
 final watchMessageIdsProvider = Provider<UuidFactory>(
   (ref) => SecureUuidFactory(),
 );
@@ -425,16 +441,29 @@ class WatchSyncController {
                   (health == null ? 0 : _contextBytes(health)),
             );
       final messages = <WatchMessage>[binding, ?plans, ?health, ?deleted];
+      // Wear OS: with health on but no read for today yet (the app started in
+      // the background, or stayed alive past midnight), the item the phone
+      // refreshes in the background stays rather than being deleted.
+      final keepHealth =
+          health == null &&
+          defaultTargetPlatform == TargetPlatform.android &&
+          _link is KeepingWatchLink &&
+          _ref.read(watchHealthConnectedProvider)(user);
       final signature = jsonEncode({
         for (final m in messages) m.type: _content(m),
+        if (keepHealth) 'keep': 'health_snapshot',
       });
       if (signature == _lastSignature && _boundKey == key) return;
       // Set before the await: a sign out while the send is in flight must
       // still find the account and tell the watch to clear it.
       _boundKey = key;
-      await _link.updateContext({
-        for (final m in messages) m.type: jsonEncode(m.toJson()),
-      });
+      final items = {for (final m in messages) m.type: jsonEncode(m.toJson())};
+      final link = _link;
+      if (keepHealth && link is KeepingWatchLink) {
+        await link.updateContextKeeping(items, const {'health_snapshot'});
+      } else {
+        await link.updateContext(items);
+      }
       if (_boundKey == key) {
         _lastSignature = signature;
         _noteSent(key);

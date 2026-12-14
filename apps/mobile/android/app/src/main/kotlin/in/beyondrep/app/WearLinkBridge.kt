@@ -13,6 +13,9 @@ import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
+import `in`.beyondrep.app.watch.ContextKeep
+import `in`.beyondrep.app.watch.WatchContextLock
+import `in`.beyondrep.app.watch.WatchHealthWorker
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -22,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 
@@ -55,6 +59,7 @@ class WearLinkBridge(
         const val LIVE_PATH = "/beyondrep/live/v1"
         const val WATCH_CAPABILITY = "beyondrep_watch_app"
         const val CONTEXT_PREFIX = "/beyondrep/context/"
+        const val HEALTH_PATH = CONTEXT_PREFIX + "health_snapshot"
         const val PHONE_QUEUE_PREFIX = "/beyondrep/queue/phone/"
         const val WATCH_QUEUE_PREFIX = "/beyondrep/queue/watch/"
         const val JSON_KEY = "json"
@@ -141,27 +146,17 @@ class WearLinkBridge(
                 )
             }
             "watchStatus" -> scope.launch { result.success(watchStatus()) }
-            "updateContext" -> {
-                val map = call.arguments as? Map<*, *>
-                val items = map?.entries?.associate { (k, v) -> k as? String to v as? String }
-                if (items == null || items.any { it.key == null || it.value == null }) {
+            "updateContext" -> updateContextCall(call.arguments as? Map<*, *>, emptySet(), result)
+            // Android only: Dart has no health read for today yet, so the item the background
+            // worker refreshes may stay for the same account (see ContextKeep).
+            "updateContextKeeping" -> {
+                val args = call.arguments as? Map<*, *>
+                val keep = (args?.get("keep") as? List<*>)?.map { it as? String }
+                if (keep == null || keep.any { it == null }) {
                     result.error("bad_arguments", null, null)
                     return
                 }
-                if (items.values.any { it!!.toByteArray(Charsets.UTF_8).size > MAX_JSON_BYTES }) {
-                    result.error("too_large", null, null)
-                    return
-                }
-                scope.launch {
-                    try {
-                        updateContext(items.entries.associate { it.key!! to it.value!! })
-                        result.success(null)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        result.error("wear_failed", null, null)
-                    }
-                }
+                updateContextCall(args["items"] as? Map<*, *>, keep.filterNotNull().toSet(), result)
             }
             "transfer" -> {
                 val json = (call.arguments as? Map<*, *>)?.get(JSON_KEY) as? String
@@ -287,13 +282,70 @@ class WearLinkBridge(
         dataClient.putDataItem(request.asPutDataRequest().setUrgent()).await()
     }
 
-    private suspend fun updateContext(latestByType: Map<String, String>) {
-        val wanted = latestByType.keys.map { CONTEXT_PREFIX + it }.toSet()
-        for ((type, json) in latestByType) put(CONTEXT_PREFIX + type, json)
-        // An empty map (sign out) deletes every context item, so the watch
-        // never keeps showing the last account's plans.
-        for (uri in itemUris(CONTEXT_PREFIX)) {
-            if (uri.path !in wanted) dataClient.deleteDataItems(uri).await()
+    private fun updateContextCall(map: Map<*, *>?, keep: Set<String>, result: MethodChannel.Result) {
+        val items = map?.entries?.associate { (k, v) -> k as? String to v as? String }
+        if (items == null || items.any { it.key == null || it.value == null }) {
+            result.error("bad_arguments", null, null)
+            return
+        }
+        if (items.values.any { it!!.toByteArray(Charsets.UTF_8).size > MAX_JSON_BYTES }) {
+            result.error("too_large", null, null)
+            return
+        }
+        scope.launch {
+            try {
+                updateContext(items.entries.associate { it.key!! to it.value!! }, keep)
+                result.success(null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                result.error("wear_failed", null, null)
+            }
+        }
+    }
+
+    /**
+     * Puts every item, then deletes the context items Dart did not send, except one in [keep]
+     * that [ContextKeep] allows. Under [WatchContextLock], so [WatchHealthWorker] never writes
+     * over it; the worker runs while a health item is left and is cancelled when none is.
+     */
+    private suspend fun updateContext(latestByType: Map<String, String>, keep: Set<String>) {
+        val hasHealth = WatchContextLock.mutex.withLock {
+            val wanted = latestByType.keys.map { CONTEXT_PREFIX + it }.toMutableSet()
+            for (type in keep) {
+                if (type in latestByType) continue
+                if (ContextKeep.keeps(type, readContext(CONTEXT_PREFIX + type), latestByType)) {
+                    wanted += CONTEXT_PREFIX + type
+                }
+            }
+            for ((type, json) in latestByType) put(CONTEXT_PREFIX + type, json)
+            // An empty map (sign out) deletes every context item, so the watch
+            // never keeps showing the last account's plans.
+            for (uri in itemUris(CONTEXT_PREFIX)) {
+                if (uri.path !in wanted) dataClient.deleteDataItems(uri).await()
+            }
+            HEALTH_PATH in wanted
+        }
+        try {
+            if (hasHealth) WatchHealthWorker.schedule(context) else WatchHealthWorker.cancel(context)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // WorkManager unavailable: the watch still has what Dart sent.
+        }
+    }
+
+    private suspend fun readContext(path: String): String? {
+        val uri = Uri.Builder().scheme("wear").authority("*").path(path).build()
+        val buffer = dataClient.getDataItems(uri).await()
+        try {
+            for (item in buffer) {
+                val json = DataMapItem.fromDataItem(item).dataMap.getString(JSON_KEY)
+                if (json != null) return json
+            }
+            return null
+        } finally {
+            buffer.release()
         }
     }
 
