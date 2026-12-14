@@ -156,11 +156,13 @@ class WatchScreensTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     /**
-     * The view model computes its first state as soon as [setUp] builds it, before a test saves
-     * anything, so the screens can still show the sign-in state when a test opens a link. Link
-     * tests start from that state on purpose, so the race happens on every run.
+     * The view model computes its first state, signed out, as soon as [setUp] builds it, and its
+     * state reaches the main thread only when the test lets the main looper run. Without this wait,
+     * that stale signed-out state can be the one the screens first compose with, and a link opened
+     * while the sign-in screen shows is dropped (as on a real watch), so the test times out. Link
+     * tests wait until the saved data has reached the state before they open the link.
      */
-    private fun startSignedOut() = compose.waitUntil(5_000) { viewModel.ui.value == WatchUi.Unbound }
+    private fun awaitReady() = compose.waitUntil(5_000) { viewModel.ui.value is WatchUi.Ready }
 
     // --- Home ---------------------------------------------------------------------------------
 
@@ -372,9 +374,9 @@ class WatchScreensTest {
 
     @Test
     fun linkOpensTheRecoveryScreen() {
-        startSignedOut()
         bind(); saveFullHealth()
         savePlans(listOf("Synthetic push day"), today = "Week 1 day 1", training = training())
+        awaitReady()
         viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.RECOVERY)
         showRoot()
         compose.waitUntil(5_000) {
@@ -386,9 +388,9 @@ class WatchScreensTest {
 
     @Test
     fun trainLinkShowsTheTrainPage() {
-        startSignedOut()
         bind(); saveFullHealth()
         savePlans(listOf("Synthetic push day", "Synthetic pull day"), today = "Week 1 day 1")
+        awaitReady()
         viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.TRAIN)
         showRoot()
         waitForText("Week 1 day 1")
@@ -397,8 +399,8 @@ class WatchScreensTest {
 
     @Test
     fun energyLinkOpensTheEnergyDetail() {
-        startSignedOut()
         bind(); saveFullHealth()
+        awaitReady()
         viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.ENERGY)
         showRoot()
         waitForText("Slept 7h 30m")

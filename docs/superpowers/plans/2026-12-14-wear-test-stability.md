@@ -12,10 +12,10 @@ Check first: `tool/test_wear_robolectric_offline.py` pins that every SDK the tes
 
 ## 2. Link tests can open the link while the screens still show "not signed in"
 
-`WatchScreensTest` builds the view model in `setUp`, before the test saves the binding. The view model computes its first state at once, so `ui` can still be `Unbound` when `showRoot()` composes. `RootContent` drops a pending link while the sign-in screen shows (intended on a real watch), so the energy link was dropped and `energyLinkOpensTheEnergyDetail` timed out waiting for "Slept 7h 30m". The recovery and train link tests have the same race.
+`WatchScreensTest` builds the view model in `setUp`, before the test saves the binding. The view model computes its first state (`Unbound`, nothing saved yet) at once on the journal thread, but its `ui` state updates on the main thread, which Robolectric runs only when a test lets the main looper run. The link tests save data, open the link and call `showRoot()` without letting it run, so the screens can first compose with that stale `Unbound` state. `RootContent` drops a pending link while the sign-in screen shows (intended on a real watch), so the energy link was dropped and `energyLinkOpensTheEnergyDetail` timed out waiting for "Slept 7h 30m". It failed this way on 4 of the 5 main runs since Dec 10 where the Android downloads worked (9eaf3628, 2bec57ee, 66261d18, aea0325b; it passed on 657ed3f2). The recovery and train link tests have the same race.
 
-Fix (test only): the three link tests first wait for the `Unbound` state the view model computes before the binding (so the race always happens and the tests pin it), save the data, then wait for `Ready` before opening the link and showing the screens.
+Fix (test only): the three link tests wait until `ui` is `Ready` after saving their data and before opening the link (`awaitReady()`).
 
-Check first: with only the wait for `Unbound` added, `energyLinkOpensTheEnergyDetail` and `linkOpensTheRecoveryScreen` fail on CI every run. With the wait for `Ready`, they pass.
+What was checked: the main runs above are the failing evidence. A first try at a test that fails every time (waiting for `Unbound` before saving) passed on CI instead: that wait lets the main looper apply the stale `Unbound` before the data is saved, which is the same cause seen from the other side. It was replaced by the wait for `Ready`.
 
 No app code changes. `:app` compiles and tests only on GitHub CI (no Android SDK in the agent's environment).
