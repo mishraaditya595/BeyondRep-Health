@@ -17,6 +17,7 @@ import '../../core/units/load_units.dart';
 import '../workouts/domain/durations.dart';
 import '../workouts/domain/effort_choice.dart';
 import '../workouts/domain/exercise_measure.dart';
+import '../workouts/domain/set_distance.dart';
 import '../workouts/domain/workout_library_models.dart';
 import '../workouts/domain/live_workout_engine.dart';
 import '../workouts/domain/workout_models.dart';
@@ -1583,12 +1584,13 @@ class _SetEditorTileState extends State<SetEditorTile> {
     return '${_loadText(p)} × ${p.reps?.toString() ?? '?'}';
   }
 
-  /// The seconds or whole metres of [p], null for a reps set.
+  /// The distance or seconds of [p], null for a reps set. Distance leads, as
+  /// in history, because a distance set may also carry seconds.
   static String? _measuredText(WorkoutSetRecord p) {
-    final secondsValue = p.durationSeconds;
-    if (secondsValue != null) return formatDurationSeconds(secondsValue);
     final metresValue = p.distanceMeters;
-    return metresValue == null ? null : '$metresValue m';
+    if (metresValue != null) return formatSetDistance(metresValue);
+    final secondsValue = p.durationSeconds;
+    return secondsValue == null ? null : formatDurationSeconds(secondsValue);
   }
 
   static String _unitText(WorkoutSetRecord p) =>

@@ -339,7 +339,7 @@ The New/Edit exercise sheet's Primary muscles (1 to 3), Secondary muscles (0 to 
 
 ## New muscles: adductors, neck and hip flexors (owner actions, none done)
 
-Adductors, neck and hip flexors are implemented in source, **not released, not deployed or device-verified**: the phone vocabulary, recovery windows and body map, the server workout validator, both watch builders and the `watch_link/v1` schema, and the catalogue tooling. No ObjectBox model change, no catalogue content (release 7 is later). **Deploy order:** run the `supabase-database` job (preview, then deploy) with migration `20261208130000_muscle_vocabulary_v2.sql` **before** building the app: until it is applied the server rejects a workout tagged with a new muscle (`22023`), so a custom exercise using one would not back up. Older app builds keep uploading against the new server, but **update every install of the account**: an older phone build refuses a restore page (`invalid_exercise_muscles`) or a watch import that carries a new muscle, as with timed sets in stage 4. Phone and watches should ship from the same commit; an older watch only drops the new names. Coarse Legs sets (custom exercises without muscles, older workouts) now also shade the adductors, because the quads shape no longer covers the inner thigh. Every row is not run.
+Adductors, neck and hip flexors are implemented in source, **not released, not deployed or device-verified**: the phone vocabulary, recovery windows and body map, the server workout validator, both watch builders and the `watch_link/v1` schema, and the catalogue tooling. No ObjectBox model change and no catalogue content: [release 7](#catalogue-release-7-new-muscles-and-mobility-owner-actions-none-done) brings it. **Deploy order:** run the `supabase-database` job (preview, then deploy) with migration `20261208130000_muscle_vocabulary_v2.sql` **before** building the app: until it is applied the server rejects a workout tagged with a new muscle (`22023`), so a custom exercise using one would not back up. Older app builds keep uploading against the new server, but **update every install of the account**: an older phone build refuses a restore page (`invalid_exercise_muscles`) or a watch import that carries a new muscle, as with timed sets in stage 4. Phone and watches should ship from the same commit; an older watch only drops the new names. Coarse Legs sets (custom exercises without muscles, older workouts) now also shade the adductors, because the quads shape no longer covers the inner thigh. Every row is not run.
 
 | Check | iOS | Android |
 | --- | --- | --- |
@@ -351,7 +351,7 @@ Adductors, neck and hip flexors are implemented in source, **not released, not d
 
 ## Non-training exercises (owner actions, none done)
 
-Non-training (`mobility`) exercises ([ADR-0026](adr/0026-non-training-exercises.md)) are implemented in source, **not released, deployed or device-verified**. No migration, no ObjectBox model change and no contract change; the rows need a catalogue with mobility exercises (release 7, PR 2) on the project under test. Every row is not run.
+Non-training (`mobility`) exercises ([ADR-0026](adr/0026-non-training-exercises.md)) are implemented in source, **not released, deployed or device-verified**. No migration, no ObjectBox model change and no contract change; the rows need a catalogue with mobility exercises ([release 7](#catalogue-release-7-new-muscles-and-mobility-owner-actions-none-done), PR 2) on the project under test. Every row is not run.
 
 | Check | iOS | Android |
 | --- | --- | --- |
@@ -381,6 +381,7 @@ The phone side of [ADR-0027](adr/0027-carry-sled-sprint-logging.md) (data, logge
 | Log a "Weight and time" set: kg and Sec columns, "Start timer" under the row fills the seconds, load optional, no drop option; effort and warm-up keep the seconds and load | not run | not run |
 | Log a "Distance" set: kg and m columns, whole metres only, "Enter the metres." when empty, 0 and 100001 refused, load optional, no drop option; effort and warm-up keep the metres and load | not run | not run |
 | Previous reads "60kg · 20 m" and "Use previous" fills load and metres | not run | not run |
+| History reads "60 kg × 20 m" (1.5 km from 1000 m); the exercise page shows Longest distance, Best session distance and Heaviest weight; a farther set earns "PR distance"; volume does not change | not run | not run |
 | Program builder: a loaded-time row starts at 3 × 30 s; a distance row reads "3 sets" and its sheet asks only for sets and rest | not run | not run |
 | Finish, restore on a second phone (after both update) and the cloud export: distances and loads arrive unchanged | not run | not run |
 | A workout with carry or sled sets saved to Apple Health or Health Connect: one strength entry, no distance | not run | not run |

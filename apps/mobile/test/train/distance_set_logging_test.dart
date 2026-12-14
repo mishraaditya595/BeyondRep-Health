@@ -227,9 +227,8 @@ void main() {
     expect(field.controller!.text, '30');
   });
 
-  testWidgets('Use previous from a 60 kg 20 m carry fills both fields', (
-    tester,
-  ) async {
+  /// Finishes a workout two days ago with one 60 kg farmer carry set.
+  void finishPreviousCarry({required int metres, int? seconds}) {
     final engine = ObjectBoxLiveWorkoutEngine(store);
     engine.startWorkout(
       sessionUuid: 'old',
@@ -247,7 +246,8 @@ void main() {
         position: 0,
         kind: WorkoutSetKind.working,
         status: WorkoutSetStatus.completed,
-        distanceMeters: 20,
+        distanceMeters: metres,
+        durationSeconds: seconds,
         loadGrams: 60000,
         completedAtUtc: DateTime.now().toUtc().subtract(
           const Duration(days: 2),
@@ -261,6 +261,12 @@ void main() {
         const Duration(days: 2, minutes: -10),
       ),
     );
+  }
+
+  testWidgets('Use previous from a 60 kg 20 m carry fills both fields', (
+    tester,
+  ) async {
+    finishPreviousCarry(metres: 20);
     seed(['farmer']);
     await show(tester);
     await tester.tap(find.byTooltip('Use previous 60kg · 20 m'));
@@ -276,6 +282,15 @@ void main() {
         .text;
     expect(text('metres-set-farmer'), '20');
     expect(text('weight-set-farmer'), '60.0');
+  });
+
+  testWidgets('Previous reads a long carry in km and leads with distance', (
+    tester,
+  ) async {
+    finishPreviousCarry(metres: 1500, seconds: 600);
+    seed(['farmer']);
+    await show(tester);
+    expect(find.byTooltip('Use previous 60kg · 1.5 km'), findsOneWidget);
   });
 
   for (final brightness in Brightness.values) {
