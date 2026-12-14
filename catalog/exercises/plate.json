@@ -218,10 +218,10 @@
     "category": "isolation",
     "mode": "reps_load",
     "cues": [
-      "Lie face down on a bench with your head past the end",
+      "Lie face down on a bench with your shoulders at the end and your head free",
       "Hold a light plate on a folded towel against the back of your head",
       "Lower your chin toward the floor, then raise your head until it is level",
-      "Move slowly through a comfortable range"
+      "Move slowly and stop at level rather than tipping your head back"
     ],
     "status": "active"
   },
@@ -243,10 +243,10 @@
     "category": "isolation",
     "mode": "reps_load",
     "cues": [
-      "Lie face up on a bench with your head past the end",
-      "Hold a light plate on a folded towel against your forehead",
-      "Let your head tip back a little, then curl your chin toward your chest",
-      "Move slowly and keep your shoulders on the bench"
+      "Lie face up on a bench with your shoulders at the end and your head free",
+      "Hold a light plate on a folded towel against your forehead with both hands",
+      "Start with your head level, curl your chin toward your chest, then return to level",
+      "Move slowly and never let your head drop below level"
     ],
     "status": "active"
   },
@@ -266,9 +266,9 @@
     "category": "isolation",
     "mode": "reps_load",
     "cues": [
-      "Lie on your side on a bench with your head past the end",
+      "Lie on your side on a bench with your shoulder at the end and your head free",
       "Hold a light plate on a folded towel against the side of your head",
-      "Lower your ear toward the floor, then lift it toward your shoulder",
+      "Let your ear dip only slightly below level, then lift it toward your shoulder",
       "Move slowly and switch sides"
     ],
     "status": "active"
@@ -293,10 +293,10 @@
     "category": "isolation",
     "mode": "reps_load",
     "cues": [
-      "Fit a neck harness with a light plate and sit on the end of a bench",
+      "Fit a neck harness while the light plate rests on the floor, then sit on the end of a bench",
       "Lean forward with your hands on your thighs and your back flat",
       "Lower your chin toward your chest, then raise your head until it is level",
-      "Move slowly and keep your torso still"
+      "Move slowly and set the plate down before you take the harness off"
     ],
     "status": "active"
   }
