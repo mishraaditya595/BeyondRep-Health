@@ -5,6 +5,8 @@
 /// (docs/superpowers/specs/2026-12-14-non-training-exercises-design.md).
 library;
 
+import 'dart:math' as math;
+
 import 'workout_models.dart';
 
 /// The stored movement category label of a non-training exercise
@@ -31,3 +33,54 @@ WorkoutSetRecord asNonTrainingSet(WorkoutSetRecord set) => WorkoutSetRecord(
   inputUnit: set.inputUnit,
   completedAtUtc: set.completedAtUtc,
 );
+
+/// Whether a logged exercise looks non-training without its definition (a
+/// restored or watch-imported workout): a blank muscle group, no muscles and
+/// only warm-up sets. [sets] are that exercise's sets.
+bool looksNonTraining(
+  WorkoutExerciseRecord exercise,
+  Iterable<WorkoutSetRecord> sets,
+) =>
+    exercise.muscleSnapshot.trim().isEmpty &&
+    exercise.primaryMusclesSnapshot.isEmpty &&
+    exercise.secondaryMusclesSnapshot.isEmpty &&
+    sets.isNotEmpty &&
+    sets.every((s) => s.kind == WorkoutSetKind.warmup);
+
+/// A strength session whose completed work is all non-training (a
+/// stretch-only session). It still counts in history, the calendar and the
+/// streak, but adds no training load and teaches the energy model nothing.
+bool isNonTrainingOnly(WorkoutSessionRecord session) {
+  if (session.activity != null) return false;
+  final done = {
+    for (final s in session.sets)
+      if (s.status == WorkoutSetStatus.completed) s.exerciseUuid,
+  };
+  final worked = [
+    for (final e in session.exercises)
+      if (done.contains(e.uuid)) e,
+  ];
+  return worked.isNotEmpty &&
+      worked.every(
+        (e) => looksNonTraining(e, [
+          for (final s in session.sets)
+            if (s.exerciseUuid == e.uuid) s,
+        ]),
+      );
+}
+
+/// A completed strength session's training minutes: its wall time less the
+/// seconds of its completed timed warm-up sets, never below zero.
+double trainingMinutesOf(WorkoutSessionRecord session) {
+  final wall = session.completedAtUtc!
+      .difference(session.startedAtUtc)
+      .inSeconds;
+  final warmUp = session.sets
+      .where(
+        (s) =>
+            s.status == WorkoutSetStatus.completed &&
+            s.kind == WorkoutSetKind.warmup,
+      )
+      .fold(0, (sum, s) => sum + (s.durationSeconds ?? 0));
+  return math.max(0, wall - warmUp) / 60;
+}

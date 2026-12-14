@@ -323,6 +323,22 @@ void main() {
       expect(u.usualHours, isEmpty);
     });
 
+    test('stretch-only sessions are ignored', () {
+      final stretches = [
+        for (var i = 0; i < 8; i++)
+          session(
+            'w$i',
+            DateTime(2026, 11, 1 + i, 22),
+            exercises: [('w$i-e', 'builtin.v1.warm-up', 'Warm-up')],
+            sets: [
+              (ex: 'w$i-e', reps: null, grams: null, secs: 300, rpe: null),
+            ],
+            kind: WorkoutSetKind.warmup,
+          ),
+      ];
+      expect(run(stretches).usualHours, isEmpty);
+    });
+
     test('no waking day or a not-ready start gives generic multiplier', () {
       final s = [
         for (var i = 0; i < 12; i++)

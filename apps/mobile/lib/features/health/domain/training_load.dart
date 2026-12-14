@@ -1,3 +1,4 @@
+import '../../workouts/domain/non_training.dart';
 import '../../workouts/domain/workout_models.dart';
 import 'daily_series.dart';
 import 'outside_workouts.dart';
@@ -17,9 +18,12 @@ const _minHistoryDays = 14;
 
 double _minutesOf(WorkoutSessionRecord session) {
   final moving = session.activity?.movingSeconds;
-  return moving != null
-      ? moving / 60
-      : session.completedAtUtc!.difference(session.startedAtUtc).inSeconds / 60;
+  if (moving != null) return moving / 60;
+  if (session.activity != null) {
+    return session.completedAtUtc!.difference(session.startedAtUtc).inSeconds /
+        60;
+  }
+  return trainingMinutesOf(session);
 }
 
 double _intensityOf(WorkoutSessionRecord session) {
@@ -40,13 +44,16 @@ double _intensityOf(WorkoutSessionRecord session) {
 }
 
 /// Completed BeyondRep sessions plus outside workouts that did not merge
-/// into one; merged outside workouts are not counted twice.
+/// into one; merged outside workouts are not counted twice. Stretch-only
+/// sessions add no load.
 List<LoadSession> loadSessions(
   List<WorkoutSessionRecord> sessions,
   WorkoutMerge merge,
 ) => [
   for (final s in sessions)
-    if (s.status == WorkoutStatus.completed && s.completedAtUtc != null)
+    if (s.status == WorkoutStatus.completed &&
+        s.completedAtUtc != null &&
+        !isNonTrainingOnly(s))
       (
         start: s.startedAtUtc,
         minutes: _minutesOf(s),
@@ -94,4 +101,18 @@ double _scoreOf(double r) {
   if (oldest == null || oldest < _minHistoryDays || chronic <= 0) return null;
   final ratio = (acute / _acuteDays) / (chronic / _chronicDays);
   return (ratio: ratio, score: _scoreOf(ratio));
+}
+
+/// [loadSessions] for the completed [sessions] and the [outside] workouts.
+/// Stretch-only sessions take no part in the merge, so an outside workout
+/// done at the same time still counts as load.
+List<LoadSession> trainingLoadSessions(
+  List<WorkoutSessionRecord> sessions,
+  List<OutsideWorkout> outside,
+) {
+  final training = [
+    for (final s in sessions)
+      if (!isNonTrainingOnly(s)) s,
+  ];
+  return loadSessions(training, mergeWorkouts(training, outside));
 }

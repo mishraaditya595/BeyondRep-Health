@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../progress/workout_history_state.dart';
+import '../../workouts/domain/non_training.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../domain/daily_series.dart';
 import '../domain/training_insights.dart';
@@ -32,10 +33,12 @@ final trainingInsightsProvider = Provider.autoDispose<TrainingInsights?>((ref) {
   final windowStart = DateTime(end.year, end.month, end.day - _windowDays);
   // Nights and mornings before the first logged workout look like rest days
   // but only mean the app was not used yet, so the comparison starts there.
+  // A stretch-only session is not training, so it does not start it.
   DateTime? firstWorkout;
   for (final s in history.sessions) {
     final at = s.completedAtUtc;
     if (s.status != WorkoutStatus.completed || at == null) continue;
+    if (isNonTrainingOnly(s)) continue;
     final day = dayOf(at.toLocal());
     if (firstWorkout == null || day.isBefore(firstWorkout)) firstWorkout = day;
   }

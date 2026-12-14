@@ -871,7 +871,7 @@ Future<HealthOverview> _read(
           metricGapOf(hrvResult) == MetricGap.failed);
   final load = sessions == null
       ? const <LoadSession>[]
-      : loadSessions(sessions, mergeWorkouts(sessions, outside));
+      : trainingLoadSessions(sessions, outside);
   final readiness = _readiness(
     sleep,
     heart,

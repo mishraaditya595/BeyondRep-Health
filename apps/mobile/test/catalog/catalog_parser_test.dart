@@ -837,8 +837,9 @@ void main() {
 
     test('a training row with no primary muscle is still hidden', () {
       final json = validSnapshot();
-      (json['exercises']! as List).first as Map<String, Object?>
-        ..['primaryMuscles'] = <String>[];
+      ((json['exercises']! as List).first
+              as Map<String, Object?>)['primaryMuscles'] =
+          <String>[];
       expect(parseCatalogSnapshot(json).exercises.first.retired, isTrue);
     });
 

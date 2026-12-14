@@ -206,44 +206,81 @@ void main() {
     expect(r.sleep!.otherNightsCount, 5);
   });
 
-  test('nights and mornings before the first workout are not rest', () async {
-    // First completed workout is March 10, so the quiet nights of March 3-9
-    // and the low mornings of March 2-9 cannot be told from rest days.
-    final h = _FakeHistory([
-      for (var x = 10; x <= 22; x++) _session('s$x', _d(x)),
-      // Never completed, so it must not move the first-workout date.
-      _session('early', _d(2), status: WorkoutStatus.paused),
-    ]);
-    final nights = [
-      for (final x in [3, 5, 7]) _night(_d(x), 300),
-      for (var x = 11; x <= 23; x++) _night(_d(x), 460),
-      for (var x = 25; x <= 29; x++) _night(_d(x), 420),
-    ];
-    final o = HealthOverview(
-      ownerId: _owner,
-      readAt: _readAt,
-      platform: HealthPlatformKind.healthConnect,
-      readableFrom: null,
-      needsMoreAccess: false,
-      sleep: SectionData(sleepOverview(nights.last).withNights(nights)),
-      heart: SectionData(
-        _heart([
-          for (var x = 2; x <= 9; x++) (day: _d(x), value: 50.0),
-          for (var x = 11; x <= 23; x++) (day: _d(x), value: 58.0),
-          for (var x = 25; x <= 29; x++) (day: _d(x), value: 55.0),
-        ]),
-      ),
-      activity: const SectionGap(MetricGap.noData),
-      body: const SectionGap(MetricGap.noData),
-      readiness: const SectionGap(MetricGap.noData),
+  for (final stretchOnly in [false, true]) {
+    test(
+      'nights and mornings before the first workout are not rest'
+      '${stretchOnly ? ', and a stretch-only session is no workout' : ''}',
+      () async {
+        // First completed workout is March 10, so the quiet nights of March 3-9
+        // and the low mornings of March 2-9 cannot be told from rest days.
+        final stretch = _session('stretch', _d(2), working: 0, warmups: 2);
+        final h = _FakeHistory([
+          for (var x = 10; x <= 22; x++) _session('s$x', _d(x)),
+          // Never completed, so it must not move the first-workout date.
+          _session('early', _d(2), status: WorkoutStatus.paused),
+          if (stretchOnly)
+            WorkoutSessionRecord(
+              uuid: stretch.uuid,
+              name: 'Stretch',
+              status: WorkoutStatus.completed,
+              startedAtUtc: stretch.startedAtUtc,
+              originalOffsetMinutes: 0,
+              revision: 1,
+              completedAtUtc: stretch.completedAtUtc,
+              exercises: const [
+                WorkoutExerciseRecord(
+                  uuid: 'e',
+                  sessionUuid: 'stretch',
+                  nameSnapshot: 'Warm-up',
+                  position: 0,
+                ),
+              ],
+              sets: [
+                for (final set in stretch.sets)
+                  WorkoutSetRecord(
+                    uuid: set.uuid,
+                    exerciseUuid: 'e',
+                    position: set.position,
+                    kind: WorkoutSetKind.warmup,
+                    status: WorkoutSetStatus.completed,
+                    durationSeconds: 60,
+                    completedAtUtc: stretch.completedAtUtc,
+                  ),
+              ],
+            ),
+        ]);
+        final nights = [
+          for (final x in [3, 5, 7]) _night(_d(x), 300),
+          for (var x = 11; x <= 23; x++) _night(_d(x), 460),
+          for (var x = 25; x <= 29; x++) _night(_d(x), 420),
+        ];
+        final o = HealthOverview(
+          ownerId: _owner,
+          readAt: _readAt,
+          platform: HealthPlatformKind.healthConnect,
+          readableFrom: null,
+          needsMoreAccess: false,
+          sleep: SectionData(sleepOverview(nights.last).withNights(nights)),
+          heart: SectionData(
+            _heart([
+              for (var x = 2; x <= 9; x++) (day: _d(x), value: 50.0),
+              for (var x = 11; x <= 23; x++) (day: _d(x), value: 58.0),
+              for (var x = 25; x <= 29; x++) (day: _d(x), value: 55.0),
+            ]),
+          ),
+          activity: const SectionGap(MetricGap.noData),
+          body: const SectionGap(MetricGap.noData),
+          readiness: const SectionGap(MetricGap.noData),
+        );
+        final r = (await _read(_container(o, h)))!;
+        expect(r.sleep!.trainingNights, 13);
+        expect(r.sleep!.otherNightsCount, 5);
+        expect(r.restingHr!.hardDays, 13);
+        expect(r.restingHr!.otherDaysCount, 5);
+        expect(r.restingHr!.difference, closeTo(3, 1e-9));
+      },
     );
-    final r = (await _read(_container(o, h)))!;
-    expect(r.sleep!.trainingNights, 13);
-    expect(r.sleep!.otherNightsCount, 5);
-    expect(r.restingHr!.hardDays, 13);
-    expect(r.restingHr!.otherDaysCount, 5);
-    expect(r.restingHr!.difference, closeTo(3, 1e-9));
-  });
+  }
 
   test('overview for another owner is null', () async {
     final c = _container(_overview(owner: 'owner-b'), _FakeHistory(_training));

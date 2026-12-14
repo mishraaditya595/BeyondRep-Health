@@ -185,6 +185,87 @@ void main() {
       expect(l.single.intensity, closeTo(0.7, 1e-9));
     });
 
+    group('non-training exercises', () {
+      const stretch = WorkoutExerciseRecord(
+        uuid: 'w',
+        sessionUuid: 's',
+        nameSnapshot: 'Warm-up',
+        position: 0,
+      );
+      const bench = WorkoutExerciseRecord(
+        uuid: 'b',
+        sessionUuid: 's',
+        nameSnapshot: 'Bench press',
+        position: 1,
+        muscleSnapshot: 'Chest',
+      );
+      final warmUp = WorkoutSetRecord(
+        uuid: 'wu',
+        exerciseUuid: 'w',
+        position: 0,
+        kind: WorkoutSetKind.warmup,
+        status: WorkoutSetStatus.completed,
+        durationSeconds: 600,
+        completedAtUtc: DateTime.utc(2026, 3, 1, 10, 10),
+      );
+      final pressed = WorkoutSetRecord(
+        uuid: 'bp',
+        exerciseUuid: 'b',
+        position: 0,
+        kind: WorkoutSetKind.working,
+        status: WorkoutSetStatus.completed,
+        reps: 5,
+        loadGrams: 60000,
+        completedAtUtc: DateTime.utc(2026, 3, 1, 10, 30),
+      );
+      WorkoutSessionRecord logged(
+        List<WorkoutExerciseRecord> exercises,
+        List<WorkoutSetRecord> sets,
+      ) => WorkoutSessionRecord(
+        uuid: 's',
+        name: 'S',
+        status: WorkoutStatus.completed,
+        startedAtUtc: DateTime.utc(2026, 3, 1, 10),
+        completedAtUtc: DateTime.utc(2026, 3, 1, 11),
+        originalOffsetMinutes: 0,
+        revision: 1,
+        exercises: exercises,
+        sets: sets,
+      );
+
+      test('a stretch-only session adds no load', () {
+        final l = loadSessions([
+          logged([stretch], [warmUp]),
+        ], const WorkoutMerge());
+        expect(l, isEmpty);
+      });
+
+      test('a mixed session leaves its warm-up seconds out', () {
+        final l = loadSessions([
+          logged([stretch, bench], [warmUp, pressed]),
+        ], const WorkoutMerge());
+        expect(l.single.minutes, 50);
+      });
+
+      test('an outside workout during a stretch-only session still counts', () {
+        final outside = OutsideWorkout(
+          id: 'o',
+          kind: OutsideWorkoutKind.running,
+          start: DateTime.utc(2026, 3, 1, 10),
+          end: DateTime.utc(2026, 3, 1, 10, 45),
+          source: 'x',
+        );
+        final l = trainingLoadSessions(
+          [
+            logged([stretch], [warmUp]),
+          ],
+          [outside],
+        );
+        expect(l.single.minutes, 45);
+        expect(l.single.intensity, 0.7);
+      });
+    });
+
     test('unrated walk uses 0.5', () {
       final l = loadSessions([
         activitySession(
