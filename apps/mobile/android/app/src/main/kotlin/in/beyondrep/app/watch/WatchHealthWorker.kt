@@ -89,7 +89,7 @@ class WatchHealthWorker(context: Context, params: WorkerParameters) : CoroutineW
                 if (canSteps) daily = guarded { dailySteps(client, today, zone) }
             }
             // A failed sleep read is tried again on the next run, not an hour later.
-            val fullReadDone = fullRead && (nights != null || !canSleep)
+            val fullReadDone = fullRead && (nights != null || !canSleep) && (daily != null || !canSteps)
 
             val readings = WatchHealthReadings(steps, kcal, nights, daily)
             WatchContextLock.mutex.withLock {
@@ -110,6 +110,9 @@ class WatchHealthWorker(context: Context, params: WorkerParameters) : CoroutineW
                 if (fullReadDone) {
                     val after = if (patched != null) newId else latestId
                     if (after != null) writeStamp(app, FullReadStamp.encode(readAt, after))
+                } else if (patched != null && latestId != null) {
+                    // Its own steps refresh keeps the hour; only the app's rewrite reads at once.
+                    FullReadStamp.carry(readStamp(app), latestId, newId)?.let { writeStamp(app, it) }
                 }
             }
         } catch (e: CancellationException) {
@@ -241,7 +244,8 @@ class WatchHealthWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val PATH = "/beyondrep/context/health_snapshot"
         private const val JSON_KEY = "json"
         private const val BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
-        private const val WATCH_CAPABILITY = "beyondrep_watch_app"
+        /** The capability the Wear OS app declares; the bridge uses the same one. */
+        const val WATCH_CAPABILITY = "beyondrep_watch_app"
         private const val MAX_SLEEP_PAGES = 5
 
         /** One unique periodic request; keeps an existing one. */

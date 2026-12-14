@@ -57,7 +57,7 @@ class WearLinkBridge(
     private companion object {
         const val CHANNEL = "beyondrep/watch_link"
         const val LIVE_PATH = "/beyondrep/live/v1"
-        const val WATCH_CAPABILITY = "beyondrep_watch_app"
+        const val WATCH_CAPABILITY = WatchHealthWorker.WATCH_CAPABILITY
         const val CONTEXT_PREFIX = "/beyondrep/context/"
         const val HEALTH_PATH = CONTEXT_PREFIX + "health_snapshot"
         const val PHONE_QUEUE_PREFIX = "/beyondrep/queue/phone/"
