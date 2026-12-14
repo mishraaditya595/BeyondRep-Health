@@ -47,10 +47,26 @@ bool looksNonTraining(
     sets.isNotEmpty &&
     sets.every((s) => s.kind == WorkoutSetKind.warmup);
 
+/// Whether a logged exercise is non-training: by its stored definition's
+/// status in [nonTrainingByDefinition] (keyed by definition UUID, see
+/// `nonTrainingByDefinitionOf`) when it has one, otherwise by
+/// [looksNonTraining]. [sets] are that exercise's sets.
+bool isNonTrainingExercise(
+  WorkoutExerciseRecord exercise,
+  Iterable<WorkoutSetRecord> sets, {
+  Map<String, bool> nonTrainingByDefinition = const {},
+}) =>
+    nonTrainingByDefinition[exercise.definitionUuid] ??
+    looksNonTraining(exercise, sets);
+
 /// A strength session whose completed work is all non-training (a
-/// stretch-only session). It still counts in history, the calendar and the
-/// streak, but adds no training load and teaches the energy model nothing.
-bool isNonTrainingOnly(WorkoutSessionRecord session) {
+/// stretch-only session), judged by [isNonTrainingExercise]. It still counts
+/// in history, the calendar and the streak, but adds no training load and
+/// teaches the energy model nothing.
+bool isNonTrainingOnly(
+  WorkoutSessionRecord session, {
+  Map<String, bool> nonTrainingByDefinition = const {},
+}) {
   if (session.activity != null) return false;
   final done = {
     for (final s in session.sets)
@@ -62,10 +78,10 @@ bool isNonTrainingOnly(WorkoutSessionRecord session) {
   ];
   return worked.isNotEmpty &&
       worked.every(
-        (e) => looksNonTraining(e, [
+        (e) => isNonTrainingExercise(e, [
           for (final s in session.sets)
             if (s.exerciseUuid == e.uuid) s,
-        ]),
+        ], nonTrainingByDefinition: nonTrainingByDefinition),
       );
 }
 

@@ -106,6 +106,67 @@ void main() {
     });
   });
 
+  group('isNonTrainingExercise', () {
+    WorkoutExerciseRecord defined(String definition) => WorkoutExerciseRecord(
+      uuid: 'w',
+      sessionUuid: 's',
+      definitionUuid: definition,
+      nameSnapshot: 'Exercise w',
+      position: 0,
+    );
+    final custom = ExerciseRecord(
+      uuid: 'custom-1',
+      name: 'My warm-up circuit',
+      muscleGroup: 'Legs',
+      equipment: 'Bodyweight',
+      movementCategory: 'Custom',
+      inputMode: 'duration',
+      isBuiltIn: false,
+      updatedAtMs: 1,
+    );
+
+    test('a training definition wins over a stretch-like shape', () {
+      expect(
+        isNonTrainingExercise(defined('custom-1'), [
+          timed('a', 'w'),
+        ], nonTrainingByDefinition: nonTrainingByDefinitionOf([custom])),
+        isFalse,
+      );
+    });
+
+    test('a non-training definition wins over a training shape', () {
+      expect(
+        isNonTrainingExercise(defined('builtin.v1.hamstring-stretch'), [
+          timed('a', 'w', kind: WorkoutSetKind.working),
+        ], nonTrainingByDefinition: nonTrainingByDefinitionOf([record()])),
+        isTrue,
+      );
+    });
+
+    test('without a definition the shape decides', () {
+      expect(
+        isNonTrainingExercise(defined('gone'), [
+          timed('a', 'w'),
+        ], nonTrainingByDefinition: nonTrainingByDefinitionOf([custom])),
+        isTrue,
+      );
+      expect(isNonTrainingExercise(exercise('w'), [timed('a', 'w')]), isTrue);
+    });
+
+    test('a session of a training custom exercise with only warm-up sets '
+        'is not stretch-only', () {
+      final s = session([defined('custom-1')], [timed('a', 'w')]);
+      expect(isNonTrainingOnly(s), isTrue);
+      expect(
+        isNonTrainingOnly(
+          s,
+          nonTrainingByDefinition: nonTrainingByDefinitionOf([custom]),
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('isNonTrainingOnly', () {
     test('a session of only non-training exercises', () {
       expect(

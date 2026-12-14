@@ -241,8 +241,13 @@ EnergyLearning energyLearningOf({
 
 /// Completed BeyondRep sessions in the [energyLearningWindowDays] days up to
 /// [now]. Stretch-only sessions teach the energy model nothing, so they are
-/// not counted.
-int completedSessionsWithin(List<WorkoutSessionRecord> sessions, DateTime now) {
+/// not counted; [nonTrainingByDefinition] decides what is a stretch where a
+/// logged exercise has a stored definition.
+int completedSessionsWithin(
+  List<WorkoutSessionRecord> sessions,
+  DateTime now, {
+  Map<String, bool> nonTrainingByDefinition = const {},
+}) {
   final from = now.subtract(const Duration(days: energyLearningWindowDays));
   var n = 0;
   for (final s in sessions) {
@@ -251,7 +256,10 @@ int completedSessionsWithin(List<WorkoutSessionRecord> sessions, DateTime now) {
         done != null &&
         done.isAfter(from) &&
         !done.isAfter(now) &&
-        !isNonTrainingOnly(s)) {
+        !isNonTrainingOnly(
+          s,
+          nonTrainingByDefinition: nonTrainingByDefinition,
+        )) {
       n++;
     }
   }

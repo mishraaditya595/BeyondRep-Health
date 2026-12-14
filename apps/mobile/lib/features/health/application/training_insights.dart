@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../progress/workout_history_state.dart';
+import '../../train/train_library_state.dart';
 import '../../workouts/domain/non_training.dart';
+import '../../workouts/domain/workout_library_models.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../domain/daily_series.dart';
 import '../domain/training_insights.dart';
@@ -28,6 +30,11 @@ final trainingInsightsProvider = Provider.autoDispose<TrainingInsights?>((ref) {
   if (overview == null || history == null || overview.ownerId != owner) {
     return null;
   }
+  // Stored definitions decide what is a stretch; while the library loads or
+  // fails, the logged shape does.
+  final nonTraining = nonTrainingByDefinitionOf(
+    ref.watch(trainLibraryProvider).asData?.value.exercises ?? const [],
+  );
 
   final end = dayOf(overview.readAt);
   final windowStart = DateTime(end.year, end.month, end.day - _windowDays);
@@ -38,7 +45,7 @@ final trainingInsightsProvider = Provider.autoDispose<TrainingInsights?>((ref) {
   for (final s in history.sessions) {
     final at = s.completedAtUtc;
     if (s.status != WorkoutStatus.completed || at == null) continue;
-    if (isNonTrainingOnly(s)) continue;
+    if (isNonTrainingOnly(s, nonTrainingByDefinition: nonTraining)) continue;
     final day = dayOf(at.toLocal());
     if (firstWorkout == null || day.isBefore(firstWorkout)) firstWorkout = day;
   }

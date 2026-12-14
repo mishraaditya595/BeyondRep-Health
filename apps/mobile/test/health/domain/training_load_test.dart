@@ -1,6 +1,7 @@
 import 'package:beyondrep/features/health/domain/outside_workouts.dart';
 import 'package:beyondrep/features/health/domain/training_load.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -238,6 +239,42 @@ void main() {
           logged([stretch], [warmUp]),
         ], const WorkoutMerge());
         expect(l, isEmpty);
+      });
+
+      test('a training custom exercise with only warm-up sets adds load', () {
+        const circuit = WorkoutExerciseRecord(
+          uuid: 'w',
+          sessionUuid: 's',
+          definitionUuid: 'custom-1',
+          nameSnapshot: 'My circuit',
+          position: 0,
+        );
+        final nonTraining = nonTrainingByDefinitionOf(const [
+          ExerciseRecord(
+            uuid: 'custom-1',
+            name: 'My circuit',
+            muscleGroup: 'Legs',
+            equipment: 'Bodyweight',
+            movementCategory: 'Custom',
+            inputMode: 'duration',
+            isBuiltIn: false,
+            updatedAtMs: 1,
+          ),
+        ]);
+        expect(
+          loadSessions([
+            logged([circuit], [warmUp]),
+          ], const WorkoutMerge()),
+          isEmpty,
+        );
+        final l = trainingLoadSessions(
+          [
+            logged([circuit], [warmUp]),
+          ],
+          const [],
+          nonTrainingByDefinition: nonTraining,
+        );
+        expect(l.single.minutes, 50);
       });
 
       test('a mixed session leaves its warm-up seconds out', () {

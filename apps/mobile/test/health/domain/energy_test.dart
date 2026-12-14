@@ -3,6 +3,7 @@ import 'package:beyondrep/features/health/domain/energy_tuning.dart';
 import 'package:beyondrep/features/health/domain/health_types.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/features/health/domain/training_load.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -221,6 +222,47 @@ void main() {
           ),
       ];
       expect(completedSessionsWithin(sessions, now), 0);
+      // The same shape under a training custom definition is a workout.
+      expect(
+        completedSessionsWithin(
+          [
+            for (final s in sessions)
+              WorkoutSessionRecord(
+                uuid: s.uuid,
+                name: s.name,
+                status: s.status,
+                startedAtUtc: s.startedAtUtc,
+                completedAtUtc: s.completedAtUtc,
+                originalOffsetMinutes: 0,
+                revision: 1,
+                exercises: const [
+                  WorkoutExerciseRecord(
+                    uuid: 'w',
+                    sessionUuid: 'u',
+                    definitionUuid: 'custom-1',
+                    nameSnapshot: 'My circuit',
+                    position: 0,
+                  ),
+                ],
+                sets: s.sets,
+              ),
+          ],
+          now,
+          nonTrainingByDefinition: nonTrainingByDefinitionOf(const [
+            ExerciseRecord(
+              uuid: 'custom-1',
+              name: 'My circuit',
+              muscleGroup: 'Legs',
+              equipment: 'Bodyweight',
+              movementCategory: 'Custom',
+              inputMode: 'duration',
+              isBuiltIn: false,
+              updatedAtMs: 1,
+            ),
+          ]),
+        ),
+        20,
+      );
       final l = energyLearningOf(
         completedSessions: completedSessionsWithin(sessions, now),
         baselineDays: 30,

@@ -2,6 +2,8 @@ import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/workout_history_detail_page.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
+import 'package:beyondrep/features/train/train_library_state.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -109,4 +111,65 @@ void main() {
       semantics.dispose();
     });
   }
+
+  testWidgets('a training custom exercise with only warm-up sets keeps its '
+      'warm-up labels', (tester) async {
+    final semantics = tester.ensureSemantics();
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 3000);
+    addTearDown(tester.view.reset);
+    final custom = WorkoutSessionRecord(
+      uuid: 'wk',
+      name: 'Workout wk',
+      status: WorkoutStatus.completed,
+      startedAtUtc: start,
+      completedAtUtc: start.add(const Duration(minutes: 20)),
+      originalOffsetMinutes: 0,
+      revision: 1,
+      exercises: const [
+        WorkoutExerciseRecord(
+          uuid: 'circuit',
+          sessionUuid: 'wk',
+          definitionUuid: 'custom-1',
+          nameSnapshot: 'My circuit',
+          position: 0,
+        ),
+      ],
+      sets: [timed('c-0', 'circuit', 0), timed('c-1', 'circuit', 1)],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          completedWorkoutHistoryProvider.overrideWith(
+            (ref) async => WorkoutHistorySnapshot(sessions: [custom]),
+          ),
+          trainLibraryProvider.overrideWith(
+            (ref) async => const WorkoutLibrarySnapshot(
+              exercises: [
+                ExerciseRecord(
+                  uuid: 'custom-1',
+                  name: 'My circuit',
+                  muscleGroup: 'Legs',
+                  equipment: 'Bodyweight',
+                  movementCategory: 'Custom',
+                  inputMode: 'duration',
+                  isBuiltIn: false,
+                  updatedAtMs: 1,
+                ),
+              ],
+              plans: [],
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: BeyondRepTheme.build(Brightness.light),
+          home: const WorkoutHistoryDetailPage(sessionUuid: 'wk'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Set 1, 45 s'), findsNothing);
+    expect(find.text('Warm-up'), findsNWidgets(2));
+    semantics.dispose();
+  });
 }

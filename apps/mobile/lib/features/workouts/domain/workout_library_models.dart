@@ -39,6 +39,12 @@ class ExerciseRecord {
   );
 }
 
+/// Each of [exercises]' non-training status by definition UUID, as
+/// [isNonTrainingExercise] and [isNonTrainingOnly] take it.
+Map<String, bool> nonTrainingByDefinitionOf(
+  Iterable<ExerciseRecord> exercises,
+) => {for (final e in exercises) e.uuid: e.isNonTraining};
+
 /// One catalogue exercise as the local definitions backfill needs it.
 typedef CatalogDefinitionInput = ({
   String id,

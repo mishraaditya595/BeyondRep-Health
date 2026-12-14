@@ -15,6 +15,7 @@ import '../../core/formats.dart';
 import '../../core/design/section.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../train/exercise_name_link.dart';
+import '../train/train_library_state.dart';
 import '../watch/domain/watch_platform.dart';
 import '../health/application/body_weight.dart';
 import '../health/application/own_workout_health.dart';
@@ -35,6 +36,7 @@ import '../workouts/domain/activity_format.dart';
 import '../workouts/domain/durations.dart';
 import '../workouts/domain/non_training.dart';
 import '../workouts/domain/activity.dart';
+import '../workouts/domain/workout_library_models.dart';
 import '../workouts/domain/workout_models.dart';
 import 'domain/set_pr_badges.dart';
 import 'domain/workout_history_models.dart';
@@ -131,6 +133,11 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       (s) => s.loadGrams != null && s.inputUnit == LoadUnit.lb,
     );
     final unit = lb ? LoadUnit.lb : LoadUnit.kg;
+    // Stored definitions decide what is a warm-up or stretch; without one
+    // (restored or watch-imported workouts) the logged shape does.
+    final nonTraining = nonTrainingByDefinitionOf(
+      ref.watch(trainLibraryProvider).asData?.value.exercises ?? const [],
+    );
     final volume = summary.loadedWorkingSets == 0
         ? null
         : formatLoadAmount(summary.loadedVolumeGramReps, unit);
@@ -331,6 +338,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 session: session,
                 exercise: exercise,
               ),
+              nonTraining,
             ),
             const SizedBox(height: 10),
           ],
@@ -638,6 +646,7 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     WorkoutExerciseRecord exercise,
     List<WorkoutSetRecord> sets,
     Map<String, List<PrKind>> badges,
+    Map<String, bool> nonTrainingByDefinition,
   ) {
     return Card(
       child: Padding(
@@ -658,7 +667,11 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
                 set,
                 badges[set.uuid] ?? const [],
                 // A warm-up or stretch: numbered sets, never "Warm-up".
-                nonTraining: looksNonTraining(exercise, sets),
+                nonTraining: isNonTrainingExercise(
+                  exercise,
+                  sets,
+                  nonTrainingByDefinition: nonTrainingByDefinition,
+                ),
               ),
           ],
         ),

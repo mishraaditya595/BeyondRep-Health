@@ -45,15 +45,17 @@ double _intensityOf(WorkoutSessionRecord session) {
 
 /// Completed BeyondRep sessions plus outside workouts that did not merge
 /// into one; merged outside workouts are not counted twice. Stretch-only
-/// sessions add no load.
+/// sessions add no load; [nonTrainingByDefinition] decides what is a stretch
+/// where a logged exercise has a stored definition.
 List<LoadSession> loadSessions(
   List<WorkoutSessionRecord> sessions,
-  WorkoutMerge merge,
-) => [
+  WorkoutMerge merge, {
+  Map<String, bool> nonTrainingByDefinition = const {},
+}) => [
   for (final s in sessions)
     if (s.status == WorkoutStatus.completed &&
         s.completedAtUtc != null &&
-        !isNonTrainingOnly(s))
+        !isNonTrainingOnly(s, nonTrainingByDefinition: nonTrainingByDefinition))
       (
         start: s.startedAtUtc,
         minutes: _minutesOf(s),
@@ -110,5 +112,10 @@ double _scoreOf(double r) {
 /// add no load.
 List<LoadSession> trainingLoadSessions(
   List<WorkoutSessionRecord> sessions,
-  List<OutsideWorkout> outside,
-) => loadSessions(sessions, mergeWorkouts(sessions, outside));
+  List<OutsideWorkout> outside, {
+  Map<String, bool> nonTrainingByDefinition = const {},
+}) => loadSessions(
+  sessions,
+  mergeWorkouts(sessions, outside),
+  nonTrainingByDefinition: nonTrainingByDefinition,
+);

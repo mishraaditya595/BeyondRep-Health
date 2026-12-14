@@ -859,6 +859,9 @@ void main() {
           recentSessions: [
             stretched('with', definition: 'stretch'),
             stretched('without', definition: null),
+            // A training custom exercise with only warm-up sets and a blank
+            // snapshot: its definition keeps it a training exercise.
+            stretched('custom', definition: 'ex-1'),
             _session(
               'lift',
               planUuid: null,
@@ -872,6 +875,7 @@ void main() {
           [for (final e in m.recentExercises) (e! as Map)['exercise_id']],
           ['ex-1'],
         );
+        expect((m.recentExercises.single! as Map)['name'], 'Hamstring stretch');
       });
     });
 

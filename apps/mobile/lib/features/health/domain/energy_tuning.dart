@@ -250,6 +250,7 @@ EnergyTuning energyTuningOf({
   required WakingDay? currentDay,
   required DateTime now,
   required bool calibrated,
+  Map<String, bool> nonTrainingByDefinition = const {},
 }) {
   final from = now.subtract(const Duration(days: energyLearningWindowDays));
   // Stretch-only sessions are not training: they set no usual hours and
@@ -257,7 +258,7 @@ EnergyTuning energyTuningOf({
   bool isCompleted(WorkoutSessionRecord s) =>
       s.status == WorkoutStatus.completed &&
       s.completedAtUtc != null &&
-      !isNonTrainingOnly(s);
+      !isNonTrainingOnly(s, nonTrainingByDefinition: nonTrainingByDefinition);
   final used = [
     for (final s in sessions)
       if (isCompleted(s) &&

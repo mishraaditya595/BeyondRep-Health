@@ -242,18 +242,16 @@ List<Map<String, Object?>> _recentExercises(
 ) {
   final seen = <String>{};
   final out = <Map<String, Object?>>[];
+  final nonTrainingByDefinition = nonTrainingByDefinitionOf(definitions.values);
   for (final session in newestFirst) {
     final rows = [...session.exercises]
       ..sort((a, b) => a.position.compareTo(b.position));
     for (final e in rows) {
       final id = e.definitionUuid ?? e.uuid;
-      final definition = definitions[e.definitionUuid];
-      final nonTraining =
-          definition?.isNonTraining ??
-          looksNonTraining(e, [
-            for (final s in session.sets)
-              if (s.exerciseUuid == e.uuid) s,
-          ]);
+      final nonTraining = isNonTrainingExercise(e, [
+        for (final s in session.sets)
+          if (s.exerciseUuid == e.uuid) s,
+      ], nonTrainingByDefinition: nonTrainingByDefinition);
       if (e.nameSnapshot.isEmpty || nonTraining || !seen.add(id)) continue;
       final timed = session.sets.any(
         (s) => s.exerciseUuid == e.uuid && s.durationSeconds != null,
