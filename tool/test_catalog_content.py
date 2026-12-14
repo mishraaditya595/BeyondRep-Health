@@ -85,7 +85,8 @@ class ContentTest(unittest.TestCase):
 LOGGABLE_MODES = {"reps_load", "duration"}
 OUTCOME_CLAIM = re.compile(
     r"\b(burn\w*|fat loss|tone[sd]?|toning|prevent\w* injur\w*|cure[sd]?|"
-    r"guarantee\w*)\b",
+    r"guarantee\w*|knots?|trigger points?|flush\w*|detox\w*|"
+    r"releas\w* tension|improv\w* flexibility)\b",
     re.I,
 )
 WEEKDAY = re.compile(
@@ -96,6 +97,64 @@ WEEKDAY = re.compile(
 REST_DAY = re.compile(r"\brest days?\b|\bdays? \d\b", re.I)
 STANDALONE_SHA256 = "51d5e033e9266da4e9824bebd6957ee06c1065bbe2f6bd2373ca8d28f8a5a106"
 LEGACY_SHA256 = "c0dd24bb15ce2319dc3478f50b6be8fc25a626075c8e5348eb6f7d34da8d3509"
+
+
+FOAM_ROLLER_NAME = "Foam roller"
+STRETCH = re.compile(r"\bstretch\b", re.I)
+
+
+def is_non_training(ex):
+    return ex["category"] == "mobility"
+
+
+def primary_count_errors(exercises):
+    """Training exercises have 1 to 3 primary muscles, mobility ones none."""
+    errors = []
+    for ex in exercises:
+        count = len(ex["primaryMuscles"])
+        if is_non_training(ex):
+            if count:
+                errors.append(f"{ex['id']}: mobility exercise has a primary muscle")
+        elif not 1 <= count <= 3:
+            errors.append(f"{ex['id']}: needs 1 to 3 primary muscles, has {count}")
+    return errors
+
+
+def non_training_errors(exercises):
+    """Rules for mobility (non-training) exercises and the fields only they use."""
+    errors = []
+    for ex in exercises:
+        eid = ex["id"]
+        targets = ex.get("targetMuscles")
+        foam_name = ex["name"].startswith(FOAM_ROLLER_NAME)
+        foam_kit = "foam_roller" in ex["equipment"]
+        if foam_name and not foam_kit:
+            errors.append(f"{eid}: a Foam roller name needs foam_roller equipment")
+        if foam_kit and not foam_name:
+            errors.append(f"{eid}: foam_roller equipment needs a name starting {FOAM_ROLLER_NAME}")
+        if not is_non_training(ex):
+            if targets is not None:
+                errors.append(f"{eid}: targetMuscles are for mobility exercises only")
+            if ex["muscleGroup"] == "Full body":
+                errors.append(f"{eid}: Full body is for mobility exercises only")
+            continue
+        if ex["mode"] != "duration":
+            errors.append(f"{eid}: a mobility exercise must use duration")
+        if ex["primaryMuscles"] or ex["secondaryMuscles"]:
+            errors.append(f"{eid}: a mobility exercise lists no muscles")
+        if (STRETCH.search(ex["name"]) or foam_name) and not targets:
+            errors.append(f"{eid}: stretches and foam-roller moves need targetMuscles")
+    return errors
+
+
+def non_training_template_errors(templates, exercises):
+    non_training = {ex["id"] for ex in exercises if is_non_training(ex)}
+    return [
+        f"{tpl['id']}: uses non-training exercise {row['exerciseId']}"
+        for tpl in templates
+        for row in tpl["exercises"]
+        if row["exerciseId"] in non_training
+    ]
 
 
 class ExerciseStyleTest(unittest.TestCase):
@@ -145,6 +204,13 @@ class ExerciseStyleTest(unittest.TestCase):
         self.assertIsNotNone(OUTCOME_CLAIM.search("Burn fat"))
         self.assertIsNotNone(OUTCOME_CLAIM.search("Tone your arms"))
         self.assertIsNotNone(OUTCOME_CLAIM.search("Helps prevent injury"))
+        for claim in ("Works out knots", "Hits trigger points", "Flush the legs",
+                      "A detox for the hips", "Releases tension",
+                      "Release tension in the neck", "Improve flexibility",
+                      "Improves flexibility"):
+            with self.subTest(claim):
+                self.assertIsNotNone(OUTCOME_CLAIM.search(claim))
+        self.assertIsNone(OUTCOME_CLAIM.search("Release the bar slowly"))
 
     def test_generic_closing_cues_are_not_overused(self):
         generic = ("lower slowly", "return slowly", "lower under control")
@@ -158,9 +224,91 @@ class ExerciseStyleTest(unittest.TestCase):
                 self.assertLessEqual(n, 5)
 
     def test_primary_count(self):
-        for ex in source_exercises():
-            with self.subTest(ex["id"]):
-                self.assertTrue(1 <= len(ex["primaryMuscles"]) <= 3)
+        self.assertEqual(primary_count_errors(source_exercises()), [])
+
+    def test_non_training_exercise_rules(self):
+        self.assertEqual(non_training_errors(source_exercises()), [])
+
+    def test_templates_do_not_use_non_training_exercises(self):
+        self.assertEqual(
+            non_training_template_errors(source_templates(), source_exercises()), []
+        )
+
+    def test_non_training_checks_reject_bad_fixtures(self):
+        def ex(slug, **extra):
+            base = {
+                "id": f"builtin.v1.{slug}",
+                "name": slug,
+                "muscleGroup": "Legs",
+                "primaryMuscles": [],
+                "secondaryMuscles": [],
+                "targetMuscles": ["hamstrings"],
+                "equipment": ["bodyweight"],
+                "category": "mobility",
+                "mode": "duration",
+            }
+            base.update(extra)
+            if base.get("targetMuscles") is None:
+                del base["targetMuscles"]
+            return base
+
+        good = [
+            ex("Standing hamstring stretch"),
+            ex("Foam roller upper back", equipment=["foam_roller"],
+               targetMuscles=["traps"]),
+            ex("Warm-up", muscleGroup="Full body", targetMuscles=None),
+            ex("Single-leg balance", targetMuscles=None),
+            ex("Squat", category="squat", mode="reps_load",
+               primaryMuscles=["quads"], targetMuscles=None),
+        ]
+        self.assertEqual(non_training_errors(good), [])
+        self.assertEqual(primary_count_errors(good), [])
+        cases = {
+            "mobility primary": (
+                [ex("Hip stretch", primaryMuscles=["glutes"])], "builtin.v1.Hip stretch"),
+            "mobility secondary": (
+                [ex("Hip stretch", secondaryMuscles=["glutes"])], "muscles"),
+            "mobility not timed": ([ex("Hip stretch", mode="reps_load")], "duration"),
+            "training no primary": (
+                [ex("Squat", category="squat", mode="reps_load", targetMuscles=None)],
+                "primary"),
+            "training four primaries": (
+                [ex("Squat", category="squat", mode="reps_load", targetMuscles=None,
+                    primaryMuscles=["quads", "glutes", "hamstrings", "calves"])],
+                "primary"),
+            "training target muscles": (
+                [ex("Squat", category="squat", mode="reps_load",
+                    primaryMuscles=["quads"])], "targetMuscles"),
+            "stretch without targets": (
+                [ex("Calf stretch", targetMuscles=None)], "targetMuscles"),
+            "stretch with empty targets": (
+                [ex("Calf stretch", targetMuscles=[])], "targetMuscles"),
+            "foam roll without targets": (
+                [ex("Foam roller quads", equipment=["foam_roller"], targetMuscles=None)],
+                "targetMuscles"),
+            "full body training": (
+                [ex("Burpee", category="conditioning", mode="reps_load",
+                    primaryMuscles=["quads"], targetMuscles=None,
+                    muscleGroup="Full body")], "Full body"),
+            "foam roller name without equipment": (
+                [ex("Foam roller quads")], "foam_roller"),
+            "foam roller equipment without name": (
+                [ex("Quad roll", equipment=["foam_roller"])], "Foam roller"),
+        }
+        for label, (items, text) in cases.items():
+            with self.subTest(label):
+                errors = non_training_errors(items) + primary_count_errors(items)
+                self.assertTrue(any(text in e for e in errors), errors)
+
+        templates = [{"id": "tpl.x", "exercises": [
+            {"exerciseId": "builtin.v1.Standing hamstring stretch"},
+            {"exerciseId": "builtin.v1.Squat"},
+        ]}]
+        errors = non_training_template_errors(templates, good)
+        self.assertEqual(
+            errors,
+            ["tpl.x: uses non-training exercise builtin.v1.Standing hamstring stretch"],
+        )
 
     @unittest.skipUnless(len(source_exercises()) > 200, "full library not landed yet")
     def test_every_muscle_is_well_covered(self):
