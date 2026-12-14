@@ -141,7 +141,7 @@ A non-training exercise's sets are always `kind: warmup`, with no load, RPE or d
 
 - Exercises page and picker: a **"Warm-up & mobility"** chip after the six group chips; group chips show training exercises only; rows show "Mobility"; "Foam roller" in the equipment menu.
 - Active workout card: seconds-only timer row, set number badge (not `W`), no Set type, Load unit, Effort or Add a drop; no effort prompt.
-- Exercise page: "Stretches: Hamstrings" from `targetMuscles` and one muted line, "Doesn't count toward recovery, training load or volume."; no records or chart.
+- Exercise page: "Targets: Hamstrings" from `targetMuscles` (a neutral word that also fits foam-roll and balance moves) and one muted line, "Doesn't count toward recovery, training load or volume."; no records or chart.
 - History: rows read "Set n · 0:45", detected from the definition or, without one, `looksNonTraining` (blank group, no muscles, all warm-up).
 - No catalogue templates use them in release 7.
 

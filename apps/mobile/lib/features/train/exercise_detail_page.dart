@@ -258,7 +258,8 @@ class _SummaryTab extends StatelessWidget {
     );
 
     if (choice.nonTraining) {
-      // A warm-up or stretch: what it stretches, and no records or chart.
+      // A warm-up or stretch: the muscles it targets (a neutral word that also
+      // fits foam-roll and balance moves), and no records or chart.
       final targets = choice.targetMuscles.map(muscleDisplayName).join(', ');
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
@@ -268,7 +269,7 @@ class _SummaryTab extends StatelessWidget {
             if (targets.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text('Stretches: $targets'),
+                child: Text('Targets: $targets'),
               ),
             Padding(
               padding: const EdgeInsets.only(bottom: 14),

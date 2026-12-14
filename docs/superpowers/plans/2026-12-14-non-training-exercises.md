@@ -98,7 +98,7 @@
 
 **Files:** `exercise_detail_page.dart`, `exercise_summary_section.dart`, `exercise_history_tab.dart`, `workout_history_detail_page.dart`, `non_training.dart` (`looksNonTraining`), tests.
 
-- [ ] Failing tests: "Stretches: Hamstrings" and the muted line, no records or chart; history rows "Set 1 · 0:45" with and without a definition; a normal exercise's warm-ups still show "Warm-up".
+- [ ] Failing tests: "Targets: Hamstrings" and the muted line, no records or chart; history rows "Set 1 · 0:45" with and without a definition; a normal exercise's warm-ups still show "Warm-up".
 - [ ] Commit `feat(train): show non-training exercises without records`.
 
 ### Task 12: Watches

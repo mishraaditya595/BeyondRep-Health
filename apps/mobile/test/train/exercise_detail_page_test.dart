@@ -465,7 +465,7 @@ void main() {
       ],
     );
 
-    testWidgets('names what it stretches and that it does not count', (
+    testWidgets('names its target muscles and that it does not count', (
       tester,
     ) async {
       await open(
@@ -474,7 +474,8 @@ void main() {
         size: const Size(390, 2400),
         history: stretched(),
       );
-      expect(find.text('Stretches: Hamstrings'), findsOneWidget);
+      expect(find.text('Targets: Hamstrings'), findsOneWidget);
+      expect(find.textContaining('Stretches'), findsNothing);
       expect(find.text(notCounted), findsOneWidget);
       expect(find.text('Mobility'), findsOneWidget);
       expect(find.text('Time'), findsOneWidget);
