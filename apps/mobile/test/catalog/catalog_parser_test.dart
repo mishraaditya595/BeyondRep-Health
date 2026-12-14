@@ -744,6 +744,7 @@ void main() {
         '20261130110000_catalog_release_5.sql',
         '20261208120000_catalog_release_6.sql',
         '20261215100000_catalog_release_7.sql',
+        '20261215110000_catalog_release_8.sql',
       ]) {
         final sql = File('../../supabase/migrations/$file').readAsStringSync();
         final start = sql.indexOf(r'$catalog$') + r'$catalog$'.length;
@@ -922,6 +923,31 @@ void main() {
           reason: muscle,
         );
       }
+    });
+
+    test('release 8: loaded holds show here, and an older build still '
+        'accepts the snapshot', () {
+      final sql = File(
+        '../../supabase/migrations/20261215110000_catalog_release_8.sql',
+      ).readAsStringSync();
+      final start = sql.indexOf(r'$catalog$') + r'$catalog$'.length;
+      final end = sql.indexOf(r'$catalog$', start);
+      final json = jsonDecode(sql.substring(start, end));
+      final snapshot = parseCatalogSnapshot(json);
+      expect(snapshot.release, 8);
+      expect(snapshot.minAppCatalogSchema, 2);
+      expect(snapshot.exercises.where((e) => e.retired), isEmpty);
+      final loaded = snapshot.exercises.where((e) => e.mode == 'duration_load');
+      expect(loaded, hasLength(10));
+      expect(
+        snapshot.exercises.where((e) => e.mode == 'distance_load'),
+        isEmpty,
+      );
+      // The build before carry, sled and sprint logging parses it too; its
+      // pickers leave the duration_load rows out (loggable modes).
+      late final CatalogSnapshot old;
+      expect(() => old = frozen.parseCatalogSnapshot(json), returnsNormally);
+      expect(old.exercises, hasLength(snapshot.exercises.length));
     });
 
     test('older builds hide every mobility row and still accept the '
