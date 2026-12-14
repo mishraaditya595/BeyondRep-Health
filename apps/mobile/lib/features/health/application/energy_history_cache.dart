@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/health_reader.dart';
+import '../domain/energy_tuning.dart';
 import '../domain/health_types.dart';
 import 'health_summary_controller.dart';
 
@@ -59,6 +61,23 @@ class EnergyHistoryCache
     }, onError: (_) {});
     return history;
   }
+
+  EnergyHistoryKey? _sideRead;
+
+  /// For readers other than the energy tuning, which may refresh often: the
+  /// held read for [key], or one read of their own per key. After that, null
+  /// until the key changes, so a failed or dropped read is not repeated on
+  /// every refresh (platform read quota).
+  Future<EnergyHistory>? sharedFor(
+    EnergyHistoryKey key,
+    Future<EnergyHistory> Function() read,
+  ) {
+    final held = state;
+    if (held != null && held.key == key) return held.history;
+    if (_sideRead == key) return null;
+    _sideRead = key;
+    return historyFor(key, read);
+  }
 }
 
 final energyHistoryCacheProvider =
@@ -66,3 +85,46 @@ final energyHistoryCacheProvider =
       EnergyHistoryCache,
       ({EnergyHistoryKey key, Future<EnergyHistory> history})?
     >(EnergyHistoryCache.new);
+
+/// The [energyHistoryDays] read of sleep, HRV and resting heart rate up to
+/// [now], for the local day [today]. The energy tuning and the Progress
+/// trends share it through [EnergyHistoryCache]. Never throws.
+Future<EnergyHistory> readEnergyHistory(
+  HealthReader reader,
+  DateTime today,
+  DateTime now,
+) async {
+  DateTime daysAgo(int n, [int hour = 0]) =>
+      DateTime(today.year, today.month, today.day - n, hour);
+  var failed = false;
+  List<T>? data<T>(SeriesResult<List<T>> r) {
+    if (r is SeriesFailed<List<T>>) failed = true;
+    return r is SeriesData<List<T>> ? r.data : null;
+  }
+
+  Future<List<T>?> once<T>(
+    Future<SeriesResult<List<T>>> Function() read,
+  ) async {
+    try {
+      return data(await read());
+    } catch (_) {
+      failed = true;
+      return null;
+    }
+  }
+
+  final from = daysAgo(energyHistoryDays, 18);
+  final sleepF = once(() => reader.readSleep(from, now));
+  final hrvF = once(() => reader.readSeries(HealthSeriesType.hrv, from, now));
+  final rhrF = once(
+    () => reader.readSeries(
+      HealthSeriesType.restingHeartRate,
+      daysAgo(energyHistoryDays),
+      now,
+    ),
+  );
+  final sleep = await sleepF;
+  final hrv = await hrvF;
+  final rhr = await rhrF;
+  return EnergyHistory(sleep: sleep, hrv: hrv, restingHr: rhr, failed: failed);
+}

@@ -37,6 +37,7 @@ import 'muscle_map.dart';
 import '../../core/formats.dart';
 import 'outside_workout_detail_page.dart';
 import 'training_day_sheet.dart';
+import 'training_trends_card.dart';
 import 'workout_history_detail_page.dart';
 import 'domain/workout_history_models.dart';
 import 'workout_history_state.dart';
@@ -607,6 +608,9 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
           )
         : null;
     final theme = Theme.of(context);
+    // Trends look back months, so they use every finished workout, not only
+    // the period picked for the list.
+    final finished = finishedSessions(data).toList();
     final displayUnit =
         _selectedLoadUnit ??
         (selected != null && selected.points.last.inputUnit == LoadUnit.lb
@@ -665,6 +669,15 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
               summary.zeroLoadWorkingSets,
               _localToday(nowUtc),
             ),
+        ],
+        if (finished.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          TrainingTrendsCard(
+            sessions: finished,
+            today: _localToday(nowUtc),
+            unit: displayUnit,
+            bodyGrams: ref.watch(bodyWeightGramsProvider).value,
+          ),
         ],
         const SizedBox(height: 24),
         const SectionHeading('Sessions'),

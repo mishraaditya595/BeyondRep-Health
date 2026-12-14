@@ -659,54 +659,12 @@ Future<HealthOverview> _read(
         completedSessionsWithin(sessions, now) < energyUsualHoursMinSessions) {
       return null;
     }
-    return historyCache.historyFor(
-      (
-        owner: ownerId,
-        day: today,
-        connectedAt: connectedAt,
-        accessScope: accessScope,
-      ),
-      () async {
-        var failed = false;
-        List<T>? data<T>(SeriesResult<List<T>> r) {
-          if (r is SeriesFailed<List<T>>) failed = true;
-          return r is SeriesData<List<T>> ? r.data : null;
-        }
-
-        Future<List<T>?> once<T>(
-          Future<SeriesResult<List<T>>> Function() read,
-        ) async {
-          try {
-            return data(await read());
-          } catch (_) {
-            failed = true;
-            return null;
-          }
-        }
-
-        final from = daysAgo(energyHistoryDays, 18);
-        final sleepF = once(() => reader.readSleep(from, now));
-        final hrvF = once(
-          () => reader.readSeries(HealthSeriesType.hrv, from, now),
-        );
-        final rhrF = once(
-          () => reader.readSeries(
-            HealthSeriesType.restingHeartRate,
-            daysAgo(energyHistoryDays),
-            now,
-          ),
-        );
-        final sleep = await sleepF;
-        final hrv = await hrvF;
-        final rhr = await rhrF;
-        return EnergyHistory(
-          sleep: sleep,
-          hrv: hrv,
-          restingHr: rhr,
-          failed: failed,
-        );
-      },
-    );
+    return historyCache.historyFor((
+      owner: ownerId,
+      day: today,
+      connectedAt: connectedAt,
+      accessScope: accessScope,
+    ), () => readEnergyHistory(reader, today, now));
   });
   final monthFrom = daysAgo(29);
 

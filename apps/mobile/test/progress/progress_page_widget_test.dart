@@ -264,6 +264,25 @@ void main() {
     expect(find.text('View details'), findsNothing);
   });
 
+  testWidgets('Trends shows weekly volume once a workout is finished', (
+    tester,
+  ) async {
+    tallView(tester);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+
+    await tester.scrollUntilVisible(find.text('Trends'), 200);
+    expect(find.text('Trends'), findsOneWidget);
+    expect(find.text('Weekly'), findsOneWidget);
+    expect(find.text('Training volume'), findsOneWidget);
+  });
+
+  testWidgets('empty Progress has no Trends card', (tester) async {
+    tallView(tester);
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    expect(find.text('Trends'), findsNothing);
+  });
+
   testWidgets('week tiles use training and time colours, neutral trends', (
     tester,
   ) async {
