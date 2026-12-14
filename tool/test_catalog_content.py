@@ -269,6 +269,40 @@ def loaded_mode_errors(exercises):
     return errors
 
 
+# Release 9: the first exercises logged by distance (schema 3).
+RELEASE_9_DISTANCE = {
+    f"builtin.v1.{slug}" for slug in (
+        "dumbbell-farmers-carry", "trap-bar-farmers-carry", "kettlebell-farmers-carry",
+        "frame-carry", "dumbbell-suitcase-carry", "kettlebell-front-rack-carry",
+        "kettlebell-overhead-carry", "yoke-carry", "sandbag-bear-hug-carry",
+        "barbell-zercher-carry", "plate-pinch-carry",
+        "sled-push", "sled-harness-drag", "sled-backward-drag", "sled-bear-crawl-drag",
+        "sled-rope-pull",
+        "sprint", "hill-sprint", "shuttle-run",
+        "rowing-machine",
+    )
+}
+SAFETY_FIRST_CUE = re.compile(r"^(Start (light|easy)|Clear|Warm up)\b")
+PER_SIDE_DISTANCE_CUE = re.compile(r"\bthe distance on each side; one set covers both sides$")
+
+
+def distance_safety_errors(exercises):
+    """Distance conditioning (sleds, sprints, rowing) opens with a safety cue
+    (start light or easy, clear the lane, warm up); a one-hand carry says the
+    distance is per side."""
+    errors = []
+    for ex in exercises:
+        if ex["mode"] != "distance_load":
+            continue
+        eid, cues = ex["id"], ex["cues"]
+        if ex["category"] == "conditioning" and not SAFETY_FIRST_CUE.match(cues[0]):
+            errors.append(f"{eid}: a distance conditioning exercise opens with a safety cue")
+        one_side = any("one hand" in c and not c.startswith("Log") for c in cues)
+        if one_side and not any(PER_SIDE_DISTANCE_CUE.search(c) for c in cues):
+            errors.append(f"{eid}: a one-hand carry logs the distance on each side")
+    return errors
+
+
 def non_training_template_errors(templates, exercises):
     non_training = {ex["id"] for ex in exercises if is_non_training(ex)}
     return [
@@ -434,6 +468,37 @@ class ExerciseStyleTest(unittest.TestCase):
         for label, row in cases.items():
             with self.subTest(label):
                 errors = loaded_mode_errors([row])
+                self.assertTrue(any(row["id"] in e for e in errors), errors)
+
+    def test_release_9_distance_exercises(self):
+        distance = {ex["id"] for ex in source_exercises() if ex["mode"] == "distance_load"}
+        self.assertEqual(distance, RELEASE_9_DISTANCE)
+
+    def test_distance_safety_rules(self):
+        self.assertEqual(distance_safety_errors(source_exercises()), [])
+
+    def test_distance_safety_checks_reject_bad_fixtures(self):
+        def ex(slug, category, cues):
+            return {"id": f"builtin.v1.{slug}", "mode": "distance_load",
+                    "category": category, "cues": cues}
+
+        good = [
+            ex("sled-push", "conditioning", ["Start light on a clear lane", "Push"]),
+            ex("sprint", "conditioning", ["Warm up first", "Run"]),
+            ex("suitcase", "carry", ["Hold a dumbbell in one hand",
+                                     "Carry the distance on each side; one set covers both sides",
+                                     "Log the weight in one hand"]),
+            ex("farmer", "carry", ["Hold a dumbbell in each hand", "Log the weight in one hand"]),
+        ]
+        self.assertEqual(distance_safety_errors(good), [])
+        cases = {
+            "sled without a safety cue": ex("sled-push", "conditioning", ["Push", "Start light"]),
+            "one-hand carry without per side": ex(
+                "suitcase", "carry", ["Hold a dumbbell in one hand", "Log the weight in one hand"]),
+        }
+        for label, row in cases.items():
+            with self.subTest(label):
+                errors = distance_safety_errors([row])
                 self.assertTrue(any(row["id"] in e for e in errors), errors)
 
     def test_templates_do_not_use_non_training_exercises(self):

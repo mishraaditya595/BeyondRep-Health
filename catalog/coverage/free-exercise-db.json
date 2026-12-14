@@ -290,10 +290,10 @@
   {
     "source": "Backward Drag",
     "category": "strongman",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.sled-backward-drag",
     "alias": null,
-    "note": "Release 9: needs distance logging (schema 3)",
+    "note": null,
     "borderline": false
   },
   {
@@ -623,10 +623,10 @@
   {
     "source": "Bear Crawl Sled Drags",
     "category": "strongman",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.sled-bear-crawl-drag",
     "alias": null,
-    "note": "Release 9: needs distance logging (schema 3)",
+    "note": null,
     "borderline": false
   },
   {
@@ -1631,11 +1631,11 @@
   {
     "source": "Conan's Wheel",
     "category": "strongman",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "covered",
+    "target": "builtin.v1.barbell-zercher-carry",
     "alias": null,
-    "note": "Release 9: needs distance logging (schema 3)",
-    "borderline": false
+    "note": "A Zercher carry around a pivot arm, found only at contests",
+    "borderline": true
   },
   {
     "source": "Concentration Curls",
@@ -2432,11 +2432,11 @@
   {
     "source": "Farmer's Walk",
     "category": "strongman",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.dumbbell-farmers-carry",
     "alias": null,
-    "note": "Release 9: needs distance logging (schema 3)",
-    "borderline": false
+    "note": "Written for dumbbells; strongman farmer's handles are carried the same way",
+    "borderline": true
   },
   {
     "source": "Fast Skipping",
@@ -5087,10 +5087,10 @@
   {
     "source": "Prowler Sprint",
     "category": "cardio",
-    "outcome": "stage3",
-    "target": null,
-    "alias": null,
-    "note": "Release 9: needs distance logging (schema 3)",
+    "outcome": "alias",
+    "target": "builtin.v1.sled-push",
+    "alias": "Prowler sprint",
+    "note": null,
     "borderline": false
   },
   {
@@ -5447,10 +5447,10 @@
   {
     "source": "Rickshaw Carry",
     "category": "strongman",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.frame-carry",
     "alias": null,
-    "note": "Release 9: needs distance logging (schema 3)",
+    "note": null,
     "borderline": false
   },
   {
@@ -5573,11 +5573,11 @@
   {
     "source": "Rowing, Stationary",
     "category": "cardio",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.rowing-machine",
     "alias": null,
-    "note": "Release 9: rowing machine pieces by distance (schema 3)",
-    "borderline": false
+    "note": "Rowing machine pieces logged by distance; a long steady row can also be an activity",
+    "borderline": true
   },
   {
     "source": "Runner's Stretch",
@@ -6293,20 +6293,20 @@
   {
     "source": "Sled Drag - Harness",
     "category": "strongman",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.sled-harness-drag",
     "alias": null,
-    "note": "Release 9: needs distance logging (schema 3)",
+    "note": null,
     "borderline": false
   },
   {
     "source": "Sled Overhead Backward Walk",
     "category": "strength",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "covered",
+    "target": "builtin.v1.sled-backward-drag",
     "alias": null,
-    "note": "Release 9: needs distance logging (schema 3)",
-    "borderline": false
+    "note": "A backward sled drag with the hands held overhead",
+    "borderline": true
   },
   {
     "source": "Sled Overhead Triceps Extension",
@@ -6320,10 +6320,10 @@
   {
     "source": "Sled Push",
     "category": "strongman",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.sled-push",
     "alias": null,
-    "note": "Release 9: needs distance logging (schema 3)",
+    "note": null,
     "borderline": false
   },
   {
@@ -7949,10 +7949,10 @@
   {
     "source": "Yoke Walk",
     "category": "strongman",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.yoke-carry",
     "alias": null,
-    "note": "Release 9: needs distance logging (schema 3)",
+    "note": null,
     "borderline": false
   },
   {

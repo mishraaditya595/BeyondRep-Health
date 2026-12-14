@@ -8,13 +8,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 COVERAGE = ROOT / "catalog/coverage/free-exercise-db.json"
 # activity: steady-state cardio, logged as a phone activity, not a set.
-OUTCOMES = {"covered", "alias", "new", "deferred", "stage3", "duplicate", "activity"}
+# stage3 (rows that waited for distance logging) is gone since release 9.
+OUTCOMES = {"covered", "alias", "new", "deferred", "duplicate", "activity"}
 CATEGORIES = {
     "strength", "powerlifting", "olympic weightlifting", "plyometrics", "stretching",
     "strongman", "cardio",
 }
 KEYS = {"source", "category", "outcome", "target", "alias", "note", "borderline"}
-NEEDS_NOTE = {"deferred", "stage3", "duplicate", "activity"}
+NEEDS_NOTE = {"deferred", "duplicate", "activity"}
 EXPECTED_COUNTS = {
     "strength": 584,
     "powerlifting": 38,
@@ -52,8 +53,9 @@ DEFERRED = {
     "Forward Drag with Press",
     "Power Stairs",
 }
-# Carries, sleds and rowing by distance: release 9 (schema 3) resolves them.
-WAIT_FOR_RELEASE_9 = {
+# Carries, sleds and rowing that waited for distance logging; release 9
+# (schema 3) logs each by distance.
+DISTANCE_ROWS = {
     "Backward Drag",
     "Bear Crawl Sled Drags",
     "Conan's Wheel",
@@ -298,9 +300,14 @@ class CoverageMapTest(unittest.TestCase):
         deferred = {r["source"] for r in coverage_rows() if r["outcome"] == "deferred"}
         self.assertEqual(deferred, DEFERRED)
 
-    def test_only_distance_rows_wait_for_release_9(self):
-        waiting = {r["source"] for r in coverage_rows() if r["outcome"] == "stage3"}
-        self.assertEqual(waiting, WAIT_FOR_RELEASE_9)
+    def test_distance_rows_are_logged_by_distance(self):
+        rows = {r["source"]: r for r in coverage_rows()}
+        by_id = exercises()
+        for source in sorted(DISTANCE_ROWS):
+            with self.subTest(source):
+                row = rows[source]
+                self.assertIn(row["outcome"], ("new", "alias", "covered"))
+                self.assertEqual(by_id[row["target"]]["mode"], "distance_load")
 
     def test_steady_cardio_is_an_activity(self):
         rows = [r for r in coverage_rows() if r["category"] == "cardio"]

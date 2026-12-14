@@ -352,5 +352,29 @@
       "Hold the plate in place with both hands and slide back up the wall to finish"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.plate-pinch-carry",
+    "name": "Plate pinch carry",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms"
+    ],
+    "secondaryMuscles": [
+      "traps"
+    ],
+    "equipment": [
+      "plate"
+    ],
+    "category": "carry",
+    "mode": "distance_load",
+    "cues": [
+      "Pinch a smooth plate in each hand with your fingers on one face and your thumb on the other",
+      "Walk tall with your arms long at your sides",
+      "Set the plates down before they slip, clear of your feet",
+      "Log the weight in one hand"
+    ],
+    "status": "active"
   }
 ]

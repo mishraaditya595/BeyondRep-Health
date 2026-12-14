@@ -3371,5 +3371,62 @@
       "Hold the top with ribs down, then lower your hips before you roll the bar off"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.trap-bar-farmers-carry",
+    "name": "Trap bar farmer's carry",
+    "aliases": [
+      "Trap bar carry"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "quads"
+    ],
+    "equipment": [
+      "trap_bar"
+    ],
+    "category": "carry",
+    "mode": "distance_load",
+    "cues": [
+      "Stand in the middle of a loaded trap bar and lift it with a flat back, as for a trap bar deadlift",
+      "Walk with short, steady steps and keep the bar level",
+      "Lower the bar the same way you lifted it once your grip starts to slip",
+      "Log the total load"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-zercher-carry",
+    "name": "Barbell Zercher carry",
+    "aliases": [
+      "Zercher carry"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "lowerBack",
+      "traps"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "carry",
+    "mode": "distance_load",
+    "cues": [
+      "Set the safeties at hip height and lift a light bar from them in the crease of your elbows, padded if it bites",
+      "Keep your chest up, ribs down and hands together",
+      "Walk with short, steady steps and return the bar to the safeties under control",
+      "Log the total load"
+    ],
+    "status": "active"
   }
 ]

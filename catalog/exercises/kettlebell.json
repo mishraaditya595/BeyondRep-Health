@@ -1234,5 +1234,88 @@
       "Hold the time on each side; one set covers both sides"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-farmers-carry",
+    "name": "Kettlebell farmer's carry",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "obliques"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "carry",
+    "mode": "distance_load",
+    "cues": [
+      "Pick up a kettlebell in each hand from the floor with a flat back",
+      "Walk tall with the bells at your sides, clear of your legs",
+      "Set the bells down under control before your grip opens",
+      "Log the weight in one hand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-front-rack-carry",
+    "name": "Kettlebell front rack carry",
+    "aliases": [
+      "Kettlebell rack carry"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "traps",
+      "forearms"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "carry",
+    "mode": "distance_load",
+    "cues": [
+      "Clean a kettlebell to each shoulder so the bells rest on your forearms with your wrists straight",
+      "Keep your elbows in and ribs down and walk tall",
+      "Lower the bells to the floor under control before your posture slips",
+      "Log the weight in one hand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-overhead-carry",
+    "name": "Kettlebell overhead carry",
+    "aliases": [
+      "Waiter's walk"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "obliques",
+      "traps",
+      "triceps"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "carry",
+    "mode": "distance_load",
+    "cues": [
+      "Press a light kettlebell overhead in one hand and lock your elbow with the bell over your shoulder",
+      "Walk slowly with your ribs down and bring the bell to your shoulder if your elbow starts to bend",
+      "Carry the distance on each side; one set covers both sides",
+      "Log the weight in one hand"
+    ],
+    "status": "active"
   }
 ]

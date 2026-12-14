@@ -50,6 +50,8 @@ NO_DRAWING = {
     "builtin.v1.reverse-lunge",
     # Release 8: the drawing holds clubs, the exercise uses dumbbells.
     "builtin.v1.dumbbell-crucifix-hold",
+    # Release 9: the Conan's wheel drawing shows a pivot arm, not a barbell.
+    "builtin.v1.barbell-zercher-carry",
 }
 
 

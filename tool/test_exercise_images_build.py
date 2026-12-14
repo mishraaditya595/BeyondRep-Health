@@ -65,6 +65,11 @@ class ReleaseEightDrawingsTest(unittest.TestCase):
         self.assertIn("builtin.v1.dumbbell-crucifix-hold", eib.NO_DRAWING)
 
 
+class ReleaseNineDrawingsTest(unittest.TestCase):
+    def test_zercher_carry_does_not_show_conans_wheel(self):
+        self.assertIn("builtin.v1.barbell-zercher-carry", eib.NO_DRAWING)
+
+
 class NoDrawingsTest(unittest.TestCase):
     def test_exercise_whose_drawing_misleads_is_not_mapped(self):
         coverage = [row("Face Pull", "new", "builtin.v1.reverse-lunge")]
@@ -136,6 +141,8 @@ class CommittedMappingTest(unittest.TestCase):
         }
         # Release 8: the crucifix drawing holds clubs, not dumbbells.
         expected -= {"builtin.v1.dumbbell-crucifix-hold"}
+        # Release 9: the Conan's wheel drawing shows a pivot arm, not a barbell.
+        expected -= {"builtin.v1.barbell-zercher-carry"}
         mapping = json.loads((ROOT / "catalog/images/mapping.json").read_text("utf-8"))
         self.assertEqual(set(mapping), expected)
         self.assertTrue(all(v and "/" not in v for v in mapping.values()))
