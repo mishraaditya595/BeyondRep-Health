@@ -33,9 +33,9 @@ CatalogDefinitionInput def(String id, {String mode = 'reps_load'}) => (
 TemplateRowInput row(String id, {String mode = 'reps_load'}) => (
   exercise: def(id, mode: mode),
   sets: 3,
-  repsMin: mode == 'duration' ? null : 6,
-  repsMax: mode == 'duration' ? null : 8,
-  durationSeconds: mode == 'duration' ? 45 : null,
+  repsMin: mode == 'reps_load' ? 6 : null,
+  repsMax: mode == 'reps_load' ? 8 : null,
+  durationSeconds: mode == 'duration' || mode == 'duration_load' ? 45 : null,
   restSeconds: 150,
   note: 'Slow',
 );
@@ -624,6 +624,65 @@ void main() {
       );
     });
 
+    test('template rows fit the weighted hold and carry measures', () {
+      final p = create(
+        'c-1',
+        workouts: [
+          TemplateWorkoutSource(
+            name: 'Strongman day',
+            description: '',
+            rows: [
+              row('builtin.v1.synthetic-hold', mode: 'duration_load'),
+              row('builtin.v1.synthetic-carry', mode: 'distance_load'),
+            ],
+            release: 8,
+          ),
+        ],
+      );
+      final rows = programs.programPlans(p.uuid).single.exercises;
+      expect(rows.map((r) => r.targetDurationSeconds), [45, null]);
+      expect(rows.map((r) => r.targetRepsMin), [null, null]);
+    });
+
+    test('a template carry row with seconds or reps is refused', () {
+      final timed = row('builtin.v1.synthetic-carry', mode: 'distance_load');
+      for (final bad in <TemplateRowInput>[
+        (
+          exercise: timed.exercise,
+          sets: 3,
+          repsMin: null,
+          repsMax: null,
+          durationSeconds: 30,
+          restSeconds: 90,
+          note: '',
+        ),
+        (
+          exercise: timed.exercise,
+          sets: 3,
+          repsMin: 8,
+          repsMax: 8,
+          durationSeconds: null,
+          restSeconds: 90,
+          note: '',
+        ),
+      ]) {
+        expect(
+          () => create(
+            'c-bad',
+            workouts: [
+              TemplateWorkoutSource(
+                name: 'Bad',
+                description: '',
+                rows: [bad],
+                release: 8,
+              ),
+            ],
+          ),
+          throwsArgumentError,
+        );
+      }
+    });
+
     test('createProgram unique name adds (2)', () {
       create('c-1');
       final second = create('c-2');
@@ -740,6 +799,56 @@ void main() {
           ),
           throwsArgumentError,
         );
+        expect(programs.getProgram(p.uuid)!.routine, hasLength(2));
+      });
+
+      test('a weighted hold row keeps its seconds; a carry row its sets', () {
+        materialize('builtin.v1.synthetic-hold', 'duration_load');
+        materialize('builtin.v1.synthetic-carry', 'distance_load');
+        saved('hold', 'builtin.v1.synthetic-hold', seconds: 40);
+        saved('carry', 'builtin.v1.synthetic-carry', sets: 4);
+        final p = create('c-1');
+        final hold = programs.addWorkout(
+          p.uuid,
+          const CopyWorkoutSource('hold'),
+          requestUuid: 'copy-1',
+        );
+        final carry = programs.addWorkout(
+          p.uuid,
+          const CopyWorkoutSource('carry'),
+          requestUuid: 'copy-2',
+        );
+        final plans = programs.programPlans(p.uuid);
+        final holdRow = plans
+            .firstWhere((w) => w.uuid == hold)
+            .exercises
+            .single;
+        final carryRow = plans
+            .firstWhere((w) => w.uuid == carry)
+            .exercises
+            .single;
+        expect(holdRow.targetDurationSeconds, 40);
+        expect(carryRow.targetSets, 4);
+        expect(carryRow.targetDurationSeconds, isNull);
+        expect(carryRow.targetRepsMin, isNull);
+      });
+
+      test('a carry row with a seconds or reps target is refused', () {
+        materialize('builtin.v1.synthetic-carry', 'distance_load');
+        saved('timed-carry', 'builtin.v1.synthetic-carry', seconds: 30);
+        saved('rep-carry', 'builtin.v1.synthetic-carry', reps: 8);
+        final p = create('c-1');
+        for (final source in ['timed-carry', 'rep-carry']) {
+          expect(
+            () => programs.addWorkout(
+              p.uuid,
+              CopyWorkoutSource(source),
+              requestUuid: 'copy-$source',
+            ),
+            throwsArgumentError,
+            reason: source,
+          );
+        }
         expect(programs.getProgram(p.uuid)!.routine, hasLength(2));
       });
 

@@ -1605,6 +1605,27 @@ void main() {
       expect(set.drops, isEmpty);
     });
 
+    test('a non-training set with metres is refused', () {
+      final active = startStretch();
+      expect(
+        () => repository.saveSet(
+          sessionUuid: 'session-1',
+          set: WorkoutSetRecord(
+            uuid: 'set-1',
+            exerciseUuid: 'exercise-1',
+            position: 0,
+            kind: WorkoutSetKind.working,
+            status: WorkoutSetStatus.completed,
+            distanceMeters: 20,
+            completedAtUtc: DateTime.utc(2026, 12, 14, 10),
+          ),
+          expectedRevision: active.revision,
+        ),
+        throwsArgumentError,
+      );
+      expect(repository.getSession('session-1')!.sets, isEmpty);
+    });
+
     test('an exact retry of a normalised set is a no-op', () {
       final active = startStretch();
       repository.saveSet(
@@ -1687,11 +1708,16 @@ void main() {
   });
 
   group('timed exercises', () {
-    WorkoutSessionRecord startWith(String definitionUuid, String inputMode) {
+    WorkoutSessionRecord startWith(
+      String definitionUuid,
+      String inputMode, {
+      String equipment = '',
+    }) {
       store.box<ExerciseDefinitionEntity>().put(
         ExerciseDefinitionEntity(
           uuid: definitionUuid,
           name: 'Definition',
+          equipment: equipment,
           inputMode: inputMode,
           createdAtMs: 1,
           updatedAtMs: 1,
@@ -1715,7 +1741,12 @@ void main() {
       return repository.getSession('session-1')!;
     }
 
-    WorkoutSetRecord timedSet({int? reps, int? seconds}) => WorkoutSetRecord(
+    WorkoutSetRecord timedSet({
+      int? reps,
+      int? seconds,
+      int? metres,
+      int? grams,
+    }) => WorkoutSetRecord(
       uuid: 'set-1',
       exerciseUuid: 'exercise-1',
       position: 0,
@@ -1723,8 +1754,93 @@ void main() {
       status: WorkoutSetStatus.completed,
       reps: reps,
       durationSeconds: seconds,
+      distanceMeters: metres,
+      loadGrams: grams,
       completedAtUtc: DateTime.utc(2026, 10, 24, 10),
     );
+
+    void rejects(WorkoutSessionRecord active, WorkoutSetRecord set) {
+      expect(
+        () => repository.saveSet(
+          sessionUuid: 'session-1',
+          set: set,
+          expectedRevision: active.revision,
+        ),
+        throwsArgumentError,
+      );
+      final after = repository.getSession('session-1')!;
+      expect(after.revision, active.revision);
+      expect(after.sets, isEmpty);
+    }
+
+    test('a weighted hold takes seconds and a load, never reps or metres', () {
+      final active = startWith(
+        'custom-hold',
+        'duration_load',
+        equipment: 'Dumbbell',
+      );
+      rejects(active, timedSet(reps: 5, grams: 20000));
+      rejects(active, timedSet(metres: 20, grams: 20000));
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        set: timedSet(seconds: 45, grams: 20000),
+        expectedRevision: active.revision,
+      );
+      final set = repository.getSession('session-1')!.sets.single;
+      expect(set.durationSeconds, 45);
+      expect(set.loadGrams, 20000);
+    });
+
+    test('a weighted hold needs no load', () {
+      final active = startWith(
+        'custom-hold',
+        'duration_load',
+        equipment: 'Dumbbell',
+      );
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        set: timedSet(seconds: 45),
+        expectedRevision: active.revision,
+      );
+      expect(repository.getSession('session-1')!.sets.single.loadGrams, isNull);
+    });
+
+    test('a carry takes metres with an optional load, never reps', () {
+      final active = startWith(
+        'custom-carry',
+        'distance_load',
+        equipment: 'Dumbbell',
+      );
+      rejects(active, timedSet(reps: 5, grams: 60000));
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        set: timedSet(metres: 20),
+        expectedRevision: active.revision,
+      );
+      final set = repository.getSession('session-1')!.sets.single;
+      expect(set.distanceMeters, 20);
+      expect(set.loadGrams, isNull);
+    });
+
+    test('a sprint keeps seconds next to its metres', () {
+      final active = startWith('custom-sprint', 'distance_load');
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        set: timedSet(metres: 40, seconds: 6),
+        expectedRevision: active.revision,
+      );
+      final set = repository.getSession('session-1')!.sets.single;
+      expect(set.distanceMeters, 40);
+      expect(set.durationSeconds, 6);
+    });
+
+    test('a rep exercise refuses metres', () {
+      rejects(startWith('builtin.v1.squat', 'reps_load'), timedSet(metres: 20));
+    });
+
+    test('a timed exercise refuses metres', () {
+      rejects(startWith('builtin.v1.plank', 'duration'), timedSet(metres: 20));
+    });
 
     test('a plank set with seconds saves and reads back', () {
       final active = startWith('builtin.v1.plank', 'duration');

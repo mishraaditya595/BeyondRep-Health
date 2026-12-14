@@ -21,7 +21,8 @@ bool isNonTrainingDefinition({
 }) => isBuiltIn && movementCategory == nonTrainingCategoryLabel;
 
 /// [set] as a non-training set is stored: a warm-up set with no load, effort
-/// or drops.
+/// or drops. Its measure is kept, so a set that does not fit the exercise is
+/// still refused.
 WorkoutSetRecord asNonTrainingSet(WorkoutSetRecord set) => WorkoutSetRecord(
   uuid: set.uuid,
   exerciseUuid: set.exerciseUuid,
@@ -30,6 +31,7 @@ WorkoutSetRecord asNonTrainingSet(WorkoutSetRecord set) => WorkoutSetRecord(
   status: set.status,
   reps: set.reps,
   durationSeconds: set.durationSeconds,
+  distanceMeters: set.distanceMeters,
   inputUnit: set.inputUnit,
   completedAtUtc: set.completedAtUtc,
 );
