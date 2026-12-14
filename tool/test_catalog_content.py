@@ -11,7 +11,12 @@ from scripts.catalog_build import (
     load_lock,
     lock_entry,
 )
-from scripts.catalog_validate import MUSCLES, validate_snapshot
+from scripts.catalog_validate import (
+    EQUIPMENT,
+    MUSCLE_GROUPS,
+    MUSCLES,
+    validate_snapshot,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 DART_EXERCISES = (
@@ -406,6 +411,41 @@ class ExerciseStyleTest(unittest.TestCase):
         for where, names in copies.items():
             with self.subTest(where):
                 self.assertEqual(names, set(MUSCLES))
+
+    def test_every_copy_of_the_group_and_equipment_lists_agrees(self):
+        def read(rel):
+            return (ROOT / rel).read_text(encoding="utf-8")
+
+        def between(text, start, end):
+            i = text.index(start)
+            return text[i : text.index(end, i)]
+
+        def quoted(text):
+            return set(re.findall(r"'([^']+)'", text))
+
+        schema = json.loads(read("catalog/schema/catalog.schema.json"))["$defs"]
+        parser = read("apps/mobile/lib/features/catalog/domain/catalog_parser.dart")
+        choices = read("apps/mobile/lib/features/catalog/domain/exercise_choices.dart")
+        labels = between(choices, "const _equipmentLabels = {", "};")
+        groups = {
+            "catalog schema": set(schema["muscleGroup"]["enum"]),
+            "validator": set(MUSCLE_GROUPS),
+            "catalog parser": quoted(between(parser, "const _muscleGroups = {", "};")),
+        }
+        equipment = {
+            "catalog schema": set(schema["equipment"]["enum"]),
+            "validator": set(EQUIPMENT),
+            "catalog parser": quoted(between(parser, "const _equipment = {", "};")),
+            "equipment labels": set(re.findall(r"'([a-z_]+)':", labels)),
+        }
+        for where, names in groups.items():
+            with self.subTest(groups=where):
+                self.assertEqual(names, groups["catalog schema"])
+        for where, names in equipment.items():
+            with self.subTest(equipment=where):
+                self.assertEqual(names, equipment["catalog schema"])
+        self.assertIn("Full body", groups["catalog schema"])
+        self.assertIn("foam_roller", equipment["catalog schema"])
 
     def test_legacy_file_unchanged(self):
         import hashlib

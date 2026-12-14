@@ -261,6 +261,7 @@ void main() {
       'plate': 'Plate',
       'box': 'Box',
       'rings': 'Rings',
+      'foam_roller': 'Foam roller',
     }.entries) {
       expect(equipmentLabel([entry.key]), entry.value);
     }

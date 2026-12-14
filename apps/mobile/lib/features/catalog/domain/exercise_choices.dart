@@ -17,6 +17,7 @@ const _equipmentLabels = {
   'plate': 'Plate',
   'box': 'Box',
   'rings': 'Rings',
+  'foam_roller': 'Foam roller',
   'other': 'Other',
 };
 
