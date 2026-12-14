@@ -48,6 +48,15 @@ final class AppModel: ObservableObject {
     /// `UserDefaults`, never sent to the phone, never logged. Dropped when
     /// the account changes and at midnight.
     private var held: HeldWatchHealth?
+    /// The last 7 nights, last night's stages and the last 6 days' steps the
+    /// watch read itself for the detail screens, held like `held` but never
+    /// put in the complication file. Read only while the app is in the
+    /// foreground, where the detail screens are seen.
+    private var heldWeek: HeldWatchWeek?
+    /// When the held week was read; nil once the app opens again.
+    private var weekReadAt: Date?
+    /// A week read is running, so a second one does not start beside it.
+    private var isReadingWeek = false
     private let healthReader = HealthGlanceReader()
     /// Only the newest read may store its result.
     private var healthReadId = 0
@@ -56,7 +65,10 @@ final class AppModel: ObservableObject {
     private var periodicHealthTask: Task<Void, Never>?
     /// The app's scene is active (set from the scene phase): complication
     /// reloads asked for now do not count against watchOS's daily budget.
-    var isForeground = false
+    var isForeground = false {
+        // Each time the app opens, the next health read also reads the week.
+        didSet { if isForeground && !oldValue { weekReadAt = nil } }
+    }
     /// Set by a time-zone change before its `refresh()`: the next
     /// `publishComplications` reloads every kind once and records each as
     /// reloaded now.
@@ -299,6 +311,8 @@ final class AppModel: ObservableObject {
         // The held values are only ever for the account that is bound now.
         let watch = held?.ifCurrent(boundKey: boundAccount?.accountKey)
         if watch == nil { held = nil }
+        let watchWeek = heldWeek?.ifCurrent(boundKey: boundAccount?.accountKey)
+        if watchWeek == nil { heldWeek = nil }
         if let next = try? GlanceState.make(
             journal: journal, now: now, timeZone: .current, locale: .current, watch: watch)
         {
@@ -308,7 +322,7 @@ final class AppModel: ObservableObject {
         for metric in [Metric.sleep, .restingHr, .hrv, .steps] {
             if let detail = try? DetailModel.make(
                 metric: metric, journal: journal, now: now, timeZone: .current, locale: .current,
-                watch: watch)
+                watch: watch, watchWeek: watchWeek)
             {
                 next[metric] = detail
             }
@@ -448,9 +462,11 @@ final class AppModel: ObservableObject {
 
     // MARK: Health read by the watch
 
-    /// Reads today's values from this watch's HealthKit store and redraws.
-    /// Returns at once without an account binding: nothing is read for an
-    /// unpaired watch. A failed or denied read leaves its value missing.
+    /// Reads today's values from this watch's HealthKit store and redraws;
+    /// in the foreground also the week for the detail screens, so they need
+    /// no phone sync. Returns at once without an account binding: nothing is
+    /// read for an unpaired watch. A failed or denied read leaves its value
+    /// missing.
     func refreshWatchHealth() async {
         guard let key = boundAccount?.accountKey else { return }
         healthReadId += 1
@@ -462,6 +478,24 @@ final class AppModel: ObservableObject {
         guard id == healthReadId, boundAccount?.accountKey == key else { return }
         let before = held ?? HeldWatchHealth(accountKey: key, health: read.health)
         held = before.updated(accountKey: key, read: read.health, failed: read.failed, phoneAsOfUtc: phoneAsOf)
+        refresh()
+        await refreshWatchWeek(accountKey: key, now: now)
+    }
+
+    /// In the foreground, reads the detail screens' week after today's
+    /// values have drawn, when `HeldWatchWeek.readIsDue` says so.
+    private func refreshWatchWeek(accountKey key: String, now: Date) async {
+        guard isForeground, !isReadingWeek,
+            HeldWatchWeek.readIsDue(held: heldWeek, accountKey: key, readAt: weekReadAt, now: now, timeZone: .current)
+        else { return }
+        isReadingWeek = true
+        let weekRead = await healthReader.readWeek(now: now, timeZone: .current)
+        isReadingWeek = false
+        // The account changed while HealthKit worked.
+        guard boundAccount?.accountKey == key else { return }
+        let beforeWeek = heldWeek ?? HeldWatchWeek(accountKey: key, week: weekRead.week)
+        heldWeek = beforeWeek.updated(accountKey: key, read: weekRead.week, failed: weekRead.failed)
+        weekReadAt = weekRead.failed.isEmpty ? now : nil
         refresh()
     }
 
@@ -1648,6 +1682,8 @@ final class AppModel: ObservableObject {
                 // Yesterday's values must not show on the new day while the
                 // read is in flight.
                 self?.held = nil
+                self?.heldWeek = nil
+                self?.weekReadAt = nil
                 self?.refresh()
                 await self?.refreshWatchHealth()
             }

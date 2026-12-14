@@ -1,0 +1,80 @@
+{
+  "description": "Nights on three of the seven days ending today, one older night left out; last night's stages count the awake time inside the night and in the hour before it, never in-bed time.",
+  "utc_offset_minutes": 0,
+  "now": "2026-11-20T09:30:00Z",
+  "sleep": [
+    {
+      "from": "2026-11-11T23:00:00Z",
+      "to": "2026-11-12T06:00:00Z",
+      "stage": "asleep_unspecified",
+      "source_key": "com.example.watch"
+    },
+    {
+      "from": "2026-11-14T23:00:00Z",
+      "to": "2026-11-15T06:00:00Z",
+      "stage": "asleep_unspecified",
+      "source_key": "com.example.watch"
+    },
+    {
+      "from": "2026-11-17T23:30:00Z",
+      "to": "2026-11-18T06:15:00Z",
+      "stage": "light",
+      "source_key": "com.example.watch"
+    },
+    {
+      "from": "2026-11-19T22:00:00Z",
+      "to": "2026-11-20T07:00:00Z",
+      "stage": "in_bed",
+      "source_key": "com.example.watch"
+    },
+    {
+      "from": "2026-11-19T22:30:00Z",
+      "to": "2026-11-19T23:00:00Z",
+      "stage": "awake",
+      "source_key": "com.example.watch"
+    },
+    {
+      "from": "2026-11-19T23:00:00Z",
+      "to": "2026-11-20T01:00:00Z",
+      "stage": "light",
+      "source_key": "com.example.watch"
+    },
+    {
+      "from": "2026-11-20T01:00:00Z",
+      "to": "2026-11-20T02:30:00Z",
+      "stage": "deep",
+      "source_key": "com.example.watch"
+    },
+    {
+      "from": "2026-11-20T02:30:00Z",
+      "to": "2026-11-20T02:45:00Z",
+      "stage": "awake",
+      "source_key": "com.example.watch"
+    },
+    {
+      "from": "2026-11-20T02:45:00Z",
+      "to": "2026-11-20T04:00:00Z",
+      "stage": "rem",
+      "source_key": "com.example.watch"
+    },
+    {
+      "from": "2026-11-20T04:00:00Z",
+      "to": "2026-11-20T06:30:00Z",
+      "stage": "light",
+      "source_key": "com.example.watch"
+    }
+  ],
+  "expected": {
+    "nights": {
+      "2026-11-15": 420,
+      "2026-11-18": 405,
+      "2026-11-20": 435
+    },
+    "stages": {
+      "deep_minutes": 90,
+      "core_minutes": 270,
+      "rem_minutes": 75,
+      "awake_minutes": 45
+    }
+  }
+}

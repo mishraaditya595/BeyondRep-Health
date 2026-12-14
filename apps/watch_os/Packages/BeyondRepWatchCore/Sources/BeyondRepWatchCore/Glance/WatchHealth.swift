@@ -168,3 +168,89 @@ public struct HeldWatchHealth: Equatable {
         return HeldWatchHealth(accountKey: newKey, health: merged)
     }
 }
+
+
+/// One local day's step total as HealthKit summed it; `start` is the day's
+/// local midnight.
+public struct DaySteps: Equatable {
+    public let start: Date
+    public let steps: Double
+
+    public init(start: Date, steps: Double) {
+        self.start = start
+        self.steps = steps
+    }
+}
+
+/// What the watch read from its own HealthKit store for the Sleep and Steps
+/// detail screens (ADR-0012 decision 4, amendment 2026-12-14): the nights of
+/// the 7 local days ending `localDate`, last night's stages and the steps of
+/// the 6 days before. Memory only, like `WatchHealth`: never written to the
+/// journal, `UserDefaults` or a file, never sent, logged or put in an `ack`.
+/// A missing day is absent, never 0.
+public struct WatchWeek: Equatable {
+    public let localDate: String
+    /// Asleep minutes per night, keyed by the local date the night ended on.
+    public let asleepMinutes: [String: Int]
+    /// Last night's (the night ending `localDate`) stage minutes; nil when it
+    /// has no deep or REM sleep, like the phone's `hasStages`.
+    public let stages: SleepStages?
+    /// Steps per local date, for the 6 days before `localDate` only; today's
+    /// count is the tile's merged value.
+    public let steps: [String: Int]
+
+    public init(localDate: String, asleepMinutes: [String: Int], stages: SleepStages?, steps: [String: Int]) {
+        self.localDate = localDate
+        self.asleepMinutes = asleepMinutes
+        self.stages = stages
+        self.steps = steps
+    }
+}
+
+/// The week held in memory between reads, with the account it was read for.
+public struct HeldWatchWeek: Equatable {
+    public let accountKey: String
+    public let week: WatchWeek
+
+    public init(accountKey: String, week: WatchWeek) {
+        self.accountKey = accountKey
+        self.week = week
+    }
+
+    /// The week while [boundKey] is still the account it was read for.
+    public func ifCurrent(boundKey: String?) -> WatchWeek? {
+        boundKey == accountKey ? week : nil
+    }
+
+    /// Whether the app reads the week again: nothing is held for
+    /// [accountKey] and today's local date, the app opened since the last
+    /// read ([readAt] nil) or that read is [interval] old. Past days change
+    /// rarely, so the 5-minute foreground refresh does not re-read them.
+    public static func readIsDue(
+        held: HeldWatchWeek?, accountKey: String, readAt: Date?, now: Date, timeZone: TimeZone,
+        interval: TimeInterval = 15 * 60
+    ) -> Bool {
+        guard let held, let readAt, held.accountKey == accountKey,
+            held.week.localDate == LocalDay.string(now, calendar: LocalDay.calendar(timeZone))
+        else { return true }
+        return now.timeIntervalSince(readAt) >= interval
+    }
+
+    /// The held week after a new read. When the sleep ([.asleep]) or steps
+    /// query in [failed] returned an error, that part keeps what is held now
+    /// for the same account and local date; anything else is the new read.
+    public func updated(accountKey newKey: String, read: WatchWeek, failed: Set<WatchHealthField>) -> HeldWatchWeek {
+        guard newKey == accountKey, read.localDate == week.localDate else {
+            return HeldWatchWeek(accountKey: newKey, week: read)
+        }
+        let keepsSleep = failed.contains(.asleep)
+        let keepsSteps = failed.contains(.steps)
+        return HeldWatchWeek(
+            accountKey: newKey,
+            week: WatchWeek(
+                localDate: read.localDate,
+                asleepMinutes: keepsSleep ? week.asleepMinutes : read.asleepMinutes,
+                stages: keepsSleep ? week.stages : read.stages,
+                steps: keepsSteps ? week.steps : read.steps))
+    }
+}
