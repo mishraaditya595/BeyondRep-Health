@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(12);
+select plan(13);
 
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-0000000000e1','routine-carry@example.invalid');
@@ -85,6 +85,9 @@ select is(pg_temp.try_v2(pg_temp.v2(jsonb_build_array(pg_temp.row(1, 'Distance_L
  'input modes are case sensitive');
 select is(pg_temp.try_v2(pg_temp.v2(jsonb_build_array(jsonb_set(pg_temp.row(1, 'distance_load', null),
   '{exercise,input_mode}', '1')))),'22023','a non-string input mode is rejected');
+select is(pg_temp.try_v2(pg_temp.v2(jsonb_build_array(pg_temp.row(1, 'distance_load', null)
+  || '{"target_distance_meters":20}'::jsonb))),'22023',
+ 'a row with a target_distance_meters key is rejected (row keys are an allowlist)');
 
 set local role authenticated;
 select set_config('request.jwt.claims',

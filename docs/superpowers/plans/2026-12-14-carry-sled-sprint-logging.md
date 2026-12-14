@@ -25,7 +25,7 @@
 
 ### Task 1: pgTAP for distance sets (failing)
 
-Create `supabase/tests/workout_distance_sets.test.sql` (modelled on `workout_timed_sets.test.sql`). Cases: completed working set `{distance_meters: 20, load_grams: 60000}` accepted; no load accepted; with `duration_seconds: 4` accepted; `0`, `100001`, `1.5`, `"20"`, `-5` raise 'invalid set distance'; reps with distance raises 'set has both reps and distance'; a completed set with no reps, seconds or distance raises the new completed-set message; volume of a distance-only workout is 0; stage 4 timed payloads and rep payloads still accepted; bodyweight distance set with load 0 accepted.
+Create `supabase/tests/workout_distance_sets.test.sql` (modelled on `workout_timed_sets.test.sql`). Cases: completed working set `{distance_meters: 20, load_grams: 60000}` accepted; no load accepted; with `duration_seconds: 4` accepted; `0`, `100001`, `1.5`, `"20"`, `-5` raise 'invalid set distance'; reps with distance raises 'set has both reps and distance'; a completed set with no reps, seconds or distance raises the new completed-set message; a distance-only workout stores NULL volume (never a fictional zero, `docs/CLOUD_SYNC.md`); stage 4 timed payloads and rep payloads still accepted; bodyweight distance set with load 0 accepted.
 
 ### Task 2: Workout validator migration
 
@@ -53,8 +53,10 @@ Append `validate_program_workouts` copied exactly from its latest definition (`2
 ### Task 8: Outbox, restore, export, snapshot writer
 `distance_meters` only when set; unchanged request hash for sets without it; local mirror rejects reps with distance; restore keeps it and rejects bad values with `invalid_set_distance`; export passes it through; snapshot writer and history mapper keep it.
 
+Decoder level: store a decoder level (an integer this build raises whenever its decoders accept more) with the workout and program restore cursors/prefs, per account. On the first pull after the stored level is lower than the build's, clear decode-type pauses once, then store the new level: for programs an `invalid_change` block (the existing `newer_schema` lift stays), for workouts a decode block such as `unsupported_field` or an `invalid_*` code. Never clear conflict state (conflict versions, blocked uploads, conflict review entries). The pull then re-fetches from the unchanged cursor, so the page an older build refused is read again. Tests: a workout restore paused with `unsupported_field` and a program restore paused with `invalid_change` at the old level both resume after the level rises and import the distance set or `distance_load` program; a second pull at the same level does not clear a new pause; a conflict block and its versions are untouched; the cursor is not advanced by the clear.
+
 ### Task 9: Program payload
-Decoder accepts the four loggable modes; `"timed"` still `invalid_change`; round trip.
+Decoder accepts the four loggable modes; `"timed"` still `invalid_change`; round trip. A well-formed but unknown `input_mode` string (lowercase letters and underscores, not one of the four and not the known-invalid `"timed"` or `"reps"`) is classified as `newer_schema`, not `invalid_change`, so the existing upgrade path (`clearNewerSchemaBlock`) lifts it when a later build adds the mode; a non-string, empty or mixed-case mode stays `invalid_change`. Tests for each class. Move the fixture `contracts/program_backup/v2/fixtures/valid_server_only/carry_and_sled_rows.json` to `valid/` once the phone decoder accepts it, and update the hard-coded path in `tool/test_program_backup_v2_contract.py` (`test_input_modes`, line 101) in the same commit.
 
 ## PR 3: read side and watches
 

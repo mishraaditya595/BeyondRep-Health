@@ -196,7 +196,11 @@ or distance and time`).
   `20261215090000_distance_sets_and_carry_modes.sql` (manual
   `supabase-database` job) must be deployed before any app build that uploads
   `distance_meters`. Older app builds reject the unknown set key when
-  restoring (`unsupported_field`, the whole page is refused), so update every
+  restoring (`unsupported_field`, the whole page is refused) and pause
+  workout restore for that account. The pause survives updating the app: it
+  clears only when the person taps "Retry restore" on the conflict review
+  page. The phone change (next PR) will clear such a decode pause
+  automatically once, on the first restore after the update. Update every
   TestFlight and Android install before using a second device.
 
 ## Cloud program payload (phone to Supabase, schema_version 1)
@@ -227,7 +231,7 @@ The ordered-routine form the server stores and serves (ADR-0019). Sent by the ph
 
 Errors are SQLSTATE 22023: `unsupported program schema_version` (not 1 or 2), `invalid program order`, `order refers to an unknown workout`, `workout missing from order`. Conversion from v1: `order` is the non-null `days[].workout_id` by `day_index` with repeats dropped (first kept), then any workout no day uses in `workouts` order; `days` and `first_day_weekday` are dropped. The routine position is not in the payload. Deploy: migration `20261130100000_program_routine_v2.sql` through the manual `supabase-database` job; safe at any time because v1 writes are still accepted.
 
-Input modes `duration_load` (load and time, for weighted holds) and `distance_load` (load and metres, for carries, sleds and sprints) are accepted in v1 and v2 by the shared `validate_program_workouts` from migration `20261215090000_distance_sets_and_carry_modes.sql`; any other mode (for example `timed` or the unused `reps`) raises `invalid exercise snapshot values`. The server's target rules do not change: a `duration_load` row may carry `target_duration_seconds`, and the phone writes a `distance_load` row with sets and rest only (no distance targets in plans). Fixture: `contracts/program_backup/v2/fixtures/valid_server_only/carry_and_sled_rows.json`. Deploy the migration (manual `supabase-database` job) before any app build that uploads such a program. An older phone build cannot decode the new modes: its program restore reports `invalid_change` and pauses for that account, and the pause stays after updating until the person retries, so update every install before these exercises reach a program.
+Input modes `duration_load` (load and time, for weighted holds) and `distance_load` (load and metres, for carries, sleds and sprints) are accepted in v1 and v2 by the shared `validate_program_workouts` from migration `20261215090000_distance_sets_and_carry_modes.sql`; any other mode (for example `timed` or the unused `reps`) raises `invalid exercise snapshot values`. The server's target rules do not change: a `duration_load` row may carry `target_duration_seconds`, and the phone writes a `distance_load` row with sets and rest only (no distance targets in plans). Fixture: `contracts/program_backup/v2/fixtures/valid_server_only/carry_and_sled_rows.json`. Deploy the migration (manual `supabase-database` job) before any app build that uploads such a program. An older phone build cannot decode the new modes: its program restore reports `invalid_change` and pauses for that account, and the pause survives updating the app until the person taps "Try again" on the Account page. The phone change (next PR) will clear such a decode pause automatically once, on the first restore after the update. Update every install before these exercises reach a program.
 
 ## Watch link v1
 

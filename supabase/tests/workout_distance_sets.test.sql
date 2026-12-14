@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(31);
+select plan(32);
 
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-0000000000d1','northstar-distance@example.invalid');
@@ -75,6 +75,8 @@ select throws_ok($$select pg_temp.check_set(pg_temp.wset(1,
  '22023','invalid drops','a distance set cannot carry drops');
 select is(pg_temp.check_set(pg_temp.wset(1,'{"distance_meters":100000}'))->>'working',
  '1','100000 metres accepted by the validator');
+select is(pg_temp.check_set(pg_temp.wset(1,'{"distance_meters":1e2}'))->>'working',
+ '1','JSON exponent form 1e2 accepted as 100 metres');
 
 set local role authenticated;
 select set_config('request.jwt.claims',
@@ -145,9 +147,9 @@ select is((select completed_working_sets from public.workout_records
 select is((select loaded_working_sets from public.workout_records
  where workout_id='00000000-0000-4000-8000-000000000107'),
  0,'loaded distance sets are not loaded rep sets');
-select is((select coalesce(loaded_volume_gram_reps,0) from public.workout_records
+select ok((select loaded_volume_gram_reps is null from public.workout_records
  where workout_id='00000000-0000-4000-8000-000000000107'),
- 0::bigint,'distance-only workout has no volume');
+ 'distance-only workout stores no volume (null, not zero)');
 
 select is(pg_temp.try_sync('00000000-0000-4000-8000-000000000018',
  '00000000-0000-4000-8000-000000000108',
