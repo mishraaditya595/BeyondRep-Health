@@ -49,7 +49,7 @@ object WatchHealthPatch {
 
     fun readPlan(current: String, now: Instant, zone: ZoneId): ReadPlan? {
         val parsed = parse(current) ?: return null
-        val today = LocalDate.ofInstant(now, zone)
+        val today = now.atZone(zone).toLocalDate()
         if (parsed.date.isAfter(today)) return null
         val newDay = parsed.date.isBefore(today)
         return ReadPlan(newDay = newDay, missingSleep = newDay || !parsed.body.has("sleep"))
@@ -64,7 +64,9 @@ object WatchHealthPatch {
         messageId: String,
     ): PatchedHealth? {
         val parsed = parse(current) ?: return null
-        val today = LocalDate.ofInstant(now, zone)
+        // The day of the read, not of the write: totals read at 23:59 are never dated tomorrow.
+        // (`atZone`, not `LocalDate.ofInstant`, which Android only has from API 34.)
+        val today = readAt.atZone(zone).toLocalDate()
         val result = when {
             parsed.date.isAfter(today) -> null
             parsed.date == today -> sameDay(parsed.body, readings, today)

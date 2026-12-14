@@ -31,7 +31,6 @@ import 'phone_live_session.dart';
 import 'watch_workout_health_inbox.dart';
 import 'watch_workout_inbox.dart';
 
-/// Ids for outgoing watch messages; tests replace it.
 /// Whether health is on in the app for an account. Wear OS keeps the
 /// phone's background-refreshed health item only while it is. False when it
 /// cannot be told (no health store, as in tests), so nothing is kept.
@@ -47,6 +46,7 @@ final watchHealthConnectedProvider = Provider<bool Function(String)>((ref) {
   };
 });
 
+/// Ids for outgoing watch messages; tests replace it.
 final watchMessageIdsProvider = Provider<UuidFactory>(
   (ref) => SecureUuidFactory(),
 );

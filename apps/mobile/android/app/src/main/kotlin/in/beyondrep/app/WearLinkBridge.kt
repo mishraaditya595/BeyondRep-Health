@@ -310,7 +310,7 @@ class WearLinkBridge(
      * over it; the worker runs while a health item is left and is cancelled when none is.
      */
     private suspend fun updateContext(latestByType: Map<String, String>, keep: Set<String>) {
-        val hasHealth = WatchContextLock.mutex.withLock {
+        WatchContextLock.mutex.withLock {
             val wanted = latestByType.keys.map { CONTEXT_PREFIX + it }.toMutableSet()
             for (type in keep) {
                 if (type in latestByType) continue
@@ -324,14 +324,14 @@ class WearLinkBridge(
             for (uri in itemUris(CONTEXT_PREFIX)) {
                 if (uri.path !in wanted) dataClient.deleteDataItems(uri).await()
             }
-            HEALTH_PATH in wanted
-        }
-        try {
-            if (hasHealth) WatchHealthWorker.schedule(context) else WatchHealthWorker.cancel(context)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // WorkManager unavailable: the watch still has what Dart sent.
+            // Inside the lock, so two overlapping sends schedule and cancel in order.
+            try {
+                if (HEALTH_PATH in wanted) WatchHealthWorker.schedule(context) else WatchHealthWorker.cancel(context)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // WorkManager unavailable: the watch still has what Dart sent.
+            }
         }
     }
 

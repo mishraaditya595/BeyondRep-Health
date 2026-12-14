@@ -232,4 +232,16 @@ class WatchHealthPatchTest {
         assertEquals("2026-12-15", body(out).getString("local_date"))
         assertNotNull(out)
     }
+
+    @Test
+    fun theDayIsTheDayOfTheReadNotOfTheWrite() {
+        // Read at 23:59 on the 14th in Kolkata, written just after midnight: the totals are the
+        // 14th's, so they must never be dated the 15th.
+        val read = Instant.parse("2026-12-14T18:29:00Z")
+        val write = Instant.parse("2026-12-14T18:31:00Z")
+        val out = WatchHealthPatch.patch(dartMessage("2026-12-14"), WatchHealthReadings(9000, null, null, null), read, write, zone, newId)
+        assertEquals("2026-12-14", body(out).getString("local_date"))
+        assertEquals(9000, body(out).getInt("steps"))
+        assertEquals(WatchHealthPatch.ReadPlan(newDay = false, missingSleep = false), WatchHealthPatch.readPlan(dartMessage("2026-12-14"), read, zone))
+    }
 }
