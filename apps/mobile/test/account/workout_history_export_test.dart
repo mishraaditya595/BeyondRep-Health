@@ -112,6 +112,26 @@ void main() {
     expect((out.single as Map)['duration_seconds'], 45);
   });
 
+  test('set distance_meters survives the export unchanged', () async {
+    final row = exportRow(0);
+    final exercise =
+        ((row['payload'] as Map)['exercises'] as List).single as Map;
+    (exercise['sets'] as List).single
+      ..['reps'] = null
+      ..['distance_meters'] = 20;
+    final data = jsonDecode(
+      await makeExporter(FakeExportReader([row])).exportJson(),
+    ) as Map<String, dynamic>;
+    final out =
+        (((((data['workouts'] as List).single as Map)['payload']
+                            as Map)['exercises']
+                        as List)
+                    .single
+                as Map)['sets']
+            as List;
+    expect((out.single as Map)['distance_meters'], 20);
+  });
+
   test('invalid workout UUID is a typed export error', () async {
     final row = exportRow(0)..['workout_id'] = 'not-a-uuid';
     await expectLater(

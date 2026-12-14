@@ -113,6 +113,7 @@ class ObjectBoxWorkoutHistoryRepository implements WorkoutHistoryRepository {
                 status: workoutSetStatusFromStorage(set.status),
                 reps: set.reps,
                 durationSeconds: set.durationSeconds,
+                distanceMeters: set.distanceMeters,
                 loadGrams: set.loadGrams,
                 inputUnit: loadUnitFromStorage(set.inputUnit),
                 rpe: set.rpe,

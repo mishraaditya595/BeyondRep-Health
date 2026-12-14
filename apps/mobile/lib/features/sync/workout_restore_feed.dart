@@ -300,6 +300,7 @@ const _setFields = <String>{
   ..._setRequired,
   'reps',
   'duration_seconds',
+  'distance_meters',
   'load_grams',
   'rpe',
   'drops',
@@ -616,8 +617,16 @@ class WorkoutRestorePage {
                 row['reps'] != null)) {
           _invalid('invalid_set_duration');
         }
+        final metresRaw = row['distance_meters'];
+        if (metresRaw != null &&
+            (metresRaw is! int ||
+                metresRaw < 1 ||
+                metresRaw > 100000 ||
+                row['reps'] != null)) {
+          _invalid('invalid_set_distance');
+        }
         if (status == WorkoutSetStatus.completed &&
-            ((row['reps'] == null && secondsRaw == null) ||
+            ((row['reps'] == null && secondsRaw == null && metresRaw == null) ||
                 completion == null)) {
           _invalid('invalid_set_completion');
         }
@@ -632,6 +641,9 @@ class WorkoutRestorePage {
           durationSeconds: secondsRaw == null
               ? null
               : _integer(secondsRaw, min: 1, max: 86400),
+          distanceMeters: metresRaw == null
+              ? null
+              : _integer(metresRaw, min: 1, max: 100000),
           loadGrams: row['load_grams'] == null
               ? null
               : _integer(row['load_grams'], max: 100000000),
