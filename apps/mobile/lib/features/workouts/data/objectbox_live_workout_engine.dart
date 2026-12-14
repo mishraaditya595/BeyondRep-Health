@@ -5,6 +5,7 @@ import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../objectbox.g.dart';
 import '../domain/activity.dart';
 import '../domain/live_workout_engine.dart';
+import '../domain/non_training.dart';
 import '../domain/workout_library_models.dart';
 import '../domain/workout_models.dart';
 import '../domain/workout_reflection.dart';
@@ -213,17 +214,27 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
     for (final (row, definition) in template) {
       final exerciseUuid = _ids.newId();
       firstExerciseUuid ??= exerciseUuid;
+      // A non-training exercise keeps no muscles and logs warm-up sets, so it
+      // never counts as training.
+      final nonTraining = isNonTrainingDefinition(
+        isBuiltIn: definition.isBuiltIn,
+        movementCategory: definition.movementCategory,
+      );
       _exercises.put(
         WorkoutExerciseEntity(
           uuid: exerciseUuid,
           sessionUuid: sessionUuid,
           definitionUuid: definition.uuid,
           nameSnapshot: definition.name,
-          muscleSnapshot: definition.muscleGroup,
+          muscleSnapshot: nonTraining ? '' : definition.muscleGroup,
           equipmentSnapshot: definition.equipment,
           position: row.position,
-          primaryMusclesSnapshot: List.of(definition.primaryMuscles),
-          secondaryMusclesSnapshot: List.of(definition.secondaryMuscles),
+          primaryMusclesSnapshot: nonTraining
+              ? []
+              : List.of(definition.primaryMuscles),
+          secondaryMusclesSnapshot: nonTraining
+              ? []
+              : List.of(definition.secondaryMuscles),
           restSeconds: row.restSeconds,
           planExerciseUuid: recordPlanRows ? row.uuid : null,
         ),
@@ -236,6 +247,9 @@ class ObjectBoxLiveWorkoutEngine implements LiveWorkoutEngine {
             uuid: _ids.newId(),
             exerciseUuid: exerciseUuid,
             position: position,
+            kind: nonTraining
+                ? WorkoutSetKind.warmup.name
+                : WorkoutSetKind.working.name,
             updatedAtMs: nowMs,
           ),
         );

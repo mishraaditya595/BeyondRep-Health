@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../core/units/load_units.dart';
 import '../../../objectbox.g.dart';
+import '../domain/non_training.dart';
 import '../domain/workout_models.dart';
 import '../domain/workout_reflection.dart';
 import '../domain/workout_repository.dart';
@@ -56,6 +57,21 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
     } finally {
       query.close();
     }
+  }
+
+  /// Whether [definitionUuid] names a stored non-training definition.
+  bool _nonTraining(String? definitionUuid) {
+    if (definitionUuid == null) return false;
+    final d = _one(
+      _definitions,
+      ExerciseDefinitionEntity_.uuid,
+      definitionUuid,
+    );
+    return d != null &&
+        isNonTrainingDefinition(
+          isBuiltIn: d.isBuiltIn,
+          movementCategory: d.movementCategory,
+        );
   }
 
   @override
@@ -264,6 +280,16 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
       if (session == null || session.deletedAtMs != null) {
         throw StateError('Session does not exist or was deleted');
       }
+      // A non-training exercise keeps no muscles in its snapshot, so nothing
+      // derived from it can count it as training.
+      final nonTraining = _nonTraining(exercise.definitionUuid);
+      final muscle = nonTraining ? '' : exercise.muscleSnapshot;
+      final primary = nonTraining
+          ? const <String>[]
+          : exercise.primaryMusclesSnapshot;
+      final secondary = nonTraining
+          ? const <String>[]
+          : exercise.secondaryMusclesSnapshot;
       final previous = _one(
         _exercises,
         WorkoutExerciseEntity_.uuid,
@@ -274,16 +300,10 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
             previous.nameSnapshot == exercise.nameSnapshot.trim() &&
             previous.definitionUuid == exercise.definitionUuid &&
             previous.position == exercise.position &&
-            previous.muscleSnapshot == exercise.muscleSnapshot &&
+            previous.muscleSnapshot == muscle &&
             previous.equipmentSnapshot == exercise.equipmentSnapshot &&
-            listEquals(
-              previous.primaryMusclesSnapshot,
-              exercise.primaryMusclesSnapshot,
-            ) &&
-            listEquals(
-              previous.secondaryMusclesSnapshot,
-              exercise.secondaryMusclesSnapshot,
-            )) {
+            listEquals(previous.primaryMusclesSnapshot, primary) &&
+            listEquals(previous.secondaryMusclesSnapshot, secondary)) {
           return; // Exact retransmission.
         }
         throw StateError('Conflicting exercise UUID');
@@ -311,11 +331,11 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           sessionUuid: exercise.sessionUuid,
           definitionUuid: exercise.definitionUuid,
           nameSnapshot: exercise.nameSnapshot.trim(),
-          muscleSnapshot: exercise.muscleSnapshot,
+          muscleSnapshot: muscle,
           equipmentSnapshot: exercise.equipmentSnapshot,
           position: exercise.position,
-          primaryMusclesSnapshot: List.of(exercise.primaryMusclesSnapshot),
-          secondaryMusclesSnapshot: List.of(exercise.secondaryMusclesSnapshot),
+          primaryMusclesSnapshot: List.of(primary),
+          secondaryMusclesSnapshot: List.of(secondary),
           restSeconds: exercise.restSeconds,
           swappedFromDefinitionUuid: exercise.swappedFromDefinitionUuid,
           planExerciseUuid: exercise.planExerciseUuid,
@@ -357,6 +377,15 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
       final definition = definitionUuid == null
           ? null
           : _one(_definitions, ExerciseDefinitionEntity_.uuid, definitionUuid);
+      // Non-training sets are always warm-up sets with no load or effort,
+      // normalised before the exact-retry comparison below.
+      if (definition != null &&
+          isNonTrainingDefinition(
+            isBuiltIn: definition.isBuiltIn,
+            movementCategory: definition.movementCategory,
+          )) {
+        set = asNonTrainingSet(set);
+      }
       if (definition != null) {
         final timed = definition.inputMode == 'duration';
         if (timed && set.reps != null) {
@@ -768,6 +797,10 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
       if (old == null || old.sessionUuid != sessionUuid) {
         throw StateError('Exercise does not belong to session');
       }
+      final nonTraining = _nonTraining(replacement.definitionUuid);
+      if (_nonTraining(old.definitionUuid) != nonTraining) {
+        throw StateError('A swap keeps training and non-training apart');
+      }
       if (session.status != WorkoutStatus.inProgress.name &&
           session.status != WorkoutStatus.paused.name) {
         throw StateError('No editable session');
@@ -820,13 +853,15 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           sessionUuid: sessionUuid,
           definitionUuid: replacement.definitionUuid,
           nameSnapshot: replacement.nameSnapshot.trim(),
-          muscleSnapshot: replacement.muscleSnapshot,
+          muscleSnapshot: nonTraining ? '' : replacement.muscleSnapshot,
           equipmentSnapshot: replacement.equipmentSnapshot,
           position: newPosition,
-          primaryMusclesSnapshot: List.of(replacement.primaryMusclesSnapshot),
-          secondaryMusclesSnapshot: List.of(
-            replacement.secondaryMusclesSnapshot,
-          ),
+          primaryMusclesSnapshot: nonTraining
+              ? []
+              : List.of(replacement.primaryMusclesSnapshot),
+          secondaryMusclesSnapshot: nonTraining
+              ? []
+              : List.of(replacement.secondaryMusclesSnapshot),
           restSeconds: replacement.restSeconds ?? old.restSeconds,
           swappedFromDefinitionUuid: original == replacement.definitionUuid
               ? null

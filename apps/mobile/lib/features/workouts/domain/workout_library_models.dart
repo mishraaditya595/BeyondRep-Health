@@ -33,8 +33,10 @@ class ExerciseRecord {
 
   /// A catalogue warm-up, stretch or other non-training exercise. Custom
   /// exercises never are.
-  bool get isNonTraining =>
-      isBuiltIn && movementCategory == nonTrainingCategoryLabel;
+  bool get isNonTraining => isNonTrainingDefinition(
+    isBuiltIn: isBuiltIn,
+    movementCategory: movementCategory,
+  );
 }
 
 /// One catalogue exercise as the local definitions backfill needs it.
