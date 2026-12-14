@@ -174,6 +174,15 @@ final class GlanceStateTests: XCTestCase {
         XCTAssertEqual(try ready(try make(now: watchNow, watch: watch)).tiles[3].value, "9,000")
     }
 
+    func testWatchStepsSinceThePhoneCountedAreAddedToThePhoneCount() throws {
+        try journal.saveBinding(M.binding())
+        try journal.saveHealth(M.health(extra: ["steps": 9000]))  // as_of_utc 2026-10-23T01:40:00Z
+        let watch = WatchHealth(
+            localDate: "2026-10-23", steps: 4000,
+            stepsBaseline: StepsBaseline(phoneAsOfUtc: "2026-10-23T01:40:00Z", steps: 3500))
+        XCTAssertEqual(try ready(try make(now: watchNow, watch: watch)).tiles[3].value, "9,500")
+    }
+
     func testWatchFillsWhatTheSnapshotLeftOut() throws {
         try journal.saveBinding(M.binding())
         let raw: [String: Any] = [

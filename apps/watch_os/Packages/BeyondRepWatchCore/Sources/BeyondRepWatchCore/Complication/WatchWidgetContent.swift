@@ -13,6 +13,10 @@ public enum WatchWidgetKind: String, CaseIterable {
     case activeKcal = "active_kcal"
     case recovery
 
+    /// The WidgetKit kind string of this complication (`ComplicationWidgets.swift`), shared so
+    /// the app reloads exactly the timelines the extension declares.
+    public var widgetKind: String { "in.beyondrep.watch.\(rawValue)" }
+
     /// The SF Symbol a complication shows with the value, so a face says what the number is
     /// (Wear OS uses matching icons, `ComplicationIcons`).
     public var symbol: String {
@@ -89,6 +93,19 @@ public enum WatchWidgetContent {
         case .energy, .sleep, .restingHr, .hrv, .steps, .activeKcal: return true
         case .nextWorkout, .train, .weekly, .recovery: return false
         }
+    }
+
+    /// Energy in the low band: the complication shows the value in amber instead of mint.
+    public static func isLowBand(
+        _ kind: WatchWidgetKind, content: ComplicationContent, snapshot: ComplicationSnapshot?
+    ) -> Bool {
+        kind == .energy && content.gauge != nil && snapshot?.health?.energyBand == "low"
+    }
+
+    /// False when the complication shows no value: the open-app state (no file) and the
+    /// missing state ("—", whose accessibility label says the value is not available).
+    public static func showsValue(_ kind: WatchWidgetKind, content: ComplicationContent) -> Bool {
+        content.state == .ready && content.description != text(.labelNotAvailable, label(kind))
     }
 
     /// The session while it is still running at `now`.

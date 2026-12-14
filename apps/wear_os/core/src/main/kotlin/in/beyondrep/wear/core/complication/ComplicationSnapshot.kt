@@ -5,6 +5,7 @@ import `in`.beyondrep.wear.core.glance.HealthJson
 import `in`.beyondrep.wear.core.glance.LocalDay
 import `in`.beyondrep.wear.core.store.PassiveToday
 import `in`.beyondrep.wear.core.store.SessionLine
+import `in`.beyondrep.wear.core.store.StepsBaseline
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -17,7 +18,7 @@ import java.time.ZoneId
  * ComplicationSnapshot.swift). It is kept in memory only and never written. Missing values are
  * null, never 0. Phone health counts only for today's local date; the watch's own passive steps
  * only for today and the bound account. Sleep, resting HR and HRV come from the phone only; steps
- * take the larger of phone and watch.
+ * merge phone and watch as [mergedSteps] says.
  */
 data class ComplicationSnapshot(
     val version: Int,
@@ -89,7 +90,7 @@ data class ComplicationSnapshot(
         /**
          * The snapshot for [now] in [zone]. [health] and [plans] are the raw `health_snapshot` and
          * `plans_snapshot` bodies the journal keeps (already validated, `training` included);
-         * [passive] is the watch's `passive_today` row.
+         * [passive] is the watch's `passive_today` row with its steps baseline.
          */
         fun make(
             accountKey: String, health: JsonObject?, plans: JsonObject?, passive: PassiveToday?, session: SessionLine?,
@@ -102,9 +103,10 @@ data class ComplicationSnapshot(
             val sleep = HealthJson.obj(phone?.get("sleep"))
             val asleep = HealthJson.int(sleep?.get("asleep_minutes"))
             val phoneSteps = HealthJson.int(phone?.get("steps"))
-            val steps = listOfNotNull(phoneSteps, device?.steps).maxOrNull()
+            val asOfUtc = HealthJson.string(phone?.get("as_of_utc"))
+            val steps = mergedSteps(phoneSteps, device?.steps, device?.stepsBaseline?.takeIf { it.phoneAsOfUtc == asOfUtc })
             val values = Health(
-                asOfUtc = HealthJson.string(phone?.get("as_of_utc")),
+                asOfUtc = asOfUtc,
                 energyScore = HealthJson.int(readiness?.get("score")),
                 energyBand = HealthJson.string(readiness?.get("band")),
                 asleepMinutes = asleep,
@@ -120,6 +122,17 @@ data class ComplicationSnapshot(
                 values.takeIf { it.hasValue }, todayEntry(plans), trainingEntry(HealthJson.obj(plans?.get("training"))),
                 session,
             )
+        }
+
+        /**
+         * The phone's count only moves when the phone app runs, and the watch's own total misses the
+         * phone's steps, so the larger of the two can stay frozen for hours. With a [baseline] (the
+         * watch's total when this phone count arrived) the watch's steps since then are added to the
+         * phone's count; never less than either. Without one, the larger of phone and watch.
+         */
+        private fun mergedSteps(phone: Int?, watch: Int?, baseline: StepsBaseline?): Int? {
+            if (phone == null || watch == null || baseline == null) return listOfNotNull(phone, watch).maxOrNull()
+            return maxOf(watch, phone + maxOf(0, watch - baseline.steps))
         }
 
         private fun todayEntry(plans: JsonObject?): Today? {

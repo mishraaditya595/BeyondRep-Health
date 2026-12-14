@@ -644,36 +644,11 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: ExerciseThumbnailLink(
-                    definitionUuid: exercise.definitionUuid,
-                    size: 44,
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ExerciseNameLink(
-                        name: exercise.nameSnapshot,
-                        definitionUuid: exercise.definitionUuid,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      if (exercise.equipmentSnapshot.isNotEmpty)
-                        Text(
-                          exercise.equipmentSnapshot,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.mutedColor,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+            ExerciseHeader(
+              name: exercise.nameSnapshot,
+              definitionUuid: exercise.definitionUuid,
+              equipment: exercise.equipmentSnapshot,
+              thumbnailSize: 44,
             ),
             const SizedBox(height: 10),
             for (final set in sets)

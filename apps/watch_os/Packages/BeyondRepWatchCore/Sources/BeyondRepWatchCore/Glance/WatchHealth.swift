@@ -36,6 +36,19 @@ public struct ValueSample: Equatable {
     }
 }
 
+/// The watch's own step total for today up to the moment the phone counted
+/// its steps (the phone snapshot's `as_of_utc`, kept as the exact string the
+/// phone sent). Lets the watch add only the steps it recorded after that.
+public struct StepsBaseline: Equatable {
+    public let phoneAsOfUtc: String
+    public let steps: Int
+
+    public init(phoneAsOfUtc: String, steps: Int) {
+        self.phoneAsOfUtc = phoneAsOfUtc
+        self.steps = steps
+    }
+}
+
 /// What the watch read from its own HealthKit store for one local date. Held
 /// in memory only: never written to the journal, sent to the phone or logged.
 /// A value the watch could not read is nil, never 0.
@@ -45,16 +58,19 @@ public struct WatchHealth: Equatable {
     public let restingHrBpm: Int?
     public let hrvMs: Int?
     public let steps: Int?
+    /// Nil when the watch has no phone count for today to measure against.
+    public let stepsBaseline: StepsBaseline?
 
     public init(
         localDate: String, asleepMinutes: Int? = nil, restingHrBpm: Int? = nil, hrvMs: Int? = nil,
-        steps: Int? = nil
+        steps: Int? = nil, stepsBaseline: StepsBaseline? = nil
     ) {
         self.localDate = localDate
         self.asleepMinutes = asleepMinutes
         self.restingHrBpm = restingHrBpm
         self.hrvMs = hrvMs
         self.steps = steps
+        self.stepsBaseline = stepsBaseline
     }
 
     public var hasAnyValue: Bool {
@@ -75,14 +91,23 @@ enum HealthMerge {
     static func int(_ value: Any?) -> Int? { (value as? NSNumber).map { $0.intValue } }
 
     /// The phone's value wins for sleep, resting heart rate and HRV; the watch
-    /// fills in what the phone did not send. Steps take the larger of the two,
-    /// since they only grow during a day and each store may lack the other
-    /// device's samples. [watch] must already be for today's local date.
+    /// fills in what the phone did not send. Steps only grow during a day and
+    /// each store may lack the other device's samples: with the watch's total
+    /// at the phone's `as_of_utc` (the baseline) the watch's steps since then
+    /// are added to the phone's count, `max(W, P + max(0, W - B))`; otherwise
+    /// the larger of the two. [watch] must already be for today's local date.
     static func today(snapshot raw: [String: Any]?, watch: WatchHealth?) -> Today {
         let phoneSteps = int(raw?["steps"])
         let steps: Int?
         switch (phoneSteps, watch?.steps) {
-        case (let p?, let w?): steps = max(p, w)
+        case (let p?, let w?):
+            if let baseline = watch?.stepsBaseline, let asOf = raw?["as_of_utc"] as? String,
+                baseline.phoneAsOfUtc == asOf
+            {
+                steps = max(w, p + max(0, w - baseline.steps))
+            } else {
+                steps = max(p, w)
+            }
         case (let p?, nil): steps = p
         case (nil, let w): steps = w
         }
@@ -119,19 +144,27 @@ public struct HeldWatchHealth: Equatable {
 
     /// The held values after a new read. A field in [failed] (its query
     /// returned an error, not "no data") that the read left missing keeps the
-    /// value held now, when that is for the same account and local date.
-    public func updated(accountKey newKey: String, read: WatchHealth, failed: Set<WatchHealthField>)
-        -> HeldWatchHealth
-    {
+    /// value held now, when that is for the same account and local date. The
+    /// steps baseline goes with the steps value it was read with; a read
+    /// without one (its query failed) keeps the held baseline when that was
+    /// taken for [phoneAsOfUtc], the phone count this read measured against
+    /// (nil: no phone count today). The merge ignores a baseline for another
+    /// phone count anyway.
+    public func updated(
+        accountKey newKey: String, read: WatchHealth, failed: Set<WatchHealthField>, phoneAsOfUtc: String? = nil
+    ) -> HeldWatchHealth {
         guard newKey == accountKey, read.localDate == health.localDate else {
             return HeldWatchHealth(accountKey: newKey, health: read)
         }
+        let keepsBaseline = (read.steps == nil && failed.contains(.steps))
+            || (phoneAsOfUtc != nil && health.stepsBaseline?.phoneAsOfUtc == phoneAsOfUtc)
         let merged = WatchHealth(
             localDate: read.localDate,
             asleepMinutes: read.asleepMinutes ?? (failed.contains(.asleep) ? health.asleepMinutes : nil),
             restingHrBpm: read.restingHrBpm ?? (failed.contains(.restingHr) ? health.restingHrBpm : nil),
             hrvMs: read.hrvMs ?? (failed.contains(.hrv) ? health.hrvMs : nil),
-            steps: read.steps ?? (failed.contains(.steps) ? health.steps : nil))
+            steps: read.steps ?? (failed.contains(.steps) ? health.steps : nil),
+            stepsBaseline: read.stepsBaseline ?? (keepsBaseline ? health.stepsBaseline : nil))
         return HeldWatchHealth(accountKey: newKey, health: merged)
     }
 }

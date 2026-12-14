@@ -59,7 +59,7 @@ struct ComplicationProvider: TimelineProvider {
         let score = ComplicationRefresh.relevance(kind, snapshot: snapshot, now: date, timeZone: timeZone)
         return ComplicationEntry(
             date: date, kind: kind, content: content,
-            lowBand: kind == .energy && content.gauge != nil && snapshot?.health?.energyBand == "low",
+            lowBand: WatchWidgetContent.isLowBand(kind, content: content, snapshot: snapshot),
             relevance: TimelineEntryRelevance(score: score))
     }
 }

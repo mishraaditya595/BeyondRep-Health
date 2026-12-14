@@ -190,7 +190,10 @@ class WatchWidgetEmbeddingTest(unittest.TestCase):
             "energy", "nextWorkout", "train", "weekly", "sleep",
             "restingHr", "hrv", "steps", "activeKcal", "recovery",
         ])
-        self.assertIn('"in.beyondrep.watch.\\(kind.rawValue)"', widgets)
+        self.assertIn("StaticConfiguration(kind: kind.widgetKind,", widgets)
+        content = (WATCH / "Packages" / "BeyondRepWatchCore" / "Sources" / "BeyondRepWatchCore"
+                   / "Complication" / "WatchWidgetContent.swift").read_text(encoding="utf-8")
+        self.assertIn('"in.beyondrep.watch.\\(rawValue)"', content)
         bundle = (WIDGETS / "BeyondRepWatchWidgetsBundle.swift").read_text(encoding="utf-8")
         self.assertIn("@main", bundle)
         for name in structs:

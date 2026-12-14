@@ -54,6 +54,13 @@ final class AppModel: ObservableObject {
     /// Set before the first await so two Home triggers never ask twice.
     private var didAskForHealth = false
     private var periodicHealthTask: Task<Void, Never>?
+    /// The app's scene is active (set from the scene phase): complication
+    /// reloads asked for now do not count against watchOS's daily budget.
+    var isForeground = false
+    /// Set by a time-zone change before its `refresh()`: the next
+    /// `publishComplications` reloads every kind once and records each as
+    /// reloaded now.
+    private var reloadEveryKindOnPublish = false
 
     /// Sends the acks for what the inbox stored; set by `PhoneLink`.
     weak var link: PhoneLink?
@@ -141,11 +148,14 @@ final class AppModel: ObservableObject {
     }
 
     func receive(userInfo: [String: Any]) {
+        let asOfBefore = phoneHealthAsOf(now: Date())
         let outcomes = try? inbox?.receive(userInfo: userInfo)
         refresh()
         if processRouteCleanups() { acknowledge(outcomes) }
         // An ack removes a sent workout; a new binding may free queued ones.
         sendQueued()
+        // A new phone count needs a steps baseline for its as_of_utc; read ours again.
+        if phoneHealthAsOf(now: Date()) != asOfBefore { Task { await refreshWatchHealth() } }
     }
 
     /// Tells the phone what the watch stored. An ack carries ids and a result
@@ -321,13 +331,29 @@ final class AppModel: ObservableObject {
     /// The file the complications read (`ComplicationStore`): deleted when
     /// no account is bound or the journal did not open (so an earlier run's
     /// values never stay on the face), rewritten only when its content
-    /// changed, and then the timelines reload. Errors are ignored and
-    /// nothing is logged: the file holds health values.
+    /// changed. watchOS gives each widget kind a daily budget of background
+    /// reloads (foreground reloads are free), and steps change on most
+    /// background wakes, so a reload on every write froze the face by
+    /// evening. The kinds whose content changed
+    /// (`ComplicationRefresh.changedKinds`) become pending, and the saved
+    /// `ComplicationReloadGate` lets a pending kind reload in the foreground,
+    /// when a value appears on a face that shows none (`urgentKinds`), or at
+    /// most every 40 minutes in the background; each reload records whether
+    /// the face now shows a value. The gate runs on every call, also when the
+    /// file did not change, so the next wake catches up a reload it held
+    /// back. After a time-zone change every kind reloads once here (one
+    /// `reloadAllTimelines`) and is recorded as reloaded now. Errors are
+    /// ignored and nothing is logged: the file holds health values.
     private func publishComplications() {
+        let everyKind = reloadEveryKindOnPublish
+        reloadEveryKindOnPublish = false
         guard let directory = ComplicationStore.groupDirectory() else { return }
         let store = ComplicationStore(directory: directory)
         guard journal != nil, let account = boundAccount else {
-            if (try? store.update(nil)) == true { WidgetCenter.shared.reloadAllTimelines() }
+            if (try? store.update(nil)) == true || everyKind {
+                WidgetCenter.shared.reloadAllTimelines()
+                resetReloadGate()
+            }
             return
         }
         let now = Date()
@@ -335,7 +361,40 @@ final class AppModel: ObservableObject {
             accountKey: account.accountKey, healthBody: healthBody(accountKey: account.accountKey, now: now),
             plansBody: plansBody(), watch: held?.ifCurrent(boundKey: account.accountKey),
             session: complicationSession(), now: now, timeZone: .current, uses24h: Self.uses24HourClock)
-        if (try? store.update(snapshot)) == true { WidgetCenter.shared.reloadAllTimelines() }
+        let previous = store.read()
+        let wrote = (try? store.update(snapshot)) == true
+        // What the reloaded timelines read: unchanged, the earlier file is the same snapshot.
+        let onFace: ComplicationSnapshot? = wrote ? snapshot : previous
+        let gateStore = ComplicationReloadGateStore(directory: directory)
+        let gate = gateStore.read()
+        var changed = wrote
+            ? ComplicationRefresh.changedKinds(old: previous, new: snapshot, now: now, timeZone: .current) : []
+        var urgent = wrote
+            ? ComplicationRefresh.urgentKinds(
+                old: previous, new: snapshot, now: now, timeZone: .current, gate: gate) : []
+        // A new time zone moves every timeline's entries: every kind reloads now, in the
+        // background too, and the gate records each as reloaded now.
+        if everyKind {
+            changed = WatchWidgetKind.allCases
+            urgent = WatchWidgetKind.allCases
+        }
+        let shows = ComplicationRefresh.showsValue(snapshot: onFace, now: now, timeZone: .current)
+        let decision = gate.decide(
+            changed: changed, urgent: urgent, shows: shows, now: now, foreground: isForeground)
+        if decision.reload.count == WatchWidgetKind.allCases.count {
+            WidgetCenter.shared.reloadAllTimelines()
+        } else {
+            for kind in decision.reload { WidgetCenter.shared.reloadTimelines(ofKind: kind.widgetKind) }
+        }
+        if decision.next != gate { try? gateStore.save(decision.next) }
+    }
+
+    /// Signed out (the file is gone, every timeline just reloaded to the
+    /// open-app state): nothing is pending, and no kind waits for its
+    /// interval.
+    private func resetReloadGate() {
+        guard let directory = ComplicationStore.groupDirectory() else { return }
+        try? ComplicationReloadGateStore(directory: directory).save(ComplicationReloadGate())
     }
 
     /// Today's muscle groups from the phone's training summary; nil when
@@ -396,12 +455,21 @@ final class AppModel: ObservableObject {
         guard let key = boundAccount?.accountKey else { return }
         healthReadId += 1
         let id = healthReadId
-        let read = await healthReader.read(now: Date(), timeZone: .current)
+        let now = Date()
+        let phoneAsOf = phoneHealthAsOf(now: now)
+        let read = await healthReader.read(now: now, timeZone: .current, phoneAsOfUtc: phoneAsOf)
         // A newer read started, or the account changed while HealthKit worked.
         guard id == healthReadId, boundAccount?.accountKey == key else { return }
         let before = held ?? HeldWatchHealth(accountKey: key, health: read.health)
-        held = before.updated(accountKey: key, read: read.health, failed: read.failed)
+        held = before.updated(accountKey: key, read: read.health, failed: read.failed, phoneAsOfUtc: phoneAsOf)
         refresh()
+    }
+
+    /// When the phone counted today's values (`as_of_utc` of today's snapshot for the bound
+    /// account); the watch reads its steps baseline up to it. Nil without one.
+    private func phoneHealthAsOf(now: Date) -> String? {
+        guard let key = boundAccount?.accountKey else { return nil }
+        return healthBody(accountKey: key, now: now)?["as_of_utc"] as? String
     }
 
     /// The Home is showing: asks for the HealthKit permission once (when
@@ -1553,10 +1621,14 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// `refresh()` ends in `publishComplications`, which reloads every
+    /// timeline once for the flag and records each kind as reloaded now (no
+    /// second reload here, and no empty gate that would let every kind
+    /// reload again on the next background wake).
     private func timeZoneDidChange() {
         scheduleMidnightRefresh()
+        reloadEveryKindOnPublish = true
         refresh()
-        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// Health values are for one local date, so the glance is recomputed when

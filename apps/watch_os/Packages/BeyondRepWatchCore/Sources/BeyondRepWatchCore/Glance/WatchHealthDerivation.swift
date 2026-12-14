@@ -13,9 +13,11 @@ public enum WatchHealthDerivation {
 
     /// Steps arrive already summed by HealthKit; 0 (or a non-finite or
     /// negative total) is missing, as on the phone's iOS reads.
+    /// [stepsBaseline] is the watch's total from local midnight to the phone's
+    /// `as_of_utc` (read up to `stepsBaselineEnd`); there 0 is a real total.
     public static func today(
         sleep: [SleepSample], hrv: [ValueSample], restingHr: [ValueSample], steps: Double?, now: Date,
-        timeZone: TimeZone
+        timeZone: TimeZone, stepsBaseline: (phoneAsOfUtc: String, steps: Double)? = nil
     ) -> WatchHealth {
         let calendar = LocalDay.calendar(timeZone)
         let today = LocalDay.string(now, calendar: calendar)
@@ -25,7 +27,29 @@ public enum WatchHealthDerivation {
             asleepMinutes: nights[today]?.asleep.nonZero,
             restingHrBpm: latest(restingHr, on: today, calendar: calendar).flatMap(rounded),
             hrvMs: hrvOf(hrv, on: today, nights: nights, calendar: calendar).flatMap(rounded),
-            steps: steps.flatMap(rounded).flatMap { $0 > 0 ? $0 : nil })
+            steps: steps.flatMap(rounded).flatMap { $0 > 0 ? $0 : nil },
+            stepsBaseline: stepsBaseline.flatMap { baseline in
+                rounded(baseline.steps).flatMap {
+                    $0 >= 0 ? StepsBaseline(phoneAsOfUtc: baseline.phoneAsOfUtc, steps: $0) : nil
+                }
+            })
+    }
+
+    /// How far the phone's clock may run ahead of the watch's for its count to
+    /// still get a baseline (measured to `now`).
+    static let phoneClockAheadLimit: TimeInterval = 5 * 60
+
+    /// Where the steps baseline is measured to: the phone's `as_of_utc` when
+    /// it parses and lies in today so far (local midnight to `now`); `now`
+    /// when it is ahead of `now` by at most 5 minutes (a phone clock slightly
+    /// ahead of the watch's); nil otherwise, so no baseline is read for
+    /// another day's count or a time that has not come yet.
+    public static func stepsBaselineEnd(phoneAsOfUtc: String?, now: Date, timeZone: TimeZone) -> Date? {
+        guard let asOf = phoneAsOfUtc.flatMap(WatchTimestamp.date) else { return nil }
+        let midnight = LocalDay.calendar(timeZone).startOfDay(for: now)
+        guard asOf >= midnight else { return nil }
+        if asOf <= now { return asOf }
+        return asOf.timeIntervalSince(now) <= phoneClockAheadLimit ? now : nil
     }
 
     /// Dart's `.round()`: half away from zero.

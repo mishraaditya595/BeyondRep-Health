@@ -1,12 +1,14 @@
 import 'dart:io';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/dialogs.dart';
 import 'package:beyondrep/core/design/exercise_image.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
 import 'package:beyondrep/features/catalog/application/exercise_image_providers.dart';
 import 'package:beyondrep/features/catalog/data/catalog_repository.dart';
 import 'package:beyondrep/features/catalog/data/exercise_image_repository.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
+import 'package:beyondrep/features/train/exercise_name_link.dart';
 import 'package:beyondrep/features/train/session_stats_strip.dart';
 import 'package:beyondrep/features/train/train_page.dart';
 import 'package:beyondrep/objectbox.g.dart';
@@ -117,6 +119,24 @@ void main() {
       '/train/exercises/${Uri.encodeComponent('builtin.v1.hip-thrust')}',
     );
   });
+
+  testWidgets(
+    'the card header is the exercise header with the options button',
+    (tester) async {
+      await startWorkoutWith(tester);
+      final header = find.byType(ExerciseHeader);
+      expect(header, findsOneWidget);
+      expect(tester.getSize(find.byType(NsExerciseImage)), const Size(52, 52));
+      expect(
+        find.descendant(of: header, matching: find.text('Barbell, Bench')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: header, matching: find.byType(NsMoreButton)),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('the workout exercise drawings are prefetched once', (
     tester,

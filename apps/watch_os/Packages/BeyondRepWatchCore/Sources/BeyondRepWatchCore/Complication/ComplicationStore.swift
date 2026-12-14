@@ -66,3 +66,44 @@ public struct ComplicationStore {
         return true
     }
 }
+
+/// The reload gate's state (`ComplicationReloadGate`), `<directory>/complications/reload-gate.json`
+/// next to the snapshot, written like it (atomic, protected until first unlock, excluded from
+/// backup). It holds widget kinds, reload times and flags only, no health values. A missing or
+/// unreadable file is an empty gate. Never logs its content.
+public struct ComplicationReloadGateStore {
+    public let directory: URL
+
+    public init(directory: URL) {
+        self.directory = directory
+    }
+
+    public var fileURL: URL {
+        directory.appendingPathComponent("complications", isDirectory: true)
+            .appendingPathComponent("reload-gate.json", isDirectory: false)
+    }
+
+    public func read() -> ComplicationReloadGate {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        guard let data = try? Data(contentsOf: fileURL),
+            let gate = try? decoder.decode(ComplicationReloadGate.self, from: data)
+        else { return ComplicationReloadGate() }
+        return gate
+    }
+
+    /// Saving the empty gate resets it (signed out).
+    public func save(_ gate: ComplicationReloadGate) throws {
+        try FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        encoder.dateEncodingStrategy = .secondsSince1970
+        try encoder.encode(gate).write(to: fileURL, options: ComplicationStore.writeOptions)
+        // An atomic write replaces the file, so the flag is set on every write.
+        var url = fileURL
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
+    }
+}

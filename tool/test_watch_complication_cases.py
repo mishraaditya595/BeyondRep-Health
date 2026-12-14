@@ -182,6 +182,11 @@ def reference_content(case, platform=None):
     out["hrv"] = (_ready("hrv", str(hrv), f"HRV {hrv} ms") if hrv is not None
                   else _missing("hrv"))
     steps = [v for v in (health.get("steps"), device.get("steps")) if v is not None]
+    baseline = device.get("steps_baseline")
+    if (len(steps) == 2 and baseline
+            and baseline["phone_as_of_utc"] == health.get("as_of_utc")):
+        phone, watch = steps
+        steps = [watch, phone + max(0, watch - baseline["steps"])]
     out["steps"] = (_ready("steps", f"{max(steps):,}", f"{max(steps):,} steps") if steps
                     else _missing("steps"))
     kcal = health.get("active_energy_kcal")
