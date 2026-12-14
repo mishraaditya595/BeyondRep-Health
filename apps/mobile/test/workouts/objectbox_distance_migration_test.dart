@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:beyondrep/features/programs/data/program_sync_entities.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/objectbox.g.dart';
 
@@ -50,6 +51,63 @@ void main() {
         final carry = box.getAll().firstWhere((s) => s.uuid == sets.first.uuid);
         expect(carry.distanceMeters, 20);
         expect(carry.loadGrams, 60000);
+      } finally {
+        upgraded.close();
+      }
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
+  });
+
+  test('pre-distance restore cursors upgrade with decoder level 0', () {
+    final dir = Directory.systemTemp.createTempSync('beyondrep-level-');
+    try {
+      final old = Store(pre_distance.getObjectBoxModel(), directory: dir.path);
+      old.box<WorkoutRestoreCursorEntity>().put(
+        WorkoutRestoreCursorEntity(
+          ownerAccountId: 'owner',
+          cursorEpoch: 'epoch',
+          nextCursor: 7,
+          blockedCode: 'unsupported_field',
+          blockedAtMs: 1,
+        ),
+      );
+      old.box<ProgramRestoreCursorEntity>().put(
+        ProgramRestoreCursorEntity(
+          ownerAccountId: 'owner',
+          nextCursor: 3,
+          blockedCode: 'invalid_change',
+        ),
+      );
+      old.close();
+
+      final upgraded = Store(getObjectBoxModel(), directory: dir.path);
+      try {
+        final workouts = upgraded
+            .box<WorkoutRestoreCursorEntity>()
+            .getAll()
+            .single;
+        expect(workouts.nextCursor, 7);
+        expect(workouts.blockedCode, 'unsupported_field');
+        expect(workouts.decoderLevel, 0);
+        final programs = upgraded
+            .box<ProgramRestoreCursorEntity>()
+            .getAll()
+            .single;
+        expect(programs.nextCursor, 3);
+        expect(programs.blockedCode, 'invalid_change');
+        expect(programs.decoderLevel, 0);
+        upgraded.box<WorkoutRestoreCursorEntity>().put(
+          workouts..decoderLevel = 1,
+        );
+        expect(
+          upgraded
+              .box<WorkoutRestoreCursorEntity>()
+              .getAll()
+              .single
+              .decoderLevel,
+          1,
+        );
       } finally {
         upgraded.close();
       }

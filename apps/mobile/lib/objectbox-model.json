@@ -693,7 +693,7 @@
     },
     {
       "id": "10:2200710836443110649",
-      "lastPropertyId": "6:7745315329127938983",
+      "lastPropertyId": "7:1638205969545983016",
       "name": "WorkoutRestoreCursorEntity",
       "properties": [
         {
@@ -727,6 +727,11 @@
         {
           "id": "6:7745315329127938983",
           "name": "blockedAtMs",
+          "type": 6
+        },
+        {
+          "id": "7:1638205969545983016",
+          "name": "decoderLevel",
           "type": 6
         }
       ],
@@ -1096,7 +1101,7 @@
     },
     {
       "id": "19:1929154285402153936",
-      "lastPropertyId": "6:7961929422387585410",
+      "lastPropertyId": "7:1866132888445347034",
       "name": "ProgramRestoreCursorEntity",
       "properties": [
         {
@@ -1130,6 +1135,11 @@
         {
           "id": "6:7961929422387585410",
           "name": "blockedAtMs",
+          "type": 6
+        },
+        {
+          "id": "7:1866132888445347034",
+          "name": "decoderLevel",
           "type": 6
         }
       ],

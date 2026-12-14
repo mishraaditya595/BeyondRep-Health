@@ -1187,6 +1187,58 @@ void main() {
       expect(refreshed, greaterThan(0));
     });
 
+    test(
+      'an older build\'s invalid_change pause lifts once and imports',
+      () async {
+        store.box<ProgramRestoreCursorEntity>().put(
+          ProgramRestoreCursorEntity(
+            ownerAccountId: accountA,
+            blockedCode: 'invalid_change',
+            blockedAtMs: 1,
+          ),
+        );
+        pull.handler = (afterSeq, epoch) async => _page([_live(_p1, 1, 3)]);
+        await uploader.drain();
+        expect(pull.requests.first, (afterSeq: 0, epoch: null));
+        expect(importer.readCursor().blockedCode, isNull);
+        expect(program(_p1), isNotNull);
+        expect(
+          store.box<ProgramRestoreCursorEntity>().getAll().single.decoderLevel,
+          programRestoreDecoderLevel,
+        );
+        // A pause recorded at this level stays until Try again.
+        pull.handler = (afterSeq, epoch) async =>
+            throw const ProgramFeedException('invalid_change');
+        await uploader.drain();
+        expect(importer.readCursor().blockedCode, 'invalid_change');
+        final asked = pull.requests.length;
+        await uploader.drain();
+        expect(pull.requests.length, asked);
+        expect(importer.readCursor().blockedCode, 'invalid_change');
+      },
+    );
+
+    test('a lifted pause keeps the kept-both notices', () async {
+      store.box<ProgramRestoreCursorEntity>().put(
+        ProgramRestoreCursorEntity(
+          ownerAccountId: accountA,
+          blockedCode: 'invalid_change',
+        ),
+      );
+      store.box<ProgramSyncNoticeEntity>().put(
+        ProgramSyncNoticeEntity(
+          programUuid: _p2,
+          kind: 'kept_both',
+          programName: 'Synthetic',
+          createdAtMs: 1,
+        ),
+      );
+      pull.handler = (afterSeq, epoch) async => _page(const []);
+      await uploader.drain();
+      expect(importer.readCursor().blockedCode, isNull);
+      expect(notices().single.kind, 'kept_both');
+    });
+
     test('keeps an invalid_change pause', () async {
       importer.recordBlocked(
         afterSeq: 0,
