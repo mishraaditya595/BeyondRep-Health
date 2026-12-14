@@ -1084,6 +1084,88 @@ void main() {
       expect(snapshot.programs.single.retired, isFalse);
     });
 
+    test('a row of a hidden, unknown-mode or distance exercise checks only '
+        'reference, sets and rest, and hides its template', () {
+      final json = schema3();
+      (json['exercises']! as List).add(
+        exercise('builtin.v1.synthetic-future', mode: 'future_mode'),
+      );
+      (json['templates']! as List).addAll([
+        template('tpl.future-both', [
+          {
+            'exerciseId': 'builtin.v1.synthetic-future',
+            'sets': 3,
+            'repsMin': 8,
+            'repsMax': 12,
+            'durationSeconds': 30,
+            'restSeconds': 60,
+          },
+        ]),
+        template('tpl.future-range', [
+          {
+            'exerciseId': 'builtin.v1.synthetic-future',
+            'sets': 3,
+            'durationSeconds': 5000,
+            'restSeconds': 60,
+          },
+        ]),
+        template('tpl.carry-reps', [
+          {
+            'exerciseId': 'builtin.v1.synthetic-carry',
+            'sets': 3,
+            'repsMin': 8,
+            'restSeconds': 60,
+          },
+        ]),
+      ]);
+      final snapshot = parseCatalogSnapshot(json);
+      final byId = {for (final t in snapshot.templates) t.id: t};
+      for (final id in [
+        'tpl.future-both',
+        'tpl.future-range',
+        'tpl.carry-reps',
+      ]) {
+        expect(byId[id]!.retired, isTrue, reason: id);
+      }
+      expect(byId['tpl.a']!.retired, isFalse);
+    });
+
+    test('such a row still needs a known exercise and valid sets and rest', () {
+      Map<String, Object?> withRow(Map<String, Object?> row) {
+        final json = schema3();
+        (json['exercises']! as List).add(
+          exercise('builtin.v1.synthetic-future', mode: 'future_mode'),
+        );
+        (json['templates']! as List).add(template('tpl.future', [row]));
+        return json;
+      }
+
+      expectCode(
+        withRow({
+          'exerciseId': 'builtin.v1.synthetic-future',
+          'sets': 0,
+          'restSeconds': 60,
+        }),
+        'range',
+      );
+      expectCode(
+        withRow({
+          'exerciseId': 'builtin.v1.synthetic-future',
+          'sets': 3,
+          'restSeconds': 4000,
+        }),
+        'range',
+      );
+      expectCode(
+        withRow({
+          'exerciseId': 'builtin.v1.synthetic-nope',
+          'sets': 3,
+          'restSeconds': 60,
+        }),
+        'reference',
+      );
+    });
+
     test('a known mode still checks its row shape', () {
       final json = schema3();
       (json['templates']! as List).add(

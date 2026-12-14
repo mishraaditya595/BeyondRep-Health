@@ -308,6 +308,21 @@ CatalogPrescription _prescription(
   if (sets < 1 || sets > 30 || rest < 0 || rest > 3600) {
     throw const CatalogFormatException('range');
   }
+  // A hidden exercise (an unknown mode included) or a distance_load one has
+  // no row shape this build can check, and its template is hidden
+  // (_template), so its targets are not read: a future row shape hides the
+  // template instead of rejecting the snapshot.
+  if (hiddenIds.contains(exercise.id) || exercise.mode == 'distance_load') {
+    return CatalogPrescription(
+      exerciseId: exercise.id,
+      sets: sets,
+      repsMin: null,
+      repsMax: null,
+      durationSeconds: null,
+      restSeconds: rest,
+      note: '',
+    );
+  }
   final hasReps = item.containsKey('repsMin') || item.containsKey('repsMax');
   final hasDuration = item.containsKey('durationSeconds');
   if (hasReps && hasDuration) throw const CatalogFormatException('mode');
@@ -319,8 +334,6 @@ CatalogPrescription _prescription(
       throw const CatalogFormatException('mode');
     }
   }
-  // A distance_load or unknown mode has no row shape this build can check;
-  // its template is hidden.
   final note = item['note'];
   if (note != null) {
     if (note is! String) throw const CatalogFormatException('shape');
