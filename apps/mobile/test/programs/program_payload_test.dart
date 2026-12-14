@@ -233,6 +233,9 @@ void main() {
         final doc =
             jsonDecode(jsonEncode(_fullFixture())) as Map<String, Object?>;
         _exercise(doc, 0, 0)['input_mode'] = mode;
+        _row(doc, 0, 0)
+          ..['target_reps_min'] = null
+          ..['target_reps_max'] = null;
         final snapshot = decodeProgramPayload(doc);
         expect(
           snapshot.workouts.first.rows.first.exercise.inputMode,
@@ -256,6 +259,67 @@ void main() {
         'distance_load',
       ]);
       expect(rows.map((r) => r.durationSeconds), [30, null]);
+    });
+
+    test('targets that do not fit the row\'s mode are dropped', () {
+      ({int? min, int? max, int? seconds}) decoded(
+        String mode, {
+        int? min,
+        int? max,
+        int? seconds,
+      }) {
+        final doc =
+            jsonDecode(jsonEncode(_fullFixture())) as Map<String, Object?>;
+        _exercise(doc, 0, 0)['input_mode'] = mode;
+        _row(doc, 0, 0)
+          ..['target_reps_min'] = min
+          ..['target_reps_max'] = max
+          ..['target_duration_seconds'] = seconds;
+        final row = decodeProgramPayload(doc).workouts.first.rows.first;
+        return (
+          min: row.repsMin,
+          max: row.repsMax,
+          seconds: row.durationSeconds,
+        );
+      }
+
+      // The server takes these; the phone could not save them.
+      expect(decoded('distance_load', min: 8, max: 12), (
+        min: null,
+        max: null,
+        seconds: null,
+      ));
+      expect(decoded('distance_load', seconds: 30), (
+        min: null,
+        max: null,
+        seconds: null,
+      ));
+      expect(decoded('duration_load', min: 8, max: 12), (
+        min: null,
+        max: null,
+        seconds: null,
+      ));
+      expect(decoded('duration', min: 5), (
+        min: null,
+        max: null,
+        seconds: null,
+      ));
+      expect(decoded('reps_load', seconds: 30), (
+        min: null,
+        max: null,
+        seconds: null,
+      ));
+      // Targets that fit are kept.
+      expect(decoded('reps_load', min: 8, max: 12), (
+        min: 8,
+        max: 12,
+        seconds: null,
+      ));
+      expect(decoded('duration_load', seconds: 30), (
+        min: null,
+        max: null,
+        seconds: 30,
+      ));
     });
 
     void expectUnknown(Object? mode, {required bool newer}) {

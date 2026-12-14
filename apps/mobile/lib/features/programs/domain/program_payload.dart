@@ -294,19 +294,19 @@ ProgramSnapshot decodeProgramPayload(Map<String, Object?> json) {
       }, 'exercise row');
       final rowId = _id(r['row_id'], 'row_id');
       if (!rowIds.add(rowId.toLowerCase())) _bad('duplicate row id');
-      final repsMin = _nullableInt(
+      var repsMin = _nullableInt(
         r['target_reps_min'],
         'target_reps_min',
         min: 1,
         max: 1000,
       );
-      final repsMax = _nullableInt(
+      var repsMax = _nullableInt(
         r['target_reps_max'],
         'target_reps_max',
         min: 1,
         max: 1000,
       );
-      final duration = _nullableInt(
+      var duration = _nullableInt(
         r['target_duration_seconds'],
         'target_duration_seconds',
         min: 1,
@@ -339,6 +339,13 @@ ProgramSnapshot decodeProgramPayload(Map<String, Object?> json) {
         }
         // Decoding goes on, so a newer mode never hides another fault.
         newerMode = true;
+      } else {
+        // The server takes any targets on any mode; a row whose targets do
+        // not fit its mode (checkTargetsFit) could not be saved here, so
+        // those targets are dropped and the sets and rest kept.
+        final measure = measureForMode(mode as String);
+        if (measure != ExerciseMeasure.reps) repsMin = repsMax = null;
+        if (measure != ExerciseMeasure.seconds) duration = null;
       }
       if (x['is_built_in'] is! bool) _bad('is_built_in');
       rows.add(
@@ -371,7 +378,7 @@ ProgramSnapshot decodeProgramPayload(Map<String, Object?> json) {
               'movement_category',
               max: 64,
             ),
-            inputMode: mode! as String,
+            inputMode: mode,
             primaryMuscles: _muscles(x['primary_muscles'], 'primary_muscles'),
             secondaryMuscles: _muscles(
               x['secondary_muscles'],
