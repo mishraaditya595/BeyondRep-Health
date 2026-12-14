@@ -5,7 +5,8 @@ import BeyondRepWatchCore
 #endif
 
 /// Reads today's sleep, steps, HRV and resting heart rate from the watch's own
-/// HealthKit store for the Home tiles. A thin mapping: the day rules are in
+/// HealthKit store for the Home tiles, and (`readWeek`) the last 7 nights,
+/// last night's stages and the last 6 days' steps for the detail screens. A thin mapping: the day rules are in
 /// `WatchHealthDerivation` (tested with the golden cases). Nothing is stored,
 /// logged or sent; the result lives in `AppModel` memory only. A query that
 /// fails or has no permission leaves only its own value missing; `read` also
@@ -96,14 +97,7 @@ final class HealthGlanceReader {
         if rhrRead == nil { failed.insert(.restingHr) }
         if stepsRead == nil { failed.insert(.steps) }
 
-        let sleep = (sleepRead ?? []).compactMap { sample -> SleepSample? in
-            guard let category = sample as? HKCategorySample, let stage = Self.stage(category.value) else {
-                return nil
-            }
-            return SleepSample(
-                from: category.startDate, to: category.endDate, stage: stage,
-                sourceKey: category.sourceRevision.source.bundleIdentifier)
-        }
+        let sleep = Self.sleepSamples(sleepRead ?? [])
         let health = WatchHealthDerivation.today(
             sleep: sleep,
             hrv: Self.values(hrvRead ?? [], unit: .secondUnit(with: .milli)),
@@ -111,6 +105,74 @@ final class HealthGlanceReader {
             steps: stepsRead, now: now, timeZone: timeZone,
             stepsBaseline: phoneAsOfUtc.flatMap { asOf in baselineRead.map { (phoneAsOfUtc: asOf, steps: $0) } })
         return (health, failed)
+    }
+
+    /// The detail screens' week: sleep from noon 7 days before today's
+    /// midnight (the window of the oldest night shown) and each local day's
+    /// steps for the 6 days before today. Never earlier than HealthKit's
+    /// `earliestPermittedSampleDate`; `WatchHealthDerivation.week` drops the
+    /// days that start before it. `failed` names a query that returned an
+    /// error (`.asleep` for sleep, `.steps`), so the app keeps what it holds.
+    func readWeek(now: Date, timeZone: TimeZone) async -> (week: WatchWeek, failed: Set<WatchHealthField>) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let midnight = calendar.startOfDay(for: now)
+        let oldestDay = calendar.date(byAdding: .day, value: -6, to: midnight) ?? midnight
+        let dayBefore = calendar.date(byAdding: .day, value: -1, to: oldestDay) ?? oldestDay
+        let noonBefore = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: dayBefore) ?? dayBefore
+        let earliest = store.earliestPermittedSampleDate()
+
+        async let sleepSamples = self.samples(HKCategoryType(.sleepAnalysis), from: max(noonBefore, earliest), to: now)
+        async let steps = self.dailySteps(from: oldestDay, to: midnight, calendar: calendar)
+        let sleepRead = await sleepSamples
+        let stepsRead = await steps
+        var failed = Set<WatchHealthField>()
+        if sleepRead == nil { failed.insert(.asleep) }
+        if stepsRead == nil { failed.insert(.steps) }
+        let week = WatchHealthDerivation.week(
+            sleep: Self.sleepSamples(sleepRead ?? []), dailySteps: stepsRead ?? [], now: now, timeZone: timeZone,
+            earliest: earliest)
+        return (week, failed)
+    }
+
+    /// Each local day's step total from [start] to [end] (both local midnights), summed by
+    /// HealthKit; a day without samples is left out. Nil when the query returned an error other
+    /// than no data.
+    private func dailySteps(from start: Date, to end: Date, calendar: Calendar) async -> [DaySteps]? {
+        guard HKHealthStore.isHealthDataAvailable() else { return nil }
+        guard start < end else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
+        return await withCheckedContinuation { continuation in
+            let query = HKStatisticsCollectionQuery(
+                quantityType: HKQuantityType(.stepCount), quantitySamplePredicate: predicate,
+                options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(day: 1))
+            query.initialResultsHandler = { _, collection, error in
+                if let error {
+                    let noData = (error as? HKError)?.code == .errorNoData
+                    continuation.resume(returning: noData ? [] : nil)
+                    return
+                }
+                var days: [DaySteps] = []
+                collection?.enumerateStatistics(from: start, to: end) { statistics, _ in
+                    if let sum = statistics.sumQuantity()?.doubleValue(for: .count()) {
+                        days.append(DaySteps(start: statistics.startDate, steps: sum))
+                    }
+                }
+                continuation.resume(returning: days)
+            }
+            store.execute(query)
+        }
+    }
+
+    private static func sleepSamples(_ samples: [HKSample]) -> [SleepSample] {
+        samples.compactMap { sample -> SleepSample? in
+            guard let category = sample as? HKCategorySample, let stage = Self.stage(category.value) else {
+                return nil
+            }
+            return SleepSample(
+                from: category.startDate, to: category.endDate, stage: stage,
+                sourceKey: category.sourceRevision.source.bundleIdentifier)
+        }
     }
 
     private static func stage(_ rawValue: Int) -> SleepStage? {

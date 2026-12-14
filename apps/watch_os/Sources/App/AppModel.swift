@@ -48,6 +48,11 @@ final class AppModel: ObservableObject {
     /// `UserDefaults`, never sent to the phone, never logged. Dropped when
     /// the account changes and at midnight.
     private var held: HeldWatchHealth?
+    /// The last 7 nights, last night's stages and the last 6 days' steps the
+    /// watch read itself for the detail screens, held like `held` but never
+    /// put in the complication file. Read only while the app is in the
+    /// foreground, where the detail screens are seen.
+    private var heldWeek: HeldWatchWeek?
     private let healthReader = HealthGlanceReader()
     /// Only the newest read may store its result.
     private var healthReadId = 0
@@ -299,6 +304,8 @@ final class AppModel: ObservableObject {
         // The held values are only ever for the account that is bound now.
         let watch = held?.ifCurrent(boundKey: boundAccount?.accountKey)
         if watch == nil { held = nil }
+        let watchWeek = heldWeek?.ifCurrent(boundKey: boundAccount?.accountKey)
+        if watchWeek == nil { heldWeek = nil }
         if let next = try? GlanceState.make(
             journal: journal, now: now, timeZone: .current, locale: .current, watch: watch)
         {
@@ -308,7 +315,7 @@ final class AppModel: ObservableObject {
         for metric in [Metric.sleep, .restingHr, .hrv, .steps] {
             if let detail = try? DetailModel.make(
                 metric: metric, journal: journal, now: now, timeZone: .current, locale: .current,
-                watch: watch)
+                watch: watch, watchWeek: watchWeek)
             {
                 next[metric] = detail
             }
@@ -448,9 +455,11 @@ final class AppModel: ObservableObject {
 
     // MARK: Health read by the watch
 
-    /// Reads today's values from this watch's HealthKit store and redraws.
-    /// Returns at once without an account binding: nothing is read for an
-    /// unpaired watch. A failed or denied read leaves its value missing.
+    /// Reads today's values from this watch's HealthKit store and redraws;
+    /// in the foreground also the week for the detail screens, so they need
+    /// no phone sync. Returns at once without an account binding: nothing is
+    /// read for an unpaired watch. A failed or denied read leaves its value
+    /// missing.
     func refreshWatchHealth() async {
         guard let key = boundAccount?.accountKey else { return }
         healthReadId += 1
@@ -458,10 +467,16 @@ final class AppModel: ObservableObject {
         let now = Date()
         let phoneAsOf = phoneHealthAsOf(now: now)
         let read = await healthReader.read(now: now, timeZone: .current, phoneAsOfUtc: phoneAsOf)
+        var weekRead: (week: WatchWeek, failed: Set<WatchHealthField>)?
+        if isForeground { weekRead = await healthReader.readWeek(now: now, timeZone: .current) }
         // A newer read started, or the account changed while HealthKit worked.
         guard id == healthReadId, boundAccount?.accountKey == key else { return }
         let before = held ?? HeldWatchHealth(accountKey: key, health: read.health)
         held = before.updated(accountKey: key, read: read.health, failed: read.failed, phoneAsOfUtc: phoneAsOf)
+        if let weekRead {
+            let beforeWeek = heldWeek ?? HeldWatchWeek(accountKey: key, week: weekRead.week)
+            heldWeek = beforeWeek.updated(accountKey: key, read: weekRead.week, failed: weekRead.failed)
+        }
         refresh()
     }
 
@@ -1648,6 +1663,7 @@ final class AppModel: ObservableObject {
                 // Yesterday's values must not show on the new day while the
                 // read is in flight.
                 self?.held = nil
+                self?.heldWeek = nil
                 self?.refresh()
                 await self?.refreshWatchHealth()
             }
