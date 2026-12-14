@@ -52,4 +52,45 @@ void main() {
       );
     },
   );
+
+  test(
+    'the year of samples is read once and shared with the latest weight',
+    () async {
+      final now = DateTime.now();
+      fake.series[HealthSeriesType.weight] = [
+        _w(now.subtract(const Duration(days: 200)), 84),
+        _w(now.subtract(const Duration(days: 2)), 80.5),
+      ];
+      final c = container();
+      final samples = c.listen(bodyWeightSamplesProvider, (_, _) {});
+      final grams = c.listen(bodyWeightGramsProvider, (_, _) {});
+      final read = await c.read(bodyWeightSamplesProvider.future);
+      expect(read, hasLength(2));
+      expect(await c.read(bodyWeightGramsProvider.future), 80500);
+      final weightCalls = fake.seriesCalls
+          .where((call) => call.$1 == HealthSeriesType.weight)
+          .toList();
+      expect(weightCalls, hasLength(1));
+      expect(
+        weightCalls.single.$3.difference(weightCalls.single.$2).inDays,
+        365,
+      );
+      samples.close();
+      grams.close();
+    },
+  );
+
+  test('samples are null when not allowed, failing or signed out', () async {
+    fake.seriesResults[HealthSeriesType.weight] = const SeriesNotAllowed();
+    expect(await container().read(bodyWeightSamplesProvider.future), isNull);
+    fake.seriesResults.clear();
+    fake.throwOnSeries = {HealthSeriesType.weight};
+    expect(await container().read(bodyWeightSamplesProvider.future), isNull);
+    fake.throwOnSeries = {};
+    fake.series[HealthSeriesType.weight] = [_w(DateTime.now(), 70)];
+    expect(
+      await container(owner: null).read(bodyWeightSamplesProvider.future),
+      isNull,
+    );
+  });
 }

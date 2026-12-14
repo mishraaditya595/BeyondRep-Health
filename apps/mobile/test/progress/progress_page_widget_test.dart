@@ -44,6 +44,13 @@ void tallView(WidgetTester tester, {double? width}) {
   addTearDown(view.resetDevicePixelRatio);
 }
 
+/// The strength trend's chart; the Trends card on Progress has its own.
+final _strengthChart = find.byWidgetPredicate(
+  (w) =>
+      w is NsBarChart &&
+      w.semanticsLabel.startsWith('Recent best working-set loads'),
+);
+
 void main() {
   late Directory directory;
   late Store store;
@@ -264,6 +271,25 @@ void main() {
     expect(find.text('View details'), findsNothing);
   });
 
+  testWidgets('Trends shows weekly volume once a workout is finished', (
+    tester,
+  ) async {
+    tallView(tester);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+
+    await tester.scrollUntilVisible(find.text('Trends'), 200);
+    expect(find.text('Trends'), findsOneWidget);
+    expect(find.text('Weekly'), findsOneWidget);
+    expect(find.text('Training volume'), findsOneWidget);
+  });
+
+  testWidgets('empty Progress has no Trends card', (tester) async {
+    tallView(tester);
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    expect(find.text('Trends'), findsNothing);
+  });
+
   testWidgets('week tiles use training and time colours, neutral trends', (
     tester,
   ) async {
@@ -318,8 +344,8 @@ void main() {
     writeWorkout('wk1', startedAtUtc: DateTime.utc(2026, 10, 20, 10));
     writeWorkout('wk2', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
     await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
-    final theme = Theme.of(tester.element(find.byType(NsBarChart)));
-    final bars = tester.widget<NsBarChart>(find.byType(NsBarChart)).bars;
+    final theme = Theme.of(tester.element(_strengthChart));
+    final bars = tester.widget<NsBarChart>(_strengthChart).bars;
     expect(bars, hasLength(2));
     expect(
       bars.first.segments.single.color,
@@ -352,7 +378,7 @@ void main() {
     );
     expect(best.unit, 'kg');
     expect(best.metric, NsMetric.training);
-    expect(find.byType(NsBarChart), findsOneWidget);
+    expect(_strengthChart, findsOneWidget);
     expect(
       find.bySemanticsLabel(
         RegExp('Recent best working-set loads for .*62.5 kg for 8 reps'),

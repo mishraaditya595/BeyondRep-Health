@@ -86,6 +86,20 @@ Training tie-ins are implemented in source, **not released or device-verified**.
 | Fewer than the minimum nights or sessions: no insight line shown | not run | not run |
 | No wearable: Better fit and recovery lines still work, no insight lines | not run | not run |
 
+## Health insights stage 4 device QA: weekly and monthly trends (ADR-0009, owner actions, none done)
+
+The Trends card on Progress is implemented in source, **not released or device-verified**. Every row is not run.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| Progress with 8+ weeks of workouts and health connected: Trends shows training volume, morning energy, body weight and strength change; Weekly and Monthly switch | not run | not run |
+| The current week or month reads as in progress, and a week with no workout shows an empty bar, not zero | not run | not run |
+| After 4+ finished weeks with scored mornings: the volume and morning energy line appears only when the gap is 5 points or more | not run | not run |
+| Weight logged in two weeks plus loads in two weeks: the weight and strength line says neither explains the other | not run | not run |
+| Health not connected: volume and strength only, with the pointer to the Health tab | not run | not run |
+| Opening Progress before Health on Android: one extra history read at most per day, no Health Connect quota error | n/a | not run |
+| 320-wide phone and tablet, 200% text, light and dark: no clipping | not run | not run |
+
 ## Health polish stage 1 device QA (ADR-0009, owner actions, none done)
 
 The Today readiness hero and tiles, explain sheets, Health terms page and the Train start-card readiness strip are implemented in source, **not released or device-verified**. Every row is not run.
