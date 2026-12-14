@@ -1,6 +1,7 @@
 # ADR-0011 — Read workouts from health platforms (Phase 3 extension)
 
 **Status:** **Accepted** — decided by the human owner on 2026-11-26 (design approved). Implemented in source, **not released or device-verified**.
+Amended by ADR-0026 for the training-load minutes of a BeyondRep session.
 **Amends:** [ADR-0009](0009-health-insights-trends.md) (its "training-load readiness input not implemented" line, and the read-type list in item 1) and [ADR-0008](0008-daily-health-summary-reads.md) item 1. Does not alter ADR-0005 backup scope or ADR-0003 ownership. Design: [`docs/superpowers/specs/2026-11-26-health-polish-and-outside-workouts-design.md`](../superpowers/specs/2026-11-26-health-polish-and-outside-workouts-design.md) (Stage 2).
 
 ## Context

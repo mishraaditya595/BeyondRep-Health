@@ -23,3 +23,4 @@ The owner wants a timed Warm-up exercise and stretches, foam-roll and balance mo
 - Restored history and older builds label these sets "Warm-up"; this build numbers them where it can tell.
 - Older builds hide every mobility row (no primary muscle, unknown `Full body`) and drop `foam_roller`, so no `minAppCatalogSchema` bump is needed.
 - Custom exercises are never non-training.
+- A program backup with a stretch row, restored on an older development build, recreates the stretch there as a training exercise, because that build has no non-training rules. No released build is affected, because none has been released.

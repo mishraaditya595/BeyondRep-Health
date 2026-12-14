@@ -1,6 +1,7 @@
 # ADR-0010 — Shared training catalogue
 
 **Status:** **Accepted** — decided by the human owner on 2026-11-25.
+Amended by ADR-0026 for non-training (mobility) exercises, which have no primary muscle.
 **Does not alter:** [ADR-0005](0005-mandatory-auth-and-workout-sync.md) backup scope or [ADR-0003](0003-data-cloud-health.md) ownership. Design: [`docs/superpowers/specs/2026-11-25-training-library-design.md`](../superpowers/specs/2026-11-25-training-library-design.md). Tracker: issue #63.
 
 ## Context
