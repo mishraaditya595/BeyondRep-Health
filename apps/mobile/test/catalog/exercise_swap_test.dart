@@ -13,6 +13,7 @@ CatalogExercise exercise(
   String group = 'Chest',
   String mode = 'reps_load',
   bool retired = false,
+  List<String> targets = const [],
 }) => CatalogExercise(
   id: id,
   name: id,
@@ -25,6 +26,7 @@ CatalogExercise exercise(
   mode: mode,
   cues: const [],
   retired: retired,
+  targetMuscles: targets,
 );
 
 const subject = SwapSubject(
@@ -199,6 +201,116 @@ void main() {
           catalog: null,
         ),
         isNull,
+      );
+    });
+  });
+
+  group('non-training exercises', () {
+    CatalogExercise stretch(
+      String id, {
+      String group = 'Legs',
+      List<String> targets = const [],
+    }) => exercise(
+      id,
+      category: 'mobility',
+      primary: const [],
+      group: group,
+      mode: 'duration',
+      targets: targets,
+    );
+
+    test("a plank's candidates leave out stretches", () {
+      const plank = SwapSubject(
+        mode: 'duration',
+        category: 'core',
+        primaryMuscles: ['abs'],
+        muscleGroup: 'Core',
+      );
+      final result = swapCandidates(
+        plank,
+        [
+          stretch('cobra', group: 'Core', targets: ['abs']),
+          exercise(
+            'side-plank',
+            category: 'core',
+            primary: ['abs'],
+            group: 'Core',
+            mode: 'duration',
+          ),
+        ],
+        const {},
+        const {},
+      );
+      expect(ids(result), ['side-plank']);
+    });
+
+    test(
+      "a stretch's candidates are stretches, by target muscle then group",
+      () {
+        const hamstringStretch = SwapSubject(
+          mode: 'duration',
+          category: 'mobility',
+          muscleGroup: 'Legs',
+          nonTraining: true,
+          targetMuscles: ['hamstrings'],
+        );
+        final result = swapCandidates(
+          hamstringStretch,
+          [
+            stretch('a-quad', targets: ['quads']),
+            stretch(
+              'c-forward-fold',
+              group: 'Full body',
+              targets: ['hamstrings'],
+            ),
+            stretch('b-hurdler', targets: ['hamstrings', 'glutes']),
+            stretch('d-cobra', group: 'Core', targets: ['abs']),
+            exercise(
+              'wall-sit',
+              category: 'squat',
+              primary: ['quads'],
+              group: 'Legs',
+              mode: 'duration',
+            ),
+          ],
+          const {},
+          const {},
+        );
+        expect(ids(result), ['b-hurdler', 'c-forward-fold', 'a-quad']);
+      },
+    );
+
+    test('the subject carries non-training status and target muscles', () {
+      final catalog = snapshotOf([
+        stretch('s', targets: ['hamstrings']),
+      ]);
+      final fromCatalog = swapSubjectFor(
+        definitionUuid: 's',
+        local: const [],
+        catalog: catalog,
+      )!;
+      expect(fromCatalog.nonTraining, isTrue);
+      expect(fromCatalog.targetMuscles, ['hamstrings']);
+
+      final fromLocal = swapSubjectFor(
+        definitionUuid: 'w',
+        local: const [
+          ExerciseRecord(
+            uuid: 'w',
+            name: 'Warm-up',
+            muscleGroup: 'Full body',
+            equipment: '',
+            movementCategory: 'Mobility',
+            inputMode: 'duration',
+            isBuiltIn: true,
+            updatedAtMs: 0,
+          ),
+        ],
+      )!;
+      expect(fromLocal.nonTraining, isTrue);
+      expect(
+        swapSubjectFor(definitionUuid: 'r', local: [record('r')])!.nonTraining,
+        isFalse,
       );
     });
   });
