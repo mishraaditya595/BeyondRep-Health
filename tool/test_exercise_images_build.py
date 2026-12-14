@@ -69,6 +69,22 @@ class ReleaseNineDrawingsTest(unittest.TestCase):
     def test_zercher_carry_does_not_show_conans_wheel(self):
         self.assertIn("builtin.v1.barbell-zercher-carry", eib.NO_DRAWING)
 
+    def test_sandbag_bear_hug_carry_reuses_the_sandbag_load_drawing(self):
+        # One drawing may serve two exercises: frames are stored per exercise.
+        self.assertEqual(eib.OVERRIDES["builtin.v1.sandbag-bear-hug-carry"], "Sandbag_Load")
+
+    def test_owner_chosen_drawing_may_reuse_another_exercises_drawing(self):
+        coverage = [row("Sandbag Load", "new", "builtin.v1.sandbag-load")]
+        ids = {"builtin.v1.sandbag-load", "builtin.v1.sandbag-bear-hug-carry"}
+        fedb = FEDB + [{"id": "Sandbag_Load", "name": "Sandbag Load", "images": TWO}]
+        self.assertEqual(
+            eib.build_mapping(coverage, fedb, ids),
+            {
+                "builtin.v1.sandbag-bear-hug-carry": "Sandbag_Load",
+                "builtin.v1.sandbag-load": "Sandbag_Load",
+            },
+        )
+
 
 class NoDrawingsTest(unittest.TestCase):
     def test_exercise_whose_drawing_misleads_is_not_mapped(self):
@@ -143,6 +159,8 @@ class CommittedMappingTest(unittest.TestCase):
         expected -= {"builtin.v1.dumbbell-crucifix-hold"}
         # Release 9: the Conan's wheel drawing shows a pivot arm, not a barbell.
         expected -= {"builtin.v1.barbell-zercher-carry"}
+        # Owner-chosen drawings for exercises with no source row of their own.
+        expected |= {"builtin.v1.sandbag-bear-hug-carry"}
         mapping = json.loads((ROOT / "catalog/images/mapping.json").read_text("utf-8"))
         self.assertEqual(set(mapping), expected)
         self.assertTrue(all(v and "/" not in v for v in mapping.values()))
