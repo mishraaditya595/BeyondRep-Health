@@ -5,14 +5,15 @@ import WidgetKit
 import BeyondRepWatchCore
 #endif
 
-/// One complication kind, `in.beyondrep.watch.<kind>`, offering only the families of the
+/// One complication kind, `in.beyondrep.watch.<kind>` (`WatchWidgetKind.widgetKind`, which the
+/// app also reloads by), offering only the families of the
 /// catalogue (a family the catalogue leaves out is not offered). The rectangular families of
 /// Next workout, Energy, Weekly training and Muscle recovery also serve the Smart Stack.
 func complication(kind: WatchWidgetKind, families: [WidgetFamily], description: String)
     -> some WidgetConfiguration
 {
     let provider = ComplicationProvider(kind: kind)
-    return StaticConfiguration(kind: "in.beyondrep.watch.\(kind.rawValue)", provider: provider) { entry in
+    return StaticConfiguration(kind: kind.widgetKind, provider: provider) { entry in
         ComplicationView(entry: entry)
     }
     .configurationDisplayName(ComplicationLook.name(kind))

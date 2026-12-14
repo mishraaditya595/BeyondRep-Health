@@ -1216,6 +1216,17 @@ Bug: Apple Watch complications (steps first noticed) stayed stale until the watc
 - [ ] Reboot the watch, unlock once, do not open the app: the complications refresh within about an hour.
 - [ ] Open and close the app: no extra battery drain over a day (Settings, Battery) versus before.
 
+## Steps and sleep complications keep moving (device checks, none run)
+
+Bug (2026-12-11): the Steps and Sleep complications kept old values until the app was opened. Steps: both watches showed the larger of the phone's count and the watch's own count, and the phone's count (sent only when the phone app runs) is usually higher, so the face stuck on it. Fix in source: steps now show the phone's count plus the steps the watch recorded since the phone counted (never below either). Apple Watch: the next background refresh is now requested before the health read, so a refresh that expires mid-read no longer stops the chain; each task is completed once; a wake from the phone (WatchConnectivity) also re-reads health; after a write only the complication kinds whose content changed reload (no longer all 10), so frequent step updates do not spend watchOS's daily background reload budget; a phone clock up to 5 minutes ahead of the watch's still gets a steps baseline, and a failed baseline query keeps the held one for the same phone count. Wear OS: a passive steps batch inside the 10 minute window now schedules a delayed update instead of being dropped; new journal table `passive_baseline` (`user_version` 6). Known limit: on Wear OS, Sleep, HRV and resting HR come only from the phone, so they still change only when the phone app runs. No database job, no contract break (the golden cases gain an optional `device.steps_baseline`).
+
+- [ ] Apple Watch: open the phone app (it sends its step count), close both apps, walk 500+ steps: within about an hour the Steps complication rises above the phone's count without tapping it (the system sets the timing).
+- [ ] Apple Watch: sleep with the watch on, wake up and do not open either app: the Sleep complication shows last night within about an hour of waking.
+- [ ] Apple Watch: leave the watch app closed for a day: the Steps complication keeps changing through the day.
+- [ ] Apple Watch, reload budget: with Steps, Sleep, Energy and Weekly training on the face and the watch app closed all day, walk in the evening (after 18:00): the Steps complication still rises within about an hour, and the other complications have not frozen on old values.
+- [ ] Wear OS: open the phone app, close it, walk 500+ steps and stop: within about 10 minutes the Steps complication shows the phone's count plus those steps.
+- [ ] Wear OS: upgrade from the previous build: existing journal opens (version 5 to 6), workouts and binding kept.
+
 ## Readable watch complications (device checks, none run)
 
 UI only on both watches; no database job and no change to the watch link. Round complications show the kind's symbol with the value (owner chose option A, 2026-12-07), and the Energy ring shows a bolt where the clipped word "Energy" was. Wear OS text and ranged complications carry a per-kind icon.

@@ -4,12 +4,14 @@ import `in`.beyondrep.wear.core.FixtureLoader
 import `in`.beyondrep.wear.core.contracts.WatchTimestamp
 import `in`.beyondrep.wear.core.store.PassiveToday
 import `in`.beyondrep.wear.core.store.SessionLine
+import `in`.beyondrep.wear.core.store.StepsBaseline
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -41,10 +43,14 @@ class ComplicationCaseTest {
             val input = case.getValue("input").jsonObject
             val key = (input["binding"] as? JsonObject)?.get("account_key")?.jsonPrimitive?.content ?: return null
             val device = input["device"] as? JsonObject ?: return null
+            val baseline = (device["steps_baseline"] as? JsonObject)?.let {
+                StepsBaseline(it.getValue("phone_as_of_utc").jsonPrimitive.content, it.getValue("steps").jsonPrimitive.int)
+            }
             return PassiveToday(
                 key, device.getValue("local_date").jsonPrimitive.content,
                 device["steps"]?.jsonPrimitive?.intOrNull, device["bpm"]?.jsonPrimitive?.intOrNull,
                 device["bpm_at_utc"]?.jsonPrimitive?.content?.let { WatchTimestamp.milliseconds(it) },
+                baseline,
             )
         }
 
@@ -137,6 +143,27 @@ class ComplicationCaseTest {
             key, null, null, PassiveToday(key, "2026-12-07", 9000, null, null), null, now(case), zone(case), false,
         )
         assertEquals(null, yesterday.health)
+    }
+
+    @Test
+    fun stepsAddTheWatchsStepsSinceThePhoneCountedOnlyForThatCount() {
+        val case = load("full_day.json")
+        val key = "0123456789abcdef".repeat(4)
+        val health = case["input"]!!.jsonObject["health"] as JsonObject
+        fun steps(watch: Int?, baseline: StepsBaseline?) = ComplicationSnapshot.make(
+            key, health, null, PassiveToday(key, "2026-12-08", watch, null, null, baseline), null,
+            now(case), zone(case), false,
+        ).health?.steps
+        val atPhone = "2026-12-08T13:42:00Z"
+        assertEquals(7200, steps(5000, StepsBaseline(atPhone, 4200)), "6,400 + (5,000 - 4,200)")
+        assertEquals(6400, steps(4000, StepsBaseline(atPhone, 4200)), "never below the phone's count")
+        assertEquals(9000, steps(9000, StepsBaseline(atPhone, 8000)), "the watch's total when larger")
+        assertEquals(6400, steps(5000, StepsBaseline("2026-12-08T12:00:00Z", 4200)), "a baseline for another count")
+        assertEquals(6400, steps(null, StepsBaseline(atPhone, 4200)), "no watch steps")
+        assertEquals(5000, ComplicationSnapshot.make(
+            key, null, null, PassiveToday(key, "2026-12-08", 5000, null, null, StepsBaseline(atPhone, 4200)), null,
+            now(case), zone(case), false,
+        ).health?.steps, "no phone count")
     }
 
     @Test

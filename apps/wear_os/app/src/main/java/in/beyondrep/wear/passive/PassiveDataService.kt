@@ -5,6 +5,7 @@ import androidx.health.services.client.PassiveListenerService
 import androidx.health.services.client.data.DataPointContainer
 import androidx.health.services.client.data.DataType
 import `in`.beyondrep.wear.app.WatchGraph
+import `in`.beyondrep.wear.complication.ComplicationUpdateWorker
 import `in`.beyondrep.wear.complication.ComplicationUpdates
 import `in`.beyondrep.wear.core.complication.UpdateThrottle
 import `in`.beyondrep.wear.core.glance.LocalDay
@@ -22,7 +23,8 @@ import kotlin.math.roundToInt
  * the journal's `passive_today` row. Steps count for the local date their interval ends on, heart
  * rate for the date of its sample; a point from another date is dropped. Values never enter a
  * message, the outbox, a log or a notification. Complications are asked to update at most once
- * every 10 minutes.
+ * every 10 minutes; a batch inside that window asks once the window ends, so the face never keeps
+ * an older count after the last batch.
  */
 class PassiveDataService : PassiveListenerService() {
     override fun onNewDataPointsReceived(dataPoints: DataPointContainer) {
@@ -50,9 +52,12 @@ class PassiveDataService : PassiveListenerService() {
                         key, LocalDay.string(today), steps?.toInt(), heart?.first?.roundToInt(), heart?.second?.toEpochMilli(),
                     )
                 }
-                when {
-                    saved == null -> PassiveRegistration.unregister(app)
-                    saved == true && throttle.shouldRequest(System.currentTimeMillis()) -> ComplicationUpdates.requestAll(app)
+                when (saved) {
+                    null -> PassiveRegistration.unregister(app)
+                    true -> throttle.decide(System.currentTimeMillis())
+                        ?.let { ComplicationUpdateWorker.scheduleAfter(app, it) }
+                        ?: ComplicationUpdates.requestAll(app)
+                    false -> Unit
                 }
             } catch (_: Exception) {
                 // The journal is not readable; the next batch tries again. Values are never logged.

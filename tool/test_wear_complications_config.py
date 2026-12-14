@@ -159,6 +159,19 @@ class WearComplicationsConfigTest(unittest.TestCase):
         self.assertIn("HEART_RATE_BPM", source)
         self.assertNotIn("CALORIES_DAILY", source)
 
+    def test_passive_batch_inside_the_throttle_window_is_delayed_not_dropped(self):
+        # The app module compiles only on GitHub CI, so the source is pinned here.
+        passive = (SOURCES / "passive" / "PassiveDataService.kt").read_text(encoding="utf-8")
+        self.assertIn("throttle.decide(", passive)
+        self.assertIn("ComplicationUpdateWorker.scheduleAfter(app,", passive)
+        self.assertNotIn("shouldRequest", passive)
+        worker = (SOURCES / "complication" / "ComplicationUpdateWorker.kt").read_text(encoding="utf-8")
+        self.assertRegex(worker, r"class ComplicationUpdateWorker\([^)]*\)\s*:\s*CoroutineWorker\(")
+        self.assertIn("ComplicationUpdates.requestAll(applicationContext)", worker)
+        self.assertIn('"beyondrep_complication_trailing"', worker)
+        self.assertIn("ExistingWorkPolicy.KEEP", worker)
+        self.assertIn("setInitialDelay(", worker)
+
     def test_no_log_calls_in_passive_complication_and_tile_code(self):
         for folder in ("passive", "complication", "tiles"):
             files = sorted((SOURCES / folder).glob("*.kt"))
