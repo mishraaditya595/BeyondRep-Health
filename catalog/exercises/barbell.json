@@ -3322,5 +3322,54 @@
       "Pull them back together to return"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.trap-bar-farmers-hold",
+    "name": "Trap bar farmer's hold",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "quads"
+    ],
+    "equipment": [
+      "trap_bar"
+    ],
+    "category": "carry",
+    "mode": "duration_load",
+    "cues": [
+      "Stand in the middle of a loaded trap bar and lift it with a flat back, as for a trap bar deadlift",
+      "Stand tall with your shoulders set and arms long",
+      "Lower the bar the same way you lifted it once your grip starts to slip",
+      "Log the total load"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.barbell-glute-bridge-hold",
+    "name": "Barbell glute bridge hold",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "category": "hinge",
+    "mode": "duration_load",
+    "cues": [
+      "Lie on your back with a padded barbell across your hips and your feet flat near your hips",
+      "Drive through your heels and lift your hips until knees, hips and shoulders line up",
+      "Hold the top with ribs down, then lower your hips before you roll the bar off"
+    ],
+    "status": "active"
   }
 ]

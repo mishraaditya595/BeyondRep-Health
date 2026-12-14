@@ -1241,5 +1241,33 @@
       "Let the pads open with control and keep your back against the pad"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.smith-machine-speed-split-squat",
+    "name": "Smith machine speed split squat",
+    "aliases": [
+      "Lunge sprint"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "machine"
+    ],
+    "category": "lunge",
+    "mode": "reps_load",
+    "cues": [
+      "Set the Smith machine safeties just below the bottom of your split squat",
+      "Unrack the bar on your upper back and stand in a long split stance",
+      "Lower under control until your back knee nearly touches, then drive up fast through the front foot",
+      "Do all the reps on one side, then switch; reps are per side"
+    ],
+    "status": "active"
   }
 ]

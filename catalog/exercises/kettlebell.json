@@ -1211,5 +1211,28 @@
       "Keep your body straight and repeat back and forth"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.kettlebell-bottoms-up-hold",
+    "name": "Kettlebell bottoms-up hold",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "forearms"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "kettlebell"
+    ],
+    "category": "isolation",
+    "mode": "duration_load",
+    "cues": [
+      "Hold a light kettlebell upside down by the handle at shoulder height with your elbow under your wrist",
+      "Squeeze the handle hard and keep your wrist straight",
+      "Keep your feet and head clear so the bell can fall away if it tips",
+      "Hold the time on each side; one set covers both sides"
+    ],
+    "status": "active"
   }
 ]

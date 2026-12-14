@@ -1,0 +1,107 @@
+[
+  {
+    "id": "builtin.v1.battle-rope-wave",
+    "name": "Battle rope wave",
+    "aliases": [
+      "Battling ropes",
+      "Battle ropes"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "forearms",
+      "abs"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "duration",
+    "cues": [
+      "Anchor a battle rope at its middle and hold one end in each hand, standing back until it is nearly straight",
+      "Stand in a quarter squat with your chest up and core braced",
+      "Whip the ends up and down in fast alternating waves that reach the anchor"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.jump-rope",
+    "name": "Jump rope",
+    "aliases": [
+      "Rope jumping",
+      "Skipping rope"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "calves"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "forearms"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "duration",
+    "cues": [
+      "Use a jump rope whose handles reach about your armpits when you stand on its middle",
+      "Turn the rope from your wrists with your elbows close to your sides",
+      "Jump just high enough to clear the rope and land softly on the balls of your feet"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.rope-climb",
+    "name": "Rope climb",
+    "aliases": [],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight",
+      "other"
+    ],
+    "category": "pull_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Use a climbing rope hung from a secure anchor, with a mat underneath",
+      "Pull hand over hand and pinch the rope between your feet to take weight off your arms",
+      "Climb only as high as you can come back down under control, and climb down hand over hand without sliding"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.sled-row",
+    "name": "Sled row",
+    "aliases": [],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "traps",
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "forearms"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "pull_horizontal",
+    "mode": "reps_load",
+    "cues": [
+      "Clip a two-handled strap to a sled on a clear lane, and start with a light load",
+      "Face the sled and step back until the strap is tight, a handle in each hand",
+      "Row the handles to your ribs to pull the sled toward you, then step back to take up the slack"
+    ],
+    "status": "active"
+  }
+]

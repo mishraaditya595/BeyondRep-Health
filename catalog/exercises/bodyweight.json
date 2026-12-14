@@ -3399,5 +3399,162 @@
       "Keep your lower back pressed into the floor"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.weighted-dead-hang",
+    "name": "Weighted dead hang",
+    "aliases": [],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "forearms"
+    ],
+    "secondaryMuscles": [
+      "lats",
+      "shoulders"
+    ],
+    "equipment": [
+      "pull_up_bar",
+      "other"
+    ],
+    "category": "pull_vertical",
+    "mode": "duration_load",
+    "cues": [
+      "Hang a plate or dumbbell from a dip belt and step up to the bar from a box",
+      "Hang with your arms straight, ribs down and legs still",
+      "Step back onto the box before your grip gives out"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.burpee",
+    "name": "Burpee",
+    "aliases": [
+      "Burpees"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "chest",
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Squat down and place your hands on the floor just in front of your feet",
+      "Step or jump your feet back to a plank, then bring them back under your hips",
+      "Stand up and finish with a small jump and a soft landing"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.jumping-jack",
+    "name": "Jumping jack",
+    "aliases": [
+      "Jumping jacks"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "calves"
+    ],
+    "secondaryMuscles": [
+      "shoulders",
+      "glutes"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand with your feet together and arms at your sides",
+      "Jump your feet out wide as your arms swing up overhead",
+      "Jump back to the start and land softly on the balls of your feet"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.shadow-boxing",
+    "name": "Shadow boxing",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "obliques",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "duration",
+    "cues": [
+      "Stand in a staggered stance with your hands up by your cheeks and chin down",
+      "Throw relaxed punches and bring each hand straight back to your face",
+      "Stay light on your feet and breathe out with each punch"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.bench-step-switch",
+    "name": "Bench step switch",
+    "aliases": [
+      "Bench sprint"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight",
+      "bench"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand facing a sturdy bench or low box with one foot flat on top",
+      "Push through the top foot and switch feet in the air, landing with the other foot on top",
+      "Keep a steady rhythm; each switch is one rep"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.box-lateral-shuffle",
+    "name": "Box lateral shuffle",
+    "aliases": [
+      "Side to side box shuffle"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "adductors",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight",
+      "box"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand beside a low, stable box with your near foot on top",
+      "Push off and cross over the box sideways, landing with the other foot on top",
+      "Swing your arms and land quietly; each crossing is one rep"
+    ],
+    "status": "active"
   }
 ]
