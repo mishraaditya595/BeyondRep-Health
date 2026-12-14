@@ -11,6 +11,7 @@ WorkoutSetRecord _set(
   int? load,
   int? reps,
   int? seconds,
+  int? metres,
   int position = 0,
   WorkoutSetKind kind = WorkoutSetKind.working,
   WorkoutSetStatus status = WorkoutSetStatus.completed,
@@ -25,6 +26,7 @@ WorkoutSetRecord _set(
   reps: reps,
   loadGrams: load,
   durationSeconds: seconds,
+  distanceMeters: metres,
   drops: drops,
   completedAtUtc: DateTime.utc(2026, 11, 1),
 );
@@ -169,6 +171,34 @@ void main() {
     final badges = _badges([plank, now], now);
     expect(badges['n'], [PrKind.time]);
     expect(badges.containsKey('t'), isFalse);
+  });
+
+  test('a carry earns PR distance and PR weight', () {
+    final before = _session('before', 1, [_set('p', metres: 40, load: 60000)]);
+    final now = _session('now', 5, [
+      _set('far', metres: 50, load: 60000),
+      _set('heavy', metres: 20, load: 70000, position: 1),
+      _set('both', metres: 45, load: 65000, position: 2),
+      _set('tie', metres: 40, load: 60000, position: 3),
+    ]);
+    final badges = _badges([before, now], now);
+    expect(badges['far'], [PrKind.distance]);
+    expect(badges['heavy'], [PrKind.weight]);
+    expect(badges['both'], [PrKind.weight, PrKind.distance]);
+    expect(badges.containsKey('tie'), isFalse);
+    expect(PrKind.distance.label, 'PR distance');
+  });
+
+  test('a sprint with its time earns no PR time', () {
+    final before = _session('before', 1, [_set('p', metres: 20, seconds: 3)]);
+    final now = _session('now', 5, [_set('n', metres: 20, seconds: 5)]);
+    expect(_badges([before, now], now), isEmpty);
+  });
+
+  test('a heavier loaded hold earns PR weight', () {
+    final before = _session('before', 1, [_set('p', seconds: 45, load: 20000)]);
+    final now = _session('now', 5, [_set('n', seconds: 60, load: 24000)]);
+    expect(_badges([before, now], now)['n'], [PrKind.weight, PrKind.time]);
   });
 
   test('pounds and kilograms compare by grams', () {

@@ -156,12 +156,15 @@ WorkoutHistorySummary calculateWorkoutHistory(
     for (final set in session.sets) {
       if (set.status != WorkoutSetStatus.completed ||
           set.kind != WorkoutSetKind.working ||
-          (set.reps == null && set.durationSeconds == null)) {
+          (set.reps == null &&
+              set.durationSeconds == null &&
+              set.distanceMeters == null)) {
         continue;
       }
       workingSets++;
-      // Timed sets count as work done but carry no reps, so no loaded volume
-      // and no strength-trend point.
+      // Timed and distance sets count as work done but carry no reps, so no
+      // loaded volume (carries and sleds add no tonnage) and no
+      // strength-trend point.
       if (set.reps == null) continue;
       final exercise0 = exercises[set.exerciseUuid];
       if ((set.loadGrams ?? 0) == 0 &&
@@ -263,7 +266,9 @@ int countWorkingSets(WorkoutSessionRecord session) => session.sets
       (s) =>
           s.kind == WorkoutSetKind.working &&
           s.status == WorkoutSetStatus.completed &&
-          (s.reps != null || s.durationSeconds != null),
+          (s.reps != null ||
+              s.durationSeconds != null ||
+              s.distanceMeters != null),
     )
     .length;
 

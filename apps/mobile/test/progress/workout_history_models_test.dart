@@ -10,6 +10,7 @@ WorkoutSetRecord set({
   required WorkoutSetKind kind,
   int? reps,
   int? seconds,
+  int? metres,
   int? grams,
 }) => WorkoutSetRecord(
   uuid: id,
@@ -19,6 +20,7 @@ WorkoutSetRecord set({
   kind: kind,
   reps: reps,
   durationSeconds: seconds,
+  distanceMeters: metres,
   loadGrams: grams,
   inputUnit: LoadUnit.kg,
   completedAtUtc: status == WorkoutSetStatus.completed
@@ -445,5 +447,44 @@ void main() {
     expect(summary.zeroLoadWorkingSets, 0);
     expect(summary.loadedVolumeGramReps, 500000);
     expect(summary.exerciseTrends, hasLength(1));
+  });
+
+  test('a carry or sled set is a working set with no volume or trend', () {
+    final session = workout(
+      id: 'carry',
+      status: WorkoutStatus.completed,
+      sets: [
+        set(
+          id: 'farmer',
+          exercise: 'exercise-carry',
+          status: WorkoutSetStatus.completed,
+          kind: WorkoutSetKind.working,
+          metres: 40,
+          grams: 60000,
+        ),
+        set(
+          id: 'sprint',
+          exercise: 'exercise-carry',
+          status: WorkoutSetStatus.completed,
+          kind: WorkoutSetKind.working,
+          metres: 20,
+          seconds: 4,
+        ),
+        set(
+          id: 'warm',
+          exercise: 'exercise-carry',
+          status: WorkoutSetStatus.completed,
+          kind: WorkoutSetKind.warmup,
+          metres: 20,
+        ),
+      ],
+    );
+    final summary = calculateWorkoutHistory([session]);
+    expect(summary.completedWorkingSets, 2);
+    expect(summary.loadedWorkingSets, 0);
+    expect(summary.unloadedWorkingSets, 0);
+    expect(summary.loadedVolumeGramReps, 0);
+    expect(summary.exerciseTrends, isEmpty);
+    expect(countWorkingSets(session), 2);
   });
 }

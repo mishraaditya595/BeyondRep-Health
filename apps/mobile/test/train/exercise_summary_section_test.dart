@@ -21,6 +21,7 @@ WorkoutSetRecord set(
   int position, {
   int? reps,
   int? seconds,
+  int? metres,
   double? kg,
   double? lb,
   WorkoutSetKind kind = WorkoutSetKind.working,
@@ -33,6 +34,7 @@ WorkoutSetRecord set(
   status: WorkoutSetStatus.completed,
   reps: reps,
   durationSeconds: seconds,
+  distanceMeters: metres,
   loadGrams: kg != null
       ? LoadUnits.toGrams(kg, LoadUnit.kg)
       : lb != null
@@ -242,6 +244,38 @@ void main() {
     expect(find.text('Set records'), findsNothing);
     expect(inKey('record-longest', '1 min 20 s'), findsOneWidget);
     expect(inKey('record-session-time', '2 min'), findsOneWidget);
+  });
+
+  testWidgets('a carry shows distance records and the heaviest load', (
+    tester,
+  ) async {
+    await pump(tester, [
+      session('s', DateTime.utc(2026, 12, 1, 12), [
+        set('a', 0, metres: 40, kg: 60),
+        set('b', 1, metres: 1500, kg: 40),
+      ]),
+    ]);
+    expect(headline(tester).value, '1.5 km');
+    expect(headline(tester).unit, isNull);
+    expect(find.text('Longest distance'), findsOneWidget);
+    expect(inKey('record-longest-distance', '1.5 km'), findsOneWidget);
+    expect(inKey('record-session-distance', '1.54 km'), findsOneWidget);
+    expect(inKey('record-heaviest', '60 kg'), findsOneWidget);
+    expect(find.text('Set records'), findsNothing);
+    expect(find.text('Most reps'), findsNothing);
+    expect(find.byType(NsChoicePills<ExerciseMetric>), findsNothing);
+  });
+
+  testWidgets('a loaded hold shows its heaviest load next to its time', (
+    tester,
+  ) async {
+    await pump(tester, [
+      session('s', DateTime.utc(2026, 12, 1, 12), [
+        set('a', 0, seconds: 45, kg: 20),
+      ]),
+    ]);
+    expect(inKey('record-longest', '45 s'), findsOneWidget);
+    expect(inKey('record-heaviest', '20 kg'), findsOneWidget);
   });
 
   testWidgets('a bodyweight exercise shows most reps', (tester) async {

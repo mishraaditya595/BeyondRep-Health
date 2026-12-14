@@ -6,7 +6,10 @@ import 'workout_history_models.dart';
 
 enum ExerciseMetric { heaviestWeight, oneRepMax, bestSetVolume }
 
-enum ExerciseKind { weighted, bodyweight, timed }
+/// What an exercise's records measure: load and reps, reps alone, time
+/// (with an optional load) or distance (with an optional load; a time logged
+/// next to the distance is not a timed record).
+enum ExerciseKind { weighted, bodyweight, timed, distance }
 
 /// One finished session's sets of one exercise: every completed set, warm-ups
 /// included, in position order.
@@ -39,14 +42,30 @@ bool _isLoaded(WorkoutSetRecord s) =>
 bool _isRepsOnly(WorkoutSetRecord s) =>
     _counts(s) && (s.reps ?? 0) >= 1 && (s.loadGrams ?? 0) == 0;
 
-bool _isTimed(WorkoutSetRecord s) => _counts(s) && s.durationSeconds != null;
+bool _isTimed(WorkoutSetRecord s) =>
+    _counts(s) && s.durationSeconds != null && s.distanceMeters == null;
+
+bool _isDistance(WorkoutSetRecord s) => _counts(s) && s.distanceMeters != null;
+
+/// A timed or distance working set with a load: the weight record covers
+/// loaded holds, carries and sleds too.
+bool _isLoadedMeasure(WorkoutSetRecord s) =>
+    (_isTimed(s) || _isDistance(s)) && (s.loadGrams ?? 0) > 0;
 
 /// A completed working set with reps and a load: what the weighted records
 /// count.
 bool isLoadedWorkingSet(WorkoutSetRecord s) => _isLoaded(s);
 
-/// A completed working set with a duration: what the timed records count.
+/// A completed working set with a duration and no distance: what the timed
+/// records count.
 bool isTimedWorkingSet(WorkoutSetRecord s) => _isTimed(s);
+
+/// A completed working set with a distance: what the distance records count.
+bool isDistanceWorkingSet(WorkoutSetRecord s) => _isDistance(s);
+
+/// A completed timed or distance working set with a load: what the weight
+/// record of a loaded hold, carry or sled counts.
+bool isLoadedMeasureWorkingSet(WorkoutSetRecord s) => _isLoadedMeasure(s);
 
 int _max(Iterable<int> values) =>
     values.fold(0, (best, v) => v > best ? v : best);
@@ -87,9 +106,17 @@ class ExercisePerformance {
 
   Iterable<WorkoutSetRecord> get _loaded => _allSets.where(_isLoaded);
 
-  int? get heaviestGrams => kind != ExerciseKind.weighted || _loaded.isEmpty
-      ? null
-      : _max(_loaded.map((s) => s.loadGrams!));
+  /// The heaviest main-entry load: of reps sets for a weighted exercise, of
+  /// loaded timed or distance sets for a timed or distance one.
+  int? get heaviestGrams {
+    final loads = switch (kind) {
+      ExerciseKind.weighted => _loaded.map((s) => s.loadGrams!),
+      ExerciseKind.timed || ExerciseKind.distance =>
+        _allSets.where(_isLoadedMeasure).map((s) => s.loadGrams!),
+      ExerciseKind.bodyweight => const <int>[],
+    };
+    return loads.isEmpty ? null : _max(loads);
+  }
 
   double? get bestOneRepMaxGrams {
     double? best;
@@ -170,9 +197,27 @@ class ExercisePerformance {
     return totals.isEmpty ? null : _max(totals);
   }
 
+  int? get longestMeters {
+    final metres = _allSets.where(_isDistance).map((s) => s.distanceMeters!);
+    return kind != ExerciseKind.distance || metres.isEmpty
+        ? null
+        : _max(metres);
+  }
+
+  int? get bestSessionMeters {
+    if (kind != ExerciseKind.distance) return null;
+    final totals = [
+      for (final s in _perSession)
+        s.sets
+            .where(_isDistance)
+            .fold(0, (sum, set) => sum + set.distanceMeters!),
+    ].where((v) => v > 0);
+    return totals.isEmpty ? null : _max(totals);
+  }
+
   /// One point per session, oldest first, in the display unit. Timed
-  /// exercises give the best seconds and bodyweight the best reps, whatever
-  /// the metric. Sessions without a value for the metric are left out.
+  /// exercises give the best seconds, distance exercises the best metres and
+  /// bodyweight the best reps, whatever the metric. Sessions without a value for the metric are left out.
   List<({DateTime at, double value})> series(
     ExerciseMetric metric, {
     DateTime? since,
@@ -190,6 +235,9 @@ class ExercisePerformance {
     switch (kind) {
       case ExerciseKind.timed:
         final v = all.where(_isTimed).map((s) => s.durationSeconds!);
+        return v.isEmpty ? null : _max(v).toDouble();
+      case ExerciseKind.distance:
+        final v = all.where(_isDistance).map((s) => s.distanceMeters!);
         return v.isEmpty ? null : _max(v).toDouble();
       case ExerciseKind.bodyweight:
         final v = all.where(_isRepsOnly).map((s) => s.reps!);
@@ -261,7 +309,9 @@ ExercisePerformance exercisePerformance(
 
   final counted = entries.expand((e) => e.sets).where(_counts).toList();
   final ExerciseKind kind;
-  if (counted.any(_isTimed)) {
+  if (counted.any(_isDistance)) {
+    kind = ExerciseKind.distance;
+  } else if (counted.any(_isTimed)) {
     kind = ExerciseKind.timed;
   } else if (counted.any((s) => (s.loadGrams ?? 0) > 0)) {
     kind = ExerciseKind.weighted;
