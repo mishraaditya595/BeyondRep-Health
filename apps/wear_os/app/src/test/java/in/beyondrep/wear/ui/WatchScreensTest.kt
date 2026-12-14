@@ -155,6 +155,16 @@ class WatchScreensTest {
     private fun waitForText(text: String) =
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
+    /**
+     * The view model computes its first state, signed out, as soon as [setUp] builds it, and its
+     * state reaches the main thread only when the test lets the main looper run. Without this wait,
+     * that stale signed-out state can be the one the screens first compose with, and a link opened
+     * while the sign-in screen shows is dropped (as on a real watch), so the test times out. Link
+     * tests wait until the state is signed in before they open the link. It may not hold the health
+     * yet; the screen the link opens shows it when it arrives.
+     */
+    private fun awaitReady() = compose.waitUntil(5_000) { viewModel.ui.value is WatchUi.Ready }
+
     // --- Home ---------------------------------------------------------------------------------
 
     @Test
@@ -367,6 +377,7 @@ class WatchScreensTest {
     fun linkOpensTheRecoveryScreen() {
         bind(); saveFullHealth()
         savePlans(listOf("Synthetic push day"), today = "Week 1 day 1", training = training())
+        awaitReady()
         viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.RECOVERY)
         showRoot()
         compose.waitUntil(5_000) {
@@ -380,6 +391,7 @@ class WatchScreensTest {
     fun trainLinkShowsTheTrainPage() {
         bind(); saveFullHealth()
         savePlans(listOf("Synthetic push day", "Synthetic pull day"), today = "Week 1 day 1")
+        awaitReady()
         viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.TRAIN)
         showRoot()
         waitForText("Week 1 day 1")
@@ -389,6 +401,7 @@ class WatchScreensTest {
     @Test
     fun energyLinkOpensTheEnergyDetail() {
         bind(); saveFullHealth()
+        awaitReady()
         viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.ENERGY)
         showRoot()
         waitForText("Slept 7h 30m")

@@ -108,6 +108,38 @@ android {
     }
 }
 
+// Robolectric reads one Android jar per SDK the tests run on (targetSdk, and each
+// @Config(sdk = [...])). Left alone it downloads them from Maven Central into ~/.m2 while the
+// tests run, which CI does not cache, and a refused download fails most of the suite. Gradle
+// resolves them here instead (with ~/.gradle, which CI caches from main runs) and the tests read them
+// offline. tool/test_wear_robolectric_offline.py pins the list; on a Robolectric upgrade, take the
+// versions from that release's DefaultSdkProvider.
+val robolectricAndroidAll = mapOf(
+    34 to "14-robolectric-10818077-i7",
+    35 to "15-robolectric-12650502-i7",
+)
+// The jars are versions of one module, and Gradle keeps only the newest version of a module in a
+// configuration, so each jar gets a configuration of its own.
+val robolectricAndroidJars = robolectricAndroidAll.map { (sdk, version) ->
+    configurations.create("robolectricAndroidJar$sdk") {
+        isCanBeConsumed = false
+        isTransitive = false
+    }.also { dependencies.add(it.name, "org.robolectric:android-all-instrumented:$version") }
+}
+val robolectricJarDir = layout.buildDirectory.dir("robolectric-android-all")
+val syncRobolectricAndroidJars by tasks.registering(Sync::class) {
+    from(robolectricAndroidJars)
+    into(robolectricJarDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricAndroidJars)
+    // The jars are inputs, so a changed jar runs the tests again instead of reusing results.
+    inputs.files(syncRobolectricAndroidJars).withPropertyName("robolectricAndroidJars")
+        .withNormalizer(ClasspathNormalizer::class)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricJarDir.get().asFile.absolutePath)
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))
