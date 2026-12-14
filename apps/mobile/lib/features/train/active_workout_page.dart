@@ -769,43 +769,15 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 4, right: 12),
-                  child: ExerciseThumbnailLink(
-                    definitionUuid: widget.exercise.definitionUuid,
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ExerciseNameLink(
-                          name: widget.exercise.nameSnapshot,
-                          definitionUuid: widget.exercise.definitionUuid,
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        if (widget.exercise.equipmentSnapshot.isNotEmpty)
-                          Text(
-                            widget.exercise.equipmentSnapshot,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: muted,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                NsMoreButton(
-                  key: ValueKey('exercise-more-${widget.exercise.uuid}'),
-                  tooltip: 'Options for ${widget.exercise.nameSnapshot}',
-                  onPressed: widget.enabled ? () => _menu(swapSubject) : null,
-                ),
-              ],
+            ExerciseHeader(
+              name: widget.exercise.nameSnapshot,
+              definitionUuid: widget.exercise.definitionUuid,
+              equipment: widget.exercise.equipmentSnapshot,
+              trailing: NsMoreButton(
+                key: ValueKey('exercise-more-${widget.exercise.uuid}'),
+                tooltip: 'Options for ${widget.exercise.nameSnapshot}',
+                onPressed: widget.enabled ? () => _menu(swapSubject) : null,
+              ),
             ),
             const SizedBox(height: 12),
             if (bodyweight && widget.sets.isNotEmpty)

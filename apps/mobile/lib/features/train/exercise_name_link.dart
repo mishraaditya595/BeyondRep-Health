@@ -1,72 +1,89 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/exercise_image.dart';
+import '../catalog/domain/exercise_choices.dart';
 
-/// An exercise's name that opens its page (muscles, progress, history) on top
-/// of the current screen. Without a [definitionUuid] there is no page to open,
-/// so it is plain text.
-class ExerciseNameLink extends StatelessWidget {
-  const ExerciseNameLink({
+/// An exercise's picture, name and equipment as one header on the workout
+/// logger and finished-workout cards: the name (`titleMedium`) and the
+/// equipment (one muted `bodySmall` line, without the catch-all `Other`, see
+/// [visibleEquipment]) sit centred beside the picture, then the optional
+/// [trailing] widget. Both lines wrap in full at large text. With a
+/// [definitionUuid] the picture and text are one control that opens the
+/// exercise's page; without one they are plain.
+class ExerciseHeader extends StatelessWidget {
+  const ExerciseHeader({
     required this.name,
     required this.definitionUuid,
-    this.style,
+    required this.equipment,
+    this.thumbnailSize = 52,
+    this.trailing,
     super.key,
   });
 
   final String name;
   final String? definitionUuid;
-  final TextStyle? style;
+
+  /// The stored equipment label; shown through [visibleEquipment].
+  final String equipment;
+  final double thumbnailSize;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final id = definitionUuid;
-    if (id == null || id.isEmpty) return Text(name, style: style);
-    void open() => context.push('/train/exercises/${Uri.encodeComponent(id)}');
-    return Semantics(
-      container: true,
-      button: true,
-      label: 'Open $name',
-      excludeSemantics: true,
-      onTap: open,
-      child: InkWell(
-        onTap: open,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(name, style: style),
+    final shown = visibleEquipment(equipment);
+    Widget group = Row(
+      children: [
+        NsExerciseImage(exerciseId: id, size: thumbnailSize),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: theme.textTheme.titleMedium),
+              if (shown.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  shown,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.mutedColor,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-      ),
+      ],
     );
-  }
-}
-
-/// An exercise's drawing that opens its page like [ExerciseNameLink]. Without a
-/// [definitionUuid] it is the plain fallback tile and does nothing. Screen
-/// readers skip it: the name link beside it is the one control.
-class ExerciseThumbnailLink extends StatelessWidget {
-  const ExerciseThumbnailLink({
-    required this.definitionUuid,
-    this.size = 52,
-    super.key,
-  });
-
-  final String? definitionUuid;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final id = definitionUuid;
-    final image = NsExerciseImage(exerciseId: id, size: size);
-    if (id == null || id.isEmpty) return image;
-    return ExcludeSemantics(
-      child: GestureDetector(
-        onTap: () =>
-            context.push('/train/exercises/${Uri.encodeComponent(id)}'),
-        child: image,
-      ),
+    if (id != null && id.isNotEmpty) {
+      void open() =>
+          context.push('/train/exercises/${Uri.encodeComponent(id)}');
+      group = Semantics(
+        container: true,
+        button: true,
+        label: 'Open $name',
+        value: shown.isEmpty ? null : shown,
+        excludeSemantics: true,
+        onTap: open,
+        child: InkWell(
+          onTap: open,
+          borderRadius: BorderRadius.circular(12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: group,
+          ),
+        ),
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: group),
+        ?trailing,
+      ],
     );
   }
 }
