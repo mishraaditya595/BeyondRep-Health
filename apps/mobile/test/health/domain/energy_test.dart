@@ -187,6 +187,48 @@ void main() {
       ], now);
       expect(n, 1);
     });
+
+    test('stretch-only sessions do not count toward calibration', () {
+      final now = t(12);
+      const stretch = WorkoutExerciseRecord(
+        uuid: 'w',
+        sessionUuid: 'u',
+        nameSnapshot: 'Warm-up',
+        position: 0,
+      );
+      final sessions = [
+        for (var i = 1; i <= 20; i++)
+          WorkoutSessionRecord(
+            uuid: 'u$i',
+            name: 'n',
+            status: WorkoutStatus.completed,
+            startedAtUtc: now.subtract(Duration(days: i, minutes: 20)),
+            completedAtUtc: now.subtract(Duration(days: i)),
+            originalOffsetMinutes: 0,
+            revision: 1,
+            exercises: const [stretch],
+            sets: [
+              WorkoutSetRecord(
+                uuid: 's$i',
+                exerciseUuid: 'w',
+                position: 0,
+                kind: WorkoutSetKind.warmup,
+                status: WorkoutSetStatus.completed,
+                durationSeconds: 600,
+                completedAtUtc: now.subtract(Duration(days: i)),
+              ),
+            ],
+          ),
+      ];
+      expect(completedSessionsWithin(sessions, now), 0);
+      final l = energyLearningOf(
+        completedSessions: completedSessionsWithin(sessions, now),
+        baselineDays: 30,
+      );
+      expect(l.workoutsNeeded, energyCalibratedSessions);
+      expect(l.workoutsNeeded, 20);
+      expect(l.show, isTrue);
+    });
   });
 
   group('energyNow with a tuning', () {

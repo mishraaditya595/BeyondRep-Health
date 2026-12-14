@@ -1,3 +1,4 @@
+import '../../workouts/domain/non_training.dart';
 import '../../workouts/domain/workout_models.dart';
 import 'energy_day.dart';
 import 'energy_tuning.dart';
@@ -239,7 +240,8 @@ EnergyLearning energyLearningOf({
 }
 
 /// Completed BeyondRep sessions in the [energyLearningWindowDays] days up to
-/// [now].
+/// [now]. Stretch-only sessions teach the energy model nothing, so they are
+/// not counted.
 int completedSessionsWithin(List<WorkoutSessionRecord> sessions, DateTime now) {
   final from = now.subtract(const Duration(days: energyLearningWindowDays));
   var n = 0;
@@ -248,7 +250,8 @@ int completedSessionsWithin(List<WorkoutSessionRecord> sessions, DateTime now) {
     if (s.status == WorkoutStatus.completed &&
         done != null &&
         done.isAfter(from) &&
-        !done.isAfter(now)) {
+        !done.isAfter(now) &&
+        !isNonTrainingOnly(s)) {
       n++;
     }
   }
