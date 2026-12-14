@@ -242,7 +242,9 @@ void main() {
       // Spec default 8: every completed timed warm-up set is subtracted,
       // also one of a training duration exercise such as a plank.
       final s = session(
-        [exercise('p', muscle: 'Core', primary: const ['abs'])],
+        [
+          exercise('p', muscle: 'Core', primary: const ['abs']),
+        ],
         [
           timed('w', 'p', seconds: 120),
           timed('x', 'p', kind: WorkoutSetKind.working, seconds: 60),
