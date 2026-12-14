@@ -6590,10 +6590,10 @@
   {
     "source": "Standing Elevated Quad Stretch",
     "category": "stretching",
-    "outcome": "alias",
-    "target": "builtin.v1.couch-stretch",
-    "alias": "Standing elevated quad stretch",
-    "note": "Standing with the back foot on a bench rather than kneeling",
+    "outcome": "new",
+    "target": "builtin.v1.standing-quad-stretch",
+    "alias": null,
+    "note": "Rests the back foot on a bench; the standing quad stretch offers the bench in place of holding the ankle",
     "borderline": true
   },
   {

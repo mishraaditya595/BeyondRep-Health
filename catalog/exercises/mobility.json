@@ -617,11 +617,35 @@
     "status": "active"
   },
   {
-    "id": "builtin.v1.couch-stretch",
-    "name": "Couch stretch",
+    "id": "builtin.v1.standing-quad-stretch",
+    "name": "Standing quad stretch",
     "aliases": [
       "Standing elevated quad stretch"
     ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "quads",
+      "hipFlexors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand tall and hold a wall or chair with one hand for balance",
+      "Bend one knee and hold that ankle behind you, or rest the top of the foot on a bench",
+      "Bring the bent knee down beside the standing knee and tuck your hips under",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.couch-stretch",
+    "name": "Couch stretch",
+    "aliases": [],
     "muscleGroup": "Legs",
     "primaryMuscles": [],
     "secondaryMuscles": [],
