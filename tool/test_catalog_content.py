@@ -228,6 +228,19 @@ class ExerciseStyleTest(unittest.TestCase):
             with self.subTest(cue):
                 self.assertLessEqual(n, 5)
 
+    def test_warm_up_is_a_timed_full_body_mobility_exercise(self):
+        by_id = {e["id"]: e for e in source_exercises()}
+        warm_up = by_id["builtin.v1.warm-up"]
+        self.assertEqual(warm_up["name"], "Warm-up")
+        self.assertEqual(warm_up["category"], "mobility")
+        self.assertEqual(warm_up["mode"], "duration")
+        self.assertEqual(warm_up["muscleGroup"], "Full body")
+        self.assertEqual(warm_up["equipment"], ["bodyweight"])
+        self.assertEqual(warm_up["primaryMuscles"], [])
+        self.assertEqual(warm_up["secondaryMuscles"], [])
+        self.assertNotIn("targetMuscles", warm_up)
+        self.assertEqual(warm_up["status"], "active")
+
     def test_primary_count(self):
         self.assertEqual(primary_count_errors(source_exercises()), [])
 

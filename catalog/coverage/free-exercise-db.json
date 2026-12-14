@@ -2414,10 +2414,10 @@
   {
     "source": "Frog Hops",
     "category": "stretching",
-    "outcome": "covered",
+    "outcome": "alias",
     "target": "builtin.v1.standing-long-jump",
-    "alias": null,
-    "note": "Repeated jumps forward from a squat: a plyometric move, logged as the standing long jump",
+    "alias": "Frog hops",
+    "note": "Repeated broad jumps from a squat: a plyometric move, searchable on the standing long jump",
     "borderline": true
   },
   {
@@ -3053,9 +3053,9 @@
   {
     "source": "Intermediate Hip Flexor and Quad Stretch",
     "category": "stretching",
-    "outcome": "alias",
+    "outcome": "new",
     "target": "builtin.v1.prone-quad-stretch",
-    "alias": "Intermediate hip flexor and quad stretch",
+    "alias": null,
     "note": "Uses a strap and lifts the knee off the floor",
     "borderline": true
   },
@@ -3926,9 +3926,9 @@
   {
     "source": "Lying Prone Quadriceps",
     "category": "stretching",
-    "outcome": "new",
+    "outcome": "alias",
     "target": "builtin.v1.prone-quad-stretch",
-    "alias": null,
+    "alias": "Lying prone quadriceps",
     "note": "Partner-assisted in the source; added as the solo stretch",
     "borderline": true
   },
@@ -4556,9 +4556,9 @@
   {
     "source": "Overhead Lat",
     "category": "stretching",
-    "outcome": "covered",
+    "outcome": "alias",
     "target": "builtin.v1.overhead-triceps-stretch",
-    "alias": null,
+    "alias": "Overhead lat",
     "note": "Partner-assisted in the source; the same arm position, with the lat pressed against the partner",
     "borderline": true
   },
@@ -4592,9 +4592,9 @@
   {
     "source": "Overhead Triceps",
     "category": "stretching",
-    "outcome": "covered",
+    "outcome": "alias",
     "target": "builtin.v1.overhead-triceps-stretch",
-    "alias": null,
+    "alias": "Overhead triceps",
     "note": "Partner-assisted in the source",
     "borderline": true
   },

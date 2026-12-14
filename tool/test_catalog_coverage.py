@@ -280,6 +280,8 @@ class CoverageMapTest(unittest.TestCase):
         for row in coverage_rows():
             if row["outcome"] != "new" or row["category"] != "plyometrics":
                 continue
+            if row["source"] in MOBILITY_ROWS:
+                continue  # a timed non-training move, checked above
             with self.subTest(row["source"]):
                 ex = by_id[row["target"]]
                 self.assertEqual(ex["category"], "conditioning")

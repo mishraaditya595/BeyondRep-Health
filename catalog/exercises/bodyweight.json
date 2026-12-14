@@ -587,7 +587,8 @@
       "Crunch with hands overhead",
       "Crunch with legs on exercise ball",
       "Tuck crunch",
-      "Weighted crunches"
+      "Weighted crunches",
+      "Toe touchers"
     ],
     "muscleGroup": "Core",
     "primaryMuscles": [
@@ -1234,7 +1235,8 @@
     "name": "Prone back extension",
     "aliases": [
       "Floor back extension",
-      "Hyperextensions with no hyperextension bench"
+      "Hyperextensions with no hyperextension bench",
+      "Lower back curl"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -2926,7 +2928,8 @@
     "id": "builtin.v1.standing-long-jump",
     "name": "Standing long jump",
     "aliases": [
-      "Side standing long jump"
+      "Side standing long jump",
+      "Frog hops"
     ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
@@ -3297,8 +3300,8 @@
     "category": "isolation",
     "mode": "reps_load",
     "cues": [
-      "Sit tall on the floor with your legs straight and your hands beside your hips",
-      "Pull your toes up and lift one leg a few inches",
+      "Sit tall on the edge of a chair or on the floor with one leg straight out",
+      "Pull your toes up and lift the straight leg a few inches",
       "Keep the knee straight and your torso still",
       "Lower with control and finish one side first"
     ],

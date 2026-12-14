@@ -1,0 +1,2175 @@
+[
+  {
+    "id": "builtin.v1.warm-up",
+    "name": "Warm-up",
+    "aliases": [],
+    "muscleGroup": "Full body",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Start the timer and move at an easy pace",
+      "Use light cardio, joint circles or easy practice sets",
+      "Build up gradually until you feel ready to train"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.lying-hamstring-stretch",
+    "name": "Lying hamstring stretch",
+    "aliases": [
+      "Leg-up hamstring stretch",
+      "Lying hamstring",
+      "90/90 hamstring"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on your back with one knee bent and that foot flat",
+      "Raise the other leg and hold behind the thigh, or loop a strap around the foot",
+      "Straighten the knee until you feel a stretch behind the thigh",
+      "Keep your hips on the floor, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.seated-hamstring-stretch",
+    "name": "Seated hamstring stretch",
+    "aliases": [
+      "Seated floor hamstring stretch",
+      "Seated hamstring and calf stretch"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit with one leg straight and the other foot against the inside of that thigh",
+      "Hinge forward from your hips and reach toward the ankle",
+      "Keep your back long rather than rounding to reach further",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.seated-forward-fold",
+    "name": "Seated forward fold",
+    "aliases": [
+      "Upper back-leg grab",
+      "Seated hamstring"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hamstrings",
+      "lowerBack"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit with both legs straight in front of you",
+      "Hinge forward and hold your shins, ankles or the backs of your thighs",
+      "Let your chest move toward your knees without forcing it",
+      "Breathe slowly and ease further only as it allows"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.standing-toe-touch",
+    "name": "Standing toe touch",
+    "aliases": [
+      "Standing toe touches",
+      "Standing forward fold"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hamstrings",
+      "lowerBack"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand with your feet hip-width apart and your knees soft",
+      "Fold forward from your hips and let your arms hang",
+      "Let your head and neck relax",
+      "Roll up slowly to stand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.staggered-stance-hamstring-stretch",
+    "name": "Staggered-stance hamstring stretch",
+    "aliases": [
+      "Standing hamstring and calf stretch"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Step one foot forward with the heel down and the toes lifted",
+      "Bend the back knee and sit your hips back",
+      "Hinge forward with a long back until the front leg stretches",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.wall-calf-stretch",
+    "name": "Wall calf stretch",
+    "aliases": [
+      "Calf stretch hands against wall",
+      "Calf stretch elbows against wall",
+      "Standing gastrocnemius calf stretch"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand facing a wall with your hands on it and one foot stepped back",
+      "Keep the back leg straight and the heel down",
+      "Lean your hips toward the wall until the calf stretches",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.bent-knee-calf-stretch",
+    "name": "Bent-knee calf stretch",
+    "aliases": [
+      "Standing soleus and Achilles stretch",
+      "Soleus stretch"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand with one foot slightly in front of the other",
+      "Bend both knees and keep the back heel down",
+      "Sink lower until you feel it low in the back calf",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.seated-calf-stretch",
+    "name": "Seated calf stretch",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "calves",
+      "hamstrings"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit tall with one leg straight and the other knee bent",
+      "Pull the toes of the straight leg toward you with your hand, a towel or a band",
+      "Keep the knee straight and your back long",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.seated-strap-ankle-stretch",
+    "name": "Seated strap ankle stretch",
+    "aliases": [
+      "Peroneals stretch",
+      "Posterior tibialis stretch"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "calves"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit with one leg straight and loop a strap or towel around that foot",
+      "Lift the heel just off the floor",
+      "Pull to turn the sole of the foot inward, then outward",
+      "Hold each direction, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.ankle-circle",
+    "name": "Ankle circle",
+    "aliases": [
+      "Ankle circles"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Hold a support and lift one foot just off the floor",
+      "Draw slow, wide circles with your toes",
+      "Change direction halfway, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.knee-to-wall-ankle-rock",
+    "name": "Knee-to-wall ankle rock",
+    "aliases": [
+      "Ankle rocks"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand facing a wall with one foot a few inches away from it",
+      "Drive the knee forward over the toes toward the wall",
+      "Keep the heel down the whole time",
+      "Rock in and out smoothly, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.seated-straddle-stretch",
+    "name": "Seated straddle stretch",
+    "aliases": [
+      "The straddle"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "adductors",
+      "hamstrings"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit with your legs wide and your kneecaps pointing up",
+      "Place your hands on the floor in front of you",
+      "Hinge forward from your hips with a long back",
+      "Ease off if you feel it behind the knees"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.butterfly-stretch",
+    "name": "Butterfly stretch",
+    "aliases": [
+      "Groin and back stretch",
+      "Lying bent leg groin"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "adductors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit tall with the soles of your feet together and your knees out",
+      "Hold your ankles and draw your heels toward you",
+      "Let your knees lower toward the floor without pushing them",
+      "Lean forward from your hips for more stretch"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.lying-groin-stretch",
+    "name": "Lying groin stretch",
+    "aliases": [
+      "Intermediate groin stretch",
+      "Adductor/groin"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "adductors",
+      "hamstrings"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on your back with one leg straight up, holding the foot or a strap around it",
+      "Lower that leg out to the side with the knee straight",
+      "Keep the other leg and your hips flat on the floor",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.side-lying-groin-stretch",
+    "name": "Side-lying groin stretch",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "adductors",
+      "hamstrings"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on one side with the bottom knee bent in front of you",
+      "Hold the top leg behind the knee or at the foot",
+      "Draw the top knee toward the same shoulder and let it open toward the floor",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.deep-squat-hold",
+    "name": "Deep squat hold",
+    "aliases": [
+      "Hug a ball",
+      "Resting squat"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "adductors",
+      "glutes",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand with your feet a little wider than your hips and your toes turned out",
+      "Sit down as deep as you comfortably can with your heels down",
+      "Hold a support or press your elbows into your knees",
+      "Keep your chest up and breathe"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.hip-90-90-switch",
+    "name": "90/90 hip switch",
+    "aliases": [
+      "90-90 hip switch"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "glutes",
+      "hipFlexors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit with both knees bent to 90 degrees, one leg in front and one to the side",
+      "Keep your chest tall and your hands behind you if needed",
+      "Rotate both knees to the other side without lifting your feet",
+      "Move slowly from side to side"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.quadruped-hip-circle",
+    "name": "Quadruped hip circle",
+    "aliases": [
+      "Hip circles (prone)"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "glutes"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Start on your hands and knees",
+      "Lift one knee just off the floor",
+      "Draw a big slow circle with the knee while your torso stays still",
+      "Change direction, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.standing-hip-circle",
+    "name": "Standing hip circle",
+    "aliases": [
+      "Standing hip circles"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "glutes",
+      "adductors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Hold a support and lift one knee to hip height",
+      "Open the knee out to the side and circle it back down",
+      "Keep your standing leg steady and your torso upright",
+      "Change direction, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.knee-circle",
+    "name": "Knee circle",
+    "aliases": [
+      "Knee circles"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand with your feet together and your hands on your knees",
+      "Bend your knees slightly",
+      "Move your knees in slow circles",
+      "Change direction halfway"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.front-to-back-leg-swing",
+    "name": "Front-to-back leg swing",
+    "aliases": [
+      "Front leg raises",
+      "Leg swing"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hamstrings",
+      "hipFlexors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Hold a support with one hand and stand on the inside leg",
+      "Swing the outside leg forward and back with a relaxed knee",
+      "Let the range grow a little with each swing",
+      "Keep your torso upright, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.side-to-side-leg-swing",
+    "name": "Side-to-side leg swing",
+    "aliases": [
+      "Side leg raises",
+      "Lateral leg swing"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "adductors",
+      "glutes"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Face a support and hold it with both hands",
+      "Swing one leg across in front of you and back out to the side",
+      "Let the range grow a little with each swing",
+      "Keep your hips facing forward, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kneeling-hip-flexor-stretch",
+    "name": "Kneeling hip flexor stretch",
+    "aliases": [
+      "Half-kneeling hip flexor stretch",
+      "Standing hip flexor stretch"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hipFlexors",
+      "quads"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Kneel on one knee with the other foot flat in front",
+      "Squeeze the glute of the back leg and tuck your pelvis under",
+      "Shift your hips forward until the front of the back hip stretches",
+      "Keep your torso upright, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.couch-stretch",
+    "name": "Couch stretch",
+    "aliases": [
+      "Standing elevated quad stretch"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "quads",
+      "hipFlexors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Kneel with the back shin up a wall or the back of a couch",
+      "Step the other foot forward into a lunge",
+      "Lift your torso upright and squeeze the back glute",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.side-lying-quad-stretch",
+    "name": "Side-lying quad stretch",
+    "aliases": [
+      "On your side quad stretch",
+      "On-your-back quad stretch"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "quads",
+      "hipFlexors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on one side with the bottom knee bent forward for balance",
+      "Bend the top knee and hold the foot behind you, or use a strap",
+      "Bring the heel toward your glute and press the hip forward",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.prone-quad-stretch",
+    "name": "Prone quad stretch",
+    "aliases": [
+      "Lying prone quadriceps",
+      "Intermediate hip flexor and quad stretch",
+      "One half locust"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "quads",
+      "hipFlexors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie face down with your forehead resting on one hand",
+      "Bend one knee and hold the foot, or loop a strap around it",
+      "Draw the heel toward your glute and keep both hips on the floor",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.all-fours-quad-stretch",
+    "name": "All-fours quad stretch",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "quads",
+      "hipFlexors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Start on your hands and knees",
+      "Reach back with one hand and hold the foot on the same side",
+      "Draw the heel toward your glute and let the hip open forward",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.runners-stretch",
+    "name": "Runner's stretch",
+    "aliases": [
+      "Runner's lunge"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hipFlexors",
+      "hamstrings",
+      "glutes"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Step one foot back into a long lunge and put your hands beside the front foot",
+      "Keep the front heel down and the back leg long",
+      "Let your hips sink toward the floor",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.spiderman-lunge",
+    "name": "Spiderman lunge",
+    "aliases": [
+      "Groiners",
+      "Spiderman stretch"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hipFlexors",
+      "adductors",
+      "glutes"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Start in a push-up position",
+      "Step one foot to the outside of the same hand",
+      "Let your hips sink and hold briefly",
+      "Step back and alternate sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.worlds-greatest-stretch",
+    "name": "World's greatest stretch",
+    "aliases": [],
+    "muscleGroup": "Full body",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hipFlexors",
+      "hamstrings",
+      "obliques"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Step into a long lunge and place both hands inside the front foot",
+      "Lower the elbow on the front-leg side toward the instep",
+      "Turn your chest and reach that arm toward the ceiling",
+      "Shift back to straighten the front leg, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kneeling-camel-stretch",
+    "name": "Kneeling camel stretch",
+    "aliases": [
+      "Looking at ceiling",
+      "Camel pose"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "abs",
+      "hipFlexors",
+      "quads"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Kneel tall with your knees hip-width apart",
+      "Reach back and place your hands on your heels or your lower back",
+      "Push your hips forward and lift your chest toward the ceiling",
+      "Keep your neck long and come up slowly"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.lying-figure-four-stretch",
+    "name": "Lying figure-four stretch",
+    "aliases": [
+      "Ankle on the knee",
+      "Seated glute",
+      "Lying glute",
+      "Figure-four stretch"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "glutes"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on your back with both knees bent",
+      "Cross one ankle over the opposite knee",
+      "Hold behind the lower thigh and draw both legs toward your chest",
+      "Keep your head and shoulders on the floor, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.single-knee-to-chest-stretch",
+    "name": "Single knee-to-chest stretch",
+    "aliases": [
+      "One knee to chest"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "glutes",
+      "lowerBack",
+      "hipFlexors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on your back with both legs straight",
+      "Hold behind one thigh and draw that knee toward your chest",
+      "Keep the other leg long on the floor",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.knees-to-chest-stretch",
+    "name": "Knees-to-chest stretch",
+    "aliases": [
+      "Hug knees to chest"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "lowerBack",
+      "glutes"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on your back and bring both knees toward your chest",
+      "Hold behind your thighs rather than over your knees",
+      "Let your lower back settle into the floor",
+      "Breathe slowly and keep your shoulders down"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.lying-spinal-twist",
+    "name": "Lying spinal twist",
+    "aliases": [
+      "Knee across the body",
+      "Lying crossover",
+      "IT band and glute stretch",
+      "Supine twist"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "lowerBack",
+      "glutes",
+      "obliques"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on your back with one leg straight and the other knee bent",
+      "Guide the bent knee across your body toward the floor",
+      "Keep both shoulders down and look away from the knee",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.lying-leg-crossover",
+    "name": "Lying leg crossover",
+    "aliases": [
+      "Windmills"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "glutes",
+      "hamstrings",
+      "obliques"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on your back with your arms out and your legs straight",
+      "Lift one leg and swing it across your body toward the opposite hand",
+      "Keep your shoulders on the floor",
+      "Return and alternate sides at a smooth pace"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.prone-scorpion",
+    "name": "Prone scorpion",
+    "aliases": [
+      "Iron crosses (stretch)",
+      "Scorpion stretch"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hipFlexors",
+      "obliques",
+      "lowerBack"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie face down with your arms out to the sides",
+      "Bend one knee and swing that foot across behind you toward the opposite hand",
+      "Keep your chest and arms on the floor",
+      "Return and alternate sides at a smooth pace"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.seated-spinal-twist",
+    "name": "Seated spinal twist",
+    "aliases": [
+      "Dancer's stretch",
+      "Spinal stretch"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "obliques",
+      "lowerBack",
+      "glutes"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit with one leg straight and cross the other foot over it",
+      "Hug the bent knee with the opposite arm and put your other hand behind you",
+      "Sit tall and turn your chest toward the bent knee",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.childs-pose",
+    "name": "Child's pose",
+    "aliases": [],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "lats",
+      "lowerBack"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Kneel and sit your hips back toward your heels",
+      "Walk your hands forward and lower your chest toward the floor",
+      "Let your forehead rest on the floor or a cushion",
+      "Breathe slowly into your back"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.cat-cow",
+    "name": "Cat-cow",
+    "aliases": [
+      "Cat stretch",
+      "Cat-camel"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "lowerBack",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Start on your hands and knees with your hands under your shoulders",
+      "Round your back toward the ceiling and let your head drop",
+      "Then let your belly lower and lift your chest and tailbone",
+      "Move slowly between the two with your breath"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.thoracic-open-book",
+    "name": "Thoracic open book",
+    "aliases": [
+      "Open book"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "chest",
+      "obliques"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on your side with your knees bent and stacked in front of you",
+      "Reach both arms forward together",
+      "Sweep the top arm up and over to the other side, following it with your eyes",
+      "Keep your knees together, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.upper-back-stretch",
+    "name": "Upper back stretch",
+    "aliases": [],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "traps",
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand or sit tall and clasp your hands in front of you",
+      "Push your hands forward and let your upper back round",
+      "Tuck your chin slightly",
+      "Breathe into the space between your shoulder blades"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.wall-lat-stretch",
+    "name": "Wall lat stretch",
+    "aliases": [
+      "One arm against wall"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "lats",
+      "triceps"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand side-on to a wall or door frame",
+      "Place your forearm on it above your head",
+      "Lean your chest toward the wall until the side of your back stretches",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.supported-one-arm-hang",
+    "name": "Supported one-arm hang",
+    "aliases": [
+      "One-handed hang"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "lats",
+      "forearms"
+    ],
+    "equipment": [
+      "pull_up_bar"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Hold a pull-up bar with one overhand grip and keep your feet on the floor or a step",
+      "Bend your knees to let some bodyweight hang from the arm",
+      "Let the shoulder rise toward your ear and the side of your back lengthen",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.standing-pelvic-tilt",
+    "name": "Standing pelvic tilt",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "lowerBack",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand with your feet hip-width apart and your knees soft",
+      "Tuck your tailbone under to flatten your lower back",
+      "Then tip your pelvis the other way to arch it slightly",
+      "Move slowly and keep your ribs still"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.stomach-vacuum",
+    "name": "Stomach vacuum",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand tall with your hands on your hips",
+      "Breathe out fully",
+      "Draw your navel in toward your spine and hold",
+      "Take small breaths and stop if you feel light-headed"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.standing-side-bend-stretch",
+    "name": "Standing side bend stretch",
+    "aliases": [
+      "Standing lateral stretch",
+      "Seated overhead stretch",
+      "Chair lower back stretch",
+      "Side-lying floor stretch"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "obliques",
+      "lats"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand with your feet a little wider than your hips",
+      "Reach one arm overhead and keep the other hand on your hip",
+      "Lean sideways away from the raised arm without twisting",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.standing-torso-twist",
+    "name": "Standing torso twist",
+    "aliases": [
+      "Middle back stretch",
+      "Torso rotation"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "obliques",
+      "lowerBack"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand with your feet shoulder-width apart and your knees soft",
+      "Turn your chest to one side and let your hips follow a little",
+      "Hold briefly or rotate side to side at an easy pace",
+      "Keep your head over your hips"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.exercise-ball-prone-balance",
+    "name": "Exercise ball prone balance",
+    "aliases": [
+      "Downward facing balance"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "abs",
+      "shoulders"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie face down over an exercise ball",
+      "Walk your hands forward until the ball is under your thighs",
+      "Lift your legs and balance with straight arms and a straight body",
+      "Walk back in to finish"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.overhead-reach-stretch",
+    "name": "Overhead reach stretch",
+    "aliases": [
+      "Upward stretch"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "lats",
+      "shoulders",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand tall and lace your fingers with your palms facing up",
+      "Press your hands toward the ceiling",
+      "Keep your shoulders away from your ears and your ribs down",
+      "Reach long through your whole body"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.arms-back-chest-stretch",
+    "name": "Arms-back chest stretch",
+    "aliases": [
+      "Elbows back",
+      "Behind head chest stretch",
+      "Seated front deltoid",
+      "Chair upper body stretch"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand or sit tall with your hands behind your head or on your lower back",
+      "Draw your elbows back until the front of your chest opens",
+      "Keep your ribs down and your chin level",
+      "Hold without bouncing"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.doorway-chest-stretch",
+    "name": "Doorway chest stretch",
+    "aliases": [
+      "Door frame chest stretch"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand in a doorway with your forearm on the frame and your elbow at shoulder height",
+      "Step forward with the leg on the same side",
+      "Turn your chest away until the front of the shoulder stretches",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.exercise-ball-chest-stretch",
+    "name": "Exercise ball chest stretch",
+    "aliases": [
+      "Chest stretch on stability ball"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Kneel beside an exercise ball and rest one elbow on top with the arm out to the side",
+      "Lower your chest toward the floor",
+      "Keep the elbow on the ball and your hips over your knees",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.isometric-chest-squeeze",
+    "name": "Isometric chest squeeze",
+    "aliases": [
+      "Isometric chest squeezes",
+      "Palm press hold"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "chest"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit or stand tall and press your palms together in front of your chest",
+      "Keep your elbows bent and level with your hands",
+      "Squeeze your hands together steadily and keep breathing",
+      "Ease off slowly at the end"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.horizontal-arm-swing",
+    "name": "Horizontal arm swing",
+    "aliases": [
+      "Dynamic chest stretch"
+    ],
+    "muscleGroup": "Chest",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand tall with your arms straight out in front of you",
+      "Swing your arms open as far back as is comfortable",
+      "Bring them back together in front",
+      "Build speed gradually"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.overhead-arm-swing",
+    "name": "Overhead arm swing",
+    "aliases": [
+      "Dynamic back stretch"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "shoulders",
+      "lats"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand tall with your arms by your sides",
+      "Swing both arms forward and up overhead with straight elbows",
+      "Let them swing back down past your hips",
+      "Make each swing a little bigger"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.shoulder-pass-through",
+    "name": "Shoulder pass-through",
+    "aliases": [
+      "Band shoulder dislocate",
+      "Stick shoulder dislocate",
+      "Chest and front of shoulder stretch",
+      "Round the world shoulder stretch"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "shoulders",
+      "chest"
+    ],
+    "equipment": [
+      "band",
+      "other"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Hold a long band, broomstick or dowel with a wide overhand grip",
+      "Lift it overhead and behind you with straight arms, then bring it back",
+      "Widen your grip if your elbows bend or your back arches",
+      "Move slowly through a comfortable range"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.cross-body-shoulder-stretch",
+    "name": "Cross-body shoulder stretch",
+    "aliases": [
+      "Tricep side stretch",
+      "Side wrist pull"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "shoulders",
+      "traps",
+      "triceps"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Bring one arm across your chest at shoulder height",
+      "Hold it above the elbow with the other hand",
+      "Draw it toward you while keeping the shoulder down",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.arm-circle",
+    "name": "Arm circle",
+    "aliases": [
+      "Arm circles",
+      "Elbow circles"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand tall with your arms straight out to the sides",
+      "Make small circles and let them grow",
+      "Keep your shoulders down and your neck relaxed",
+      "Reverse the direction halfway"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.shoulder-roll",
+    "name": "Shoulder roll",
+    "aliases": [
+      "Shoulder circles",
+      "Shoulder raise"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "traps",
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand or sit tall with your arms relaxed",
+      "Lift your shoulders toward your ears",
+      "Roll them back and down in a smooth circle",
+      "Reverse the direction halfway"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.overhead-triceps-stretch",
+    "name": "Overhead triceps stretch",
+    "aliases": [
+      "Overhead triceps",
+      "Overhead lat"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "triceps",
+      "lats"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Reach one arm overhead and bend the elbow so the hand drops behind your head",
+      "Hold the elbow with the other hand",
+      "Guide the elbow back gently",
+      "Keep your ribs down, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.standing-biceps-stretch",
+    "name": "Standing biceps stretch",
+    "aliases": [
+      "Seated biceps"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "biceps",
+      "chest",
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Clasp your hands behind your back with your arms straight",
+      "Turn your palms to face down",
+      "Lift your arms away from your back until the front of your arms stretches",
+      "Keep your chest up and your shoulders down"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.kneeling-forearm-stretch",
+    "name": "Kneeling forearm stretch",
+    "aliases": [
+      "Kneeling wrist stretch"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Kneel with your palms flat and your fingers pointing back toward your knees",
+      "Keep your elbows straight",
+      "Lean back slowly until the forearms stretch",
+      "Ease off if your wrists feel pinched"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.wrist-circle",
+    "name": "Wrist circle",
+    "aliases": [
+      "Wrist circles"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Hold your arms out in front of you or to the sides",
+      "Make loose fists",
+      "Circle your wrists slowly in one direction, then the other"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.side-neck-stretch",
+    "name": "Side neck stretch",
+    "aliases": [],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "neck",
+      "traps"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit or stand tall with your shoulders relaxed",
+      "Tip one ear toward the same shoulder",
+      "Add light pressure with that hand if you want more",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.chin-to-chest-stretch",
+    "name": "Chin-to-chest stretch",
+    "aliases": [],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "neck",
+      "traps"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit tall and lace your fingers behind your head",
+      "Let your chin drop toward your chest",
+      "Add only the light weight of your hands",
+      "Lift your head slowly when you finish"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.inchworm",
+    "name": "Inchworm",
+    "aliases": [
+      "Walkout"
+    ],
+    "muscleGroup": "Full body",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hamstrings",
+      "shoulders",
+      "abs"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand tall and fold forward until your hands reach the floor",
+      "Walk your hands out to a push-up position",
+      "Walk your feet in toward your hands with your legs as straight as is comfortable",
+      "Repeat at an easy pace"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.exercise-ball-pyramid",
+    "name": "Exercise ball pyramid",
+    "aliases": [],
+    "muscleGroup": "Full body",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hamstrings",
+      "lowerBack",
+      "calves"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie face down over an exercise ball with your hips on top",
+      "Rest your hands and feet on the floor so your hips are the highest point",
+      "Let your back and legs lengthen over the ball",
+      "Roll back off slowly"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.single-leg-balance",
+    "name": "Single-leg balance",
+    "aliases": [
+      "One-leg stand"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Stand near a support and lift one foot off the floor",
+      "Keep your standing knee soft and your hips level",
+      "Look at a fixed point and stand tall",
+      "Hold, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.balance-board-stand",
+    "name": "Balance board stand",
+    "aliases": [
+      "Wobble board stand"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "equipment": [
+      "other"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Place a balance board next to a wall or support",
+      "Step on with both feet and stand up tall",
+      "Keep the board level with small ankle and hip movements",
+      "Step off and rest if you lose control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.foam-roller-upper-back",
+    "name": "Foam roller upper back",
+    "aliases": [
+      "Rhomboids SMR",
+      "Thoracic foam roll"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "traps"
+    ],
+    "equipment": [
+      "foam_roller"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on your back with the roller under your shoulder blades",
+      "Cross your arms over your chest and lift your hips",
+      "Roll slowly between the bottom of your shoulder blades and the top of your shoulders",
+      "Support your head and keep your lower back off the roller"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.foam-roller-lats",
+    "name": "Foam roller lats",
+    "aliases": [
+      "Latissimus dorsi SMR"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "lats"
+    ],
+    "equipment": [
+      "foam_roller"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on your side with the roller under your armpit and that arm reaching overhead",
+      "Roll slowly down the side of your back to the bottom of your ribs",
+      "Turn slightly forward or back to change the spot",
+      "Switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.foam-roller-lower-back",
+    "name": "Foam roller lower back",
+    "aliases": [
+      "Lower back SMR"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "lowerBack"
+    ],
+    "equipment": [
+      "foam_roller"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit on the floor with the roller just above your hips",
+      "Lean back onto it with your knees bent and your hands behind you",
+      "Roll a short distance with light pressure",
+      "Tilt slightly to one side to keep pressure off the spine"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.foam-roller-glutes",
+    "name": "Foam roller glutes",
+    "aliases": [
+      "Piriformis SMR"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "glutes"
+    ],
+    "equipment": [
+      "foam_roller"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit on the roller and cross one ankle over the opposite knee",
+      "Lean toward the side of the crossed leg",
+      "Roll slowly over the back of the hip",
+      "Switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.foam-roller-hamstrings",
+    "name": "Foam roller hamstrings",
+    "aliases": [
+      "Hamstring SMR"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "hamstrings"
+    ],
+    "equipment": [
+      "foam_roller"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit with the roller under the backs of your thighs and your hands behind you",
+      "Lift your hips and roll from just above the knees to below your glutes",
+      "Cross one leg over the other to add pressure",
+      "Turn your feet in or out to change the spot"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.foam-roller-quads",
+    "name": "Foam roller quads",
+    "aliases": [
+      "Quadriceps SMR"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "quads"
+    ],
+    "equipment": [
+      "foam_roller"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie face down with the roller under your thighs and your forearms on the floor",
+      "Roll slowly from just above the knees to the front of the hips",
+      "Shift your weight to one leg for more pressure",
+      "Keep your core braced and your lower back level"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.foam-roller-outer-thigh",
+    "name": "Foam roller outer thigh",
+    "aliases": [
+      "Iliotibial tract SMR",
+      "IT band roll"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "equipment": [
+      "foam_roller"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie on your side with the roller under the outside of your thigh",
+      "Put your top foot on the floor in front to control the pressure",
+      "Roll slowly between the hip and just above the knee",
+      "Switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.foam-roller-adductors",
+    "name": "Foam roller adductors",
+    "aliases": [
+      "Inner thigh foam roll"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "adductors"
+    ],
+    "equipment": [
+      "foam_roller"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie face down and bring one knee out to the side over the roller",
+      "Rest on your forearms with the roller under your inner thigh",
+      "Roll slowly between the knee and the groin",
+      "Switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.foam-roller-calves",
+    "name": "Foam roller calves",
+    "aliases": [
+      "Calves SMR",
+      "Peroneals SMR"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "calves"
+    ],
+    "equipment": [
+      "foam_roller"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit with the roller under your calves and your hands behind you",
+      "Lift your hips and roll from the ankles to below the knees",
+      "Cross one leg over the other for more pressure",
+      "Turn the leg out to reach the outer calf"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.foam-roller-biceps",
+    "name": "Foam roller biceps",
+    "aliases": [
+      "Brachialis SMR"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "biceps"
+    ],
+    "equipment": [
+      "foam_roller"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Lie face down with one arm out to the side and the roller under the upper arm",
+      "Turn the palm up",
+      "Roll slowly between the elbow and the shoulder",
+      "Switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.massage-stick-shin-roll",
+    "name": "Massage stick shin roll",
+    "aliases": [
+      "Anterior tibialis SMR"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "equipment": [
+      "other"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit with your knees bent and hold a massage stick or rolling pin",
+      "Roll it along the muscle on the outside of the shin, not the bone",
+      "Work from below the knee to above the ankle",
+      "Switch legs"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.massage-ball-foot-roll",
+    "name": "Massage ball foot roll",
+    "aliases": [
+      "Foot SMR"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "equipment": [
+      "other"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Sit or stand with a massage ball or small roller under one bare foot",
+      "Press down and roll it along the arch",
+      "Use only as much pressure as is comfortable",
+      "Switch feet"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.massage-stick-neck-roll",
+    "name": "Massage stick neck roll",
+    "aliases": [
+      "Neck SMR"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [],
+    "secondaryMuscles": [],
+    "targetMuscles": [
+      "neck"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "mobility",
+    "mode": "duration",
+    "cues": [
+      "Hold a massage stick behind your neck with both hands",
+      "Angle it so it presses the muscles beside the spine, not the spine itself",
+      "Roll slowly from the base of the skull to the shoulders",
+      "Keep the pressure light"
+    ],
+    "status": "active"
+  }
+]
