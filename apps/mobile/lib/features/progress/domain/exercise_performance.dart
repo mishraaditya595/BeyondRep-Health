@@ -217,7 +217,8 @@ class ExercisePerformance {
 
   /// One point per session, oldest first, in the display unit. Timed
   /// exercises give the best seconds, distance exercises the best metres and
-  /// bodyweight the best reps, whatever the metric. Sessions without a value for the metric are left out.
+  /// bodyweight the best reps, whatever the metric. Sessions without a value
+  /// for the metric are left out.
   List<({DateTime at, double value})> series(
     ExerciseMetric metric, {
     DateTime? since,
