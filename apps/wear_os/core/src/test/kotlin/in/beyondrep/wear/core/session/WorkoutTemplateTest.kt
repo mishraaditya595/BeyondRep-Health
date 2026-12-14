@@ -106,6 +106,28 @@ class WorkoutTemplateTest {
     }
 
     @Test
+    fun addSetOnAnAllWarmupExerciseIsWarmup() {
+        // A warm-up or stretch from the phone arrives with warm-up sets only.
+        val base = TemplateFixtures.template()
+        val stretch = base.exercises[1].let { e -> e.copy(sets = e.sets.map { it.copy(kind = "warmup") }) }
+        val template = base.copy(exercises = listOf(base.exercises[0], stretch))
+        val (changed, setId) = template.addingSet(stretch.exerciseId, counterIds(500))
+        val added = changed.exercises[1].sets.last()
+        assertEquals(setId, added.setId)
+        assertEquals("warmup", added.kind)
+    }
+
+    @Test
+    fun addSetAfterAnyWorkingSetIsWorking() {
+        // Last set a warm-up, but the exercise has a working set: a lift.
+        val base = TemplateFixtures.template()
+        val press = base.exercises[0].let { e -> e.copy(sets = e.sets.reversed()) }
+        val template = base.copy(exercises = listOf(press, base.exercises[1]))
+        val (changed, _) = template.addingSet(press.exerciseId, counterIds(500))
+        assertEquals("working", changed.exercises[0].sets.last().kind)
+    }
+
+    @Test
     fun addExerciseHasOneSet() {
         val (template, id) = WorkoutTemplate.quick().addingExercise("Synthetic curl", "reps", "biceps", counterIds())
         assertEquals(1, template.exercises.size)

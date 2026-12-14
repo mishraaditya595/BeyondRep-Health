@@ -53,16 +53,20 @@ data class WorkoutTemplate(
         return copy(exercises = exercises + exercise) to exerciseId
     }
 
-    /** Adds a working set that copies the last set's targets; returns the changed template and the set id. */
+    /**
+     * Adds a set that copies the last set's targets; returns the changed template and the set id. It is a
+     * warm-up when every set of the exercise is one (a warm-up or stretch from the phone), else a working set.
+     */
     fun addingSet(exerciseId: String, makeId: () -> String): Pair<WorkoutTemplate, String> {
         val setId = makeId()
         val index = exercises.indexOfFirst { it.exerciseId == exerciseId }
         if (index < 0) return this to setId
         val exercise = exercises[index]
         val last = exercise.sets.lastOrNull()
+        val allWarmup = exercise.sets.isNotEmpty() && exercise.sets.all { it.kind == "warmup" }
         val added = TemplateSet(
-            setId, (last?.position ?: -1) + 1, "working", last?.targetReps, last?.targetSeconds,
-            last?.targetLoadGrams, last?.restSeconds)
+            setId, (last?.position ?: -1) + 1, if (allWarmup) "warmup" else "working", last?.targetReps,
+            last?.targetSeconds, last?.targetLoadGrams, last?.restSeconds)
         val changed = exercises.toMutableList()
         changed[index] = exercise.copy(sets = exercise.sets + added)
         return copy(exercises = changed) to setId

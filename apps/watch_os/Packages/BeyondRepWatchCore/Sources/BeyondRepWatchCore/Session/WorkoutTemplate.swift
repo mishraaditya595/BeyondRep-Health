@@ -144,14 +144,17 @@ public struct WorkoutTemplate: Codable, Equatable {
         return exerciseId
     }
 
-    /// Adds a working set that copies the last set's targets; returns its id.
+    /// Adds a set that copies the last set's targets; returns its id. It is a warm-up when every set of
+    /// the exercise is one (a warm-up or stretch from the phone), else a working set.
     public mutating func addSet(exerciseId: String, makeId: () -> String) -> String {
         let setId = makeId()
         guard let index = exercises.firstIndex(where: { $0.exerciseId == exerciseId }) else { return setId }
-        let last = exercises[index].sets.last
+        let sets = exercises[index].sets
+        let last = sets.last
+        let allWarmup = !sets.isEmpty && sets.allSatisfy { $0.kind == "warmup" }
         exercises[index].sets.append(
             TemplateSet(
-                setId: setId, position: (last?.position ?? -1) + 1, kind: "working",
+                setId: setId, position: (last?.position ?? -1) + 1, kind: allWarmup ? "warmup" : "working",
                 targetReps: last?.targetReps, targetSeconds: last?.targetSeconds,
                 targetLoadGrams: last?.targetLoadGrams, restSeconds: last?.restSeconds))
         return setId
