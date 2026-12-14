@@ -11,7 +11,7 @@ import '../progress/domain/exercise_performance.dart';
 import '../progress/domain/workout_history_models.dart';
 import '../progress/exercise_performance_state.dart';
 import '../progress/workout_history_state.dart';
-import '../workouts/domain/durations.dart';
+import '../workouts/domain/exercise_measure.dart';
 import '../workouts/domain/workout_models.dart';
 
 /// Past sessions of one exercise, read from the completed-workout history. Its
@@ -134,7 +134,13 @@ class _SessionCard extends StatelessWidget {
                     SizedBox(width: 64, child: Text('Set', style: muted)),
                     Expanded(
                       child: Text(
-                        nonTraining ? 'Time' : 'Weight & reps',
+                        nonTraining
+                            ? 'Time'
+                            : switch (measureForMode(null, sets: entry.sets)) {
+                                ExerciseMeasure.reps => 'Weight & reps',
+                                ExerciseMeasure.seconds => 'Time',
+                                ExerciseMeasure.metres => 'Distance',
+                              },
                         style: muted,
                       ),
                     ),
@@ -162,8 +168,8 @@ class _SetRow extends StatelessWidget {
   String get _unit => set.inputUnit == LoadUnit.lb ? 'lb' : 'kg';
 
   String get _value {
-    final seconds = set.durationSeconds;
-    if (seconds != null) return formatDurationSeconds(seconds);
+    final measured = formatTimedOrDistanceSet(set);
+    if (measured != null) return measured;
     final load = set.loadGrams;
     final reps = set.reps ?? 0;
     if (load == null || load == 0) return '$reps reps';

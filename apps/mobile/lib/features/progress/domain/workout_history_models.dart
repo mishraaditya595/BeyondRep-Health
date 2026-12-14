@@ -1,4 +1,6 @@
 import '../../../core/units/load_units.dart';
+import '../../workouts/domain/durations.dart';
+import '../../workouts/domain/set_distance.dart';
 import '../../workouts/domain/workout_models.dart';
 import 'bodyweight_volume.dart';
 
@@ -278,4 +280,23 @@ String formatLoadAmount(int grams, LoadUnit unit) {
     display = display.substring(0, display.length - 1);
   }
   return display;
+}
+
+/// A set measured in time or distance as text: "60 kg × 20 m", "20 m",
+/// "20 kg × 45 s", "20 m in 4 s". The load shows in the unit the set was
+/// logged in, and only when above zero. Null for a reps set.
+String? formatTimedOrDistanceSet(WorkoutSetRecord set) {
+  final metres = set.distanceMeters;
+  final seconds = set.durationSeconds;
+  if (metres == null && seconds == null) return null;
+  final measure = metres == null
+      ? formatDurationSeconds(seconds!)
+      : seconds == null
+      ? formatSetDistance(metres)
+      : '${formatSetDistance(metres)} in ${formatDurationSeconds(seconds)}';
+  final load = set.loadGrams;
+  if (load == null || load <= 0) return measure;
+  final lb = set.inputUnit == LoadUnit.lb;
+  return '${formatLoadAmount(load, lb ? LoadUnit.lb : LoadUnit.kg)} '
+      '${lb ? 'lb' : 'kg'} × $measure';
 }
