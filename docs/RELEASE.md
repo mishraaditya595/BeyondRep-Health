@@ -349,6 +349,21 @@ Adductors, neck and hip flexors are implemented in source, **not released, not d
 | Body map in light and dark, tablet two columns and text scale 2.0: new shapes do not overlap the quads or abs | not run | not run |
 | Apple Watch and Wear OS workout of a custom adductor exercise backs up with `primary_muscles` kept | not run | not run |
 
+## Non-training exercises (owner actions, none done)
+
+Non-training (`mobility`) exercises ([ADR-0026](adr/0026-non-training-exercises.md)) are implemented in source, **not released, deployed or device-verified**. No migration, no ObjectBox model change and no contract change; the rows need a catalogue with mobility exercises (release 7, PR 2) on the project under test. Every row is not run.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| Exercises page and picker: "Warm-up & mobility" chip after Core shows only stretches; Legs hides them; rows read "Mobility"; Foam roller in the equipment menu; text scale 2.0 | not run | not run |
+| Log a Warm-up and a stretch in a workout with a lift: timer and seconds only, sets numbered 1, 2, no effort question, options without Set type, Load unit, Effort or drop | not run | not run |
+| After finishing: recovery map, training load, energy and volume change only for the lift; history shows the stretch as "1", "2" with seconds; the exercise page has no records or chart | not run | not run |
+| A stretch-only workout: no training load or energy drain; it still counts in the week and the calendar | not run | not run |
+| Restore on a second phone and a watch import: the stretch still shows numbered sets and adds no load | not run | not run |
+| Apple Watch and Wear OS: a program workout with a stretch row shows warm-up sets; adding a set to it adds a warm-up | not run | not run |
+| Swap on a stretch offers only stretches; swap on a plank offers no stretch | not run | not run |
+| Light and dark themes, tablet layout | not run | not run |
+
 ## Training library release verification (ADR-0010, owner actions, none done)
 
 One ordered script for the open rows of the stage 2 to 8 sections above, grouped so one sitting works on one device. It does not repeat those rows: each step names the row it closes ("S5 picker scroll" is the "Picker scroll and filter at large text" row of the stage 5 section). The automated part of stage 9 (accessibility guidelines, tablet and split-view layout, process-death store tests, catalogue performance in a container) is in [stage-9-verification.md](implementation/training-library/stage-9-verification.md); everything below is what that cannot show. Every cell is **not run**; nothing here is a device result.

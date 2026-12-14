@@ -129,6 +129,10 @@ Set: `id`, `position`, `kind` (`working|warmup`), `status`
 `completed_at_utc`. A completed set needs `completed_at_utc` and `reps`,
 `duration_seconds` or `distance_meters` (`completed set needs reps, duration
 or distance and time`).
+A non-training exercise (a catalogue `mobility` warm-up or stretch,
+[ADR-0026](adr/0026-non-training-exercises.md)) is sent with no muscles (`muscle`
+empty, no muscle arrays) and only timed `warmup` sets, so the server counts none of
+it; the payload and contract are unchanged.
 
 - When exercise equipment metadata is present, a completed rep set requires a
   positive `load_grams`, except when one equipment item is `Bodyweight`.
