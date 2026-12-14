@@ -1519,6 +1519,21 @@ Owner actions on a physical iPhone and an Android phone. Nothing here has run; r
 - [ ] Add a Box jump or a Jump squat (conditioning exercises) to a workout: it logs reps with an optional load, and the muscle recovery body map still draws.
 - [ ] Scroll and search the larger list on a low-end Android phone: no stalls, and the equipment and muscle group chips still combine with search.
 
+## Catalogue release 7 (new muscles and mobility, owner actions, none done)
+
+Release 7 (`20261215100000_catalog_release_7.sql`, 618 exercises, schema 2, `minAppCatalogSchema` 2) is generated in source only: **not published to any Supabase project, released or device-verified**. It adds 17 adductor, neck and hip flexor exercises and 84 non-training mobility exercises, including Warm-up ([CATALOG.md](CATALOG.md#release-7-new-muscles-and-mobility)). Review sheet first: the borderline rows are listed at its top. Every row is not run.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| Deploy order: `20261208130000_muscle_vocabulary_v2.sql` is applied to the project **before or with** release 7; never release 7 alone | not run | not run |
+| Deploy order: after merge, the `supabase-database` job (preview, then deploy) has applied `20261215100000_catalog_release_7.sql`, and the `supabase-storage` job has uploaded the 91 new drawings | not run | not run |
+| The Exercises page shows 618 exercises; "thigh adductor" finds Hip adduction machine; "neck" finds the six neck training exercises and the neck stretches; "warm-up" finds Warm-up | not run | not run |
+| "Warm-up & mobility" chip lists the stretches, foam-roll and balance moves; Foam roller in the equipment menu filters to the foam-roll moves | not run | not run |
+| Log Warm-up, a stretch and a Copenhagen plank in one workout: the first two save as warm-ups with no load; the plank is timed and shows on the inner thigh of the recovery map | not run | not run |
+| A neck exercise and a hip flexor exercise: after Finish the neck (front and back) and front of the hip shade on the body map; the workout backs up | not run | not run |
+| New drawings show for Couch stretch, Spiderman lunge and Seated straight-leg raise (or the fallback tile until the storage job has run) | not run | not run |
+| Scroll and search the 618-exercise list on a low-end Android phone: no stalls | not run | not run |
+
 ## Rest timer vibration (device checks, none run)
 
 Implemented in source, **not released or device-verified**. No database change, no `supabase-database` job and no deploy order. Watch contracts and the watch build level are unchanged, so phone and watches need not ship from the same commit, but the watch follower buzz needs the new watch builds. New permissions: iOS notifications (asked the first time a rest starts), Android `SCHEDULE_EXACT_ALARM` ("Alarms & reminders"). Design: [rest timer vibration](superpowers/specs/2026-12-09-rest-timer-vibration-design.md).

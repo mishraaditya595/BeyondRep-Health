@@ -35,10 +35,10 @@ void main() {
   late String sha;
 
   setUpAll(() {
-    // The generated release 4 migration holds the snapshot between the
+    // The generated release 7 migration holds the snapshot between the
     // $catalog$ markers: no new dependency, no build step.
     final sql = File(
-      '../../supabase/migrations/20261126050000_catalog_release_4.sql',
+      '../../supabase/migrations/20261215100000_catalog_release_7.sql',
     ).readAsStringSync();
     final start = sql.indexOf(r'$catalog$') + r'$catalog$'.length;
     final end = sql.indexOf(r'$catalog$', start);

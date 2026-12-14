@@ -742,6 +742,8 @@ void main() {
         '20261126040000_catalog_release_3.sql',
         '20261126050000_catalog_release_4.sql',
         '20261130110000_catalog_release_5.sql',
+        '20261208120000_catalog_release_6.sql',
+        '20261215100000_catalog_release_7.sql',
       ]) {
         final sql = File('../../supabase/migrations/$file').readAsStringSync();
         final start = sql.indexOf(r'$catalog$') + r'$catalog$'.length;
@@ -888,6 +890,38 @@ void main() {
     test('unknown keys on a mobility row are ignored', () {
       final exercise = parsedRow(stretch(extra: {'futureKey': 1}));
       expect(exercise.retired, isFalse);
+    });
+
+    test('release 7: every exercise shows, mobility rows are non-training '
+        'and the new muscles are primary', () {
+      final sql = File(
+        '../../supabase/migrations/20261215100000_catalog_release_7.sql',
+      ).readAsStringSync();
+      final start = sql.indexOf(r'$catalog$') + r'$catalog$'.length;
+      final end = sql.indexOf(r'$catalog$', start);
+      final snapshot = parseCatalogSnapshot(
+        jsonDecode(sql.substring(start, end)),
+      );
+      expect(snapshot.release, 7);
+      expect(snapshot.exercises.where((e) => e.retired), isEmpty);
+      final nonTraining = snapshot.exercises.where((e) => e.nonTraining);
+      expect(nonTraining, hasLength(84));
+      for (final exercise in nonTraining) {
+        expect(exercise.mode, 'duration', reason: exercise.id);
+        expect(exercise.primaryMuscles, isEmpty, reason: exercise.id);
+      }
+      final warmUp = snapshot.exercises.firstWhere(
+        (e) => e.id == 'builtin.v1.warm-up',
+      );
+      expect(warmUp.nonTraining, isTrue);
+      expect(warmUp.muscleGroup, 'Full body');
+      for (final muscle in ['adductors', 'neck', 'hipFlexors']) {
+        expect(
+          snapshot.exercises.where((e) => e.primaryMuscles.contains(muscle)),
+          hasLength(greaterThanOrEqualTo(5)),
+          reason: muscle,
+        );
+      }
     });
 
     test('older builds hide every mobility row and still accept the '
