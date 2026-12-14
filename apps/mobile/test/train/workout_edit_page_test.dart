@@ -13,6 +13,7 @@ import 'package:beyondrep/features/train/program_builder_state.dart';
 import 'package:beyondrep/features/train/workout_edit_page.dart';
 import 'package:beyondrep/core/ids/uuid_factory.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
+import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
 import 'package:flutter/gestures.dart';
@@ -292,6 +293,45 @@ void main() {
     expect(sled.targetSets, 4);
     expect(sled.targetRepsMin, isNull);
     expect(sled.targetDurationSeconds, isNull);
+  });
+
+  testWidgets('a row whose definition is missing and has sets only is not '
+      'offered reps', (tester) async {
+    ObjectBoxWorkoutLibraryRepository(store).saveCustomExercise(
+      uuid: 'custom-sled',
+      name: 'Sled push',
+      primaryMuscles: const ['quads'],
+      equipment: 'Other',
+      mode: 'distance_load',
+    );
+    seed(
+      workouts: [
+        RoutineWorkoutDraft(
+          planUuid: _id(1),
+          name: 'Conditioning',
+          description: '',
+          rows: [
+            PlanExerciseRecord(
+              uuid: _id(101),
+              exerciseUuid: 'custom-sled',
+              position: 0,
+              targetSets: 3,
+              restSeconds: 90,
+            ),
+          ],
+        ),
+      ],
+    );
+    // The definition is gone from this device (as after a partial restore).
+    store
+        .box<ExerciseDefinitionEntity>()
+        .query(ExerciseDefinitionEntity_.uuid.equals('custom-sled'))
+        .build()
+        .remove();
+    await pump(tester, plan: _id(1));
+    await tapText(tester, 'Exercise');
+    expect(find.text('Fewest reps'), findsNothing);
+    expect(find.text('Seconds'), findsNothing);
   });
 
   testWidgets('a dismissed sheet keeps its edit and Save writes it', (

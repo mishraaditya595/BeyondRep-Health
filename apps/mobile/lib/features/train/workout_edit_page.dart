@@ -92,14 +92,18 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
   String _exerciseName(PlanExerciseRecord row) =>
       _definitions[row.exerciseUuid]?.name ?? 'Exercise';
 
-  /// What the row's exercise is logged in; a definition missing on this
-  /// device falls back to a seconds target.
+  /// What the row's exercise is logged in. A definition missing on this
+  /// device falls back to the row's own targets: seconds, reps, or, for a
+  /// row with sets only (how a distance row is written), metres, so the
+  /// sheet never adds targets the exercise cannot take.
   ExerciseMeasure _measure(PlanExerciseRecord row) {
     final definition = _definitions[row.exerciseUuid];
     if (definition != null) return measureForMode(definition.inputMode);
-    return row.targetDurationSeconds != null
-        ? ExerciseMeasure.seconds
-        : ExerciseMeasure.reps;
+    if (row.targetDurationSeconds != null) return ExerciseMeasure.seconds;
+    if (row.targetRepsMin != null || row.targetRepsMax != null) {
+      return ExerciseMeasure.reps;
+    }
+    return ExerciseMeasure.metres;
   }
 
   CatalogSnapshot? get _snapshot =>
