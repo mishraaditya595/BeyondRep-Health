@@ -1264,6 +1264,245 @@ void main() {
     });
   });
 
+  group('reorderExercises', () {
+    WorkoutSessionRecord seedThreeExercises() {
+      final session = start();
+      for (final (uuid, name, position) in [
+        ('exercise-2', 'Row', 1),
+        ('exercise-3', 'Squat', 2),
+      ]) {
+        repository.addExercise(
+          WorkoutExerciseRecord(
+            uuid: uuid,
+            sessionUuid: session.uuid,
+            nameSnapshot: name,
+            position: position,
+          ),
+        );
+      }
+      var revision = repository.getSession(session.uuid)!.revision;
+      for (final (uuid, exercise, position) in [
+        ('a-0', 'exercise-1', 0),
+        ('c-0', 'exercise-3', 0),
+        ('c-1', 'exercise-3', 1),
+      ]) {
+        repository.saveSet(
+          sessionUuid: session.uuid,
+          expectedRevision: revision,
+          set: makeSet(uuid: uuid, exerciseId: exercise, position: position),
+        );
+        revision = repository.getSession(session.uuid)!.revision;
+      }
+      return repository.getSession(session.uuid)!;
+    }
+
+    List<(String, int)> positions(String sessionUuid) => [
+      for (final e in repository.getSession(sessionUuid)!.exercises)
+        (e.uuid, e.position),
+    ];
+
+    test('moves the third exercise to the top and keeps the sets with their '
+        'exercise', () {
+      final session = seedThreeExercises();
+      repository.reorderExercises(
+        sessionUuid: session.uuid,
+        orderedExerciseUuids: ['exercise-3', 'exercise-1', 'exercise-2'],
+        expectedRevision: session.revision,
+      );
+      final after = repository.getSession(session.uuid)!;
+      expect(positions(session.uuid), [
+        ('exercise-3', 0),
+        ('exercise-1', 1),
+        ('exercise-2', 2),
+      ]);
+      expect(
+        {
+          for (final set in after.sets)
+            set.uuid: (set.exerciseUuid, set.position),
+        },
+        {
+          'a-0': ('exercise-1', 0),
+          'c-0': ('exercise-3', 0),
+          'c-1': ('exercise-3', 1),
+        },
+      );
+      expect(after.revision, session.revision + 1);
+      final checkpoint = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(checkpoint.checkpointRevision, after.revision);
+    });
+
+    test('closes gaps left by a removed exercise', () {
+      final seeded = seedThreeExercises();
+      repository.removeExercise(
+        sessionUuid: seeded.uuid,
+        exerciseUuid: 'exercise-1',
+        expectedRevision: seeded.revision,
+      );
+      final session = repository.getSession(seeded.uuid)!;
+      repository.reorderExercises(
+        sessionUuid: session.uuid,
+        orderedExerciseUuids: ['exercise-3', 'exercise-2'],
+        expectedRevision: session.revision,
+      );
+      expect(positions(session.uuid), [('exercise-3', 0), ('exercise-2', 1)]);
+    });
+
+    test('the same order is an exact retry and writes nothing, even with a '
+        'stale revision', () {
+      final session = seedThreeExercises();
+      final checkpoint = store.box<WorkoutSessionStateEntity>().getAll().single;
+      repository.reorderExercises(
+        sessionUuid: session.uuid,
+        orderedExerciseUuids: ['exercise-1', 'exercise-2', 'exercise-3'],
+        expectedRevision: session.revision - 1,
+      );
+      expect(repository.getSession(session.uuid)!.revision, session.revision);
+      final after = store.box<WorkoutSessionStateEntity>().getAll().single;
+      expect(after.savedAtMs, checkpoint.savedAtMs);
+    });
+
+    test('a stale revision throws WorkoutRevisionConflict and changes '
+        'nothing', () {
+      final session = seedThreeExercises();
+      expect(
+        () => repository.reorderExercises(
+          sessionUuid: session.uuid,
+          orderedExerciseUuids: ['exercise-3', 'exercise-1', 'exercise-2'],
+          expectedRevision: session.revision - 1,
+        ),
+        throwsA(isA<WorkoutRevisionConflict>()),
+      );
+      expect(positions(session.uuid), [
+        ('exercise-1', 0),
+        ('exercise-2', 1),
+        ('exercise-3', 2),
+      ]);
+      expect(repository.getSession(session.uuid)!.revision, session.revision);
+    });
+
+    test('a revision below 1 throws ArgumentError', () {
+      final session = seedThreeExercises();
+      expect(
+        () => repository.reorderExercises(
+          sessionUuid: session.uuid,
+          orderedExerciseUuids: ['exercise-3', 'exercise-1', 'exercise-2'],
+          expectedRevision: 0,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('a missing or deleted session throws StateError', () {
+      expect(
+        () => repository.reorderExercises(
+          sessionUuid: 'nope',
+          orderedExerciseUuids: const [],
+          expectedRevision: 1,
+        ),
+        throwsStateError,
+      );
+      final session = seedThreeExercises();
+      final box = store.box<WorkoutSessionEntity>();
+      box.put(
+        box.getAll().single
+          ..deletedAtMs = DateTime.utc(2026, 10, 24, 11).millisecondsSinceEpoch,
+      );
+      expect(
+        () => repository.reorderExercises(
+          sessionUuid: session.uuid,
+          orderedExerciseUuids: ['exercise-3', 'exercise-1', 'exercise-2'],
+          expectedRevision: session.revision,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('a list that is not exactly the session exercises throws and '
+        'changes nothing', () {
+      final session = seedThreeExercises();
+      for (final order in [
+        ['exercise-3', 'exercise-1'],
+        ['exercise-3', 'exercise-1', 'exercise-1'],
+        ['exercise-3', 'exercise-1', 'exercise-2', 'stranger'],
+        ['exercise-3', 'exercise-1', 'stranger'],
+      ]) {
+        expect(
+          () => repository.reorderExercises(
+            sessionUuid: session.uuid,
+            orderedExerciseUuids: order,
+            expectedRevision: session.revision,
+          ),
+          throwsStateError,
+          reason: '$order',
+        );
+      }
+      expect(positions(session.uuid), [
+        ('exercise-1', 0),
+        ('exercise-2', 1),
+        ('exercise-3', 2),
+      ]);
+      expect(repository.getSession(session.uuid)!.revision, session.revision);
+    });
+
+    test('a finished session is refused', () {
+      final session = seedThreeExercises();
+      repository.finishSession(
+        session.uuid,
+        expectedRevision: session.revision,
+        finishedAtUtc: DateTime.utc(2026, 10, 24, 11),
+      );
+      final finished = repository.getSession(session.uuid)!;
+      expect(
+        () => repository.reorderExercises(
+          sessionUuid: session.uuid,
+          orderedExerciseUuids: ['exercise-3', 'exercise-1', 'exercise-2'],
+          expectedRevision: finished.revision,
+        ),
+        throwsStateError,
+      );
+      expect(positions(session.uuid).first, ('exercise-1', 0));
+    });
+
+    test('reorders a paused session', () {
+      final session = seedThreeExercises();
+      final box = store.box<WorkoutSessionEntity>();
+      box.put(box.getAll().single..status = WorkoutStatus.paused.name);
+      repository.reorderExercises(
+        sessionUuid: session.uuid,
+        orderedExerciseUuids: ['exercise-3', 'exercise-1', 'exercise-2'],
+        expectedRevision: session.revision,
+      );
+      final after = repository.getSession(session.uuid)!;
+      expect(after.status, WorkoutStatus.paused);
+      expect(after.revision, session.revision + 1);
+      expect(positions(session.uuid).first, ('exercise-3', 0));
+    });
+
+    test('moves the checkpoint savedAtMs forward, even past a clock that is '
+        'behind it', () {
+      final session = seedThreeExercises();
+      final box = store.box<WorkoutSessionStateEntity>();
+      final ahead = DateTime.now().toUtc().millisecondsSinceEpoch + 3600000;
+      box.put(box.getAll().single..savedAtMs = ahead);
+      repository.reorderExercises(
+        sessionUuid: session.uuid,
+        orderedExerciseUuids: ['exercise-3', 'exercise-1', 'exercise-2'],
+        expectedRevision: session.revision,
+      );
+      expect(box.getAll().single.savedAtMs, greaterThan(ahead));
+    });
+
+    test('no outbox entry is written', () {
+      final session = seedThreeExercises();
+      repository.reorderExercises(
+        sessionUuid: session.uuid,
+        orderedExerciseUuids: ['exercise-3', 'exercise-1', 'exercise-2'],
+        expectedRevision: session.revision,
+      );
+      expect(store.box<WorkoutSyncOutboxEntity>().isEmpty(), isTrue);
+    });
+  });
+
   group('timed exercises', () {
     WorkoutSessionRecord startWith(String definitionUuid, String inputMode) {
       store.box<ExerciseDefinitionEntity>().put(

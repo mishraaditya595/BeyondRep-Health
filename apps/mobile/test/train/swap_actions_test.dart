@@ -300,4 +300,104 @@ void main() {
     );
     expect(actions.keepSwapsInProgram(quick, swaps), 0);
   });
+
+  group('programSwaps after a reorder', () {
+    const alt = 'builtin.v1.synthetic-alt';
+
+    /// Records the first set of the exercise defined by [definition] and
+    /// returns the session as stored.
+    WorkoutSessionRecord recordFirstSet(String sessionUuid, String definition) {
+      final session = repository.getSession(sessionUuid)!;
+      final exercise = session.exercises.lastWhere(
+        (e) => e.definitionUuid == definition,
+      );
+      final set = session.sets.firstWhere(
+        (s) => s.exerciseUuid == exercise.uuid,
+      );
+      repository.saveSet(
+        sessionUuid: sessionUuid,
+        expectedRevision: session.revision,
+        set: WorkoutSetRecord(
+          uuid: set.uuid,
+          exerciseUuid: set.exerciseUuid,
+          position: set.position,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.completed,
+          reps: 5,
+          loadGrams: 60000,
+          completedAtUtc: DateTime.now().toUtc(),
+        ),
+      );
+      return repository.getSession(sessionUuid)!;
+    }
+
+    /// Records a set on the latest [from] exercise, then swaps it for [to].
+    WorkoutSessionRecord swapAfterSet(
+      String sessionUuid,
+      String from,
+      String to,
+    ) {
+      final session = recordFirstSet(sessionUuid, from);
+      actions.swapExercise(
+        session,
+        session.exercises.lastWhere((e) => e.definitionUuid == from),
+        swapChoice(to),
+        4,
+      );
+      return repository.getSession(sessionUuid)!;
+    }
+
+    /// Stores the session's exercises in [order], given as indexes into the
+    /// current order.
+    WorkoutSessionRecord reorder(
+      WorkoutSessionRecord session,
+      List<int> order,
+    ) {
+      actions.reorderExercises(session, [
+        for (final i in order) session.exercises[i].uuid,
+      ]);
+      return repository.getSession(session.uuid)!;
+    }
+
+    test('a swap after a recorded set is still offered', () {
+      final started = startDay();
+      final swapped = swapAfterSet(started.uuid, _press, _fly);
+      expect(swapped.exercises.map((e) => e.definitionUuid), [_press, _fly]);
+      final after = reorder(swapped, [1, 0]);
+      expect(after.exercises.map((e) => e.definitionUuid), [_fly, _press]);
+      final swaps = actions.programSwaps(after);
+      expect(swaps.single.toDefinitionUuid, _fly);
+      expect(swaps.single.fromName, 'Name of $_press');
+    });
+
+    test('the latest of a chain is offered after moving it up (A to C)', () {
+      final started = startDay();
+      swapAfterSet(started.uuid, _press, _fly);
+      final chain = swapAfterSet(started.uuid, _fly, alt);
+      expect(chain.exercises.map((e) => e.definitionUuid), [_press, _fly, alt]);
+      final after = reorder(chain, [0, 2, 1]);
+      expect(after.exercises.map((e) => e.definitionUuid), [_press, alt, _fly]);
+      expect(actions.programSwaps(after).map((e) => e.toDefinitionUuid), [alt]);
+    });
+
+    test('swapping back and then reordering offers nothing', () {
+      final started = startDay();
+      swapAfterSet(started.uuid, _press, _fly);
+      final back = swapAfterSet(started.uuid, _fly, _press);
+      expect(back.exercises.map((e) => e.definitionUuid), [
+        _press,
+        _fly,
+        _press,
+      ]);
+      expect(back.exercises.last.swappedFromDefinitionUuid, isNull);
+      expect(actions.programSwaps(back), isEmpty);
+      final after = reorder(back, [0, 2, 1]);
+      expect(after.exercises.map((e) => e.definitionUuid), [
+        _press,
+        _press,
+        _fly,
+      ]);
+      expect(actions.programSwaps(after), isEmpty);
+    });
+  });
 }

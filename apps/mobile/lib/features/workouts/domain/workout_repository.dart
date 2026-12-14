@@ -54,6 +54,18 @@ abstract interface class WorkoutRepository {
     required int expectedRevision,
   });
 
+  /// Rewrites the positions of an editable session's exercises to 0..n-1 in
+  /// the order of [orderedExerciseUuids], which must be exactly the session's
+  /// exercise UUIDs, else [StateError] and nothing changes. Sets are not
+  /// touched. The session revision advances and the recovery checkpoint is
+  /// updated in the same transaction. The order already stored returns
+  /// without a write; a stale revision throws [WorkoutRevisionConflict].
+  void reorderExercises({
+    required String sessionUuid,
+    required List<String> orderedExerciseUuids,
+    required int expectedRevision,
+  });
+
   /// Replaces [oldExerciseUuid] with [replacement] in one transaction (see
   /// the exercise swap design). The repository sets the replacement's
   /// swappedFromDefinitionUuid (old.swappedFrom ?? old.definitionUuid, or null

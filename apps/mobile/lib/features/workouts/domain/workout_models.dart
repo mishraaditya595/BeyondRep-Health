@@ -184,6 +184,7 @@ class WorkoutExerciseRecord {
     this.restSeconds,
     this.swappedFromDefinitionUuid,
     this.planExerciseUuid,
+    this.addedSequence = 0,
   });
   final String uuid;
   final String sessionUuid;
@@ -209,6 +210,11 @@ class WorkoutExerciseRecord {
   /// The plan row this exercise was started from, or null (quick workouts,
   /// templates, added exercises). Local only, never synced.
   final String? planExerciseUuid;
+
+  /// The order in which the exercise joined the workout on this phone: its
+  /// local ObjectBox id, which only grows. 0 when unknown. Local only, never
+  /// synced.
+  final int addedSequence;
 }
 
 class WorkoutSessionRecord {

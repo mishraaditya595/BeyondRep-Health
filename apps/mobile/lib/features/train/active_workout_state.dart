@@ -134,6 +134,14 @@ abstract interface class WorkoutActions {
     WorkoutSessionRecord session,
     WorkoutExerciseRecord exercise,
   );
+
+  /// Stores [orderedExerciseUuids] as the order of [session]'s exercises.
+  /// Throws [StateError] unless [session] is a strength session in progress
+  /// or paused.
+  void reorderExercises(
+    WorkoutSessionRecord session,
+    List<String> orderedExerciseUuids,
+  );
   WorkoutSessionRecord pause(WorkoutSessionRecord session);
   WorkoutSessionRecord resume(WorkoutSessionRecord session);
   WorkoutSessionRecord finish(
@@ -516,6 +524,23 @@ class RepositoryWorkoutActions implements WorkoutActions {
     repository.removeExercise(
       sessionUuid: session.uuid,
       exerciseUuid: exercise.uuid,
+      expectedRevision: session.revision,
+    );
+  }
+
+  @override
+  void reorderExercises(
+    WorkoutSessionRecord session,
+    List<String> orderedExerciseUuids,
+  ) {
+    if (session.activity != null ||
+        (session.status != WorkoutStatus.inProgress &&
+            session.status != WorkoutStatus.paused)) {
+      throw StateError('Workout is not editable');
+    }
+    repository.reorderExercises(
+      sessionUuid: session.uuid,
+      orderedExerciseUuids: orderedExerciseUuids,
       expectedRevision: session.revision,
     );
   }

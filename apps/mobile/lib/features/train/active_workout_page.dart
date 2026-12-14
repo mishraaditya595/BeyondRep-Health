@@ -36,6 +36,7 @@ import 'active_workout_state.dart';
 import 'exercise_name_link.dart';
 import 'session_stats_strip.dart';
 import 'rest_bar.dart';
+import 'reorder_exercises_sheet.dart';
 import 'finish_reflection_fields.dart';
 import 'finish_swaps_sheet.dart';
 import 'swap_exercise_sheet.dart';
@@ -265,6 +266,18 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
     );
     // The replacement may be a catalogue exercise the library did not have.
     if (committed) ref.invalidate(trainLibraryProvider);
+  }
+
+  Future<void> _reorder(WorkoutSessionRecord session) async {
+    if (_busy) return;
+    final order = await showReorderExercisesSheet(context, session.exercises);
+    if (order == null || !mounted) return;
+    final latest = ref.read(activeWorkoutProvider).value?.session;
+    if (latest == null ||
+        listEquals(order, [for (final e in latest.exercises) e.uuid])) {
+      return;
+    }
+    await _perform((a) => a.reorderExercises(latest, order));
   }
 
   Future<bool> _removeSet(
@@ -569,6 +582,9 @@ class _ActiveWorkoutPageState extends ConsumerState<ActiveWorkoutPage> {
             onSwap: session.activity == null
                 ? (subject) => _swap(session, exercise, subject)
                 : null,
+            onReorder: session.exercises.length > 1
+                ? () => _reorder(session)
+                : null,
             onRemoveExercise: () => _removeExercise(session, exercise),
           ),
           const SizedBox(height: 12),
@@ -637,6 +653,7 @@ class _ExerciseCard extends ConsumerStatefulWidget {
     required this.onRemove,
     required this.onAddSet,
     this.onSwap,
+    this.onReorder,
     required this.onRemoveExercise,
     super.key,
   });
@@ -653,13 +670,22 @@ class _ExerciseCard extends ConsumerStatefulWidget {
 
   /// Null when the session cannot swap (an activity).
   final void Function(SwapSubject subject)? onSwap;
+
+  /// Null with fewer than two exercises.
+  final VoidCallback? onReorder;
   final VoidCallback onRemoveExercise;
 
   @override
   ConsumerState<_ExerciseCard> createState() => _ExerciseCardState();
 }
 
-class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
+class _ExerciseCardState extends ConsumerState<_ExerciseCard>
+    with AutomaticKeepAliveClientMixin {
+  /// Typed set drafts and the rest choice live in this card, so it stays
+  /// alive when scrolled or reordered off screen.
+  @override
+  bool get wantKeepAlive => true;
+
   /// The planned rest of a plan or template row; 90 s without one.
   late int rest = widget.exercise.restSeconds ?? 90;
 
@@ -692,12 +718,22 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
   }
 
   Future<void> _menu(SwapSubject? swapSubject) async {
+    // Leave the set fields: a field that is focused when a menu opens gets
+    // focus back when it closes, and after a reorder its card may be off
+    // screen with no place to scroll to.
+    FocusManager.instance.primaryFocus?.unfocus();
     final choice = await showNsActionSheet<String>(
       context,
       title: widget.exercise.nameSnapshot,
       actions: [
         if (swapSubject != null)
           const NsAction(value: 'swap', label: 'Swap', icon: Icons.swap_horiz),
+        if (widget.onReorder != null)
+          const NsAction(
+            value: 'reorder',
+            label: 'Reorder exercises',
+            icon: Icons.swap_vert,
+          ),
         NsAction(
           value: 'rest',
           label: rest == 0 ? 'Rest time · off' : 'Rest time · $rest s',
@@ -715,6 +751,8 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
     switch (choice) {
       case 'swap':
         widget.onSwap!(swapSubject!);
+      case 'reorder':
+        widget.onReorder!();
       case 'rest':
         await _chooseRest();
       case 'remove':
@@ -724,6 +762,7 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     final muted = theme.mutedColor;
     final previous = ref.watch(

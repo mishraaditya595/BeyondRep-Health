@@ -19,8 +19,9 @@ class ProgramSwap {
 }
 
 /// Swaps that can still update [plan]: for each `planExerciseUuid`, the
-/// highest-position exercise carrying it, with a `swappedFromDefinitionUuid`,
-/// whose row still exists in [plan] and still uses that original exercise.
+/// exercise carrying it that joined the workout last, with a
+/// `swappedFromDefinitionUuid`, whose row still exists in [plan] and still
+/// uses that original exercise.
 /// [nameOf] names the original exercise (the session no longer holds it).
 List<ProgramSwap> programSwapsFor(
   WorkoutSessionRecord session,
@@ -35,7 +36,7 @@ List<ProgramSwap> programSwapsFor(
     final key = e.planExerciseUuid;
     if (key == null) continue;
     final best = latest[key];
-    if (best == null || e.position > best.position) latest[key] = e;
+    if (best == null || _addedAfter(e, best)) latest[key] = e;
   }
   final swaps = <ProgramSwap>[];
   for (final e in session.exercises) {
@@ -57,6 +58,16 @@ List<ProgramSwap> programSwapsFor(
   }
   return swaps;
 }
+
+/// [a] joined the workout after [b]: by `addedSequence` when both are known
+/// and differ, else by position (a swap after a recorded set adds its
+/// replacement below the exercise it replaced).
+bool _addedAfter(WorkoutExerciseRecord a, WorkoutExerciseRecord b) =>
+    a.addedSequence != 0 &&
+        b.addedSequence != 0 &&
+        a.addedSequence != b.addedSequence
+    ? a.addedSequence > b.addedSequence
+    : a.position > b.position;
 
 /// Points each swapped row of [plan] at its new exercise, keeping targets and
 /// the row uuid, through `savePlan` (which queues the program backup in the
