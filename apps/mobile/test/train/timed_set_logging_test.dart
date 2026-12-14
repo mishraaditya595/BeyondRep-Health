@@ -14,6 +14,7 @@ import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.d
 import 'package:beyondrep/features/workouts/data/objectbox_workout_library_repository.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_repository.dart';
 import 'package:beyondrep/features/workouts/data/workout_entities.dart';
+import 'package:beyondrep/features/workouts/domain/exercise_measure.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
@@ -489,7 +490,7 @@ void main() {
     expect(field.controller!.text, '45');
   });
 
-  test('isTimedExercise follows the definition, then the sets', () {
+  test('the measure follows the definition, then the sets', () {
     const plank = WorkoutExerciseRecord(
       uuid: 'e',
       sessionUuid: 's',
@@ -507,30 +508,63 @@ void main() {
       isBuiltIn: true,
       updatedAtMs: 1,
     );
-    const timedSet = WorkoutSetRecord(
-      uuid: 'a',
-      exerciseUuid: 'e',
-      position: 0,
-      kind: WorkoutSetKind.working,
-      status: WorkoutSetStatus.planned,
-      durationSeconds: 30,
+    WorkoutSetRecord set({int? seconds, int? metres, int? load}) =>
+        WorkoutSetRecord(
+          uuid: 'a',
+          exerciseUuid: 'e',
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.planned,
+          durationSeconds: seconds,
+          distanceMeters: metres,
+          loadGrams: load,
+        );
+    Map<String, ExerciseRecord> defined(String mode) => {
+      'builtin.v1.plank': definition(mode),
+    };
+    final timedSet = set(seconds: 30);
+    expect(
+      exerciseMeasureOf(plank, const [], defined('duration')),
+      ExerciseMeasure.seconds,
     );
     expect(
-      isTimedExercise(plank, const [], {
-        'builtin.v1.plank': definition('duration'),
-      }),
+      exerciseMeasureOf(plank, const [], defined('duration_load')),
+      ExerciseMeasure.seconds,
+    );
+    expect(
+      exerciseMeasureOf(plank, const [], defined('distance_load')),
+      ExerciseMeasure.metres,
+    );
+    expect(
+      exerciseMeasureOf(plank, [timedSet], defined('reps_load')),
+      ExerciseMeasure.reps,
+    );
+    expect(exerciseMeasureOf(plank, [timedSet], {}), ExerciseMeasure.seconds);
+    expect(
+      exerciseMeasureOf(plank, [set(metres: 20)], {}),
+      ExerciseMeasure.metres,
+    );
+    expect(exerciseMeasureOf(plank, const [], {}), ExerciseMeasure.reps);
+
+    expect(exerciseShowsLoad(plank, const [], defined('reps_load')), isTrue);
+    expect(exerciseShowsLoad(plank, const [], defined('duration')), isFalse);
+    expect(
+      exerciseShowsLoad(plank, const [], defined('duration_load')),
       isTrue,
     );
     expect(
-      isTimedExercise(
-        plank,
-        const [timedSet],
-        {'builtin.v1.plank': definition('reps_load')},
-      ),
-      isFalse,
+      exerciseShowsLoad(plank, const [], defined('distance_load')),
+      isTrue,
     );
-    expect(isTimedExercise(plank, const [timedSet], {}), isTrue);
-    expect(isTimedExercise(plank, const [], {}), isFalse);
+    // No definition on this device: a timed set shows a load only when one
+    // was recorded; reps and metres always offer it.
+    expect(exerciseShowsLoad(plank, [timedSet], {}), isFalse);
+    expect(
+      exerciseShowsLoad(plank, [set(seconds: 30, load: 20000)], {}),
+      isTrue,
+    );
+    expect(exerciseShowsLoad(plank, [set(metres: 20)], {}), isTrue);
+    expect(exerciseShowsLoad(plank, const [], {}), isTrue);
   });
 }
 
