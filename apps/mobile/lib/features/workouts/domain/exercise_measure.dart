@@ -17,6 +17,7 @@ ExerciseMeasure measureForMode(
 }) => switch (mode) {
   'duration' || 'duration_load' => ExerciseMeasure.seconds,
   'distance_load' => ExerciseMeasure.metres,
+  null when sets.any((s) => s.distanceMeters != null) => ExerciseMeasure.metres,
   null when sets.any((s) => s.durationSeconds != null) =>
     ExerciseMeasure.seconds,
   _ => ExerciseMeasure.reps,

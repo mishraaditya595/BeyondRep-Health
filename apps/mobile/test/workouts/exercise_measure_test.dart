@@ -2,15 +2,17 @@ import 'package:beyondrep/features/workouts/domain/exercise_measure.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-WorkoutSetRecord set({int? reps, int? seconds}) => WorkoutSetRecord(
-  uuid: 'set',
-  exerciseUuid: 'exercise',
-  position: 0,
-  kind: WorkoutSetKind.working,
-  status: WorkoutSetStatus.planned,
-  reps: reps,
-  durationSeconds: seconds,
-);
+WorkoutSetRecord set({int? reps, int? seconds, int? metres}) =>
+    WorkoutSetRecord(
+      uuid: 'set',
+      exerciseUuid: 'exercise',
+      position: 0,
+      kind: WorkoutSetKind.working,
+      status: WorkoutSetStatus.planned,
+      reps: reps,
+      durationSeconds: seconds,
+      distanceMeters: metres,
+    );
 
 void main() {
   test('each loggable mode has one measure', () {
@@ -38,6 +40,10 @@ void main() {
     expect(
       measureForMode(null, sets: [set(), set(seconds: 45)]),
       ExerciseMeasure.seconds,
+    );
+    expect(
+      measureForMode(null, sets: [set(metres: 20, seconds: 4)]),
+      ExerciseMeasure.metres,
     );
   });
 

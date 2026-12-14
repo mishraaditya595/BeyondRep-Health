@@ -297,6 +297,9 @@ class WorkoutSetEntity {
   int? completedAtMs;
   int updatedAtMs;
 
+  /// Whole metres of a distance set (carries, sleds, sprints); null otherwise.
+  int? distanceMeters;
+
   /// Drops of this set as `loadGramsxreps,...` (see encodeSetDrops); null for
   /// none. Stored as text so the entity keeps one flat shape.
   String? dropsText;
@@ -316,6 +319,7 @@ class WorkoutSetEntity {
     this.completedAtMs,
     required this.updatedAtMs,
     this.dropsText,
+    this.distanceMeters,
   });
 }
 

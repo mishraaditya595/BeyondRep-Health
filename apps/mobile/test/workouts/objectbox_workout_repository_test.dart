@@ -1792,6 +1792,54 @@ void main() {
     });
   });
 
+  group('distance sets', () {
+    WorkoutSetRecord carry({int metres = 20, int? grams = 60000}) =>
+        WorkoutSetRecord(
+          uuid: 'set-1',
+          exerciseUuid: 'exercise-1',
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.completed,
+          distanceMeters: metres,
+          loadGrams: grams,
+          completedAtUtc: DateTime.utc(2026, 12, 14, 10),
+        );
+
+    test('metres survive a reopen', () {
+      final active = start();
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        set: carry(),
+        expectedRevision: active.revision,
+      );
+      store.close();
+      store = Store(getObjectBoxModel(), directory: directory.path);
+      repository = ObjectBoxWorkoutRepository(store);
+      final set = repository.getSession('session-1')!.sets.single;
+      expect(set.distanceMeters, 20);
+      expect(set.loadGrams, 60000);
+      expect(set.reps, isNull);
+    });
+
+    test('a change in metres is a real edit, not an exact retry', () {
+      final active = start();
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        set: carry(),
+        expectedRevision: active.revision,
+      );
+      final saved = repository.getSession('session-1')!;
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        set: carry(metres: 40),
+        expectedRevision: saved.revision,
+      );
+      final after = repository.getSession('session-1')!;
+      expect(after.revision, saved.revision + 1);
+      expect(after.sets.single.distanceMeters, 40);
+    });
+  });
+
   test('feel and note round-trip through the record', () {
     start();
     expect(repository.getSession('session-1')!.feel, isNull);

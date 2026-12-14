@@ -474,7 +474,7 @@
     },
     {
       "id": "7:8818928578441733620",
-      "lastPropertyId": "14:8864193905022588765",
+      "lastPropertyId": "15:5900524402003027600",
       "name": "WorkoutSetEntity",
       "properties": [
         {
@@ -551,6 +551,11 @@
           "id": "14:8864193905022588765",
           "name": "dropsText",
           "type": 9
+        },
+        {
+          "id": "15:5900524402003027600",
+          "name": "distanceMeters",
+          "type": 6
         }
       ],
       "relations": []

@@ -572,7 +572,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(7, 8818928578441733620),
     name: 'WorkoutSetEntity',
-    lastPropertyId: const obx_int.IdUid(14, 8864193905022588765),
+    lastPropertyId: const obx_int.IdUid(15, 5900524402003027600),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -659,6 +659,12 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(14, 8864193905022588765),
         name: 'dropsText',
         type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(15, 5900524402003027600),
+        name: 'distanceMeters',
+        type: 6,
         flags: 0,
       ),
     ],
@@ -2386,7 +2392,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final dropsTextOffset = object.dropsText == null
             ? null
             : fbb.writeString(object.dropsText!);
-        fbb.startTable(15);
+        fbb.startTable(16);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, uuidOffset);
         fbb.addOffset(2, exerciseUuidOffset);
@@ -2401,6 +2407,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(11, object.updatedAtMs);
         fbb.addInt64(12, object.durationSeconds);
         fbb.addOffset(13, dropsTextOffset);
+        fbb.addInt64(14, object.distanceMeters);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -2462,6 +2469,11 @@ obx_int.ModelDefinition getObjectBoxModel() {
         );
         final dropsTextParam = const fb.StringReader(asciiOptimization: true)
             .vTableGetNullable(buffer, rootOffset, 30);
+        final distanceMetersParam = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          32,
+        );
         final object = WorkoutSetEntity(
           id: idParam,
           uuid: uuidParam,
@@ -2477,6 +2489,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           completedAtMs: completedAtMsParam,
           updatedAtMs: updatedAtMsParam,
           dropsText: dropsTextParam,
+          distanceMeters: distanceMetersParam,
         );
 
         return object;
@@ -4295,6 +4308,11 @@ class WorkoutSetEntity_ {
   /// See [WorkoutSetEntity.dropsText].
   static final dropsText = obx.QueryStringProperty<WorkoutSetEntity>(
     _entities[6].properties[13],
+  );
+
+  /// See [WorkoutSetEntity.distanceMeters].
+  static final distanceMeters = obx.QueryIntegerProperty<WorkoutSetEntity>(
+    _entities[6].properties[14],
   );
 }
 

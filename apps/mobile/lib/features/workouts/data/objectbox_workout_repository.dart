@@ -178,6 +178,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
               status: workoutSetStatusFromStorage(entry.status),
               reps: entry.reps,
               durationSeconds: entry.durationSeconds,
+              distanceMeters: entry.distanceMeters,
               loadGrams: entry.loadGrams,
               inputUnit: loadUnitFromStorage(entry.inputUnit),
               rpe: entry.rpe,
@@ -424,6 +425,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           prior.status == set.status.name &&
           prior.reps == set.reps &&
           prior.durationSeconds == set.durationSeconds &&
+          prior.distanceMeters == set.distanceMeters &&
           prior.loadGrams == set.loadGrams &&
           prior.inputUnit == set.inputUnit.name &&
           prior.rpe == set.rpe &&
@@ -455,6 +457,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           status: set.status.name,
           reps: set.reps,
           durationSeconds: set.durationSeconds,
+          distanceMeters: set.distanceMeters,
           loadGrams: set.loadGrams,
           inputUnit: set.inputUnit.name,
           rpe: set.rpe,
