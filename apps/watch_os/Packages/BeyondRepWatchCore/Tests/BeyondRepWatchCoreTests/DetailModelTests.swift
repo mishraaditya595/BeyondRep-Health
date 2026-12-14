@@ -21,10 +21,12 @@ final class DetailModelTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
     }
 
-    private func detail(_ metric: Metric, at: String? = nil, watch: WatchHealth? = nil) throws -> DetailModel? {
+    private func detail(
+        _ metric: Metric, at: String? = nil, watch: WatchHealth? = nil, week: WatchWeek? = nil
+    ) throws -> DetailModel? {
         try DetailModel.make(
             metric: metric, journal: journal, now: M.date(at ?? now), timeZone: kolkata, locale: locale,
-            watch: watch)
+            watch: watch, watchWeek: week)
     }
 
     private func localDates(_ model: DetailModel) -> [String] {
@@ -187,5 +189,91 @@ final class DetailModelTests: XCTestCase {
         XCTAssertEqual(model.value, "54")
         XCTAssertEqual(model.usual, 56)
         XCTAssertEqual(model.caption, "Usual 56 bpm")
+    }
+
+    // MARK: The week the watch read itself (amendment 2026-12-14)
+
+    private let ownWeek = WatchWeek(
+        localDate: "2026-10-23",
+        asleepMinutes: ["2026-10-18": 380, "2026-10-21": 410, "2026-10-22": 455, "2026-10-23": 432],
+        stages: SleepStages(deep: 80, core: 240, rem: 90, awake: 22),
+        steps: ["2026-10-17": 7000, "2026-10-20": 11_200, "2026-10-22": 9800])
+
+    func testWithoutThePhoneTheWatchWeekFillsTheSleepScreen() throws {
+        let watch = WatchHealth(localDate: "2026-10-23", asleepMinutes: 432, steps: 3210)
+        let sleep = try XCTUnwrap(try detail(.sleep, watch: watch, week: ownWeek))
+        XCTAssertEqual(sleep.value, "7h 12m")
+        XCTAssertEqual(sleep.week.map { $0.value }, [nil, 380, nil, nil, 410, 455, 432])
+        XCTAssertEqual(sleep.weekAverage, 419)  // (380 + 410 + 455 + 432) / 4
+        XCTAssertEqual(sleep.stages, SleepStages(deep: 80, core: 240, rem: 90, awake: 22))
+        XCTAssertNil(sleep.caption, "the sleep score stays on the phone")
+    }
+
+    func testWithoutThePhoneTheWatchWeekFillsTheStepsScreen() throws {
+        let watch = WatchHealth(localDate: "2026-10-23", steps: 3210)
+        let steps = try XCTUnwrap(try detail(.steps, watch: watch, week: ownWeek))
+        XCTAssertEqual(steps.value, "3,210")
+        XCTAssertEqual(steps.week.map { $0.value }, [7000, nil, nil, 11_200, nil, 9800, 3210])
+        XCTAssertEqual(steps.caption, "So far today")
+    }
+
+    func testTheWatchWeekAloneGivesAScreenWhenTodayHasNoValue() throws {
+        let noLastNight = WatchWeek(
+            localDate: "2026-10-23", asleepMinutes: ["2026-10-22": 455], stages: nil, steps: [:])
+        let sleep = try XCTUnwrap(try detail(.sleep, week: noLastNight))
+        XCTAssertEqual(sleep.value, "—")
+        XCTAssertEqual(sleep.week.map { $0.value }, [nil, nil, nil, nil, nil, 455, nil])
+        XCTAssertNil(sleep.stages)
+        XCTAssertNil(try detail(.steps, week: noLastNight), "nothing to show for steps")
+        XCTAssertNil(try detail(.hrv, week: ownWeek), "the watch week holds no heart values")
+    }
+
+    func testThePhoneWinsEachDayItSentAndTheWatchFillsTheRest() throws {
+        let week: [[String: Any]] = [
+            ["local_date": "2026-10-21", "asleep_minutes": 400, "steps": 12_000],
+            ["local_date": "2026-10-23", "asleep_minutes": 432, "steps": 1200],
+        ]
+        let full: [String: Any] = [
+            "score": 81, "asleep_minutes": 432, "deep_minutes": 70, "core_minutes": 250, "rem_minutes": 95,
+            "awake_minutes": 17,
+        ]
+        try journal.saveHealth(M.health(extra: ["week": week, "sleep": full]))
+        let sleep = try XCTUnwrap(try detail(.sleep, week: ownWeek))
+        XCTAssertEqual(sleep.week.map { $0.value }, [nil, 380, nil, nil, 400, 455, 432])
+        XCTAssertEqual(sleep.stages, SleepStages(deep: 70, core: 250, rem: 95, awake: 17), "the phone's stages")
+        XCTAssertEqual(sleep.caption, "Score 81")
+        let steps = try XCTUnwrap(try detail(.steps, week: ownWeek))
+        XCTAssertEqual(steps.week.map { $0.value }, [7000, nil, nil, 11_200, 12_000, 9800, 1200])
+    }
+
+    func testAPhoneSleepWithoutStagesIsNotGivenTheWatchsStages() throws {
+        try journal.saveHealth(M.health(extra: ["sleep": ["asleep_minutes": 432]]))
+        let sleep = try XCTUnwrap(try detail(.sleep, week: ownWeek))
+        XCTAssertNil(sleep.stages, "the phone's night may be another source's")
+    }
+
+    func testAPhoneSnapshotWithoutSleepUsesTheWatchsStages() throws {
+        let raw: [String: Any] = ["local_date": "2026-10-23", "as_of_utc": "2026-10-23T01:40:00Z", "steps": 1200]
+        try journal.saveHealth(
+            WatchMessage(
+                messageId: M.id(), sentAtUtc: "2026-10-23T01:45:00Z", accountKey: M.keyA,
+                body: .healthSnapshot(localDate: "2026-10-23", raw: raw)))
+        let watch = WatchHealth(localDate: "2026-10-23", asleepMinutes: 432)
+        let sleep = try XCTUnwrap(try detail(.sleep, watch: watch, week: ownWeek))
+        XCTAssertEqual(sleep.value, "7h 12m")
+        XCTAssertEqual(sleep.stages, SleepStages(deep: 80, core: 240, rem: 90, awake: 22))
+    }
+
+    func testAWatchWeekForAnotherDateOrWithoutABindingIsIgnored() throws {
+        let yesterday = WatchWeek(
+            localDate: "2026-10-22", asleepMinutes: ownWeek.asleepMinutes, stages: ownWeek.stages,
+            steps: ownWeek.steps)
+        XCTAssertNil(try detail(.sleep, week: yesterday))
+        let watch = WatchHealth(localDate: "2026-10-23", asleepMinutes: 432)
+        let sleep = try XCTUnwrap(try detail(.sleep, watch: watch, week: yesterday))
+        XCTAssertEqual(sleep.week.map { $0.value }, [nil, nil, nil, nil, nil, nil, 432])
+        XCTAssertNil(sleep.stages)
+        try journal.clearAccount(M.keyA, wipeUnsent: false)
+        XCTAssertNil(try detail(.sleep, week: ownWeek))
     }
 }
