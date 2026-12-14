@@ -370,7 +370,12 @@ void main() {
   });
 
   test('only loggable modes are offered from the catalogue', () {
-    expect(loggableModes, {'reps_load', 'duration'});
+    expect(loggableModes, {
+      'reps_load',
+      'duration',
+      'duration_load',
+      'distance_load',
+    });
     final choices = buildExerciseChoices(
       local: const [],
       catalog: snapshotOf([
@@ -378,9 +383,16 @@ void main() {
         cat('builtin.v1.b', 'B timed', mode: 'duration'),
         cat('builtin.v1.c', 'C reps only', mode: 'reps'),
         cat('builtin.v1.d', 'D timed load', mode: 'duration_load'),
+        cat('builtin.v1.e', 'E carry', mode: 'distance_load'),
+        cat('builtin.v1.f', 'F future', mode: 'future_mode'),
       ]),
     );
-    expect(choices.map((c) => c.id), ['builtin.v1.a', 'builtin.v1.b']);
+    expect(choices.map((c) => c.id), [
+      'builtin.v1.a',
+      'builtin.v1.b',
+      'builtin.v1.d',
+      'builtin.v1.e',
+    ]);
   });
 
   test(

@@ -125,10 +125,15 @@ void main() {
       'Plank',
       mode: 'duration',
     );
-    final carry = catalogExercise(
-      'builtin.v1.carry',
-      'Carry',
+    final hold = catalogExercise(
+      'builtin.v1.hold',
+      'Loaded hold',
       mode: 'duration_load',
+    );
+    final repsOnly = catalogExercise(
+      'builtin.v1.reps-only',
+      'Reps only',
+      mode: 'reps',
     );
     final retired = CatalogExercise(
       id: 'builtin.v1.old',
@@ -146,17 +151,25 @@ void main() {
 
     test('hides non-standalone, retired, unloggable; sorts by name', () {
       final s = snapshotWith(
-        [squat, plank, carry, retired],
+        [squat, plank, hold, repsOnly, retired],
         [
           template('tpl.z', [rx(squat.id)], name: 'Zeta'),
           template('tpl.a', [rx(plank.id, seconds: 30)], name: 'alpha'),
           template('tpl.hidden', [rx(squat.id)], standalone: false),
           template('tpl.old', [rx(squat.id), rx(retired.id)]),
-          template('tpl.carry', [rx(squat.id), rx(carry.id, seconds: 30)]),
+          template('tpl.hold', [
+            rx(squat.id),
+            rx(hold.id, seconds: 30),
+          ], name: 'Hold'),
+          template('tpl.reps', [rx(squat.id), rx(repsOnly.id)]),
           template('tpl.missing', [rx('builtin.v1.nope')]),
         ],
       );
-      expect(browsableTemplates(s).map((t) => t.id), ['tpl.a', 'tpl.z']);
+      expect(browsableTemplates(s).map((t) => t.id), [
+        'tpl.a',
+        'tpl.hold',
+        'tpl.z',
+      ]);
     });
   });
 

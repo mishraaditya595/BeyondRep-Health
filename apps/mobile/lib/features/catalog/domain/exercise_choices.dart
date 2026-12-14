@@ -1,3 +1,4 @@
+import '../../workouts/domain/exercise_measure.dart';
 import '../../workouts/domain/muscles.dart';
 import '../../workouts/domain/non_training.dart';
 import '../../workouts/domain/workout_library_models.dart';
@@ -48,10 +49,10 @@ const _categoryLabels = {
 /// of the seeded exercises.
 String categoryLabel(String category) => _categoryLabels[category] ?? category;
 
-/// Input modes the logger can record today. Catalogue exercises in other
-/// modes (`reps`, `duration_load`) are not offered until timed sets and
-/// bodyweight logging exist, unless the account already has them locally.
-const loggableModes = {'reps_load', 'duration'};
+/// Input modes the logger can record today ([exerciseInputModes]).
+/// Catalogue exercises in other modes (`reps`, or one a later build adds) are
+/// not offered, unless the account already has them locally.
+const loggableModes = exerciseInputModes;
 
 String equipmentLabel(List<String> equipment) =>
     equipment.map((id) => _equipmentLabels[id] ?? id).join(', ');
