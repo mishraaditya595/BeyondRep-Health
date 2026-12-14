@@ -155,6 +155,13 @@ class WatchScreensTest {
     private fun waitForText(text: String) =
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
+    /**
+     * The view model computes its first state as soon as [setUp] builds it, before a test saves
+     * anything, so the screens can still show the sign-in state when a test opens a link. Link
+     * tests start from that state on purpose, so the race happens on every run.
+     */
+    private fun startSignedOut() = compose.waitUntil(5_000) { viewModel.ui.value == WatchUi.Unbound }
+
     // --- Home ---------------------------------------------------------------------------------
 
     @Test
@@ -365,6 +372,7 @@ class WatchScreensTest {
 
     @Test
     fun linkOpensTheRecoveryScreen() {
+        startSignedOut()
         bind(); saveFullHealth()
         savePlans(listOf("Synthetic push day"), today = "Week 1 day 1", training = training())
         viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.RECOVERY)
@@ -378,6 +386,7 @@ class WatchScreensTest {
 
     @Test
     fun trainLinkShowsTheTrainPage() {
+        startSignedOut()
         bind(); saveFullHealth()
         savePlans(listOf("Synthetic push day", "Synthetic pull day"), today = "Week 1 day 1")
         viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.TRAIN)
@@ -388,6 +397,7 @@ class WatchScreensTest {
 
     @Test
     fun energyLinkOpensTheEnergyDetail() {
+        startSignedOut()
         bind(); saveFullHealth()
         viewModel.open(`in`.beyondrep.wear.core.complication.WatchLink.ENERGY)
         showRoot()
