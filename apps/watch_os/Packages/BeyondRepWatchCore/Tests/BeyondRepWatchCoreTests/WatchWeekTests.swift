@@ -165,4 +165,23 @@ final class WatchWeekTests: XCTestCase {
         XCTAssertNil(held.ifCurrent(boundKey: nil))
         XCTAssertEqual(held.ifCurrent(boundKey: M.keyA), week)
     }
+
+    func testTheWeekIsReadAgainOnlyWhenItIsMissingOldOrForAnotherDayOrAccount() {
+        let held = HeldWatchWeek(accountKey: M.keyA, week: week)
+        let readAt = M.date("2026-11-20T09:20:00Z")
+        func due(_ held: HeldWatchWeek?, _ key: String, readAt: Date?, at time: String) -> Bool {
+            HeldWatchWeek.readIsDue(held: held, accountKey: key, readAt: readAt, now: M.date(time), timeZone: utc)
+        }
+        XCTAssertFalse(due(held, M.keyA, readAt: readAt, at: "2026-11-20T09:30:00Z"), "read 10 minutes ago")
+        XCTAssertTrue(due(held, M.keyA, readAt: readAt, at: "2026-11-20T09:35:00Z"), "15 minutes have passed")
+        XCTAssertTrue(due(held, M.keyA, readAt: nil, at: "2026-11-20T09:30:00Z"), "the app just opened")
+        XCTAssertTrue(due(nil, M.keyA, readAt: readAt, at: "2026-11-20T09:30:00Z"), "nothing held")
+        XCTAssertTrue(due(held, M.keyB, readAt: readAt, at: "2026-11-20T09:30:00Z"), "another account")
+        let pastMidnight = M.date("2026-11-20T23:55:00Z")
+        XCTAssertTrue(
+            HeldWatchWeek.readIsDue(
+                held: held, accountKey: M.keyA, readAt: pastMidnight,
+                now: M.date("2026-11-21T00:01:00Z"), timeZone: utc),
+            "a new local day")
+    }
 }
