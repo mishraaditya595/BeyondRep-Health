@@ -49,10 +49,24 @@ const _categoryLabels = {
 /// of the seeded exercises.
 String categoryLabel(String category) => _categoryLabels[category] ?? category;
 
-/// Input modes the logger can record today ([exerciseInputModes]).
+/// First catalogue release whose content uses `duration_load` and
+/// `distance_load`. The Codemagic `supabase-database` job applies migrations
+/// in order, and release 8's migration comes after
+/// `20261215090000_distance_sets_and_carry_modes.sql`, so a live release 8
+/// proves the server accepts distance sets and the new program modes
+/// (ADR-0027).
+const distanceModesRelease = 8;
+
+/// Input modes the logger offers with the cached catalogue at [release]
+/// (null without one): all of [exerciseInputModes] from
+/// [distanceModesRelease], before that only `reps_load` and `duration`, so
+/// nothing this phone logs is refused by a server without the migration.
 /// Catalogue exercises in other modes (`reps`, or one a later build adds) are
 /// not offered, unless the account already has them locally.
-const loggableModes = exerciseInputModes;
+Set<String> loggableModesFor(int? release) =>
+    release != null && release >= distanceModesRelease
+    ? exerciseInputModes
+    : const {'reps_load', 'duration'};
 
 String equipmentLabel(List<String> equipment) =>
     equipment.map((id) => _equipmentLabels[id] ?? id).join(', ');
@@ -128,11 +142,12 @@ List<ExerciseChoice> buildExerciseChoices({
   };
   final choices = <ExerciseChoice>[];
   final fromCatalog = <String>{};
+  final modes = loggableModesFor(catalog?.release);
   for (final exercise
       in catalog?.activeExercises ?? const <CatalogExercise>[]) {
     fromCatalog.add(exercise.id);
     final record = localById[exercise.id];
-    if (record == null && !loggableModes.contains(exercise.mode)) continue;
+    if (record == null && !modes.contains(exercise.mode)) continue;
     choices.add(
       ExerciseChoice(
         id: exercise.id,

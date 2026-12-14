@@ -12,7 +12,9 @@ List<CatalogTemplate> browsableTemplates(CatalogSnapshot snapshot) {
       if (template.standalone &&
           !template.retired &&
           template.exercises.every(
-            (row) => loggableModes.contains(byId[row.exerciseId]?.mode),
+            (row) =>
+                loggableModesFor(snapshot.release)
+                    .contains(byId[row.exerciseId]?.mode),
           ))
         template,
   ];

@@ -12,7 +12,9 @@ List<CatalogProgram> browsablePrograms(CatalogSnapshot snapshot) {
     return template != null &&
         !template.retired &&
         template.exercises.every(
-          (row) => loggableModes.contains(byId[row.exerciseId]?.mode),
+          (row) =>
+              loggableModesFor(snapshot.release)
+                  .contains(byId[row.exerciseId]?.mode),
         );
   }
 

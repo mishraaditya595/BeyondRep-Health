@@ -39,6 +39,7 @@ void main() {
     double textScale = 1,
     Size size = const Size(400, 900),
     double keyboard = 0,
+    Set<String>? modes,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -59,6 +60,7 @@ void main() {
                 context,
                 builder: (sheetContext) => CustomExerciseSheet(
                   existing: existing,
+                  modes: modes ?? loggableModesFor(8),
                   onSave: (name, primary, secondary, equipment, mode) {
                     if (failWith != null) throw failWith!;
                     saved.add(
@@ -274,6 +276,22 @@ void main() {
     for (final label in trackingLabels) {
       expect(find.text(label), findsWidgets, reason: label);
     }
+  });
+
+  testWidgets('before release 8 Tracking offers only reps and time', (
+    tester,
+  ) async {
+    await open(tester, modes: loggableModesFor(7));
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is NsDropdown<String> && w.label == 'Tracking',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Reps and weight'), findsWidgets);
+    expect(find.text('Time'), findsWidgets);
+    expect(find.text('Weight and time'), findsNothing);
+    expect(find.text('Distance'), findsNothing);
   });
 
   for (final (label, mode) in [

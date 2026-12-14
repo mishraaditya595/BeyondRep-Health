@@ -74,6 +74,11 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
     context,
     builder: (_) => CustomExerciseSheet(
       existing: existing,
+      modes: loggableModesFor(
+        safeCatalogState(() => ref.read(catalogStateProvider))
+            .snapshot
+            ?.release,
+      ),
       onSave: (name, primaryMuscles, secondaryMuscles, equipment, mode) {
         ref
             .read(workoutLibraryRepositoryProvider)

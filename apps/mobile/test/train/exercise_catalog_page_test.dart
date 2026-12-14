@@ -336,6 +336,29 @@ void main() {
     expect(find.text('Synthetic curl'), findsOneWidget);
   });
 
+  for (final (release, labels) in [
+    (7, ['Reps and weight', 'Time']),
+    (8, ['Reps and weight', 'Time', 'Weight and time', 'Distance']),
+  ]) {
+    testWidgets('with cached release $release Tracking offers '
+        '${labels.length} ways to log', (tester) async {
+      final state = CatalogState(
+        snapshot: catalogSnapshotOf(snapshot().exercises, release: release),
+        status: CatalogStatus.ready,
+      );
+      await open(tester, state, size: const Size(800, 2000));
+      await tester.tap(find.text('Custom exercise'));
+      await tester.pumpAndSettle();
+      final tracking = find.byWidgetPredicate(
+        (w) => w is NsDropdown<String> && w.label == 'Tracking',
+      );
+      expect(
+        tester.widget<NsDropdown<String>>(tracking).options.map((o) => o.label),
+        labels,
+      );
+    });
+  }
+
   testWidgets('a failed save keeps the sheet and shows the error', (
     tester,
   ) async {
