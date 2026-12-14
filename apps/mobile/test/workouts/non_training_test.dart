@@ -238,6 +238,20 @@ void main() {
       expect(trainingMinutesOf(s), 50);
     });
 
+    test('a timed warm-up set of a training exercise is left out too', () {
+      // Spec default 8: every completed timed warm-up set is subtracted,
+      // also one of a training duration exercise such as a plank.
+      final s = session(
+        [exercise('p', muscle: 'Core', primary: const ['abs'])],
+        [
+          timed('w', 'p', seconds: 120),
+          timed('x', 'p', kind: WorkoutSetKind.working, seconds: 60),
+        ],
+      );
+      expect(isNonTrainingOnly(s), isFalse);
+      expect(trainingMinutesOf(s), 58);
+    });
+
     test('never below zero', () {
       final s = session([exercise('w')], [timed('a', 'w', seconds: 4000)]);
       expect(trainingMinutesOf(s), 0);
