@@ -152,6 +152,34 @@ def non_training_errors(exercises):
     return errors
 
 
+# Mobility exercises that stretch or roll no one muscle: the warm-up, balance
+# drills, knee circles and the massage moves for the foot and shin.
+NO_TARGET_MOBILITY = {
+    "builtin.v1.warm-up",
+    "builtin.v1.single-leg-balance",
+    "builtin.v1.balance-board-stand",
+    "builtin.v1.knee-circle",
+    "builtin.v1.massage-ball-foot-roll",
+    "builtin.v1.massage-stick-shin-roll",
+}
+
+
+def mobility_target_errors(exercises):
+    """Every mobility exercise names 1 to 3 target muscles, except the ones in
+    NO_TARGET_MOBILITY, which name none."""
+    errors = []
+    for ex in exercises:
+        if not is_non_training(ex):
+            continue
+        count = len(ex.get("targetMuscles") or [])
+        if ex["id"] in NO_TARGET_MOBILITY:
+            if count:
+                errors.append(f"{ex['id']}: listed as having no target muscles")
+        elif not 1 <= count <= 3:
+            errors.append(f"{ex['id']}: needs 1 to 3 target muscles, has {count}")
+    return errors
+
+
 def non_training_template_errors(templates, exercises):
     non_training = {ex["id"] for ex in exercises if is_non_training(ex)}
     return [
@@ -246,6 +274,44 @@ class ExerciseStyleTest(unittest.TestCase):
 
     def test_non_training_exercise_rules(self):
         self.assertEqual(non_training_errors(source_exercises()), [])
+
+    def test_mobility_target_count(self):
+        self.assertEqual(mobility_target_errors(source_exercises()), [])
+
+    def test_mobility_without_targets_are_known_exercises(self):
+        by_id = {e["id"]: e for e in source_exercises()}
+        for eid in sorted(NO_TARGET_MOBILITY):
+            with self.subTest(eid):
+                self.assertIn(eid, by_id)
+                self.assertTrue(is_non_training(by_id[eid]))
+                self.assertFalse(by_id[eid].get("targetMuscles"))
+
+    def test_mobility_target_count_rejects_bad_fixtures(self):
+        def ex(eid, targets):
+            row = {"id": eid, "category": "mobility", "targetMuscles": targets}
+            if targets is None:
+                del row["targetMuscles"]
+            return row
+
+        good = [
+            ex("builtin.v1.calf-stretch", ["calves"]),
+            ex("builtin.v1.hip-stretch", ["glutes", "hipFlexors", "adductors"]),
+            ex("builtin.v1.warm-up", None),
+            {"id": "builtin.v1.squat", "category": "squat"},
+        ]
+        self.assertEqual(mobility_target_errors(good), [])
+        cases = {
+            "no targets": ex("builtin.v1.knee-roll", None),
+            "empty targets": ex("builtin.v1.knee-roll", []),
+            "four targets": ex(
+                "builtin.v1.hip-stretch", ["glutes", "hipFlexors", "adductors", "quads"]
+            ),
+            "exempt with targets": ex("builtin.v1.warm-up", ["quads"]),
+        }
+        for label, row in cases.items():
+            with self.subTest(label):
+                errors = mobility_target_errors([row])
+                self.assertTrue(any(row["id"] in e for e in errors), errors)
 
     def test_templates_do_not_use_non_training_exercises(self):
         self.assertEqual(
