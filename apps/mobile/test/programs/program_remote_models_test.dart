@@ -50,4 +50,32 @@ void main() {
       ),
     );
   });
+
+  String? codeFor(Object? mode) {
+    final payload = _full();
+    final workout = (payload['workouts']! as List).first as Map;
+    final row = (workout['exercises']! as List).first as Map;
+    (row['exercise']! as Map)['input_mode'] = mode;
+    try {
+      ProgramRemoteChange.decode(_change(payload));
+      return null;
+    } on ProgramFeedException catch (e) {
+      return e.code;
+    }
+  }
+
+  test('the new loggable modes decode', () {
+    expect(codeFor('duration_load'), isNull);
+    expect(codeFor('distance_load'), isNull);
+  });
+
+  test('a well-formed unknown input mode is newer_schema', () {
+    expect(codeFor('pace'), 'newer_schema');
+  });
+
+  test('timed, reps and malformed input modes are invalid_change', () {
+    for (final mode in ['timed', 'reps', '', 'Distance_Load', 7, null]) {
+      expect(codeFor(mode), 'invalid_change', reason: '$mode');
+    }
+  });
 }

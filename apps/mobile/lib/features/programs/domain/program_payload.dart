@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../workouts/domain/exercise_measure.dart';
 import 'program_models.dart';
 import 'program_routine.dart';
 
@@ -23,6 +24,16 @@ class ProgramTooLargeToBackUp implements Exception {
   @override
   String toString() => programTooBigMessage;
 }
+
+/// A payload whose only fault is an exercise `input_mode` this build does not
+/// know but that is well formed (lowercase letters and underscores, other
+/// than the retired `timed` and the unused `reps`): a later build's mode, so
+/// the feed reports `newer_schema` and an update lifts the pause.
+class NewerProgramInputMode extends FormatException {
+  const NewerProgramInputMode() : super('Program uses a newer input mode');
+}
+
+final _wellFormedMode = RegExp(r'^[a-z_]{1,64}$');
 
 /// Full exercise copy carried by every row, so a restore never depends on the
 /// catalogue being present.
@@ -253,6 +264,7 @@ ProgramSnapshot decodeProgramPayload(Map<String, Object?> json) {
   final workouts = <ProgramWorkoutSnapshot>[];
   final workoutIds = <String>{};
   final rowIds = <String>{};
+  var newerMode = false;
   for (final raw in _list(
     p['workouts'],
     'workouts',
@@ -318,7 +330,16 @@ ProgramSnapshot decodeProgramPayload(Map<String, Object?> json) {
         'is_built_in',
       }, 'exercise snapshot');
       final mode = x['input_mode'];
-      if (mode != 'reps_load' && mode != 'duration') _bad('input_mode');
+      if (!exerciseInputModes.contains(mode)) {
+        if (mode is! String ||
+            mode == 'timed' ||
+            mode == 'reps' ||
+            !_wellFormedMode.hasMatch(mode)) {
+          _bad('input_mode');
+        }
+        // Decoding goes on, so a newer mode never hides another fault.
+        newerMode = true;
+      }
       if (x['is_built_in'] is! bool) _bad('is_built_in');
       rows.add(
         ProgramRowSnapshot(
@@ -410,7 +431,7 @@ ProgramSnapshot decodeProgramPayload(Map<String, Object?> json) {
     if (seen.length != spelling.length) _bad('order misses a workout');
     order = spelled;
   }
-  return ProgramSnapshot(
+  final snapshot = ProgramSnapshot(
     programId: _id(p['program_id'], 'program_id'),
     name: _string(p['name'], 'name', min: 1, max: 100),
     description: _string(p['description'], 'description', max: 1000),
@@ -424,4 +445,6 @@ ProgramSnapshot decodeProgramPayload(Map<String, Object?> json) {
     order: order,
     workouts: workouts,
   );
+  if (newerMode) throw const NewerProgramInputMode();
+  return snapshot;
 }

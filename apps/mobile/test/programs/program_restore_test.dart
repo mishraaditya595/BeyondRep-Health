@@ -1218,6 +1218,43 @@ void main() {
       },
     );
 
+    test(
+      'an older build\'s pause on a carry program lifts and imports it',
+      () async {
+        store.box<ProgramRestoreCursorEntity>().put(
+          ProgramRestoreCursorEntity(
+            ownerAccountId: accountA,
+            blockedCode: 'invalid_change',
+          ),
+        );
+        final payload = jsonDecode(
+          File(
+            '../../contracts/program_backup/v2/fixtures/valid/'
+            'carry_and_sled_rows.json',
+          ).readAsStringSync(),
+        ) as Map<String, Object?>;
+        final id = payload['program_id']! as String;
+        pull.handler = (afterSeq, epoch) async => _page([
+          ProgramRemoteChange.decode({
+            'program_id': id,
+            'server_revision': 1,
+            'change_seq': 3,
+            'deleted': false,
+            'payload': payload,
+          }),
+        ]);
+        await uploader.drain();
+        expect(importer.readCursor().blockedCode, isNull);
+        expect(program(id), isNotNull);
+        final modes = {
+          for (final e in store.box<ExerciseDefinitionEntity>().getAll())
+            e.name: e.inputMode,
+        };
+        expect(modes['Farmer hold'], 'duration_load');
+        expect(modes['Sled push'], 'distance_load');
+      },
+    );
+
     test('a lifted pause keeps the kept-both notices', () async {
       store.box<ProgramRestoreCursorEntity>().put(
         ProgramRestoreCursorEntity(
