@@ -128,6 +128,7 @@ CatalogExercise catalogExercise(
   String group = 'Legs',
   List<String> equipment = const ['barbell', 'bench'],
   List<String> primary = const ['glutes'],
+  List<String> targets = const [],
 }) => CatalogExercise(
   id: id,
   name: name,
@@ -140,6 +141,25 @@ CatalogExercise catalogExercise(
   mode: mode,
   cues: const [],
   retired: false,
+  targetMuscles: targets,
+);
+
+/// A synthetic non-training stretch: mobility, timed, no primary muscles.
+CatalogExercise catalogStretch(
+  String id,
+  String name, {
+  String group = 'Legs',
+  List<String> equipment = const ['foam_roller'],
+  List<String> targets = const ['hamstrings'],
+}) => catalogExercise(
+  id,
+  name,
+  category: 'mobility',
+  mode: 'duration',
+  group: group,
+  equipment: equipment,
+  primary: const [],
+  targets: targets,
 );
 
 CatalogSnapshot catalogSnapshotOf(

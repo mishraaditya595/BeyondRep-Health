@@ -151,10 +151,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
       icon: choice.isCustom ? Icons.edit_note : Icons.fitness_center,
       thumbnail: NsExerciseImage(exerciseId: choice.id, size: 44),
       title: choice.name,
-      subtitle: [
-        choice.muscleGroup,
-        choice.equipment,
-      ].where((s) => s.isNotEmpty).join(' · '),
+      subtitle: exerciseChoiceSubtitle(choice),
       action: FavouriteStar(exerciseId: choice.id),
       trailing: !choice.isCustom
           ? const NsTag('Built-in')
@@ -191,7 +188,7 @@ class _ExerciseCatalogPageState extends ConsumerState<ExerciseCatalogPage> {
     final favourites = ref.watch(favouriteExercisesProvider);
     final all = async.asData?.value ?? const <ExerciseChoice>[];
     final equipmentChoices = equipmentOptions(all);
-    final filter = ExerciseFilter(
+    final filter = exerciseFilterFor(
       group: group,
       equipment: equipmentChoices.contains(equipment) ? equipment : null,
       favouritesOnly: favouritesOnly,

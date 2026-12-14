@@ -2,12 +2,40 @@ import 'package:flutter/material.dart';
 
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
+import '../catalog/domain/exercise_choices.dart';
+import '../catalog/domain/exercise_filter.dart';
+import '../workouts/domain/non_training.dart';
 
 const exerciseGroups = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'];
 
-/// One row: a Favourites chip, an equipment menu chip, then muscle group
-/// chips, shared by the exercise library page and the picker page. A null
-/// value means "All".
+/// The chip, and the bar's group value, for warm-ups, stretches and other
+/// non-training exercises. Exclusive with the muscle group chips.
+const mobilityChip = 'Warm-up & mobility';
+
+/// The [ExerciseFilter] for the bar's [group] value.
+ExerciseFilter exerciseFilterFor({
+  required String? group,
+  String? equipment,
+  bool favouritesOnly = false,
+  Set<String> favourites = const {},
+}) => ExerciseFilter(
+  group: group == mobilityChip ? null : group,
+  mobility: group == mobilityChip,
+  equipment: equipment,
+  favouritesOnly: favouritesOnly,
+  favourites: favourites,
+);
+
+/// A list row's subtitle: a non-training exercise reads "Mobility" in place
+/// of its muscle group.
+String exerciseChoiceSubtitle(ExerciseChoice choice) => [
+  choice.nonTraining ? nonTrainingCategoryLabel : choice.muscleGroup,
+  choice.equipment,
+].where((s) => s.isNotEmpty).join(' · ');
+
+/// One row: a Favourites chip, an equipment menu chip, muscle group chips,
+/// then [mobilityChip], shared by the exercise library page and the picker
+/// page. A null value means "All".
 class ExerciseFilterBar extends StatelessWidget {
   const ExerciseFilterBar({
     required this.group,
@@ -65,7 +93,7 @@ class ExerciseFilterBar extends StatelessWidget {
             selected: group == null,
             onSelected: (_) => onGroup(null),
           ),
-          for (final name in exerciseGroups) ...[
+          for (final name in [...exerciseGroups, mobilityChip]) ...[
             const SizedBox(width: 8),
             NsChip(
               label: name,

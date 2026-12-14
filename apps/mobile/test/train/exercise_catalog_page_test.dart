@@ -623,4 +623,79 @@ void main() {
       findsOneWidget,
     );
   });
+
+  group('non-training exercises', () {
+    Future<void> tapChip(WidgetTester tester, String label) async {
+      final chip = find.widgetWithText(NsChip, label);
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+    }
+
+    CatalogState withStretch() => CatalogState(
+      snapshot: catalogSnapshotOf([
+        catalogExercise('builtin.v1.hip-thrust', 'Hip thrust'),
+        catalogStretch('builtin.v1.hamstring-stretch', 'Hamstring stretch'),
+      ]),
+      status: CatalogStatus.ready,
+    );
+
+    testWidgets('Legs hides a stretch; Warm-up & mobility shows only it', (
+      tester,
+    ) async {
+      await open(tester, withStretch(), size: const Size(800, 2000));
+      expect(find.text('Hamstring stretch'), findsOneWidget);
+
+      await tapChip(tester, 'Legs');
+      expect(find.text('Hamstring stretch'), findsNothing);
+      expect(find.text('Hip thrust'), findsOneWidget);
+
+      await tapChip(tester, 'Warm-up & mobility');
+      expect(find.text('Hamstring stretch'), findsOneWidget);
+      expect(find.text('Hip thrust'), findsNothing);
+      expect(find.text('Sled push'), findsNothing);
+    });
+
+    testWidgets('the row reads Mobility and Foam roller is in the menu', (
+      tester,
+    ) async {
+      await open(tester, withStretch(), size: const Size(800, 2000));
+      expect(find.text('Mobility · Foam roller'), findsOneWidget);
+      expect(find.text('Legs · Foam roller'), findsNothing);
+
+      await tester.tap(find.widgetWithText(NsMenuChip, 'Equipment'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Foam roller'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hamstring stretch'), findsOneWidget);
+      expect(find.text('Hip thrust'), findsNothing);
+    });
+
+    for (final brightness in Brightness.values) {
+      testWidgets('no overflow at text scale 2.0 with the chip on, '
+          '${brightness.name}', (tester) async {
+        await open(
+          tester,
+          withStretch(),
+          brightness: brightness,
+          textScale: 2,
+          size: const Size(390, 844),
+        );
+        final chip = find.widgetWithText(NsChip, 'Warm-up & mobility');
+        await tester.ensureVisible(chip);
+        await tester.pumpAndSettle();
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.widget<NsChip>(chip).selected, isTrue);
+        await tester.scrollUntilVisible(
+          find.text('Hamstring stretch'),
+          200,
+          scrollable: listScrollable,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 }
