@@ -88,8 +88,9 @@ final class WatchWeekTests: XCTestCase {
     }
 
     func testDaysBeforeTheEarliestPermittedSampleDateAreLeftOut() {
-        // The store keeps samples from 2026-11-17 10:00: the night of the 17th (read from noon on
-        // the 16th) and the steps of the 16th and 17th could be partial, so they are left out.
+        // The store keeps samples from 2026-11-17 10:00: the night of the 17th (it starts less
+        // than an hour of session gap after that) and the steps of the 16th and 17th could be
+        // partial, so they are left out.
         let week = WatchHealthDerivation.week(
             sleep: [
                 sample("2026-11-16T23:00:00Z", "2026-11-17T06:00:00Z", .asleepUnspecified),
@@ -102,6 +103,16 @@ final class WatchWeekTests: XCTestCase {
             now: now, timeZone: utc, earliest: M.date("2026-11-17T10:00:00Z"))
         XCTAssertEqual(week.asleepMinutes, ["2026-11-18": 420])
         XCTAssertEqual(week.steps, ["2026-11-18": 5000])
+    }
+
+    func testANightStartingWellAfterTheEarliestDateIsKept() {
+        // The store's earliest date rolls with the clock (here 12:30 on the 17th). The night of
+        // the 18th starts at 23:00 on the 17th, so nothing that could join it is missing, even
+        // though noon on the 17th is earlier.
+        let week = WatchHealthDerivation.week(
+            sleep: [sample("2026-11-17T23:00:00Z", "2026-11-18T06:00:00Z", .asleepUnspecified)],
+            dailySteps: [], now: now, timeZone: utc, earliest: M.date("2026-11-17T12:30:00Z"))
+        XCTAssertEqual(week.asleepMinutes, ["2026-11-18": 420])
     }
 
     func testLastNightsStagesNeedDeepOrRem() {
