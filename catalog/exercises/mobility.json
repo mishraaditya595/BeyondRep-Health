@@ -447,7 +447,7 @@
     "secondaryMuscles": [],
     "targetMuscles": [
       "glutes",
-      "hipFlexors"
+      "adductors"
     ],
     "equipment": [
       "bodyweight"
@@ -566,7 +566,7 @@
     "id": "builtin.v1.side-to-side-leg-swing",
     "name": "Side-to-side leg swing",
     "aliases": [
-      "Side leg raises",
+      "Standing side leg raises",
       "Lateral leg swing"
     ],
     "muscleGroup": "Legs",
@@ -944,7 +944,7 @@
     "id": "builtin.v1.lying-leg-crossover",
     "name": "Lying leg crossover",
     "aliases": [
-      "Windmills"
+      "Lying windmills"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [],
@@ -1152,7 +1152,7 @@
   },
   {
     "id": "builtin.v1.supported-one-arm-hang",
-    "name": "Supported one-arm hang",
+    "name": "One-arm hanging lat stretch",
     "aliases": [
       "One-handed hang"
     ],
@@ -1782,8 +1782,10 @@
   },
   {
     "id": "builtin.v1.exercise-ball-pyramid",
-    "name": "Exercise ball pyramid",
-    "aliases": [],
+    "name": "Exercise ball back stretch",
+    "aliases": [
+      "Pyramid"
+    ],
     "muscleGroup": "Full body",
     "primaryMuscles": [],
     "secondaryMuscles": [],

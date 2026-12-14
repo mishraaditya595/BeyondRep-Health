@@ -3383,11 +3383,10 @@
     "aliases": [],
     "muscleGroup": "Core",
     "primaryMuscles": [
-      "abs"
-    ],
-    "secondaryMuscles": [
+      "abs",
       "hipFlexors"
     ],
+    "secondaryMuscles": [],
     "equipment": [
       "bodyweight"
     ],
