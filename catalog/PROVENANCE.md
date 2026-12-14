@@ -44,13 +44,22 @@
   muscle assignment added in release 8, including the loaded holds and
   strongman lifts, is original BeyondRep writing.
 
+## Coverage checklist (release 9)
+
+- Free Exercise DB, github.com/yuhonas/free-exercise-db, Unlicense, used the
+  same way for the carry, sled, yoke and rowing machine rows release 8 left
+  for distance logging: only as a checklist of which movements exist, read as
+  data and never committed. Every exercise name, alias, cue and muscle
+  assignment added in release 9 (the carries, sleds, sprints and rowing
+  machine) is original BeyondRep writing.
+
 ## Exercise drawings (ADR-0025)
 
 - Free Exercise DB, github.com/yuhonas/free-exercise-db, Unlicense (public
   domain), commit `1932bd844ae839ec2d9bcdc95be43f49636ee0d4`. The two drawings
   per exercise are re-encoded (360 px WebP) and hosted in Supabase Storage, not
   in this repository. `catalog/images/mapping.json` records which drawing
-  belongs to which exercise; 565 of the 648 exercises (release 8) have one.
+  belongs to which exercise; 574 of the 668 exercises (release 9) have one.
 - The dataset does not document the original artist of the drawings; its
   public-domain status is the upstream maintainer's claim, accepted by the
   owner on 2026-12-11. No text from the dataset is used.

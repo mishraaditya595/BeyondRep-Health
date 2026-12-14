@@ -745,6 +745,7 @@ void main() {
         '20261208120000_catalog_release_6.sql',
         '20261215100000_catalog_release_7.sql',
         '20261215110000_catalog_release_8.sql',
+        '20261215120000_catalog_release_9.sql',
       ]) {
         final sql = File('../../supabase/migrations/$file').readAsStringSync();
         final start = sql.indexOf(r'$catalog$') + r'$catalog$'.length;
@@ -948,6 +949,44 @@ void main() {
       late final CatalogSnapshot old;
       expect(() => old = frozen.parseCatalogSnapshot(json), returnsNormally);
       expect(old.exercises, hasLength(snapshot.exercises.length));
+    });
+
+    test('release 9: distance exercises show here, and an older build '
+        'reports it as a newer schema', () {
+      final sql = File(
+        '../../supabase/migrations/20261215120000_catalog_release_9.sql',
+      ).readAsStringSync();
+      final start = sql.indexOf(r'$catalog$') + r'$catalog$'.length;
+      final end = sql.indexOf(r'$catalog$', start);
+      final json = jsonDecode(sql.substring(start, end));
+      final snapshot = parseCatalogSnapshot(json);
+      expect(snapshot.release, 9);
+      expect(snapshot.schemaVersion, 3);
+      expect(snapshot.minAppCatalogSchema, 3);
+      expect(snapshot.exercises.where((e) => e.retired), isEmpty);
+      final distance = snapshot.exercises.where(
+        (e) => e.mode == 'distance_load',
+      );
+      expect(distance, hasLength(20));
+      expect(
+        snapshot.exercises.where((e) => e.mode == 'duration_load'),
+        hasLength(10),
+      );
+      // Templates never prescribe a distance exercise.
+      final distanceIds = {for (final e in distance) e.id};
+      for (final template in snapshot.templates) {
+        for (final row in template.exercises) {
+          expect(distanceIds, isNot(contains(row.exerciseId)));
+        }
+      }
+      // The build before carry, sled and sprint logging refuses it as a
+      // newer schema and keeps release 8 ("Update BeyondRep").
+      expect(
+        () => frozen.parseCatalogSnapshot(json),
+        throwsA(
+          isA<CatalogFormatException>().having((e) => e.code, 'code', 'schema'),
+        ),
+      );
     });
 
     test('older builds hide every mobility row and still accept the '
