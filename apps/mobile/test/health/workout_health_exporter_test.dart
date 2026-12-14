@@ -170,6 +170,37 @@ void main() {
     });
 
     test(
+      'a strength workout with sled sets is written with no distance',
+      () async {
+        final s = session(1);
+        store.box<WorkoutExerciseEntity>().put(
+          WorkoutExerciseEntity(
+            uuid: 'sled-e',
+            sessionUuid: s.uuid,
+            nameSnapshot: 'Sled push',
+            position: 0,
+          ),
+        );
+        store.box<WorkoutSetEntity>().put(
+          WorkoutSetEntity(
+            uuid: 'sled-s',
+            exerciseUuid: 'sled-e',
+            position: 0,
+            status: 'completed',
+            distanceMeters: 40,
+            loadGrams: 120000,
+            completedAtMs: s.completedAtMs,
+            updatedAtMs: 1,
+          ),
+        );
+        await exporter().runPass();
+        expect(receipt(1)!.state, 'confirmed');
+        expect(writer.writes.single.activity, isNull);
+        expect(writer.writtenDistances, [null]);
+      },
+    );
+
+    test(
       'a deleted activity is removed by its receipt, not its kind',
       () async {
         final s = session(
