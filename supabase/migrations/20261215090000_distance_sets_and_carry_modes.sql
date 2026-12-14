@@ -446,4 +446,163 @@ $function$
 revoke all on function northstar_private.validate_workout_v1(uuid,jsonb)
   from public,anon,authenticated;
 
+-- Programs: an exercise snapshot's `input_mode` may also be `duration_load`
+-- (weighted holds and carries for time) or `distance_load` (carries, sleds,
+-- sprints), shared by the v1 and v2 program validators. Replaces
+-- validate_program_workouts as defined in 20261130100000_program_routine_v2.sql;
+-- only the accepted input modes change (and `create` becomes
+-- `create or replace`). A distance_load row carries sets and rest only; the
+-- phone enforces that, the server rules for targets are unchanged.
+create or replace function northstar_private.validate_program_workouts(p_workouts jsonb)
+returns void language plpgsql set search_path = ''
+as $validate$
+declare
+ v_w jsonb;
+ v_r jsonb;
+ v_x jsonb;
+ v_m jsonb;
+ v_workout_ids text[] := array[]::text[];
+ v_row_ids text[] := array[]::text[];
+ v_allowed_workout text[] := array['workout_id','name','description','exercises'];
+ v_allowed_row text[] := array['row_id','position','target_sets','target_reps_min',
+   'target_reps_max','target_duration_seconds','rest_seconds','notes','exercise'];
+ v_allowed_exercise text[] := array['exercise_id','name','muscle_group','equipment',
+   'movement_category','input_mode','primary_muscles','secondary_muscles','is_built_in'];
+begin
+ if p_workouts is null or pg_catalog.jsonb_typeof(p_workouts) <> 'array'
+    or pg_catalog.jsonb_array_length(p_workouts) not between 0 and 30 then
+   raise exception 'invalid program values' using errcode = '22023';
+ end if;
+
+ for v_w in select value from pg_catalog.jsonb_array_elements(p_workouts) loop
+   if pg_catalog.jsonb_typeof(v_w) <> 'object'
+      or not (v_w ?& v_allowed_workout)
+      or exists(select 1 from pg_catalog.jsonb_object_keys(v_w) k
+                where k <> all(v_allowed_workout)) then
+     raise exception 'missing or unsupported workout fields' using errcode = '22023';
+   end if;
+   if pg_catalog.jsonb_typeof(v_w->'workout_id') <> 'string'
+      or pg_catalog.jsonb_typeof(v_w->'name') <> 'string'
+      or pg_catalog.length(v_w->>'name') not between 1 and 100
+      or pg_catalog.jsonb_typeof(v_w->'description') <> 'string'
+      or pg_catalog.length(v_w->>'description') > 1000
+      or pg_catalog.jsonb_typeof(v_w->'exercises') <> 'array'
+      or pg_catalog.jsonb_array_length(v_w->'exercises') not between 1 and 100
+   then
+     raise exception 'invalid workout values' using errcode = '22023';
+   end if;
+   if (v_w->>'workout_id') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' then
+     raise exception 'invalid workout id' using errcode = '22023';
+   end if;
+   perform (v_w->>'workout_id')::uuid;
+   if pg_catalog.lower(v_w->>'workout_id') = any (v_workout_ids) then
+     raise exception 'duplicate workout ID' using errcode = '22023';
+   end if;
+   v_workout_ids := pg_catalog.array_append(v_workout_ids, pg_catalog.lower(v_w->>'workout_id'));
+
+   for v_r in select value from pg_catalog.jsonb_array_elements(v_w->'exercises') loop
+     if pg_catalog.jsonb_typeof(v_r) <> 'object'
+        or not (v_r ?& v_allowed_row)
+        or exists(select 1 from pg_catalog.jsonb_object_keys(v_r) k
+                  where k <> all(v_allowed_row)) then
+       raise exception 'missing or unsupported exercise row fields' using errcode = '22023';
+     end if;
+     if pg_catalog.jsonb_typeof(v_r->'row_id') <> 'string'
+        or pg_catalog.jsonb_typeof(v_r->'position') <> 'number'
+        or (v_r->>'position') !~ '^[0-9]{1,5}$'
+        or (v_r->>'position')::integer > 10000
+        or pg_catalog.jsonb_typeof(v_r->'target_sets') <> 'number'
+        or (v_r->>'target_sets') !~ '^[0-9]{1,2}$'
+        or (v_r->>'target_sets')::integer not between 1 and 30
+        or pg_catalog.jsonb_typeof(v_r->'notes') <> 'string'
+        or pg_catalog.length(v_r->>'notes') > 1000
+        or pg_catalog.jsonb_typeof(v_r->'exercise') <> 'object'
+     then
+       raise exception 'invalid exercise row values' using errcode = '22023';
+     end if;
+     if (v_r->>'row_id') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' then
+       raise exception 'invalid row id' using errcode = '22023';
+     end if;
+     perform (v_r->>'row_id')::uuid;
+     if pg_catalog.lower(v_r->>'row_id') = any (v_row_ids) then
+       raise exception 'duplicate row ID' using errcode = '22023';
+     end if;
+     v_row_ids := pg_catalog.array_append(v_row_ids, pg_catalog.lower(v_r->>'row_id'));
+
+     -- Nullable bounded integers: present as number or null.
+     if (pg_catalog.jsonb_typeof(v_r->'target_reps_min') not in ('number','null')
+         or (pg_catalog.jsonb_typeof(v_r->'target_reps_min') = 'number'
+             and ((v_r->>'target_reps_min') !~ '^[0-9]{1,5}$'
+                  or (v_r->>'target_reps_min')::integer not between 1 and 1000)))
+        or (pg_catalog.jsonb_typeof(v_r->'target_reps_max') not in ('number','null')
+         or (pg_catalog.jsonb_typeof(v_r->'target_reps_max') = 'number'
+             and ((v_r->>'target_reps_max') !~ '^[0-9]{1,5}$'
+                  or (v_r->>'target_reps_max')::integer not between 1 and 1000)))
+        or (pg_catalog.jsonb_typeof(v_r->'target_duration_seconds') not in ('number','null')
+         or (pg_catalog.jsonb_typeof(v_r->'target_duration_seconds') = 'number'
+             and ((v_r->>'target_duration_seconds') !~ '^[0-9]{1,5}$'
+                  or (v_r->>'target_duration_seconds')::integer not between 1 and 3600)))
+        or (pg_catalog.jsonb_typeof(v_r->'rest_seconds') not in ('number','null')
+         or (pg_catalog.jsonb_typeof(v_r->'rest_seconds') = 'number'
+             and ((v_r->>'rest_seconds') !~ '^[0-9]{1,5}$'
+                  or (v_r->>'rest_seconds')::integer > 3600)))
+     then
+       raise exception 'invalid prescription values' using errcode = '22023';
+     end if;
+     if pg_catalog.jsonb_typeof(v_r->'target_reps_min') = 'number'
+        and pg_catalog.jsonb_typeof(v_r->'target_reps_max') = 'number'
+        and (v_r->>'target_reps_max')::integer < (v_r->>'target_reps_min')::integer then
+       raise exception 'reps maximum below minimum' using errcode = '22023';
+     end if;
+     if pg_catalog.jsonb_typeof(v_r->'target_duration_seconds') = 'number'
+        and (pg_catalog.jsonb_typeof(v_r->'target_reps_min') = 'number'
+             or pg_catalog.jsonb_typeof(v_r->'target_reps_max') = 'number') then
+       raise exception 'row has both reps and duration' using errcode = '22023';
+     end if;
+
+     v_x := v_r->'exercise';
+     if not (v_x ?& v_allowed_exercise)
+        or exists(select 1 from pg_catalog.jsonb_object_keys(v_x) k
+                  where k <> all(v_allowed_exercise)) then
+       raise exception 'missing or unsupported exercise snapshot fields' using errcode = '22023';
+     end if;
+     if pg_catalog.jsonb_typeof(v_x->'exercise_id') <> 'string'
+        or pg_catalog.length(v_x->>'exercise_id') not between 1 and 128
+        or pg_catalog.jsonb_typeof(v_x->'name') <> 'string'
+        or pg_catalog.length(v_x->>'name') not between 1 and 100
+        or pg_catalog.jsonb_typeof(v_x->'muscle_group') <> 'string'
+        or pg_catalog.length(v_x->>'muscle_group') > 64
+        or pg_catalog.jsonb_typeof(v_x->'equipment') <> 'string'
+        or pg_catalog.length(v_x->>'equipment') > 64
+        or pg_catalog.jsonb_typeof(v_x->'movement_category') <> 'string'
+        or pg_catalog.length(v_x->>'movement_category') > 64
+        or pg_catalog.jsonb_typeof(v_x->'input_mode') <> 'string'
+        or v_x->>'input_mode' not in ('reps_load','duration','duration_load','distance_load')
+        or pg_catalog.jsonb_typeof(v_x->'is_built_in') <> 'boolean'
+        or pg_catalog.jsonb_typeof(v_x->'primary_muscles') <> 'array'
+        or pg_catalog.jsonb_array_length(v_x->'primary_muscles') > 12
+        or pg_catalog.jsonb_typeof(v_x->'secondary_muscles') <> 'array'
+        or pg_catalog.jsonb_array_length(v_x->'secondary_muscles') > 12
+     then
+       raise exception 'invalid exercise snapshot values' using errcode = '22023';
+     end if;
+     for v_m in select value from pg_catalog.jsonb_array_elements(
+          (v_x->'primary_muscles') || (v_x->'secondary_muscles')) loop
+       if pg_catalog.jsonb_typeof(v_m) <> 'string'
+          or pg_catalog.length(v_m #>> '{}') > 64 then
+         raise exception 'invalid muscle value' using errcode = '22023';
+       end if;
+     end loop;
+   end loop;
+ end loop;
+exception
+ when invalid_text_representation or numeric_value_out_of_range
+      or invalid_datetime_format or datetime_field_overflow
+ then
+   raise exception 'invalid numeric or UUID value' using errcode = '22023';
+end;
+$validate$;
+revoke all on function northstar_private.validate_program_workouts(jsonb)
+ from public, anon, authenticated;
+
 commit;
