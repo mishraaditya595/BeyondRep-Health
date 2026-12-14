@@ -32,5 +32,7 @@ void main() {
     expect(rowTargetsLabel(row(sets: 1, min: 1, max: 1)), '1 set × 1 rep');
     expect(rowTargetsLabel(row(sets: 4, min: 8)), '4 sets × 8 reps');
     expect(rowTargetsLabel(row(sets: 3, seconds: 30)), '3 sets × 30 s');
+    // A distance row carries sets and rest only.
+    expect(rowTargetsLabel(row(sets: 3, rest: 90)), '3 sets · rest 1:30');
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/design/exercise_image.dart';
 import '../../core/design/dialogs.dart';
 import '../../core/design/inputs.dart';
+import '../workouts/domain/exercise_measure.dart';
 import '../workouts/domain/workout_library_models.dart';
 import 'row_targets_sheet.dart';
 
@@ -20,14 +21,15 @@ final class ExerciseSwapRequested extends ExerciseSheetResult {}
 
 final class ExerciseRemoveRequested extends ExerciseSheetResult {}
 
-/// Sets, reps (or seconds), rest, note, Swap and Remove for one exercise row.
+/// Sets, reps (or seconds; neither for a distance row), rest, note, Swap and
+/// Remove for one exercise row.
 /// Dismissing keeps what was changed (as [ExerciseEdited]); null when nothing
 /// changed.
 Future<ExerciseSheetResult?> showExerciseSheet(
   BuildContext context, {
   required String exerciseName,
   required PlanExerciseRecord row,
-  required bool timed,
+  required ExerciseMeasure measure,
   required bool canSwap,
 }) async {
   final holder = _EditHolder();
@@ -37,7 +39,7 @@ Future<ExerciseSheetResult?> showExerciseSheet(
     builder: (_) => _ExerciseSheetBody(
       name: exerciseName,
       row: row,
-      timed: timed,
+      measure: measure,
       canSwap: canSwap,
       holder: holder,
     ),
@@ -60,7 +62,7 @@ class _ExerciseSheetBody extends StatefulWidget {
   const _ExerciseSheetBody({
     required this.name,
     required this.row,
-    required this.timed,
+    required this.measure,
     required this.canSwap,
     required this.holder,
   });
@@ -68,7 +70,7 @@ class _ExerciseSheetBody extends StatefulWidget {
   final _EditHolder holder;
   final String name;
   final PlanExerciseRecord row;
-  final bool timed;
+  final ExerciseMeasure measure;
   final bool canSwap;
 
   @override
@@ -88,11 +90,15 @@ class _ExerciseSheetBodyState extends State<_ExerciseSheetBody> {
   /// A row saved without rest keeps none until the person changes it.
   late bool _restSet = widget.row.restSeconds != null;
 
+  bool get _reps => widget.measure == ExerciseMeasure.reps;
+
   ExerciseEdited _current() => ExerciseEdited((
     sets: _sets,
-    repsMin: widget.timed ? null : _min,
-    repsMax: widget.timed ? null : _max,
-    durationSeconds: widget.timed ? _seconds : null,
+    repsMin: _reps ? _min : null,
+    repsMax: _reps ? _max : null,
+    durationSeconds: widget.measure == ExerciseMeasure.seconds
+        ? _seconds
+        : null,
     restSeconds: _restSet ? _rest : null,
   ), _note.text.trim());
 
@@ -143,7 +149,7 @@ class _ExerciseSheetBodyState extends State<_ExerciseSheetBody> {
           max: 30,
           onChanged: (v) => setState(() => _sets = v),
         ),
-        if (widget.timed)
+        if (widget.measure == ExerciseMeasure.seconds)
           NsStepper(
             label: 'Seconds',
             value: _seconds,
@@ -152,7 +158,7 @@ class _ExerciseSheetBodyState extends State<_ExerciseSheetBody> {
             step: 5,
             onChanged: (v) => setState(() => _seconds = v),
           )
-        else ...[
+        else if (_reps) ...[
           NsStepper(
             label: 'Fewest reps',
             value: _min,

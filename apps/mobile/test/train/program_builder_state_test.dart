@@ -59,6 +59,21 @@ void main() {
     expect(draft.workouts.last.name, 'W29');
   });
 
+  test('addExercises: loaded time is 3 x 30 s, distance 3 sets only', () {
+    final draft = blank().addWorkout('Carry').addExercises(0, [
+      exercise('hold', mode: 'duration_load'),
+      exercise('farmer', mode: 'distance_load'),
+    ]);
+    final [hold, farmer] = draft.workouts[0].rows;
+    expect(hold.targetSets, 3);
+    expect(hold.targetDurationSeconds, 30);
+    expect([hold.targetRepsMin, hold.targetRepsMax], [null, null]);
+    expect(farmer.targetSets, 3);
+    expect(farmer.targetDurationSeconds, isNull);
+    expect([farmer.targetRepsMin, farmer.targetRepsMax], [null, null]);
+    expect(farmer.restSeconds, 90);
+  });
+
   test('addExercises uses 3 x 8-12 rest 90, and 3 x 30 s for timed', () {
     final draft = blank().addWorkout('Pull').addExercises(0, [
       exercise('row'),

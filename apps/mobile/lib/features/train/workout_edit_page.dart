@@ -16,6 +16,7 @@ import '../catalog/domain/exercise_choices.dart';
 import '../catalog/domain/exercise_swap.dart';
 import '../programs/domain/program_models.dart';
 import '../workouts/data/objectbox_workout_library_repository.dart';
+import '../workouts/domain/exercise_measure.dart';
 import '../workouts/domain/workout_library_models.dart';
 import 'exercise_picker_sheet.dart';
 import 'exercise_sheet.dart';
@@ -91,10 +92,15 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
   String _exerciseName(PlanExerciseRecord row) =>
       _definitions[row.exerciseUuid]?.name ?? 'Exercise';
 
-  bool _timed(PlanExerciseRecord row) =>
-      _definitions[row.exerciseUuid]?.inputMode == 'duration' ||
-      (_definitions[row.exerciseUuid] == null &&
-          row.targetDurationSeconds != null);
+  /// What the row's exercise is logged in; a definition missing on this
+  /// device falls back to a seconds target.
+  ExerciseMeasure _measure(PlanExerciseRecord row) {
+    final definition = _definitions[row.exerciseUuid];
+    if (definition != null) return measureForMode(definition.inputMode);
+    return row.targetDurationSeconds != null
+        ? ExerciseMeasure.seconds
+        : ExerciseMeasure.reps;
+  }
 
   CatalogSnapshot? get _snapshot =>
       safeCatalogState(() => ref.read(catalogStateProvider)).snapshot;
@@ -263,7 +269,7 @@ class _WorkoutEditPageState extends ConsumerState<WorkoutEditPage> {
       context,
       exerciseName: _exerciseName(row),
       row: row,
-      timed: _timed(row),
+      measure: _measure(row),
       canSwap: subject != null,
     );
     if (result == null || !mounted) return;

@@ -1,6 +1,7 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/features/train/exercise_sheet.dart';
 import 'package:beyondrep/features/train/row_targets_sheet.dart';
+import 'package:beyondrep/features/workouts/domain/exercise_measure.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,7 +32,7 @@ void main() {
   Future<void> open(
     WidgetTester tester,
     PlanExerciseRecord row, {
-    bool timed = false,
+    ExerciseMeasure measure = ExerciseMeasure.reps,
     bool canSwap = true,
     double textScale = 1,
     Size size = const Size(390, 1600),
@@ -56,7 +57,7 @@ void main() {
                   context,
                   exerciseName: 'Move',
                   row: row,
-                  timed: timed,
+                  measure: measure,
                   canSwap: canSwap,
                 ),
                 child: const Text('open'),
@@ -111,12 +112,32 @@ void main() {
     await open(
       tester,
       _row(min: null, max: null, seconds: 3600, rest: 0),
-      timed: true,
+      measure: ExerciseMeasure.seconds,
     );
     await tap(tester, 'Decrease Seconds');
     await done(tester);
     expect(targets().durationSeconds, 3595);
     expect(targets().restSeconds, 0);
+  });
+
+  testWidgets('a distance row asks for sets and rest only', (tester) async {
+    await open(
+      tester,
+      _row(min: null, max: null, rest: 90),
+      measure: ExerciseMeasure.metres,
+    );
+    expect(find.text('Sets'), findsOneWidget);
+    expect(find.text('Rest'), findsOneWidget);
+    expect(find.text('Fewest reps'), findsNothing);
+    expect(find.text('Most reps'), findsNothing);
+    expect(find.text('Seconds'), findsNothing);
+    await tap(tester, 'Increase Sets');
+    await done(tester);
+    expect(targets().sets, 4);
+    expect(targets().repsMin, isNull);
+    expect(targets().repsMax, isNull);
+    expect(targets().durationSeconds, isNull);
+    expect(targets().restSeconds, 90);
   });
 
   testWidgets('Done returns edited targets and the trimmed note', (

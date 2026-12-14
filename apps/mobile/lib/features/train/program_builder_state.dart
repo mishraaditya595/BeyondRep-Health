@@ -1,5 +1,6 @@
 import '../../core/ids/uuid_factory.dart';
 import '../programs/domain/program_models.dart';
+import '../workouts/domain/exercise_measure.dart';
 import '../workouts/domain/workout_library_models.dart';
 
 /// One workout the builder holds: a program-owned plan and its rows.
@@ -188,22 +189,26 @@ class ProgramBuilderDraft {
     return _copy(workouts: list);
   }
 
-  /// Appends [exercises] with the usual targets: 3 x 8-12, or 3 x 30 s for a
-  /// timed exercise, rest 90 s.
+  /// Appends [exercises] with the usual targets: 3 x 8-12, 3 x 30 s for a
+  /// timed exercise (loaded or not), or 3 sets for a distance exercise, which
+  /// has no distance target; rest 90 s.
   ProgramBuilderDraft addExercises(int i, List<ExerciseRecord> exercises) =>
       _setWorkout(i, (w) {
         final rows = [...w.rows];
         for (final e in exercises) {
-          final timed = e.inputMode == 'duration';
+          final measure = measureForMode(e.inputMode);
+          final reps = measure == ExerciseMeasure.reps;
           rows.add(
             PlanExerciseRecord(
               uuid: _ids.newId(),
               exerciseUuid: e.uuid,
               position: rows.length,
               targetSets: 3,
-              targetRepsMin: timed ? null : 8,
-              targetRepsMax: timed ? null : 12,
-              targetDurationSeconds: timed ? 30 : null,
+              targetRepsMin: reps ? 8 : null,
+              targetRepsMax: reps ? 12 : null,
+              targetDurationSeconds: measure == ExerciseMeasure.seconds
+                  ? 30
+                  : null,
               restSeconds: 90,
             ),
           );

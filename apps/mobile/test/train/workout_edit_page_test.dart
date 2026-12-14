@@ -232,6 +232,68 @@ void main() {
     expect(find.text('open'), findsOneWidget);
   });
 
+  testWidgets('a distance row edits sets and rest only, loaded time seconds', (
+    tester,
+  ) async {
+    final library = ObjectBoxWorkoutLibraryRepository(store);
+    for (final (id, mode) in [
+      ('custom-sled', 'distance_load'),
+      ('custom-hold', 'duration_load'),
+    ]) {
+      library.saveCustomExercise(
+        uuid: id,
+        name: id == 'custom-sled' ? 'Sled push' : 'Weighted plank',
+        primaryMuscles: const ['quads'],
+        equipment: 'Other',
+        mode: mode,
+      );
+    }
+    seed(
+      workouts: [
+        RoutineWorkoutDraft(
+          planUuid: _id(1),
+          name: 'Conditioning',
+          description: '',
+          rows: [
+            PlanExerciseRecord(
+              uuid: _id(101),
+              exerciseUuid: 'custom-sled',
+              position: 0,
+              targetSets: 3,
+              restSeconds: 90,
+            ),
+            PlanExerciseRecord(
+              uuid: _id(102),
+              exerciseUuid: 'custom-hold',
+              position: 1,
+              targetSets: 3,
+              targetDurationSeconds: 30,
+              restSeconds: 90,
+            ),
+          ],
+        ),
+      ],
+    );
+    await pump(tester, plan: _id(1));
+    expect(find.text('3 sets · rest 1:30'), findsOneWidget);
+    expect(find.text('3 sets × 30 s · rest 1:30'), findsOneWidget);
+    await tapText(tester, 'Sled push');
+    expect(find.text('Fewest reps'), findsNothing);
+    expect(find.text('Seconds'), findsNothing);
+    await tapTip(tester, 'Increase Sets');
+    await tapText(tester, 'Done');
+    expect(find.text('4 sets · rest 1:30'), findsOneWidget);
+    await tapText(tester, 'Weighted plank');
+    expect(find.text('Seconds'), findsOneWidget);
+    expect(find.text('Fewest reps'), findsNothing);
+    await tapText(tester, 'Done');
+    await tapText(tester, 'Save');
+    final sled = repo().programPlans(_programId).single.exercises.first;
+    expect(sled.targetSets, 4);
+    expect(sled.targetRepsMin, isNull);
+    expect(sled.targetDurationSeconds, isNull);
+  });
+
   testWidgets('a dismissed sheet keeps its edit and Save writes it', (
     tester,
   ) async {
