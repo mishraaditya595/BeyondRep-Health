@@ -247,22 +247,63 @@ void main() {
         expect(l.single.minutes, 50);
       });
 
-      test('an outside workout during a stretch-only session still counts', () {
-        final outside = OutsideWorkout(
-          id: 'o',
-          kind: OutsideWorkoutKind.running,
-          start: DateTime.utc(2026, 3, 1, 10),
-          end: DateTime.utc(2026, 3, 1, 10, 45),
-          source: 'x',
-        );
+      test('an outside workout during a stretch-only session adds no load', () {
+        // Most likely the same stretch recorded by another app: the
+        // stretch-only session absorbs it, as in the history view.
         final l = trainingLoadSessions(
           [
             logged([stretch], [warmUp]),
           ],
-          [outside],
+          [
+            OutsideWorkout(
+              id: 'o',
+              kind: OutsideWorkoutKind.running,
+              start: DateTime.utc(2026, 3, 1, 10),
+              end: DateTime.utc(2026, 3, 1, 10, 45),
+              source: 'x',
+            ),
+          ],
+        );
+        expect(l, isEmpty);
+      });
+
+      test('an outside workout overlapping nothing still adds load', () {
+        final l = trainingLoadSessions(
+          [
+            logged([stretch], [warmUp]),
+          ],
+          [
+            OutsideWorkout(
+              id: 'o',
+              kind: OutsideWorkoutKind.running,
+              start: DateTime.utc(2026, 3, 1, 14),
+              end: DateTime.utc(2026, 3, 1, 14, 45),
+              source: 'x',
+            ),
+          ],
         );
         expect(l.single.minutes, 45);
         expect(l.single.intensity, 0.7);
+      });
+
+      test('an outside workout during a lift session still merges into it', () {
+        final l = trainingLoadSessions(
+          [
+            logged([bench], [pressed]),
+          ],
+          [
+            OutsideWorkout(
+              id: 'o',
+              kind: OutsideWorkoutKind.running,
+              start: DateTime.utc(2026, 3, 1, 10),
+              end: DateTime.utc(2026, 3, 1, 10, 45),
+              source: 'x',
+            ),
+          ],
+        );
+        expect(l.single.start, DateTime.utc(2026, 3, 1, 10));
+        expect(l.single.minutes, 60);
+        expect(l.single.intensity, 0.8);
       });
     });
 

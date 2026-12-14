@@ -70,7 +70,7 @@
 
 **Files:** `non_training.dart`, `training_load.dart`, `health_overview.dart`, `energy_tuning.dart`, `training_insights.dart`, tests (plus regression tests in recovery, history summary, session stats and exercise performance).
 
-- [ ] Failing tests: stretch-only session adds no load; mixed session minutes exclude warm-up seconds; overlapping outside workout still counts; energy tuning ignores stretch-only sessions; insights' first workout skips them.
+- [ ] Failing tests: stretch-only session adds no load; mixed session minutes exclude warm-up seconds; overlapping outside workout merges into a stretch-only session and adds no load (review decision 2026-12-14); energy tuning ignores stretch-only sessions; insights' first workout skips them.
 - [ ] Commit `feat(health): non-training sessions add no training load`.
 
 ### Task 8: Better fit and swap

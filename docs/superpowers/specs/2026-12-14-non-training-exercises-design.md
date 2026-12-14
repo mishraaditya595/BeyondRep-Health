@@ -124,7 +124,7 @@ A non-training exercise's sets are always `kind: warmup`, with no load, RPE or d
 
 ### 4. Session-level measures
 
-- `training_load.dart`: stretch-only sessions add no load; mixed sessions' minutes exclude completed warm-up seconds (`trainingMinutesOf`). Outside workouts overlapping a stretch-only phone session are not swallowed by the merge.
+- `training_load.dart`: stretch-only sessions add no load; mixed sessions' minutes exclude completed warm-up seconds (`trainingMinutesOf`). The merge with outside workouts still runs over every session, so an outside workout overlapping a stretch-only phone session merges into it and adds no load either: it is most likely the same stretch recorded by another app, and the history view merges it the same way.
 - `energy_tuning.dart`: ignores stretch-only sessions.
 - `training_insights.dart`: `firstWorkout` skips stretch-only sessions.
 - Unchanged: week count, workout time, calendar, streak, history list.

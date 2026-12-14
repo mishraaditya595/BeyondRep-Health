@@ -104,15 +104,11 @@ double _scoreOf(double r) {
 }
 
 /// [loadSessions] for the completed [sessions] and the [outside] workouts.
-/// Stretch-only sessions take no part in the merge, so an outside workout
-/// done at the same time still counts as load.
+/// The merge runs over all sessions, as in the history view: an outside
+/// workout that overlaps a stretch-only session is most likely the same
+/// stretch recorded by another app, so it merges into that session and both
+/// add no load.
 List<LoadSession> trainingLoadSessions(
   List<WorkoutSessionRecord> sessions,
   List<OutsideWorkout> outside,
-) {
-  final training = [
-    for (final s in sessions)
-      if (!isNonTrainingOnly(s)) s,
-  ];
-  return loadSessions(training, mergeWorkouts(training, outside));
-}
+) => loadSessions(sessions, mergeWorkouts(sessions, outside));
