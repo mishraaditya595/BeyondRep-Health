@@ -2,6 +2,7 @@
 
 **Status:** **Accepted** — decided by the human owner on 2026-11-25.
 Amended by ADR-0026 for non-training (mobility) exercises, which have no primary muscle.
+Amended by ADR-0027 for carry, sled and sprint logging: `duration_load` and `distance_load` are loggable, the phone reads catalogue schema 3, and an unknown mode hides that exercise and its templates instead of rejecting the snapshot.
 **Does not alter:** [ADR-0005](0005-mandatory-auth-and-workout-sync.md) backup scope or [ADR-0003](0003-data-cloud-health.md) ownership. Design: [`docs/superpowers/specs/2026-11-25-training-library-design.md`](../superpowers/specs/2026-11-25-training-library-design.md). Tracker: issue #63.
 
 ## Context

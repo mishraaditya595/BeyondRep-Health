@@ -364,6 +364,30 @@ Non-training (`mobility`) exercises ([ADR-0026](adr/0026-non-training-exercises.
 | Swap on a stretch offers only stretches; swap on a plank offers no stretch | not run | not run |
 | Light and dark themes, tablet layout | not run | not run |
 
+## Carry, sled and sprint logging, phone (device checks, none run)
+
+The phone side of [ADR-0027](adr/0027-carry-sled-sprint-logging.md) (data, logger, targets, custom tracking, catalogue schema 3) is implemented in source, **not released, deployed or device-verified**. Every row is not run. ObjectBox gains `distanceMeters` on a set; the server change is in "Carry and sled sets (server)".
+
+**Order (owner actions, none done):**
+
+1. Run the manual `supabase-database` job with the server migration of this stage **before** any app build from the phone PRs, because this build uploads `distance_meters` and programs with `duration_load` and `distance_load` exercises.
+2. Build the phone PRs into one app build and **update every TestFlight and Android install** before release 9 and before a second device is used: an older build refuses a backup page with a distance set and a program with the new modes. This build lifts that pause once, on its first restore after the update.
+3. Publish catalogue release 8 (schema 2) only after that build is with testers.
+4. Publish release 9 (schema 3, `minAppCatalogSchema` 3) only when every install runs that build; an older build then shows "Update BeyondRep to get the latest exercises." and keeps its cache.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| Custom exercise: Tracking offers "Reps and weight", "Time", "Weight and time" and "Distance"; a catalogue exercise page reads "Weight and time" or "Distance" for these modes | not run | not run |
+| Log a "Weight and time" set: kg and Sec columns, "Start timer" under the row fills the seconds, load optional, no drop option; effort and warm-up keep the seconds and load | not run | not run |
+| Log a "Distance" set: kg and m columns, whole metres only, "Enter the metres." when empty, 0 and 100001 refused, load optional, no drop option; effort and warm-up keep the metres and load | not run | not run |
+| Previous reads "60kg · 20 m" and "Use previous" fills load and metres | not run | not run |
+| Program builder: a loaded-time row starts at 3 × 30 s; a distance row reads "3 sets" and its sheet asks only for sets and rest | not run | not run |
+| Finish, restore on a second phone (after both update) and the cloud export: distances and loads arrive unchanged | not run | not run |
+| A workout with carry or sled sets saved to Apple Health or Health Connect: one strength entry, no distance | not run | not run |
+| Apple Watch and Wear OS: a program workout with a carry row leaves that row out | not run | not run |
+| Text scale 2.0 on a 320 dp wide phone, light and dark themes, tablet layout | not run | not run |
+| An older build with release 9 live shows the update notice and keeps its exercises | not run | not run |
+
 ## Training library release verification (ADR-0010, owner actions, none done)
 
 One ordered script for the open rows of the stage 2 to 8 sections above, grouped so one sitting works on one device. It does not repeat those rows: each step names the row it closes ("S5 picker scroll" is the "Picker scroll and filter at large text" row of the stage 5 section). The automated part of stage 9 (accessibility guidelines, tablet and split-view layout, process-death store tests, catalogue performance in a container) is in [stage-9-verification.md](implementation/training-library/stage-9-verification.md); everything below is what that cannot show. Every cell is **not run**; nothing here is a device result.
