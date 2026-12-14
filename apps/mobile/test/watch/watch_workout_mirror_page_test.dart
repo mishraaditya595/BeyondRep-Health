@@ -20,6 +20,8 @@ import 'package:beyondrep/features/watch/domain/watch_message.dart';
 import 'package:beyondrep/features/watch/widgets/live_watch_auto_open.dart';
 import 'package:beyondrep/features/watch/widgets/live_watch_workout_card.dart';
 import 'package:beyondrep/features/watch/widgets/watch_workout_mirror_page.dart';
+import 'package:beyondrep/features/train/train_library_state.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +79,38 @@ String _state({
   return jsonEncode(json);
 }
 
+const _stretch = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+const _stretch1 = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd3';
+const _stretch2 = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4';
+
+/// [_state] with a second, timed exercise whose sets are all warm-ups, as
+/// the plan snapshot sends a stretch.
+String _stretchState({String exerciseId = _stretch}) {
+  final json = jsonDecode(_state()) as Map<String, Object?>;
+  final body = json['body']! as Map<String, Object?>;
+  (body['exercises']! as List).add({
+    'exercise_id': exerciseId,
+    'name': 'Hamstring stretch',
+    'kind': 'duration',
+    'sets': [
+      {
+        'set_id': _stretch1,
+        'position': 0,
+        'kind': 'warmup',
+        'status': 'completed',
+        'duration_seconds': 45,
+      },
+      {
+        'set_id': _stretch2,
+        'position': 1,
+        'kind': 'warmup',
+        'status': 'planned',
+      },
+    ],
+  });
+  return jsonEncode(json);
+}
+
 String _activityState({int at = 0, String status = 'active'}) {
   final json = jsonDecode(
     File(
@@ -97,7 +131,7 @@ String _activityState({int at = 0, String status = 'active'}) {
 }
 
 class _Harness {
-  _Harness(this.tester) {
+  _Harness(this.tester, {List<ExerciseRecord>? definitions}) {
     api = FakeAuthApi()..sessionId = accountA;
     bound = FakeBoundAccountStore()..saved = accountA;
     auth = controller(api, bound);
@@ -108,6 +142,11 @@ class _Harness {
         watchLiveLinkProvider.overrideWithValue(link),
         watchMessageIdsProvider.overrideWithValue(_Ids()),
         wallClockProvider.overrideWithValue(() => _t0.add(elapsed)),
+        if (definitions != null)
+          trainLibraryProvider.overrideWith(
+            (ref) async =>
+                WorkoutLibrarySnapshot(exercises: definitions, plans: const []),
+          ),
       ],
     );
     addTearDown(() async {
@@ -795,5 +834,102 @@ void main() {
     expect(find.text('Not saved on your watch'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     await h.close();
+  });
+
+  group('a stretch', () {
+    String badge(WidgetTester tester, String setId) => tester
+        .widget<Text>(
+          find
+              .descendant(
+                of: find.descendant(
+                  of: find.byKey(ValueKey('live-set-$setId')),
+                  matching: find.byType(Tooltip),
+                ),
+                matching: find.byType(Text),
+              )
+              .first,
+        )
+        .data!;
+
+    Future<void> expectStretchOptions(WidgetTester tester) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('live-set-$_stretch1')),
+          matching: find.byTooltip('Set 1 options'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Set 1 options'), findsWidgets);
+      expect(find.text('Set type'), findsNothing);
+      expect(find.text('Load unit'), findsNothing);
+      expect(find.text('Effort (RPE, optional)'), findsNothing);
+    }
+
+    testWidgets('without a definition: numbered sets and no lift options', (
+      tester,
+    ) async {
+      final h = _Harness(tester);
+      await h.pump();
+      await h.receive(_stretchState());
+      expect(badge(tester, _stretch1), '1');
+      expect(badge(tester, _stretch2), '2');
+      expect(find.text('W'), findsNothing);
+      await expectStretchOptions(tester);
+      await h.close();
+    });
+
+    testWidgets('by its definition: numbered sets and no lift options', (
+      tester,
+    ) async {
+      final h = _Harness(
+        tester,
+        definitions: const [
+          ExerciseRecord(
+            uuid: 'builtin.v1.hamstring-stretch',
+            name: 'Hamstring stretch',
+            muscleGroup: 'Legs',
+            equipment: 'Bodyweight',
+            movementCategory: 'Mobility',
+            inputMode: 'duration',
+            isBuiltIn: true,
+            updatedAtMs: 0,
+          ),
+        ],
+      );
+      await h.pump();
+      await h.container.read(trainLibraryProvider.future);
+      await h.receive(
+        _stretchState(exerciseId: 'builtin.v1.hamstring-stretch'),
+      );
+      expect(badge(tester, _stretch1), '1');
+      expect(badge(tester, _stretch2), '2');
+      await expectStretchOptions(tester);
+      await h.close();
+    });
+
+    testWidgets('a training definition keeps lift warm-ups', (tester) async {
+      final h = _Harness(
+        tester,
+        definitions: const [
+          ExerciseRecord(
+            uuid: 'builtin.v1.plank',
+            name: 'Plank',
+            muscleGroup: 'Core',
+            equipment: 'Bodyweight',
+            movementCategory: 'Core',
+            inputMode: 'duration',
+            isBuiltIn: true,
+            updatedAtMs: 0,
+            primaryMuscles: ['abs'],
+          ),
+        ],
+      );
+      await h.pump();
+      await h.container.read(trainLibraryProvider.future);
+      await h.receive(_stretchState(exerciseId: 'builtin.v1.plank'));
+      expect(badge(tester, _stretch1), 'W');
+      expect(badge(tester, _stretch2), 'W');
+      await h.close();
+    });
   });
 }
