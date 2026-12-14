@@ -133,6 +133,15 @@ class _SwapSheetState extends State<_SwapSheet> {
       showNsMessage(context, 'Pick an exercise logged the same way.');
       return;
     }
+    // A warm-up or stretch never takes a training exercise's place, or the
+    // other way round.
+    if (match.nonTraining != widget.subject.nonTraining) {
+      showNsMessage(
+        context,
+        'Warm-ups and stretches swap only with each other.',
+      );
+      return;
+    }
     Navigator.pop(context, match);
   }
 
