@@ -16,6 +16,13 @@ class _Saved {
   final String mode;
 }
 
+const trackingLabels = [
+  'Reps and weight',
+  'Time',
+  'Weight and time',
+  'Distance',
+];
+
 void main() {
   final saved = <_Saved>[];
   Object? failWith;
@@ -224,7 +231,7 @@ void main() {
         )
         .map((t) => t.data)
         // The Tracking field's items are in the tree too.
-        .where((t) => t != 'Reps and weight' && t != 'Time')
+        .where((t) => !trackingLabels.contains(t))
         .toList();
     expect(labels.first, 'None');
     expect(labels, containsAllInOrder(['Barbell', 'Dumbbell', 'Pull-up bar']));
@@ -255,6 +262,33 @@ void main() {
     await tapSave(tester);
     expect(saved.single.mode, 'reps_load');
   });
+
+  testWidgets('Tracking offers the four ways to log', (tester) async {
+    await open(tester);
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is NsDropdown<String> && w.label == 'Tracking',
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final label in trackingLabels) {
+      expect(find.text(label), findsWidgets, reason: label);
+    }
+  });
+
+  for (final (label, mode) in [
+    ('Weight and time', 'duration_load'),
+    ('Distance', 'distance_load'),
+  ]) {
+    testWidgets('choosing $label saves the $mode mode', (tester) async {
+      await open(tester);
+      await tester.enterText(find.byType(TextField), 'Synthetic carry');
+      await pick(tester, 'Primary muscles *', ['Forearms']);
+      await pickDropdown(tester, 'Tracking', label);
+      await tapSave(tester);
+      expect(saved.single.mode, mode);
+    });
+  }
 
   testWidgets('choosing Time saves the duration mode', (tester) async {
     await open(tester);
