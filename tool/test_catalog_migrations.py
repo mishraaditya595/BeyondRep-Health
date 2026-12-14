@@ -203,14 +203,17 @@ class CatalogMigrationsTest(unittest.TestCase):
         errors = check_migrations(tmp, lock)
         self.assertTrue(any("releases.lock.json" in e for e in errors), errors)
 
-    def fabricate_release_7(self, tmp, keep_non_training):
-        """Adds a release 7 migration (release 6 republished) and returns a
-        lock whose release 7 entry has or lacks `nonTraining`."""
-        six = next(tmp.glob("*_catalog_release_6.sql")).read_text(encoding="utf-8")
-        snapshot = json.loads(LAYOUT.match(six)["body"])
-        snapshot["release"] = 7
+    def fabricate_next_release(self, tmp, keep_non_training):
+        """Adds a migration for the release after the newest locked one (the
+        newest republished) and returns a lock whose new entry has or lacks
+        `nonTraining`, and the new release number."""
+        newest = max(entry["release"] for entry in self.lock["releases"])
+        source = next(tmp.glob(f"*_catalog_release_{newest}.sql"))
+        text = source.read_text(encoding="utf-8")
+        snapshot = json.loads(LAYOUT.match(text)["body"])
+        snapshot["release"] = newest + 1
         sha, size = digest(snapshot)
-        (tmp / "20261215000000_catalog_release_7.sql").write_text(
+        (tmp / f"20991231000000_catalog_release_{newest + 1}.sql").write_text(
             render_publish_migration(snapshot, sha, size), encoding="utf-8"
         )
         entry = lock_entry(snapshot, sha)
@@ -218,19 +221,19 @@ class CatalogMigrationsTest(unittest.TestCase):
             entry.pop("nonTraining")
         lock = json.loads(json.dumps(self.lock))
         lock["releases"].append(entry)
-        return lock
+        return lock, newest + 1
 
-    def test_release_7_entry_needs_non_training(self):
+    def test_entries_after_release_6_need_non_training(self):
         tmp = self.copy_migrations()
-        lock = self.fabricate_release_7(tmp, keep_non_training=True)
-        self.assertEqual(
-            [e for e in check_migrations(tmp, lock) if "release_7" in e], []
-        )
+        lock, release = self.fabricate_next_release(tmp, keep_non_training=True)
+        name = f"release_{release}"
+        self.assertGreater(release, 6)
+        self.assertEqual([e for e in check_migrations(tmp, lock) if name in e], [])
         tmp = self.copy_migrations()
-        lock = self.fabricate_release_7(tmp, keep_non_training=False)
+        lock, release = self.fabricate_next_release(tmp, keep_non_training=False)
         errors = check_migrations(tmp, lock)
         self.assertTrue(
-            any("release_7" in e and "releases.lock.json" in e for e in errors),
+            any(name in e and "releases.lock.json" in e for e in errors),
             errors,
         )
 
