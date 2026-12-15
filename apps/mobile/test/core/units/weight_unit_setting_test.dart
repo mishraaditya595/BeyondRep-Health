@@ -50,7 +50,8 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     expect(
-      () => container.read(weightUnitProvider.notifier).choose(LoadUnit.unknown),
+      () =>
+          container.read(weightUnitProvider.notifier).choose(LoadUnit.unknown),
       throwsArgumentError,
     );
   });

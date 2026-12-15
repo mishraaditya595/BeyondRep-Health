@@ -1,3 +1,4 @@
+import 'package:beyondrep/core/units/load_units.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/domain/trend.dart';
 import 'package:beyondrep/core/design/charts/sleep_stages.dart';
@@ -193,6 +194,13 @@ void main() {
     expect(tile.caption, 'Down 0.9 kg in 30 days');
     expect(tile.route, '/health/body');
     expect(tile.picture, isNull);
+  });
+
+  test('weightTile shows pounds when the setting is pounds', () {
+    final tile = weightTile(overview(), unit: LoadUnit.lb);
+    expect(tile.value, '172.8');
+    expect(tile.unit, 'lb');
+    expect(tile.caption, 'Down 2.0 lb in 30 days');
   });
 
   test('weightTile names an increase in words', () {

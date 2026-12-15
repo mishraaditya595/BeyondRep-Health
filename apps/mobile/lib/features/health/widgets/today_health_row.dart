@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/clock.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/page_header.dart';
+import '../../../core/units/weight_unit_setting.dart';
 import '../application/health_overview.dart';
 import '../application/health_summary_controller.dart';
 import '../health_format.dart';
@@ -81,7 +82,7 @@ class _TodayHealthRowState extends ConsumerState<TodayHealthRow>
       sleepTile(overview, use24h: use24h),
       stepsTile(overview, use24h: use24h),
       restingHrTile(overview),
-      weightTile(overview),
+      weightTile(overview, unit: ref.watch(weightUnitProvider)),
     ];
     final theme = Theme.of(context);
     final narrow =

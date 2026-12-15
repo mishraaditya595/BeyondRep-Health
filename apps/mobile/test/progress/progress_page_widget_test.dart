@@ -285,9 +285,7 @@ void main() {
     expect(find.text('Training volume'), findsOneWidget);
   });
 
-  testWidgets('totals show in kilograms by default', (
-    tester,
-  ) async {
+  testWidgets('totals show in kilograms by default', (tester) async {
     tallView(tester);
     writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
     await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));

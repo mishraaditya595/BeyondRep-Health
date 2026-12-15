@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
+import '../../../core/units/load_units.dart';
 import '../data/health_reader.dart';
 import '../data/health_weight_writer.dart';
 import '../data/health_workout_writer.dart';
-import '../domain/weight_entry.dart';
+import 'body_weight_unit.dart';
 import 'health_overview.dart';
 import 'health_summary_controller.dart';
 
@@ -46,10 +47,14 @@ class WeightLogger {
 
   bool get isIos => _writer.isIos;
 
-  Future<WeightSaveResult> save(String input) async {
+  /// [input] is typed in [unit]; the health store always gets kilograms.
+  Future<WeightSaveResult> save(
+    String input, {
+    LoadUnit unit = LoadUnit.kg,
+  }) async {
     final owner = _ref.read(healthOwnerIdProvider);
     if (owner == null) return const WeightSaveFailed();
-    final kg = parseWeightKg(input);
+    final kg = parseBodyWeightKg(input, unit);
     if (kg == null) return const WeightInvalid();
     final writer = _writer;
     if (!await writer.isAvailable()) return const WeightSaveFailed();
