@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/units/load_units.dart';
+import '../../core/units/weight_unit_setting.dart';
 import '../workouts/domain/durations.dart';
 import '../workouts/domain/effort_choice.dart';
 import '../workouts/domain/exercise_measure.dart';
@@ -797,7 +798,11 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard>
                 .snapshot,
           );
     final clock = ref.watch(timedSetClockProvider);
-    final units = widget.sets.map((e) => e.inputUnit).toSet();
+    final preferredUnit = ref.watch(weightUnitProvider);
+    // A set with no load yet will be typed in the Weight unit setting.
+    final units = widget.sets
+        .map((e) => e.loadGrams == null ? preferredUnit : e.inputUnit)
+        .toSet();
     final bodyweight =
         measure == ExerciseMeasure.reps &&
         bodyweightShare(widget.exercise) != null;
@@ -907,6 +912,7 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard>
                 record: widget.sets[index],
                 number: numbers[widget.sets[index].uuid]!,
                 previous: index < previous.length ? previous[index] : null,
+                preferredUnit: preferredUnit,
                 enabled: widget.enabled,
                 askEffort: widget.sets[index].uuid == widget.askEffortSetUuid,
                 effortEditable: true,
@@ -982,6 +988,7 @@ class SetEditorTile extends StatefulWidget {
     this.allowDrops = true,
     this.laterSetDone = false,
     this.now = DateTime.now,
+    this.preferredUnit = LoadUnit.kg,
     super.key,
   }) : measure =
            measure ?? (timed ? ExerciseMeasure.seconds : ExerciseMeasure.reps),
@@ -996,6 +1003,10 @@ class SetEditorTile extends StatefulWidget {
   final WorkoutSetRecord record;
   final bool enabled;
   final void Function(WorkoutSetRecord set, int? restSeconds) onSave;
+
+  /// The Weight unit setting: a set with no load yet is typed in it. A set
+  /// with a load keeps the unit it was logged in.
+  final LoadUnit preferredUnit;
 
   /// Deletes the set (asking first when needed); true once it is gone. Null
   /// hides the remove action and disables swiping.
@@ -1093,7 +1104,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
   void initState() {
     super.initState();
     final s = widget.record;
-    unit = s.inputUnit == LoadUnit.unknown ? LoadUnit.kg : s.inputUnit;
+    unit = _startUnit(s);
     kind = widget.nonTraining
         ? WorkoutSetKind.warmup
         : s.kind == WorkoutSetKind.unknown
@@ -1207,9 +1218,22 @@ class _SetEditorTileState extends State<SetEditorTile> {
 
   /// Keep unsaved drafts on unrelated session revisions; only refresh the
   /// editor when this set's committed values actually change.
+  LoadUnit _startUnit(WorkoutSetRecord s) => s.loadGrams == null
+      ? widget.preferredUnit
+      : s.inputUnit == LoadUnit.unknown
+      ? LoadUnit.kg
+      : s.inputUnit;
+
   @override
   void didUpdateWidget(covariant SetEditorTile oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The setting loaded or changed: follow it while nothing is typed.
+    if (widget.preferredUnit != oldWidget.preferredUnit &&
+        widget.record.loadGrams == null &&
+        weight.text.trim().isEmpty &&
+        _drops.isEmpty) {
+      unit = widget.preferredUnit;
+    }
     final before = oldWidget.record;
     final after = widget.record;
     final sameValues =
@@ -1254,7 +1278,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
     _ticker?.cancel();
     _ticker = null;
     _startedAt = null;
-    unit = after.inputUnit == LoadUnit.unknown ? LoadUnit.kg : after.inputUnit;
+    unit = _startUnit(after);
     kind = after.kind == WorkoutSetKind.unknown
         ? WorkoutSetKind.working
         : after.kind;

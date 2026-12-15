@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
+import 'package:beyondrep/core/units/load_units.dart';
+import 'package:beyondrep/core/units/weight_unit_setting.dart';
 import 'package:beyondrep/features/progress/data/objectbox_workout_history_repository.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/train/active_workout_page.dart';
@@ -16,6 +18,11 @@ import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/objectbox.g.dart';
 
 const sessionId = 'session-bodyweight';
+
+class _Pounds extends WeightUnitSetting {
+  @override
+  LoadUnit build() => LoadUnit.lb;
+}
 
 void main() {
   late Directory directory;
@@ -82,7 +89,7 @@ void main() {
     add('squat', 'builtin.v1.squat', 'Squat', 'Barbell');
   }
 
-  Future<void> show(WidgetTester tester) async {
+  Future<void> show(WidgetTester tester, {bool pounds = false}) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -93,6 +100,7 @@ void main() {
           workoutHistoryRepositoryProvider.overrideWithValue(
             _ImmediateHistoryRepository(store),
           ),
+          if (pounds) weightUnitProvider.overrideWith(_Pounds.new),
         ],
         child: MaterialApp.router(
           theme: BeyondRepTheme.build(Brightness.light),
@@ -125,6 +133,16 @@ void main() {
       findsNothing,
     );
     expect(find.text('kg'), findsOneWidget);
+  });
+
+  testWidgets('empty sets follow the pounds setting in the column header', (
+    tester,
+  ) async {
+    seed();
+    await show(tester, pounds: true);
+    expect(find.text('+lb'), findsOneWidget);
+    expect(find.text('lb'), findsOneWidget);
+    expect(find.text('kg'), findsNothing);
   });
 }
 
