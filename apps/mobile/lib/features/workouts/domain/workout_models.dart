@@ -87,6 +87,7 @@ class WorkoutSetRecord {
     required this.status,
     this.reps,
     this.durationSeconds,
+    this.distanceMeters,
     this.loadGrams,
     this.inputUnit = LoadUnit.kg,
     this.rpe,
@@ -103,6 +104,10 @@ class WorkoutSetRecord {
 
   /// Seconds for a timed exercise. A set carries reps or seconds, never both.
   final int? durationSeconds;
+
+  /// Whole metres, 1..100000, for a distance exercise (carries, sleds,
+  /// sprints). Never with reps; seconds may sit next to it.
+  final int? distanceMeters;
   final int? loadGrams;
   final LoadUnit inputUnit;
   final double? rpe;
@@ -131,6 +136,13 @@ class WorkoutSetRecord {
     }
     if (reps != null && durationSeconds != null) {
       throw ArgumentError('Set cannot have both reps and seconds');
+    }
+    if (distanceMeters != null &&
+        (distanceMeters! < 1 || distanceMeters! > 100000)) {
+      throw ArgumentError.value(distanceMeters, 'distanceMeters');
+    }
+    if (reps != null && distanceMeters != null) {
+      throw ArgumentError('Set cannot have both reps and metres');
     }
     if (loadGrams != null && (loadGrams! < 0 || loadGrams! > 100000000)) {
       throw ArgumentError.value(loadGrams, 'loadGrams');
@@ -162,9 +174,10 @@ class WorkoutSetRecord {
       );
     }
     if (status == WorkoutSetStatus.completed &&
-        ((reps == null && durationSeconds == null) || completedAtUtc == null)) {
+        ((reps == null && durationSeconds == null && distanceMeters == null) ||
+            completedAtUtc == null)) {
       throw ArgumentError(
-        'Completed set requires reps or seconds and timestamp',
+        'Completed set requires reps, seconds or metres and timestamp',
       );
     }
   }

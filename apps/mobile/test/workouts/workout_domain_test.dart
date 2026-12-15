@@ -110,6 +110,59 @@ void main() {
     });
   });
 
+  group('distance sets', () {
+    WorkoutSetRecord carry({
+      int? reps,
+      int? seconds,
+      int? metres,
+      int? grams,
+      WorkoutSetStatus status = WorkoutSetStatus.completed,
+      List<SetDrop> drops = const [],
+    }) => WorkoutSetRecord(
+      uuid: 's',
+      exerciseUuid: 'e1',
+      position: 0,
+      kind: WorkoutSetKind.working,
+      status: status,
+      reps: reps,
+      durationSeconds: seconds,
+      distanceMeters: metres,
+      loadGrams: grams,
+      completedAtUtc: DateTime.utc(2026, 12, 14),
+      drops: drops,
+    );
+
+    test('a completed set with metres only is valid, with or without load', () {
+      carry(metres: 20).validate();
+      carry(metres: 20, grams: 60000).validate();
+      carry(metres: 1).validate();
+      carry(metres: 100000).validate();
+    });
+    test('metres outside 1 to 100000 are rejected', () {
+      expect(() => carry(metres: 0).validate(), throwsArgumentError);
+      expect(() => carry(metres: 100001).validate(), throwsArgumentError);
+      expect(
+        () => carry(metres: -5, status: WorkoutSetStatus.planned).validate(),
+        throwsArgumentError,
+      );
+    });
+    test('reps and metres together are rejected', () {
+      expect(() => carry(reps: 5, metres: 20).validate(), throwsArgumentError);
+    });
+    test('seconds next to metres are valid', () {
+      carry(metres: 40, seconds: 6).validate();
+    });
+    test('a distance set cannot have drops', () {
+      expect(
+        () => carry(
+          metres: 20,
+          drops: const [SetDrop(loadGrams: 40000, reps: 5)],
+        ).validate(),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('plan seconds target', () {
     PlanExerciseRecord row({int? seconds, int? min, int? max}) =>
         PlanExerciseRecord(

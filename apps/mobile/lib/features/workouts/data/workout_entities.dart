@@ -297,6 +297,9 @@ class WorkoutSetEntity {
   int? completedAtMs;
   int updatedAtMs;
 
+  /// Whole metres of a distance set (carries, sleds, sprints); null otherwise.
+  int? distanceMeters;
+
   /// Drops of this set as `loadGramsxreps,...` (see encodeSetDrops); null for
   /// none. Stored as text so the entity keeps one flat shape.
   String? dropsText;
@@ -316,6 +319,7 @@ class WorkoutSetEntity {
     this.completedAtMs,
     required this.updatedAtMs,
     this.dropsText,
+    this.distanceMeters,
   });
 }
 
@@ -399,6 +403,10 @@ class WorkoutRestoreCursorEntity {
   String? blockedCode;
   int? blockedAtMs;
 
+  /// The restore decoder level of the build that last wrote this row; 0 for
+  /// rows from builds before levels existed. See workoutRestoreDecoderLevel.
+  int decoderLevel;
+
   WorkoutRestoreCursorEntity({
     this.id = 0,
     required this.ownerAccountId,
@@ -406,6 +414,7 @@ class WorkoutRestoreCursorEntity {
     this.nextCursor = 0,
     this.blockedCode,
     this.blockedAtMs,
+    this.decoderLevel = 0,
   });
 }
 

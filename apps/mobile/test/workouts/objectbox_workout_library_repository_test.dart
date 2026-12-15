@@ -174,10 +174,37 @@ void main() {
         name: 'Bad mode',
         primaryMuscles: ['chest'],
         equipment: '',
-        mode: 'duration_load',
+        mode: 'timed',
       ),
       throwsArgumentError,
     );
+  });
+
+  test('a custom exercise takes the four loggable modes only', () {
+    library.ensureCatalogSeeded();
+    for (final mode in ['duration_load', 'distance_load']) {
+      final created = library.saveCustomExercise(
+        uuid: 'custom-$mode',
+        name: 'Custom $mode',
+        primaryMuscles: ['forearms'],
+        equipment: 'Dumbbell',
+        mode: mode,
+      );
+      expect(created.inputMode, mode);
+    }
+    for (final mode in ['reps', 'timed', 'Distance_load', '']) {
+      expect(
+        () => library.saveCustomExercise(
+          uuid: 'custom-bad-$mode',
+          name: 'Bad $mode',
+          primaryMuscles: ['chest'],
+          equipment: '',
+          mode: mode,
+        ),
+        throwsArgumentError,
+        reason: mode,
+      );
+    }
   });
 
   test(
@@ -1012,6 +1039,64 @@ void main() {
         throwsArgumentError,
       );
       expect(library.getPlan('plan-a'), isNull);
+    });
+
+    void custom(String uuid, String mode) => library.saveCustomExercise(
+      uuid: uuid,
+      name: 'Custom $uuid',
+      primaryMuscles: ['forearms'],
+      equipment: 'Dumbbell',
+      mode: mode,
+    );
+
+    test('a weighted hold row targets seconds, never reps', () {
+      library.ensureCatalogSeeded();
+      custom('custom-hold', 'duration_load');
+      expect(
+        () => library.savePlan(
+          uuid: 'plan-a',
+          name: 'Holds',
+          description: '',
+          exercises: [row('custom-hold', reps: 8)],
+        ),
+        throwsArgumentError,
+      );
+      final plan = library.savePlan(
+        uuid: 'plan-a',
+        name: 'Holds',
+        description: '',
+        exercises: [row('custom-hold', seconds: 30)],
+      );
+      expect(plan.exercises.single.targetDurationSeconds, 30);
+    });
+
+    test('a carry row carries sets and rest only', () {
+      library.ensureCatalogSeeded();
+      custom('custom-carry', 'distance_load');
+      for (final bad in [
+        row('custom-carry', reps: 8),
+        row('custom-carry', seconds: 30),
+      ]) {
+        expect(
+          () => library.savePlan(
+            uuid: 'plan-a',
+            name: 'Carries',
+            description: '',
+            exercises: [bad],
+          ),
+          throwsArgumentError,
+        );
+      }
+      expect(library.getPlan('plan-a'), isNull);
+      final plan = library.savePlan(
+        uuid: 'plan-a',
+        name: 'Carries',
+        description: '',
+        exercises: [row('custom-carry')],
+      );
+      expect(plan.exercises.single.targetSets, 3);
+      expect(plan.exercises.single.targetDurationSeconds, isNull);
+      expect(plan.exercises.single.targetRepsMin, isNull);
     });
 
     test('a squat row with seconds throws', () {

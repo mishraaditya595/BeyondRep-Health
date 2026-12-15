@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../core/units/load_units.dart';
 import '../../../objectbox.g.dart';
+import '../domain/exercise_measure.dart';
 import '../domain/non_training.dart';
 import '../domain/workout_models.dart';
 import '../domain/workout_reflection.dart';
@@ -178,6 +179,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
               status: workoutSetStatusFromStorage(entry.status),
               reps: entry.reps,
               durationSeconds: entry.durationSeconds,
+              distanceMeters: entry.distanceMeters,
               loadGrams: entry.loadGrams,
               inputUnit: loadUnitFromStorage(entry.inputUnit),
               rpe: entry.rpe,
@@ -387,12 +389,16 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
         set = asNonTrainingSet(set);
       }
       if (definition != null) {
-        final timed = definition.inputMode == 'duration';
-        if (timed && set.reps != null) {
-          throw ArgumentError('Timed exercise takes seconds, not reps');
-        }
-        if (!timed && set.durationSeconds != null) {
-          throw ArgumentError('Rep exercise takes reps, not seconds');
+        switch (measureForMode(definition.inputMode)) {
+          case ExerciseMeasure.reps
+              when set.durationSeconds != null || set.distanceMeters != null:
+            throw ArgumentError('Rep exercise takes reps only');
+          case ExerciseMeasure.seconds
+              when set.reps != null || set.distanceMeters != null:
+            throw ArgumentError('Timed exercise takes seconds only');
+          case ExerciseMeasure.metres when set.reps != null:
+            throw ArgumentError('Distance exercise takes metres, not reps');
+          default:
         }
       }
       final requiresLoad = definition == null
@@ -424,6 +430,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           prior.status == set.status.name &&
           prior.reps == set.reps &&
           prior.durationSeconds == set.durationSeconds &&
+          prior.distanceMeters == set.distanceMeters &&
           prior.loadGrams == set.loadGrams &&
           prior.inputUnit == set.inputUnit.name &&
           prior.rpe == set.rpe &&
@@ -455,6 +462,7 @@ class ObjectBoxWorkoutRepository implements WorkoutRepository {
           status: set.status.name,
           reps: set.reps,
           durationSeconds: set.durationSeconds,
+          distanceMeters: set.distanceMeters,
           loadGrams: set.loadGrams,
           inputUnit: set.inputUnit.name,
           rpe: set.rpe,

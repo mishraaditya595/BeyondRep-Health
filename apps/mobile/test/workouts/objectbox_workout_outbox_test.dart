@@ -1267,6 +1267,7 @@ void main() {
           .readAsStringSync();
       expect(outbox.pending().single.payloadJson, golden);
       expect(golden, isNot(contains('duration_seconds')));
+      expect(golden, isNot(contains('distance_meters')));
     },
   );
 
@@ -1370,6 +1371,62 @@ void main() {
     expect(set['reps'], isNull);
   });
 
+  test('a completed distance set sends distance_meters and no reps value', () {
+    store.box<ExerciseDefinitionEntity>().put(
+      ExerciseDefinitionEntity(
+        uuid: 'custom-carry',
+        name: 'Farmer carry',
+        equipment: 'Dumbbell',
+        inputMode: 'distance_load',
+        createdAtMs: 1,
+        updatedAtMs: 1,
+      ),
+    );
+    final active = engine.startWorkout(
+      sessionUuid: workoutId,
+      quickName: 'Carries',
+      startedAtUtc: DateTime.utc(2026, 10, 25, 9),
+      originalOffsetMinutes: 0,
+    );
+    repository.addExercise(
+      WorkoutExerciseRecord(
+        uuid: exerciseId,
+        sessionUuid: workoutId,
+        definitionUuid: 'custom-carry',
+        nameSnapshot: 'Farmer carry',
+        equipmentSnapshot: 'Dumbbell',
+        position: 0,
+      ),
+    );
+    repository.saveSet(
+      sessionUuid: workoutId,
+      expectedRevision: repository.getSession(active.uuid)!.revision,
+      set: WorkoutSetRecord(
+        uuid: setId,
+        exerciseUuid: exerciseId,
+        position: 0,
+        kind: WorkoutSetKind.working,
+        status: WorkoutSetStatus.completed,
+        distanceMeters: 20,
+        loadGrams: 60000,
+        completedAtUtc: DateTime.utc(2026, 10, 25, 9, 15),
+      ),
+    );
+    engine.finishWorkout(
+      workoutId,
+      expectedRevision: repository.getSession(workoutId)!.revision,
+      finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+    );
+    final op = outbox.pending().single;
+    final dto = jsonDecode(op.payloadJson) as Map;
+    final set =
+        ((dto['exercises'] as List).single as Map)['sets'].single as Map;
+    expect(set['distance_meters'], 20);
+    expect(set['load_grams'], 60000);
+    expect(set['reps'], isNull);
+    expect(set.containsKey('duration_seconds'), isFalse);
+  });
+
   group('watch-origin workouts', () {
     final at = DateTime.utc(2026, 10, 25, 9).millisecondsSinceEpoch;
 
@@ -1425,6 +1482,40 @@ void main() {
       final dto = jsonDecode(op.payloadJson) as Map<String, dynamic>;
       expect(dto['origin'], 'beyondrep_watch');
       expect(dto['workout_id'], workoutId);
+    });
+
+    test('the local check mirrors the server rules for metres', () {
+      void seedMetres({int? reps, int? metres}) {
+        store.box<WorkoutSyncOutboxEntity>().removeAll();
+        store.box<WorkoutSessionEntity>().removeAll();
+        store.box<WorkoutExerciseEntity>().removeAll();
+        store.box<WorkoutSetEntity>().removeAll();
+        seedCompleted(reps: reps);
+        final box = store.box<WorkoutSetEntity>();
+        box.put(box.getAll().single..distanceMeters = metres);
+      }
+
+      for (final (reps, metres) in [(8, 20), (null, 0), (null, 100001)]) {
+        seedMetres(reps: reps, metres: metres);
+        expect(
+          () => store.runInTransaction(TxMode.write, () {
+            outbox.enqueueCompletedInTransaction(workoutId, requireValid: true);
+          }),
+          throwsA(isA<InvalidCloudSnapshot>()),
+          reason: 'reps $reps, metres $metres',
+        );
+        expect(store.box<WorkoutSyncOutboxEntity>().count(), 0);
+      }
+      for (final metres in [1, 100000]) {
+        seedMetres(metres: metres);
+        store.runInTransaction(TxMode.write, () {
+          outbox.enqueueCompletedInTransaction(workoutId, requireValid: true);
+        });
+        final dto = jsonDecode(outbox.pending().single.payloadJson) as Map;
+        final set =
+            ((dto['exercises'] as List).single as Map)['sets'].single as Map;
+        expect(set['distance_meters'], metres);
+      }
     });
 
     test('requireValid throws InvalidCloudSnapshot and writes no row', () {

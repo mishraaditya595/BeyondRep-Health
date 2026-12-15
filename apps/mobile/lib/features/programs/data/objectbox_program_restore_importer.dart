@@ -6,6 +6,12 @@ import '../domain/program_remote_models.dart';
 import 'objectbox_program_outbox.dart';
 import 'program_sync_entities.dart';
 
+/// This build's program restore decoder level. Raise it whenever the program
+/// payload decoder accepts more than the build before it, so an
+/// `invalid_change` pause an older build recorded is lifted once after an
+/// update. 1: input modes `duration_load` and `distance_load`.
+const programRestoreDecoderLevel = 1;
+
 /// The durable program feed position for one owner.
 class ProgramRestoreCursor {
   const ProgramRestoreCursor({
@@ -253,7 +259,12 @@ class ObjectBoxProgramRestoreImporter {
         state?.cursorEpoch != requestedEpoch) {
       return false;
     }
-    final row = state ?? ProgramRestoreCursorEntity(ownerAccountId: accountId);
+    final row =
+        state ??
+        ProgramRestoreCursorEntity(
+          ownerAccountId: accountId,
+          decoderLevel: programRestoreDecoderLevel,
+        );
     row
       ..blockedCode = code
       ..blockedAtMs = DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -278,6 +289,34 @@ class ObjectBoxProgramRestoreImporter {
     }
     return cleared;
   });
+
+  /// Upgrade: once per decoder level, lifts an `invalid_change` pause an
+  /// older build recorded on a change it could not decode, so the next pull
+  /// asks for the same position again; the cursor does not move. Skips,
+  /// notices and outbox entries are never touched, and a pause this build
+  /// records stays until the person retries. True when a pause was lifted.
+  /// A cursor already at this level is only read.
+  bool liftDecodeBlock() {
+    bool needsLift() {
+      final row = _cursorEntity();
+      return row != null && row.decoderLevel < programRestoreDecoderLevel;
+    }
+
+    if (!_store.runInTransaction(TxMode.read, needsLift)) return false;
+    return _store.runInTransaction(TxMode.write, () {
+      if (!needsLift()) return false;
+      final row = _cursorEntity()!;
+      final lift = row.blockedCode == 'invalid_change';
+      if (lift) {
+        row
+          ..blockedCode = null
+          ..blockedAtMs = null;
+      }
+      row.decoderLevel = programRestoreDecoderLevel;
+      _cursors.put(row);
+      return lift;
+    });
+  }
 
   /// Retry: the next pull asks for the same position again.
   void clearBlocked() => _store.runInTransaction(TxMode.write, () {
@@ -315,7 +354,11 @@ class ObjectBoxProgramRestoreImporter {
       throw const ProgramRestoreException('cursor_mismatch');
     }
     final cursor =
-        state ?? ProgramRestoreCursorEntity(ownerAccountId: accountId);
+        state ??
+        ProgramRestoreCursorEntity(
+          ownerAccountId: accountId,
+          decoderLevel: programRestoreDecoderLevel,
+        );
     cursor.cursorEpoch = page.cursorEpoch;
     cursor.blockedCode = null;
     cursor.blockedAtMs = null;

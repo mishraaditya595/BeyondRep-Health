@@ -927,6 +927,76 @@ void main() {
     });
   });
 
+  group('distance sets', () {
+    WorkoutRestorePage decodeSet(Map<String, Object?> changes) {
+      final raw = mutableSnapshot();
+      final ex = (raw['exercises'] as List).single as Map<String, dynamic>;
+      final set = (ex['sets'] as List).single as Map<String, dynamic>;
+      set.addAll(changes);
+      return decode(page(changes: [change()..['payload'] = raw]));
+    }
+
+    test('a completed distance set restores its metres, load and seconds', () {
+      final restored = decodeSet({
+        'reps': null,
+        'distance_meters': 40,
+        'duration_seconds': 6,
+      }).changes.single.snapshot!.sets.single;
+      expect(restored.distanceMeters, 40);
+      expect(restored.durationSeconds, 6);
+      expect(restored.reps, isNull);
+      expect(restored.loadGrams, isNotNull);
+    });
+
+    test('conflict review decodes the cloud copy of a carry workout', () {
+      final raw = mutableSnapshot();
+      final ex = (raw['exercises'] as List).single as Map<String, dynamic>;
+      (ex['sets'] as List).single
+        ..['reps'] = null
+        ..['distance_meters'] = 20;
+      final review = WorkoutRemoteReview.decode({
+        'schema_version': 1,
+        'cursor_epoch': epochA,
+        'change': change()..['payload'] = raw,
+      }, workoutId);
+      expect(review.change!.snapshot!.sets.single.distanceMeters, 20);
+    });
+
+    test('invalid metres are rejected with invalid_set_distance', () {
+      for (final bad in <Map<String, Object?>>[
+        {'reps': null, 'distance_meters': 0},
+        {'reps': null, 'distance_meters': -5},
+        {'reps': null, 'distance_meters': 100001},
+        {'reps': null, 'distance_meters': 20.5},
+        {'reps': null, 'distance_meters': '20'},
+        {'distance_meters': 20},
+      ]) {
+        expect(
+          () => decodeSet(bad),
+          throwsA(
+            isA<RestoreContractException>().having(
+              (e) => e.code,
+              'code',
+              'invalid_set_distance',
+            ),
+          ),
+          reason: '$bad',
+        );
+      }
+    });
+
+    test('a null distance is the same as none', () {
+      final restored = decodeSet({'distance_meters': null})
+          .changes
+          .single
+          .snapshot!
+          .sets
+          .single;
+      expect(restored.distanceMeters, isNull);
+      expect(restored.reps, isNotNull);
+    });
+  });
+
   group('reflection', () {
     RemoteWorkoutSnapshot decodeWith(Map<String, Object?> extra) => decode(
       page(

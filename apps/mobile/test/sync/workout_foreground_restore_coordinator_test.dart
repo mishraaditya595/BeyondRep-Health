@@ -607,6 +607,145 @@ void main() {
     },
   );
 
+  group('decoder level', () {
+    void seedOldPause(String code, {int nextCursor = 3}) =>
+        store.box<WorkoutRestoreCursorEntity>().put(
+          WorkoutRestoreCursorEntity(
+            ownerAccountId: accountA,
+            cursorEpoch: epoch,
+            nextCursor: nextCursor,
+            blockedCode: code,
+            blockedAtMs: 1,
+          ),
+        );
+
+    RemoteWorkoutChange carry(int seq) => RemoteWorkoutChange(
+      workoutId: workout,
+      serverRevision: 1,
+      changeSeq: seq,
+      deleted: false,
+      snapshot: RemoteWorkoutSnapshot(
+        origin: WorkoutOrigin.phone,
+        uuid: workout,
+        name: 'Carries',
+        startedAtUtc: DateTime.utc(2026, 12, 14, 9),
+        completedAtUtc: DateTime.utc(2026, 12, 14, 10),
+        originalOffsetMinutes: 0,
+        exercises: const [
+          WorkoutExerciseRecord(
+            uuid: '00000000-0000-4000-8000-000000000201',
+            sessionUuid: workout,
+            nameSnapshot: 'Farmer carry',
+            position: 0,
+          ),
+        ],
+        sets: [
+          WorkoutSetRecord(
+            uuid: '00000000-0000-4000-8000-000000000301',
+            exerciseUuid: '00000000-0000-4000-8000-000000000201',
+            position: 0,
+            kind: WorkoutSetKind.working,
+            status: WorkoutSetStatus.completed,
+            distanceMeters: 20,
+            loadGrams: 60000,
+            completedAtUtc: DateTime.utc(2026, 12, 14, 9, 30),
+          ),
+        ],
+      ),
+    );
+
+    test('an older build\'s decode pause lifts once, refetches the same page '
+        'and imports the distance set', () async {
+      seedOldPause('unsupported_field');
+      pull.handler = (_, _) async => page(nextCursor: 4, changes: [carry(4)]);
+      await worker.drain();
+      expect(pull.requests.first, (3, epoch, 100));
+      expect(importer.readCursor().blockedCode, isNull);
+      expect(importer.readCursor().nextCursor, 4);
+      expect(store.box<WorkoutSetEntity>().getAll().single.distanceMeters, 20);
+      expect(
+        store.box<WorkoutRestoreCursorEntity>().getAll().single.decoderLevel,
+        workoutRestoreDecoderLevel,
+      );
+    });
+
+    test('an invalid_ decode pause lifts too', () async {
+      seedOldPause('invalid_set');
+      pull.handler = (_, _) async => page(nextCursor: 4, changes: [carry(4)]);
+      await worker.drain();
+      expect(importer.readCursor().blockedCode, isNull);
+      expect(store.box<WorkoutSessionEntity>().count(), 1);
+    });
+
+    test('a pause recorded at this level stays until Retry restore', () async {
+      seedOldPause('unsupported_field');
+      pull.handler = (_, _) =>
+          throw const RestoreContractException('unsupported_field');
+      await worker.drain();
+      expect(pull.requests, hasLength(1));
+      expect(importer.readCursor().blockedCode, 'unsupported_field');
+      await worker.drain();
+      expect(pull.requests, hasLength(1), reason: 'not lifted twice');
+      expect(importer.readCursor().blockedCode, 'unsupported_field');
+      expect(importer.readCursor().nextCursor, 3);
+    });
+
+    test('at the current level the check opens no write transaction', () {
+      store.box<WorkoutRestoreCursorEntity>().put(
+        WorkoutRestoreCursorEntity(
+          ownerAccountId: accountA,
+          cursorEpoch: epoch,
+          nextCursor: 3,
+          blockedCode: 'unsupported_field',
+          blockedAtMs: 1,
+          decoderLevel: workoutRestoreDecoderLevel,
+        ),
+      );
+      // A write transaction cannot open inside a read one, so this throws
+      // if the check writes when nothing needs lifting.
+      expect(
+        store.runInTransaction(TxMode.read, importer.liftDecodeBlock),
+        isFalse,
+      );
+      expect(importer.readCursor().blockedCode, 'unsupported_field');
+    });
+
+    test('with no cursor the check opens no write transaction', () {
+      expect(
+        store.runInTransaction(TxMode.read, importer.liftDecodeBlock),
+        isFalse,
+      );
+    });
+
+    test('a fresh account\'s first pause is not lifted', () async {
+      pull.handler = (_, _) =>
+          throw const RestoreContractException('unsupported_field');
+      await worker.drain();
+      await worker.drain();
+      expect(pull.requests, hasLength(1));
+      expect(importer.readCursor().blockedCode, 'unsupported_field');
+    });
+
+    test('a conflict pause and its skipped change are left alone', () async {
+      seedOldPause('local_workout_conflict');
+      store.box<WorkoutRestoreSkipEntity>().put(
+        WorkoutRestoreSkipEntity(
+          workoutUuid: workoutId(9),
+          ownerAccountId: accountA,
+          serverChangeSeq: 2,
+          cursorEpoch: epoch,
+          skippedAtMs: 1,
+        ),
+      );
+      pull.handler = (_, _) async => page(nextCursor: 4, changes: [carry(4)]);
+      await worker.drain();
+      expect(pull.requests, isEmpty);
+      expect(importer.readCursor().blockedCode, 'local_workout_conflict');
+      expect(importer.readCursor().nextCursor, 3);
+      expect(store.box<WorkoutRestoreSkipEntity>().count(), 1);
+    });
+  });
+
   test('remote collision creates a durable blocker, not retry loop', () async {
     final started = DateTime.utc(2026, 10, 24).millisecondsSinceEpoch;
     store.box<WorkoutSessionEntity>().put(

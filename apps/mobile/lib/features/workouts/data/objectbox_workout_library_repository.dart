@@ -4,6 +4,7 @@ import '../../../core/ids/uuid_factory.dart';
 import '../../../core/storage/objectbox_store_provider.dart';
 import '../../../objectbox.g.dart';
 import '../../programs/data/objectbox_program_outbox.dart';
+import '../domain/exercise_measure.dart';
 import '../domain/muscle_groups.dart';
 import '../domain/muscles.dart';
 import '../domain/workout_library_models.dart';
@@ -120,7 +121,7 @@ class ObjectBoxWorkoutLibraryRepository implements WorkoutLibraryRepository {
     int? expectedUpdatedAtMs,
   }) {
     final label = name.trim();
-    if ((mode != 'reps_load' && mode != 'duration') ||
+    if (!exerciseInputModes.contains(mode) ||
         uuid.isEmpty ||
         uuid.startsWith('builtin.') ||
         label.isEmpty ||
@@ -424,8 +425,15 @@ class ObjectBoxWorkoutLibraryRepository implements WorkoutLibraryRepository {
     ];
     for (var i = 0; i < rows.length; i++) {
       items[i].validate();
-      final timed = rows[i].exercise.mode == 'duration';
-      if (timed != (rows[i].durationSeconds != null)) {
+      final measure = measureForMode(rows[i].exercise.mode);
+      checkTargetsFit(
+        measure,
+        repsMin: rows[i].repsMin,
+        repsMax: rows[i].repsMax,
+        seconds: rows[i].durationSeconds,
+      );
+      if (measure == ExerciseMeasure.seconds &&
+          rows[i].durationSeconds == null) {
         throw ArgumentError('Prescription does not fit the exercise mode');
       }
     }
@@ -515,14 +523,12 @@ class ObjectBoxWorkoutLibraryRepository implements WorkoutLibraryRepository {
         if (definition == null) {
           throw StateError('Plan refers to an unknown exercise');
         }
-        final timed = definition.inputMode == 'duration';
-        if (timed &&
-            (item.targetRepsMin != null || item.targetRepsMax != null)) {
-          throw ArgumentError('Timed exercise targets seconds, not reps');
-        }
-        if (!timed && item.targetDurationSeconds != null) {
-          throw ArgumentError('Rep exercise targets reps, not seconds');
-        }
+        checkTargetsFit(
+          measureForMode(definition.inputMode),
+          repsMin: item.targetRepsMin,
+          repsMax: item.targetRepsMax,
+          seconds: item.targetDurationSeconds,
+        );
         if (definition.archivedAtMs != null &&
             !prior.any(
               (saved) =>

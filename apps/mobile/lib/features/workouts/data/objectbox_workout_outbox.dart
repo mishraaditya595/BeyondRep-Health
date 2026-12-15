@@ -390,6 +390,10 @@ class ObjectBoxWorkoutOutbox {
                 (set.durationSeconds! < 1 ||
                     set.durationSeconds! > 86400 ||
                     set.reps != null)) ||
+            (set.distanceMeters != null &&
+                (set.distanceMeters! < 1 ||
+                    set.distanceMeters! > 100000 ||
+                    set.reps != null)) ||
             (set.loadGrams != null &&
                 (set.loadGrams! < 0 || set.loadGrams! > 100000000)) ||
             !_validDrops(set) ||
@@ -399,7 +403,9 @@ class ObjectBoxWorkoutOutbox {
                     set.rpe! > 10 ||
                     (set.rpe! * 2) % 1 != 0)) ||
             (set.status == 'completed' &&
-                ((set.reps == null && set.durationSeconds == null) ||
+                ((set.reps == null &&
+                        set.durationSeconds == null &&
+                        set.distanceMeters == null) ||
                     set.completedAtMs == null)) ||
             (set.completedAtMs != null &&
                 set.completedAtMs! < workout.startedAtMs)) {
@@ -414,6 +420,8 @@ class ObjectBoxWorkoutOutbox {
           // Sent only for timed sets so rep workouts keep their exact payload.
           if (set.durationSeconds != null)
             'duration_seconds': set.durationSeconds,
+          // Sent only for distance sets, for the same reason.
+          if (set.distanceMeters != null) 'distance_meters': set.distanceMeters,
           'load_grams': set.loadGrams,
           'input_unit': set.inputUnit,
           'rpe': set.rpe,

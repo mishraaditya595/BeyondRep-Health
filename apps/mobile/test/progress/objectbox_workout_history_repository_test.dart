@@ -201,6 +201,20 @@ void main() {
     expect(byId['s2']!.note, isNull);
   });
 
+  test('history keeps the metres of a distance set', () {
+    create('s1', DateTime.utc(2026, 10, 23, 8));
+    final box = store.box<WorkoutSetEntity>();
+    box.put(
+      box.getAll().single
+        ..reps = null
+        ..distanceMeters = 20,
+    );
+    final set = history.readCompleted().sessions.single.sets.single;
+    expect(set.distanceMeters, 20);
+    expect(set.reps, isNull);
+    expect(set.loadGrams, 62500);
+  });
+
   test('completed native sessions survive Store restart with actual sets', () {
     create('s1', DateTime.utc(2026, 10, 23, 8));
     var results = history.readCompleted().sessions;

@@ -707,6 +707,14 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
         return;
       }
     }
+    // Once per decoder level: an older build's pause on a change this build
+    // can decode is lifted, and the same position is asked for again.
+    try {
+      if (importer.liftDecodeBlock()) onProgramsChanged?.call();
+    } catch (_) {
+      lastProgramRestoreFailureKind = 'restore_store_failure';
+      return;
+    }
     const maxPages = 4;
     var resets = 0;
     for (var index = 0; index < maxPages && _isAuthorized; index++) {
@@ -798,11 +806,22 @@ class WorkoutUploadCoordinator with WidgetsBindingObserver {
 
   /// Bounded foreground-only pull. The importer itself commits snapshots and
   /// the cursor atomically; no cursor is advanced on RPC/validation failures.
-  /// This worker never clears a durable blockedCode or skips remote changes.
+  /// This worker never clears a durable blockedCode or skips remote changes,
+  /// except once per decoder level for a pause an older build recorded on a
+  /// payload this build can decode (liftDecodeBlock).
   Future<void> _pullBatch() async {
     final pull = restoreTransport;
     final importer = restoreImporter;
     if (pull == null || importer == null || !_isAuthorized) return;
+    try {
+      importer.liftDecodeBlock();
+    } on RestoreImportException catch (error) {
+      lastRestoreFailureKind = error.code;
+      return;
+    } catch (_) {
+      lastRestoreFailureKind = 'restore_store_failure';
+      return;
+    }
     // Pending uploads finish (or back off) before any remote state is read;
     // they clear on their own. Conflicted/blocked uploads never clear here,
     // so they do not defer the feed: the importer skips and records only

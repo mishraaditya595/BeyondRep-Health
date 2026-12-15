@@ -7,6 +7,7 @@ import '../../../objectbox.g.dart';
 import '../../catalog/domain/catalog_models.dart';
 import '../../workouts/data/objectbox_workout_library_repository.dart';
 import '../../workouts/data/workout_entities.dart';
+import '../../workouts/domain/exercise_measure.dart';
 import '../../workouts/domain/workout_library_models.dart';
 import '../domain/program_models.dart';
 import '../domain/program_repository.dart';
@@ -271,7 +272,7 @@ class ObjectBoxProgramRepository implements ProgramRepository {
   }
 
   /// Validates a row and its exercise: it exists and the targets match its
-  /// input mode (seconds for timed exercises, reps otherwise).
+  /// input mode (see [checkTargetsFit]).
   void _checkRow(PlanExerciseRecord r) {
     r.validate();
     final definition = _store
@@ -287,23 +288,24 @@ class ObjectBoxProgramRepository implements ProgramRepository {
     if (found == null) {
       throw StateError('Workout refers to an unknown exercise');
     }
-    final timed = found.inputMode == 'duration';
-    if (timed && (r.targetRepsMin != null || r.targetRepsMax != null)) {
-      throw ArgumentError('Timed exercise targets seconds, not reps');
-    }
-    if (!timed && r.targetDurationSeconds != null) {
-      throw ArgumentError('Rep exercise targets reps, not seconds');
-    }
+    checkTargetsFit(
+      measureForMode(found.inputMode),
+      repsMin: r.targetRepsMin,
+      repsMax: r.targetRepsMax,
+      seconds: r.targetDurationSeconds,
+    );
   }
 
-  /// True when [exerciseUuid] is a timed (duration) exercise.
+  /// True when [exerciseUuid] is logged in seconds (a timed exercise or a
+  /// weighted hold).
   bool _isTimed(String exerciseUuid) {
     final q = _store
         .box<ExerciseDefinitionEntity>()
         .query(ExerciseDefinitionEntity_.uuid.equals(exerciseUuid))
         .build();
     try {
-      return q.findFirst()?.inputMode == 'duration';
+      final mode = q.findFirst()?.inputMode;
+      return mode != null && measureForMode(mode) == ExerciseMeasure.seconds;
     } finally {
       q.close();
     }

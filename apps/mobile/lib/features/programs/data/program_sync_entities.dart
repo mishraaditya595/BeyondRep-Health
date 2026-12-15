@@ -86,6 +86,10 @@ class ProgramRestoreCursorEntity {
   String? blockedCode;
   int? blockedAtMs;
 
+  /// The restore decoder level of the build that last wrote this row; 0 for
+  /// rows from builds before levels existed. See programRestoreDecoderLevel.
+  int decoderLevel;
+
   ProgramRestoreCursorEntity({
     this.id = 0,
     required this.ownerAccountId,
@@ -93,6 +97,7 @@ class ProgramRestoreCursorEntity {
     this.nextCursor = 0,
     this.blockedCode,
     this.blockedAtMs,
+    this.decoderLevel = 0,
   });
 }
 

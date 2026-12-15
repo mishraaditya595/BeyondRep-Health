@@ -68,6 +68,8 @@ class ProgramRemoteChange {
       }
       try {
         snapshot = decodeProgramPayload(Map<String, Object?>.from(payload));
+      } on NewerProgramInputMode {
+        throw const ProgramFeedException('newer_schema');
       } on FormatException {
         throw const ProgramFeedException('invalid_change');
       }

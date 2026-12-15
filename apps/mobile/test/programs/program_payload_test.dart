@@ -222,6 +222,164 @@ void main() {
     });
   });
 
+  group('input modes', () {
+    test('the four loggable modes decode and round-trip', () {
+      for (final mode in [
+        'reps_load',
+        'duration',
+        'duration_load',
+        'distance_load',
+      ]) {
+        final doc =
+            jsonDecode(jsonEncode(_fullFixture())) as Map<String, Object?>;
+        _exercise(doc, 0, 0)['input_mode'] = mode;
+        _row(doc, 0, 0)
+          ..['target_reps_min'] = null
+          ..['target_reps_max'] = null;
+        final snapshot = decodeProgramPayload(doc);
+        expect(
+          snapshot.workouts.first.rows.first.exercise.inputMode,
+          mode,
+          reason: mode,
+        );
+        expect(
+          jsonDecode(jsonEncode(encodeProgramPayload(snapshot))),
+          doc,
+          reason: mode,
+        );
+      }
+    });
+
+    test('the carry and sled fixture decodes with its targets', () {
+      final rows = decodeProgramPayload(
+        _read(File('$_fixtures/valid/carry_and_sled_rows.json')),
+      ).workouts.single.rows;
+      expect(rows.map((r) => r.exercise.inputMode), [
+        'duration_load',
+        'distance_load',
+      ]);
+      expect(rows.map((r) => r.durationSeconds), [30, null]);
+    });
+
+    test('targets that do not fit the row\'s mode are dropped', () {
+      ({int? min, int? max, int? seconds}) decoded(
+        String mode, {
+        int? min,
+        int? max,
+        int? seconds,
+      }) {
+        final doc =
+            jsonDecode(jsonEncode(_fullFixture())) as Map<String, Object?>;
+        _exercise(doc, 0, 0)['input_mode'] = mode;
+        _row(doc, 0, 0)
+          ..['target_reps_min'] = min
+          ..['target_reps_max'] = max
+          ..['target_duration_seconds'] = seconds;
+        final row = decodeProgramPayload(doc).workouts.first.rows.first;
+        return (
+          min: row.repsMin,
+          max: row.repsMax,
+          seconds: row.durationSeconds,
+        );
+      }
+
+      // The server takes these; the phone could not save them.
+      expect(decoded('distance_load', min: 8, max: 12), (
+        min: null,
+        max: null,
+        seconds: null,
+      ));
+      expect(decoded('distance_load', seconds: 30), (
+        min: null,
+        max: null,
+        seconds: null,
+      ));
+      expect(decoded('duration_load', min: 8, max: 12), (
+        min: null,
+        max: null,
+        seconds: null,
+      ));
+      expect(decoded('duration', min: 5), (
+        min: null,
+        max: null,
+        seconds: null,
+      ));
+      expect(decoded('reps_load', seconds: 30), (
+        min: null,
+        max: null,
+        seconds: null,
+      ));
+      // Targets that fit are kept.
+      expect(decoded('reps_load', min: 8, max: 12), (
+        min: 8,
+        max: 12,
+        seconds: null,
+      ));
+      expect(decoded('duration_load', seconds: 30), (
+        min: null,
+        max: null,
+        seconds: 30,
+      ));
+    });
+
+    void expectUnknown(Object? mode, {required bool newer}) {
+      final doc =
+          jsonDecode(jsonEncode(_fullFixture())) as Map<String, Object?>;
+      _exercise(doc, 0, 0)['input_mode'] = mode;
+      expect(
+        () => decodeProgramPayload(doc),
+        newer
+            ? throwsA(isA<NewerProgramInputMode>())
+            : throwsA(
+                isA<FormatException>().having(
+                  (e) => e is NewerProgramInputMode,
+                  'newer',
+                  isFalse,
+                ),
+              ),
+        reason: '$mode',
+      );
+    }
+
+    test('a well-formed unknown mode is a newer mode', () {
+      for (final mode in ['pace', 'reps_distance', 'distance']) {
+        expectUnknown(mode, newer: true);
+      }
+    });
+
+    test('timed, reps and malformed modes are invalid', () {
+      for (final mode in [
+        'timed',
+        'reps',
+        '',
+        'Distance_Load',
+        'distance-load',
+        'load2',
+        1,
+        null,
+      ]) {
+        expectUnknown(mode, newer: false);
+      }
+    });
+
+    test('an unknown mode never hides another fault', () {
+      final doc =
+          jsonDecode(jsonEncode(_fullFixture())) as Map<String, Object?>;
+      _exercise(doc, 0, 0)['input_mode'] = 'pace';
+      _row(doc, 1, 0)['target_sets'] = 0;
+      expect(
+        () => decodeProgramPayload(doc),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e is NewerProgramInputMode,
+            'newer',
+            isFalse,
+          ),
+        ),
+      );
+    });
+  });
+
   test('the full fixture itself decodes (control for the mutations)', () {
     expect(() => _decodeMutated((_) {}), returnsNormally);
   });

@@ -28,9 +28,9 @@ CatalogDefinitionInput def(String id, {String mode = 'reps_load'}) => (
 TemplateRowInput row(String id, {String mode = 'reps_load'}) => (
   exercise: def(id, mode: mode),
   sets: 3,
-  repsMin: mode == 'duration' ? null : 6,
-  repsMax: mode == 'duration' ? null : 8,
-  durationSeconds: mode == 'duration' ? 45 : null,
+  repsMin: mode == 'reps_load' ? 6 : null,
+  repsMax: mode == 'reps_load' ? 8 : null,
+  durationSeconds: mode == 'duration' || mode == 'duration_load' ? 45 : null,
   restSeconds: 150,
   note: 'Slow',
 );
@@ -282,6 +282,31 @@ void main() {
         snapshotOf(pending().single).workouts[0].rows.first.notes,
         'Edited note',
       );
+    });
+
+    test('a program with carry and weighted hold rows is queued, not '
+        'rejected', () {
+      programs.importProgram(
+        requestUuid: '00000000-0000-4000-8000-000000000012',
+        program: catalogProgram('prog.synthetic', const ['tpl.c']),
+        templateRows: {
+          'tpl.c': [
+            row('builtin.v1.synthetic-hold', mode: 'duration_load'),
+            row('builtin.v1.synthetic-carry', mode: 'distance_load'),
+          ],
+        },
+        templateNames: const {'tpl.c': 'Strongman'},
+        release: 8,
+        makeActive: false,
+        localToday: today,
+      );
+      final rows = snapshotOf(pending().single).workouts.single.rows;
+      expect(rows.map((r) => r.exercise.inputMode), [
+        'duration_load',
+        'distance_load',
+      ]);
+      expect(rows.map((r) => r.durationSeconds), [45, null]);
+      expect(entries().where((e) => e.state == 'rejected'), isEmpty);
     });
 
     test('a standalone saved workout enqueues nothing', () {

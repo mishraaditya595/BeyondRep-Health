@@ -383,6 +383,38 @@ void main() {
     expect(importer.readCursor().epoch, before.epoch);
   });
 
+  test('restores a distance set with metres and no reps', () {
+    importer.applyPage(
+      feed(setExtra: {'reps': null, 'distance_meters': 20}),
+      afterSeq: 0,
+      requestedEpoch: null,
+    );
+    final set = store.box<WorkoutSetEntity>().getAll().single;
+    expect(set.distanceMeters, 20);
+    expect(set.reps, isNull);
+  });
+
+  test('a page with invalid metres is refused and imports nothing', () {
+    final before = importer.readCursor();
+    expect(
+      () => importer.applyPage(
+        feed(setExtra: {'distance_meters': 20}),
+        afterSeq: 0,
+        requestedEpoch: null,
+      ),
+      throwsA(
+        isA<RestoreContractException>().having(
+          (e) => e.code,
+          'code',
+          'invalid_set_distance',
+        ),
+      ),
+    );
+    expect(store.box<WorkoutSessionEntity>().count(), 0);
+    expect(store.box<WorkoutSetEntity>().count(), 0);
+    expect(importer.readCursor().nextCursor, before.nextCursor);
+  });
+
   test('restores exercise muscle snapshots', () {
     importer.applyPage(
       feed(

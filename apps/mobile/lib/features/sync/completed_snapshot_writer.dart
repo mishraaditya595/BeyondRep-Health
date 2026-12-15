@@ -122,6 +122,7 @@ int writeCompletedSnapshot(
         status: set.status.name,
         reps: set.reps,
         durationSeconds: set.durationSeconds,
+        distanceMeters: set.distanceMeters,
         loadGrams: set.loadGrams,
         inputUnit: set.inputUnit.name,
         rpe: set.rpe,

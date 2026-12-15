@@ -80,9 +80,6 @@ class ProgramBackupV2Test(unittest.TestCase):
     def test_valid_fixtures(self):
         files = sorted((FIXTURES / "valid").glob("*.json"))
         self.assertGreaterEqual(len(files), 4)
-        # valid_server_only/: valid for the server and this mirror, not yet for
-        # the phone decoder (the phone data-layer PR moves them into valid/).
-        files += sorted((FIXTURES / "valid_server_only").glob("*.json"))
         for path in files:
             with self.subTest(file=path.name):
                 doc = _load(path)
@@ -98,7 +95,7 @@ class ProgramBackupV2Test(unittest.TestCase):
 
     def test_input_modes(self):
         # The four loggable modes are accepted; anything else is not.
-        doc = _load(FIXTURES / "valid_server_only" / "carry_and_sled_rows.json")
+        doc = _load(FIXTURES / "valid" / "carry_and_sled_rows.json")
         modes = [r["exercise"]["input_mode"] for r in doc["workouts"][0]["exercises"]]
         self.assertEqual(modes, ["duration_load", "distance_load"])
         for mode in ("reps_load", "duration", "duration_load", "distance_load",

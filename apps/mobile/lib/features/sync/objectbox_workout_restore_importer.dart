@@ -14,6 +14,12 @@ import '../workouts/domain/workout_models.dart' show WorkoutOrigin;
 import 'completed_snapshot_writer.dart';
 import 'workout_restore_feed.dart';
 
+/// This build's workout restore decoder level. Raise it whenever the restore
+/// decoder accepts more than the build before it, so a pause an older build
+/// recorded on a payload it could not read is lifted once after an update.
+/// 1: set `distance_meters`.
+const workoutRestoreDecoderLevel = 1;
+
 /// Does not contain a raw server response, account ID, workout ID or note.
 class RestoreImportException implements Exception {
   const RestoreImportException(this.code);
@@ -206,7 +212,11 @@ class ObjectBoxWorkoutRestoreImporter {
         return false;
       }
       final row =
-          state ?? WorkoutRestoreCursorEntity(ownerAccountId: accountId);
+          state ??
+          WorkoutRestoreCursorEntity(
+            ownerAccountId: accountId,
+            decoderLevel: workoutRestoreDecoderLevel,
+          );
       row.blockedCode = code;
       row.blockedAtMs = _clock().toUtc().millisecondsSinceEpoch;
       _cursors.put(row);
@@ -231,6 +241,41 @@ class ObjectBoxWorkoutRestoreImporter {
         _cursors.put(state);
         return true;
       });
+
+  /// Upgrade: once per decoder level, lifts a pause an older build recorded
+  /// on a payload it could not decode (`unsupported_field` or an `invalid_*`
+  /// code), so the next pull asks for the same page again; the cursor does
+  /// not move. Conflict pauses, skips and outbox entries are never touched,
+  /// and a pause this build records stays until the person retries. True
+  /// when a pause was lifted. A cursor already at this level is only read.
+  bool liftDecodeBlock() {
+    bool needsLift() {
+      final state = _cursorEntity();
+      return state != null && state.decoderLevel < workoutRestoreDecoderLevel;
+    }
+
+    final needed = _store.runInTransaction(TxMode.read, () {
+      _checkAccount();
+      return needsLift();
+    });
+    if (!needed) return false;
+    return _store.runInTransaction(TxMode.write, () {
+      _checkAccount();
+      if (!needsLift()) return false;
+      final state = _cursorEntity()!;
+      final code = state.blockedCode;
+      final lift =
+          code != null &&
+          (code == 'unsupported_field' || code.startsWith('invalid_'));
+      if (lift) {
+        state.blockedCode = null;
+        state.blockedAtMs = null;
+      }
+      state.decoderLevel = workoutRestoreDecoderLevel;
+      _cursors.put(state);
+      return lift;
+    });
+  }
 
   /// [afterSeq] and [requestedEpoch] MUST be the arguments used for fetchPage.
   /// The only mutable input is a validated WorkoutRestorePage. This method
@@ -308,7 +353,11 @@ class ObjectBoxWorkoutRestoreImporter {
         }
 
         final cursor =
-            state ?? WorkoutRestoreCursorEntity(ownerAccountId: accountId);
+            state ??
+            WorkoutRestoreCursorEntity(
+              ownerAccountId: accountId,
+              decoderLevel: workoutRestoreDecoderLevel,
+            );
         if (page.cursorReset) {
           if (page.nextCursor != 0 || page.hasMore || page.changes.isNotEmpty) {
             throw const RestoreImportException('invalid_cursor_reset');
