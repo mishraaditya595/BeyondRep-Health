@@ -53,7 +53,7 @@ class _Call {
   final Object? payload;
 }
 
-class _FakeLink implements WatchLink {
+class _FakeLink implements KeepingWatchLink {
   _FakeLink({this.reachable = true});
   bool reachable;
   final calls = <_Call>[];
@@ -102,8 +102,23 @@ class _FakeLink implements WatchLink {
   @override
   Future<bool> isReachableForUpdates() async => reachable;
 
+  /// For each context sent, the types the bridge was asked to keep (null:
+  /// a plain `updateContext`).
+  final keeps = <Set<String>?>[];
+
   @override
   Future<void> updateContext(Map<String, String> latestByType) async {
+    keeps.add(null);
+    calls.add(_Call('context', Map<String, String>.of(latestByType)));
+    await holdContext?.future;
+  }
+
+  @override
+  Future<void> updateContextKeeping(
+    Map<String, String> latestByType,
+    Set<String> keep,
+  ) async {
+    keeps.add(Set.of(keep));
     calls.add(_Call('context', Map<String, String>.of(latestByType)));
     await holdContext?.future;
   }
@@ -173,13 +188,19 @@ class _Harness {
     Store? store,
     List<WorkoutSessionRecord> sessions = const [],
     List<Override> extraOverrides = const [],
+    bool healthReadToday = true,
   }) {
     link = _FakeLink(reachable: reachable);
     api = FakeAuthApi()..sessionId = signedIn ? accountA : null;
     bound = FakeBoundAccountStore()..saved = signedIn ? accountA : null;
     auth = controller(api, bound);
     health = FakeHealthOverviewController(
-      overview(ownerId: accountA, readAt: DateTime(2026, 11, 24, 7, 42)),
+      overview(
+        ownerId: accountA,
+        readAt: healthReadToday
+            ? DateTime(2026, 11, 24, 7, 42)
+            : DateTime(2026, 11, 23, 22, 10),
+      ),
     );
     container = ProviderContainer(
       overrides: [
@@ -902,6 +923,73 @@ void main() {
     await _elapse(tester, const Duration(seconds: 3));
     final body = h.link.bodyOf(h.link.contexts.single, 'deleted_workouts');
     expect(body['workout_ids'], [recent]);
+  });
+
+  group('Wear OS keeps the health item the phone refreshes', () {
+    Override connected(bool value) =>
+        watchHealthConnectedProvider.overrideWithValue((owner) => value);
+
+    testWidgets('connected with no health read today keeps health_snapshot', (
+      tester,
+    ) async {
+      final h = _Harness(
+        tester,
+        healthReadToday: false,
+        extraOverrides: [connected(true)],
+      );
+      await h.start();
+      await _elapse(tester, const Duration(seconds: 3));
+      final ctx = h.link.contexts.single.payload! as Map<String, String>;
+      expect(ctx.containsKey('health_snapshot'), isFalse);
+      expect(ctx.containsKey('account_binding'), isTrue);
+      expect(h.link.keeps.single, {'health_snapshot'});
+    });
+
+    testWidgets('health off in the app keeps nothing', (tester) async {
+      final h = _Harness(
+        tester,
+        healthReadToday: false,
+        extraOverrides: [connected(false)],
+      );
+      await h.start();
+      await _elapse(tester, const Duration(seconds: 3));
+      expect(h.link.contexts, hasLength(1));
+      expect(h.link.keeps.single, isNull);
+    });
+
+    testWidgets('a health read today is sent, not kept', (tester) async {
+      final h = _Harness(tester, extraOverrides: [connected(true)]);
+      await h.start();
+      await _elapse(tester, const Duration(seconds: 3));
+      final ctx = h.link.contexts.single.payload! as Map<String, String>;
+      expect(ctx.containsKey('health_snapshot'), isTrue);
+      expect(h.link.keeps.single, isNull);
+    });
+
+    testWidgets('an Apple Watch keeps nothing', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        final h = _Harness(
+          tester,
+          healthReadToday: false,
+          extraOverrides: [connected(true)],
+        );
+        await h.start();
+        await _elapse(tester, const Duration(seconds: 3));
+        expect(h.link.keeps.single, isNull);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('without a health store nothing is kept and nothing throws', (
+      tester,
+    ) async {
+      final h = _Harness(tester, healthReadToday: false);
+      await h.start();
+      await _elapse(tester, const Duration(seconds: 3));
+      expect(h.link.keeps.single, isNull);
+    });
   });
 
   testWidgets('identical rebuild does not resend', (tester) async {
