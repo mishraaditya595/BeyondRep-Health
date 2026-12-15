@@ -7,7 +7,8 @@ enum PrKind {
   weight('PR weight'),
   oneRepMax('PR 1RM'),
   set('PR set'),
-  time('PR time');
+  time('PR time'),
+  distance('PR distance');
 
   const PrKind(this.label);
 
@@ -50,6 +51,7 @@ Map<String, List<PrKind>> setPrBadges({
   final oneRepMax = earlier.bestOneRepMaxGrams;
   final setVolume = earlier.bestSet?.volumeGrams;
   final longest = earlier.longestSeconds;
+  final farthest = earlier.longestMeters;
   final badges = <String, List<PrKind>>{};
   for (final set in session.sets) {
     if (set.exerciseUuid != exercise.uuid) continue;
@@ -65,9 +67,22 @@ Map<String, List<PrKind>> setPrBadges({
       if (setVolume != null && set.volumeGrams > setVolume) {
         kinds.add(PrKind.set);
       }
-    } else if (isTimedWorkingSet(set)) {
-      if (longest != null && set.durationSeconds! > longest) {
+    } else {
+      // Loaded holds, carries and sleds: the weight record covers them too.
+      if (isLoadedMeasureWorkingSet(set) &&
+          heaviest != null &&
+          set.loadGrams! > heaviest) {
+        kinds.add(PrKind.weight);
+      }
+      if (isTimedWorkingSet(set) &&
+          longest != null &&
+          set.durationSeconds! > longest) {
         kinds.add(PrKind.time);
+      }
+      if (isDistanceWorkingSet(set) &&
+          farthest != null &&
+          set.distanceMeters! > farthest) {
+        kinds.add(PrKind.distance);
       }
     }
     if (kinds.isNotEmpty) badges[set.uuid] = kinds;

@@ -14,6 +14,7 @@ import '../progress/domain/exercise_performance.dart';
 import '../progress/exercise_performance_state.dart';
 import '../progress/workout_history_state.dart';
 import '../workouts/domain/durations.dart';
+import '../workouts/domain/set_distance.dart';
 
 enum _Range {
   month('1M', 30),
@@ -128,6 +129,7 @@ class _ExercisePerformanceSectionState
 
   ({String value, String? unit}) _headlineValue(double v) => switch (_p.kind) {
     ExerciseKind.timed => (value: formatDurationSeconds(v.round()), unit: null),
+    ExerciseKind.distance => (value: formatSetDistance(v.round()), unit: null),
     ExerciseKind.bodyweight => (value: _number(v), unit: 'reps'),
     ExerciseKind.weighted => (value: _number(v), unit: _unit),
   };
@@ -181,6 +183,7 @@ class _ExercisePerformanceSectionState
     );
     final name = switch (_p.kind) {
       ExerciseKind.timed => 'Best time',
+      ExerciseKind.distance => 'Best distance',
       ExerciseKind.bodyweight => 'Most reps',
       ExerciseKind.weighted => _metricName(metric),
     };
@@ -298,6 +301,7 @@ class _ExercisePerformanceSectionState
       case ExerciseKind.timed:
         final longest = _p.longestSeconds;
         final total = _p.bestSessionSeconds;
+        final heaviest = _p.heaviestGrams;
         if (longest != null) {
           rows.add(
             _row(
@@ -314,6 +318,38 @@ class _ExercisePerformanceSectionState
               'Best session time',
               formatDurationSeconds(total),
             ),
+          );
+        }
+        if (heaviest != null) {
+          rows.add(
+            _row('record-heaviest', 'Heaviest weight', _grams(heaviest)),
+          );
+        }
+      case ExerciseKind.distance:
+        final longest = _p.longestMeters;
+        final total = _p.bestSessionMeters;
+        final heaviest = _p.heaviestGrams;
+        if (longest != null) {
+          rows.add(
+            _row(
+              'record-longest-distance',
+              'Longest distance',
+              formatSetDistance(longest),
+            ),
+          );
+        }
+        if (total != null) {
+          rows.add(
+            _row(
+              'record-session-distance',
+              'Best session distance',
+              formatSetDistance(total),
+            ),
+          );
+        }
+        if (heaviest != null) {
+          rows.add(
+            _row('record-heaviest', 'Heaviest weight', _grams(heaviest)),
           );
         }
       case ExerciseKind.bodyweight:

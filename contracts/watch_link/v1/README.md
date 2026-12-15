@@ -131,6 +131,10 @@ The phone builds it from the same code as the `widget_snapshot` training section
 
 A completed working reps set in a `completed_workout` may carry `drops`: 1 to 5 items of `load_grams` (0 to 100000000) and `reps` (1 to 10000), lighter loads lifted straight after the main reps with no rest. Warm-up and timed sets never carry them. The same list is the optional `drops` of a `workout_sync/v2` `set_logged` or `set_corrected` event (see its README). Commands and session state do not carry drops, so a watch that follows a phone workout cannot log them. Cases: `replay/drops_replace_on_correction.json`, `completed/drops_on_a_corrected_set.json`.
 
+## Phone-only exercises
+
+No schema change: exercise `kind` stays `reps` or `duration`. The phone leaves exercises of input mode `duration_load` and `distance_load` (loaded holds, carries, sleds, sprints) out of every message it sends: their rows are not in `plans_snapshot.plans` (a workout left with no rows is not sent, and then is not `today`), they are not in `recent_exercises`, and a phone-owned `session_state` lists neither them nor their sets (`current_set_id` skips them). A `session_command` naming one of their sets or that exercise is rejected with `not_allowed`. See `docs/WEARABLES.md`.
+
 ## Complication cases
 
 `cases/complications/*.json` are golden cases for what a watch complication or tile shows. The Apple Watch core (Swift), the Wear OS core (Kotlin) and the Python reference in `tool/test_watch_complication_cases.py` (`reference_content`) all produce the same `expected` content from the same `input`. A case file holds:

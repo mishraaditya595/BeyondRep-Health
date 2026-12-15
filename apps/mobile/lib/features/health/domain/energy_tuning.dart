@@ -90,7 +90,8 @@ bool _worked(WorkoutSetRecord s) =>
     s.status == WorkoutSetStatus.completed && s.kind == WorkoutSetKind.working;
 
 /// Volume per exercise over completed working sets: kg x reps when any set
-/// has both, else reps, else seconds. Exercises without volume are left out.
+/// has both, else reps, else metres, else seconds. Exercises without volume
+/// are left out.
 Map<String, double> _volumes(WorkoutSessionRecord s) {
   final byKey = <String, List<WorkoutSetRecord>>{};
   for (final set in s.sets) {
@@ -112,6 +113,10 @@ Map<String, double> _volumes(WorkoutSessionRecord s) {
     } else if (entry.value.any((x) => (x.reps ?? 0) > 0)) {
       mode = 'reps';
       v = sum((x) => (x.reps ?? 0).toDouble());
+    } else if (entry.value.any((x) => x.distanceMeters != null)) {
+      // Carries, sleds and sprints: their metres, never a sprint's seconds.
+      mode = 'metres';
+      v = sum((x) => (x.distanceMeters ?? 0).toDouble());
     } else {
       mode = 'seconds';
       v = sum((x) => (x.durationSeconds ?? 0).toDouble());

@@ -83,6 +83,40 @@ WorkoutSessionRecord stretchSession(
   ],
 );
 
+/// A finished session ending [finished] with one completed loaded carry:
+/// a working set of 40 m with 60 kg and no reps.
+WorkoutSessionRecord carrySession(String id, DateTime finished) =>
+    WorkoutSessionRecord(
+      uuid: id,
+      name: id,
+      status: WorkoutStatus.completed,
+      startedAtUtc: finished.subtract(const Duration(minutes: 20)),
+      completedAtUtc: finished,
+      originalOffsetMinutes: 0,
+      revision: 3,
+      exercises: [
+        WorkoutExerciseRecord(
+          uuid: '$id-carry',
+          sessionUuid: id,
+          definitionUuid: 'farmer-carry',
+          nameSnapshot: 'Farmer carry',
+          muscleSnapshot: 'Full body',
+          position: 0,
+        ),
+      ],
+      sets: [
+        WorkoutSetRecord(
+          uuid: '$id-set-0',
+          exerciseUuid: '$id-carry',
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.completed,
+          distanceMeters: 40,
+          loadGrams: 60000,
+        ),
+      ],
+    );
+
 DayValue dv(int month, int day, double value) =>
     (day: DateTime(2026, month, day), value: value);
 
@@ -219,6 +253,24 @@ void main() {
       );
       expect(buckets.last.sessions, 1);
       expect(buckets.last.volumeGramReps, 500000);
+    });
+
+    test('carries and sleds count the session but add no volume', () {
+      final buckets = trainingTrends(
+        period: TrendPeriod.week,
+        today: today,
+        sessions: [
+          session('a', DateTime.utc(2026, 10, 19, 18)), // 500 kg
+          carrySession('c', DateTime.utc(2026, 10, 20, 18)),
+          carrySession('d', DateTime.utc(2026, 10, 13, 18)),
+        ],
+        bodyGrams: 80000,
+      );
+      expect(buckets.last.sessions, 2);
+      expect(buckets.last.volumeGramReps, 500000);
+      expect(buckets[6].sessions, 1);
+      expect(buckets[6].volumeGramReps, isNull);
+      expect(buckets[6].strengthPercent, isNull);
     });
   });
 

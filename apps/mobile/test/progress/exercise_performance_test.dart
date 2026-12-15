@@ -11,6 +11,7 @@ WorkoutSetRecord set(
   int position, {
   int? reps,
   int? seconds,
+  int? metres,
   int? grams,
   LoadUnit unit = LoadUnit.kg,
   WorkoutSetKind kind = WorkoutSetKind.working,
@@ -25,6 +26,7 @@ WorkoutSetRecord set(
   status: status,
   reps: reps,
   durationSeconds: seconds,
+  distanceMeters: metres,
   loadGrams: grams,
   inputUnit: unit,
   completedAtUtc: status == WorkoutSetStatus.completed
@@ -178,6 +180,50 @@ void main() {
       40,
       45,
     ]);
+  });
+
+  test('a carry has longest and best session distance and heaviest load', () {
+    final p = perf([
+      session('s1', nov, [
+        set('a', 0, metres: 40, grams: 60000),
+        set('w', 1, metres: 90, grams: 99000, kind: WorkoutSetKind.warmup),
+      ]),
+      session('s2', dec, [
+        set('b', 0, metres: 20, grams: 80000),
+        set('c', 1, metres: 30, grams: 70000),
+      ]),
+    ]);
+    expect(p.kind, ExerciseKind.distance);
+    expect(p.longestMeters, 40);
+    expect(p.bestSessionMeters, 50);
+    expect(p.heaviestGrams, 80000);
+    expect(p.longestSeconds, isNull);
+    expect(p.bestOneRepMaxGrams, isNull);
+    expect(p.bestSet, isNull);
+    expect(p.setRecords, isEmpty);
+    expect(p.series(ExerciseMetric.heaviestWeight).map((e) => e.value), [
+      40,
+      30,
+    ]);
+  });
+
+  test('a sprint with its time is a distance exercise, not a timed one', () {
+    final p = perf([
+      session('s1', nov, [set('a', 0, metres: 20, seconds: 4)]),
+    ]);
+    expect(p.kind, ExerciseKind.distance);
+    expect(p.longestMeters, 20);
+    expect(p.heaviestGrams, isNull);
+  });
+
+  test('a loaded hold has longest time and heaviest load', () {
+    final p = perf([
+      session('s1', nov, [set('a', 0, seconds: 45, grams: 20000)]),
+      session('s2', dec, [set('b', 0, seconds: 30, grams: 24000)]),
+    ]);
+    expect(p.kind, ExerciseKind.timed);
+    expect(p.longestSeconds, 45);
+    expect(p.heaviestGrams, 24000);
   });
 
   test('a load-less reps exercise is bodyweight', () {

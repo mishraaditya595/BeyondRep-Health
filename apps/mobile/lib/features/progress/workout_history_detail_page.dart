@@ -33,7 +33,6 @@ import '../../core/units/load_units.dart';
 import '../workouts/data/objectbox_workout_outbox.dart';
 import '../sync/workout_upload_coordinator.dart';
 import '../workouts/domain/activity_format.dart';
-import '../workouts/domain/durations.dart';
 import '../workouts/domain/non_training.dart';
 import '../workouts/domain/activity.dart';
 import '../workouts/domain/workout_library_models.dart';
@@ -731,12 +730,12 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
     if (set.status != WorkoutSetStatus.completed) {
       return Text(_label(set), style: muted);
     }
-    final seconds = set.durationSeconds;
+    final measured = formatTimedOrDistanceSet(set);
     final load = set.loadGrams;
     final Widget value;
-    if (seconds != null) {
+    if (measured != null) {
       value = NsMetricValue(
-        formatDurationSeconds(seconds),
+        measured,
         size: NsMetricSize.small,
         metric: best ? NsMetric.training : null,
       );
@@ -782,8 +781,8 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
       return 'Unsupported set status';
     }
     final effort = set.rpe == null ? '' : ' · RPE ${set.rpe}';
-    final seconds = set.durationSeconds;
-    if (seconds != null) return '${formatDurationSeconds(seconds)}$effort';
+    final measured = formatTimedOrDistanceSet(set);
+    if (measured != null) return '$measured$effort';
     final load = set.loadGrams == null
         ? 'bodyweight / no logged load'
         : '${_load(set.loadGrams!, set.inputUnit)} '

@@ -18,6 +18,7 @@ import 'package:beyondrep/features/watch/domain/watch_message.dart';
 import 'package:beyondrep/features/watch/domain/watch_status.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/data/objectbox_workout_repository.dart';
+import 'package:beyondrep/features/workouts/data/workout_entities.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
 import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
@@ -103,6 +104,7 @@ WorkoutRecoveryCheckpoint _checkpoint({int? restDeadlineMs}) =>
 
 SessionState _build(
   ActiveWorkoutView view, {
+  bool Function(WorkoutExerciseRecord, List<WorkoutSetRecord>)? leftOut,
   DateTime? pausedAt,
   int pausedSeconds = 0,
   List<String> applied = const [],
@@ -112,6 +114,7 @@ SessionState _build(
     accountKey: watchAccountKey(accountA),
     view: view,
     isTimed: (exercise, sets) => sets.any((s) => s.durationSeconds != null),
+    leftOut: leftOut ?? (_, _) => false,
     nowUtc: DateTime.utc(2026, 11, 24, 8, 10),
     messageId: '77777777-3333-4333-8333-000000000001',
     pausedAt: pausedAt,
@@ -403,6 +406,54 @@ void main() {
       expect(s.rejectedCommands.single.reason, 'not_allowed');
     });
 
+    test('a phone-only exercise is left out, and so is its current set', () {
+      const sled = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee00';
+      const push = 'dddddddd-dddd-4ddd-8ddd-dddddddddd00';
+      final base = _record();
+      final record = WorkoutSessionRecord(
+        uuid: base.uuid,
+        name: base.name,
+        status: base.status,
+        startedAtUtc: base.startedAtUtc,
+        originalOffsetMinutes: 0,
+        revision: base.revision,
+        exercises: [
+          const WorkoutExerciseRecord(
+            uuid: sled,
+            sessionUuid: _sessionId,
+            nameSnapshot: 'Synthetic sled push',
+            position: 0,
+          ),
+          for (final e in base.exercises)
+            WorkoutExerciseRecord(
+              uuid: e.uuid,
+              sessionUuid: e.sessionUuid,
+              nameSnapshot: e.nameSnapshot,
+              position: e.position + 1,
+              restSeconds: e.restSeconds,
+            ),
+        ],
+        sets: [
+          const WorkoutSetRecord(
+            uuid: push,
+            exerciseUuid: sled,
+            position: 0,
+            kind: WorkoutSetKind.working,
+            status: WorkoutSetStatus.planned,
+          ),
+          ...base.sets,
+        ],
+      );
+      final s = _build(
+        ActiveWorkoutView(record, _checkpoint()),
+        leftOut: (e, _) => e.uuid == sled,
+      );
+      final exercises = s.exercises.cast<Map<String, Object?>>();
+      expect(exercises.map((e) => e['exercise_id']), [_x1, _x2]);
+      expect(s.currentSetId, _s2);
+      expect(jsonEncode(s.toJson()).contains(push), isFalse);
+    });
+
     test('no state carries a health value', () {
       final text = jsonEncode(
         _build(ActiveWorkoutView(_record(), _checkpoint())).toJson(),
@@ -677,6 +728,53 @@ void main() {
       expect(h.session.sets.first.status, WorkoutSetStatus.planned);
       expect(h.lastState.rejectedCommands.single.commandId, id);
       expect(h.lastState.rejectedCommands.single.reason, 'invalid_values');
+      h.dispose();
+    });
+
+    testWidgets('a carry or sled exercise stays on the phone', (tester) async {
+      store.box<ExerciseDefinitionEntity>().put(
+        ExerciseDefinitionEntity(
+          uuid: 'def-sled',
+          name: 'Synthetic sled push',
+          inputMode: 'distance_load',
+          createdAtMs: 1,
+          updatedAtMs: 1,
+        ),
+      );
+      final h = _Harness(tester, store: store);
+      await h.start();
+      final seeded = await h.seed();
+      h.sessionUuid = seeded.uuid;
+      h.repo.addExercise(
+        WorkoutExerciseRecord(
+          uuid: _x2,
+          sessionUuid: seeded.uuid,
+          definitionUuid: 'def-sled',
+          nameSnapshot: 'Synthetic sled push',
+          position: 1,
+        ),
+      );
+      final fresh = h.repo.getSession(seeded.uuid)!;
+      h.actions.addPlannedSet(
+        fresh,
+        fresh.exercises.firstWhere((e) => e.uuid == _x2),
+      );
+      final sledSet = h.session.sets.firstWhere((s) => s.exerciseUuid == _x2);
+      h.link.receive(h.command('log_set', set: h.setPayload(sledSet)));
+      h.link.receive(
+        h.command('skip_set', set: h.setPayload(sledSet, reps: null)),
+      );
+      h.link.receive(h.command('add_set', exerciseId: _x2));
+      expect(h.lastState.rejectedCommands.map((r) => r.reason), [
+        'not_allowed',
+        'not_allowed',
+        'not_allowed',
+      ]);
+      expect(h.lastState.exercises.map((e) => (e as Map)['exercise_id']), [
+        _x1,
+      ]);
+      final sledSets = h.session.sets.where((s) => s.exerciseUuid == _x2);
+      expect(sledSets.single.status, WorkoutSetStatus.planned);
       h.dispose();
     });
 

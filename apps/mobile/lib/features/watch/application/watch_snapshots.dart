@@ -12,6 +12,7 @@ import '../../widgets/domain/widget_snapshot.dart';
 import '../../workouts/domain/non_training.dart';
 import '../../workouts/domain/workout_library_models.dart';
 import '../../workouts/domain/workout_models.dart';
+import '../domain/watch_exercise_modes.dart';
 import '../domain/watch_message.dart';
 
 /// Pure builders for the `watch_link/v1` messages the phone sends. Ids and
@@ -173,7 +174,13 @@ PlansSnapshot buildPlansSnapshot({
   // fixed, so the same library always gives the same snapshot.
   final fitted = <Map<String, Object?>>[];
   for (final plan in ordered) {
-    final next = [...fitted, _planJson(plan, exercises)];
+    final json = _planJson(plan, exercises);
+    // A workout of only carries, sleds or loaded holds has nothing the watch
+    // can log.
+    if (plan.exercises.isNotEmpty && (json['exercises']! as List).isEmpty) {
+      continue;
+    }
+    final next = [...fitted, json];
     if (size(message(next, true)) > maxBytes) continue;
     fitted.add(next.last);
   }
@@ -191,8 +198,12 @@ Map<String, Object?> _planJson(
   WorkoutPlanRecord plan,
   Map<String, ExerciseRecord> exercises,
 ) {
-  final rows = [...plan.exercises]
-    ..sort((a, b) => a.position.compareTo(b.position));
+  // Carries, sleds and loaded holds stay on the phone.
+  final rows = [
+    for (final row in plan.exercises)
+      if (!phoneOnlyInputModes.contains(exercises[row.exerciseUuid]?.inputMode))
+        row,
+  ]..sort((a, b) => a.position.compareTo(b.position));
   return {
     'plan_id': _cap(plan.uuid, 128),
     'name': _cap(plan.name.isEmpty ? 'Workout' : plan.name, 120),
@@ -235,7 +246,9 @@ Map<String, Object?> _planJson(
 
 /// The last 30 distinct training exercises of [newestFirst] completed
 /// sessions. Warm-ups and stretches are left out: by their definition in
-/// [definitions], or without one by their blank, all-warm-up shape.
+/// [definitions], or without one by their blank, all-warm-up shape. So are
+/// carries, sleds and loaded holds, which the watch cannot log
+/// ([isLeftOffWatch]).
 List<Map<String, Object?>> _recentExercises(
   List<WorkoutSessionRecord> newestFirst,
   Map<String, ExerciseRecord> definitions,
@@ -248,11 +261,22 @@ List<Map<String, Object?>> _recentExercises(
       ..sort((a, b) => a.position.compareTo(b.position));
     for (final e in rows) {
       final id = e.definitionUuid ?? e.uuid;
-      final nonTraining = isNonTrainingExercise(e, [
+      final sets = [
         for (final s in session.sets)
           if (s.exerciseUuid == e.uuid) s,
-      ], nonTrainingByDefinition: nonTrainingByDefinition);
-      if (e.nameSnapshot.isEmpty || nonTraining || !seen.add(id)) continue;
+      ];
+      final nonTraining = isNonTrainingExercise(
+        e,
+        sets,
+        nonTrainingByDefinition: nonTrainingByDefinition,
+      );
+      final phoneOnly = isLeftOffWatch(
+        definitions[e.definitionUuid]?.inputMode,
+        sets,
+      );
+      if (e.nameSnapshot.isEmpty || nonTraining || phoneOnly || !seen.add(id)) {
+        continue;
+      }
       final timed = session.sets.any(
         (s) => s.exerciseUuid == e.uuid && s.durationSeconds != null,
       );
