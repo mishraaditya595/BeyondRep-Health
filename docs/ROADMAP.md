@@ -55,6 +55,8 @@ Apple HealthKit and Android Health Connect for supported types; distinct per-fea
 
 **Custom exercise dropdowns (in source, not released or device-verified):** the New/Edit exercise sheet picks 1 to 3 primary and 0 to 3 secondary muscles from the shared vocabulary and equipment from the catalogue labels instead of typing free text; the coarse group comes from the first primary muscle and the recovery map uses the specific muscles. Phone only, no migration. Older custom exercises keep their stored text until edited.
 
+**Weight unit setting (in source, not released or device-verified, [ADR-0028](adr/0028-weight-unit-setting.md)):** an Account page choice of kilograms or pounds, on this device only. New sets, the watches, home widgets, Progress totals and body weight (Today, Body, Log weight) follow it; logged sets keep the unit they were typed in and Apple Health and Health Connect still get kilograms. See [RELEASE.md](RELEASE.md#weight-unit-setting-device-checks-none-run).
+
 **Rest timer vibration (in source, not released or device-verified):** a light buzz 10 s before rest ends and a stronger one at 0 on one device: the Apple Watch or Wear OS watch that runs or follows the workout, otherwise the phone (in-app, or scheduled notifications while locked). Phone switch in Settings, on by default.
 
 ## Home screen widgets (#83)

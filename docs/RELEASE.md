@@ -389,6 +389,19 @@ The phone side of [ADR-0027](adr/0027-carry-sled-sprint-logging.md) (data, logge
 | Text scale 2.0 on a 320 dp wide phone, light and dark themes, tablet layout | not run | not run |
 | An older build with release 9 live shows the update notice and keeps its exercises | not run | not run |
 
+## Weight unit setting (device checks, none run)
+
+The Weight unit setting ([ADR-0028](adr/0028-weight-unit-setting.md)) is implemented in source, **not released or device-verified**. No migration, contract, permission or Supabase change; it ships with an ordinary app build in any order. Every row is not run.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| Account page: Weight unit shows Kilograms by default; choosing Pounds survives an app restart | not run | not run |
+| New workout with Pounds: empty sets and the load column read lb; a set logged earlier in kg stays kg | not run | not run |
+| Apple Watch and Wear OS glance and workout show lb after the switch; home widget volume reads lb | not run | not run |
+| Progress totals and trends read lb; a workout's history page still shows each set's own unit | not run | not run |
+| Today weight tile, Body card and Body page read lb; Log weight takes 180 lb and the Health app shows about 81.6 kg | not run | not run |
+| Light and dark themes, text scale 2.0, tablet layout | not run | not run |
+
 ## Training library release verification (ADR-0010, owner actions, none done)
 
 One ordered script for the open rows of the stage 2 to 8 sections above, grouped so one sitting works on one device. It does not repeat those rows: each step names the row it closes ("S5 picker scroll" is the "Picker scroll and filter at large text" row of the stage 5 section). The automated part of stage 9 (accessibility guidelines, tablet and split-view layout, process-death store tests, catalogue performance in a container) is in [stage-9-verification.md](implementation/training-library/stage-9-verification.md); everything below is what that cannot show. Every cell is **not run**; nothing here is a device result.
