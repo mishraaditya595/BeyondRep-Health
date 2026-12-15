@@ -2,6 +2,7 @@ import '../../../core/units/load_units.dart';
 import '../../workouts/domain/durations.dart';
 import '../../workouts/domain/set_distance.dart';
 import '../../workouts/domain/workout_models.dart';
+import '../muscle_recovery.dart';
 import 'bodyweight_volume.dart';
 
 /// Only explicit, locally committed COMPLETED BeyondRep workouts are history.
@@ -92,9 +93,15 @@ class ExerciseStrengthTrend {
     required this.key,
     required this.name,
     required this.points,
+    this.muscles = const [],
   });
   final String key;
   final String name;
+
+  /// Muscle names (the body map's names) this exercise works as primary, from
+  /// its latest logged snapshot; a custom exercise gives the muscles of its
+  /// logged group.
+  final List<String> muscles;
   final List<ExerciseStrengthPoint> points;
 
   int get bestLoadGrams => points
@@ -126,6 +133,7 @@ WorkoutHistorySummary calculateWorkoutHistory(
   final trends = <String, List<ExerciseStrengthPoint>>{};
   final labels = <String, String>{};
   final labelTimes = <String, DateTime>{};
+  final muscleNames = <String, List<String>>{};
 
   // Name snapshots lacking a definition ID join a definition only when
   // name, equipment AND muscle match a single unambiguous definition.
@@ -201,6 +209,13 @@ WorkoutHistorySummary calculateWorkoutHistory(
       if (labelTimes[key] == null || !loggedAt.isBefore(labelTimes[key]!)) {
         labelTimes[key] = loggedAt;
         labels[key] = exercise.nameSnapshot;
+        muscleNames[key] = [
+          if (exercise.primaryMusclesSnapshot.isNotEmpty)
+            ...exercise.primaryMusclesSnapshot
+          else
+            for (final m in MuscleRecovery.musclesOf(exercise.muscleSnapshot))
+              m.name,
+        ];
       }
       final previous = bestByExercise[key];
       if (previous == null ||
@@ -233,6 +248,7 @@ WorkoutHistorySummary calculateWorkoutHistory(
       ExerciseStrengthTrend(
         key: entry.key,
         name: labels[entry.key]!,
+        muscles: muscleNames[entry.key] ?? const [],
         points: entry.value
           ..sort((a, b) {
             final time = a.performedAtUtc.compareTo(b.performedAtUtc);
