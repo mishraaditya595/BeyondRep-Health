@@ -87,6 +87,8 @@ class ExerciseDetailPage extends ConsumerWidget {
 String _modeLabel(String mode) => switch (mode) {
   'reps_load' => 'Reps and weight',
   'duration' => 'Time',
+  'duration_load' => 'Weight and time',
+  'distance_load' => 'Distance',
   _ => mode,
 };
 

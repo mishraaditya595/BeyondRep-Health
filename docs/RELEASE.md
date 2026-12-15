@@ -339,7 +339,7 @@ The New/Edit exercise sheet's Primary muscles (1 to 3), Secondary muscles (0 to 
 
 ## New muscles: adductors, neck and hip flexors (owner actions, none done)
 
-Adductors, neck and hip flexors are implemented in source, **not released, not deployed or device-verified**: the phone vocabulary, recovery windows and body map, the server workout validator, both watch builders and the `watch_link/v1` schema, and the catalogue tooling. No ObjectBox model change, no catalogue content (release 7 is later). **Deploy order:** run the `supabase-database` job (preview, then deploy) with migration `20261208130000_muscle_vocabulary_v2.sql` **before** building the app: until it is applied the server rejects a workout tagged with a new muscle (`22023`), so a custom exercise using one would not back up. Older app builds keep uploading against the new server, but **update every install of the account**: an older phone build refuses a restore page (`invalid_exercise_muscles`) or a watch import that carries a new muscle, as with timed sets in stage 4. Phone and watches should ship from the same commit; an older watch only drops the new names. Coarse Legs sets (custom exercises without muscles, older workouts) now also shade the adductors, because the quads shape no longer covers the inner thigh. Every row is not run.
+Adductors, neck and hip flexors are implemented in source, **not released, not deployed or device-verified**: the phone vocabulary, recovery windows and body map, the server workout validator, both watch builders and the `watch_link/v1` schema, and the catalogue tooling. No ObjectBox model change and no catalogue content: [release 7](#catalogue-release-7-new-muscles-and-mobility-owner-actions-none-done) brings it. **Deploy order:** run the `supabase-database` job (preview, then deploy) with migration `20261208130000_muscle_vocabulary_v2.sql` **before** building the app: until it is applied the server rejects a workout tagged with a new muscle (`22023`), so a custom exercise using one would not back up. Older app builds keep uploading against the new server, but **update every install of the account**: an older phone build refuses a restore page (`invalid_exercise_muscles`) or a watch import that carries a new muscle, as with timed sets in stage 4. Phone and watches should ship from the same commit; an older watch only drops the new names. Coarse Legs sets (custom exercises without muscles, older workouts) now also shade the adductors, because the quads shape no longer covers the inner thigh. Every row is not run.
 
 | Check | iOS | Android |
 | --- | --- | --- |
@@ -351,7 +351,7 @@ Adductors, neck and hip flexors are implemented in source, **not released, not d
 
 ## Non-training exercises (owner actions, none done)
 
-Non-training (`mobility`) exercises ([ADR-0026](adr/0026-non-training-exercises.md)) are implemented in source, **not released, deployed or device-verified**. No migration, no ObjectBox model change and no contract change; the rows need a catalogue with mobility exercises (release 7, PR 2) on the project under test. Every row is not run.
+Non-training (`mobility`) exercises ([ADR-0026](adr/0026-non-training-exercises.md)) are implemented in source, **not released, deployed or device-verified**. No migration, no ObjectBox model change and no contract change; the rows need a catalogue with mobility exercises ([release 7](#catalogue-release-7-new-muscles-and-mobility-owner-actions-none-done), PR 2) on the project under test. Every row is not run.
 
 | Check | iOS | Android |
 | --- | --- | --- |
@@ -363,6 +363,31 @@ Non-training (`mobility`) exercises ([ADR-0026](adr/0026-non-training-exercises.
 | Apple Watch and Wear OS: a program workout with a stretch row shows warm-up sets; adding a set to it adds a warm-up | not run | not run |
 | Swap on a stretch offers only stretches; swap on a plank offers no stretch | not run | not run |
 | Light and dark themes, tablet layout | not run | not run |
+
+## Carry, sled and sprint logging, phone (device checks, none run)
+
+The phone side of [ADR-0027](adr/0027-carry-sled-sprint-logging.md) (data, logger, targets, custom tracking, catalogue schema 3) is implemented in source, **not released, deployed or device-verified**. Every row is not run. ObjectBox gains `distanceMeters` on a set; the server change is in "Carry and sled sets (server)".
+
+**Order (owner actions, none done):**
+
+1. Run the manual `supabase-database` job with the server migration of this stage **before** any app build from the phone PRs, because this build uploads `distance_meters` and programs with `duration_load` and `distance_load` exercises. A distance workout uploaded before the migration would be refused and stay on that phone with no retry; the phone prevents this by offering the new modes only once the cached catalogue is release 8 or later, which the job can publish only after this migration ([ADR-0027](adr/0027-carry-sled-sprint-logging.md) decision 7).
+2. Build the phone PRs into one app build and **update every TestFlight and Android install** before release 9 and before a second device is used: an older build refuses a backup page with a distance set and a program with the new modes. This build lifts that pause once, on its first restore after the update.
+3. Publish catalogue release 8 (schema 2) only after that build is with testers.
+4. Publish release 9 (schema 3, `minAppCatalogSchema` 3) only when every install runs that build; an older build then shows "Update BeyondRep to get the latest exercises." and keeps its cache.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| Custom exercise with release 7 cached: Tracking offers only "Reps and weight" and "Time"; after release 8 arrives it offers "Reps and weight", "Time", "Weight and time" and "Distance"; a catalogue exercise page reads "Weight and time" or "Distance" for these modes | not run | not run |
+| Log a "Weight and time" set: kg and Sec columns, "Start timer" under the row fills the seconds, load optional, no drop option; effort and warm-up keep the seconds and load | not run | not run |
+| Log a "Distance" set: kg and m columns, whole metres only, "Enter the metres." when empty, 0 and 100001 refused, load optional, no drop option; effort and warm-up keep the metres and load | not run | not run |
+| Previous reads "60kg · 20 m" and "Use previous" fills load and metres | not run | not run |
+| History reads "60 kg × 20 m" (1.5 km from 1000 m); the exercise page shows Longest distance, Best session distance and Heaviest weight; a farther set earns "PR distance"; volume does not change | not run | not run |
+| Program builder: a loaded-time row starts at 3 × 30 s; a distance row reads "3 sets" and its sheet asks only for sets and rest | not run | not run |
+| Finish, restore on a second phone (after both update) and the cloud export: distances and loads arrive unchanged | not run | not run |
+| A workout with carry or sled sets saved to Apple Health or Health Connect: one strength entry, no distance | not run | not run |
+| Apple Watch and Wear OS: a program workout with a carry row leaves that row out | not run | not run |
+| Text scale 2.0 on a 320 dp wide phone, light and dark themes, tablet layout | not run | not run |
+| An older build with release 9 live shows the update notice and keeps its exercises | not run | not run |
 
 ## Training library release verification (ADR-0010, owner actions, none done)
 
@@ -1667,7 +1692,7 @@ Implemented in source in stages, **not released, deployed or device-verified**. 
 
 ## Carry and sled sets (server)
 
-Implemented in source, **not deployed, released or device-verified**. Server and contracts only (PR 1 of [carry, sled and sprint logging](superpowers/specs/2026-12-14-carry-sled-sprint-logging-design.md)): workout sets accept `distance_meters` (1 to 100000 m, never with reps) and program exercise snapshots accept the `duration_load` and `distance_load` input modes. No app build uploads either yet. **Deploy order:** run the manual `supabase-database` Codemagic job (preview, then deploy with the full reviewed commit SHA) with `20261215090000_distance_sets_and_carry_modes.sql` **before** any app build from the phone PRs of this stage. Then update every TestFlight and Android install to that build before using a second device: an older build refuses a restore page with a distance set (`unsupported_field`) and pauses program restore on a program with the new modes (`invalid_change`). A phone build with the distance data layer lifts these decode pauses once, on its first restore after the update, and asks for the same page again; until that update, the workout-restore pause clears only when the person taps "Retry restore" on the conflict review page, and the program pause only with "Try again" on the Account page. Safe to deploy at any time: existing rep, timed and drop-set payloads and v1 and v2 programs validate as before. pgTAP ran on a local PostgreSQL 16 with pgTAP 1.3.2 and stubbed Supabase auth, storage and cron objects, not on the Supabase CLI; CI is authoritative.
+Implemented in source, **not deployed, released or device-verified**. Server and contracts only (PR 1 of [carry, sled and sprint logging](superpowers/specs/2026-12-14-carry-sled-sprint-logging-design.md)): workout sets accept `distance_meters` (1 to 100000 m, never with reps) and program exercise snapshots accept the `duration_load` and `distance_load` input modes. An app build uploads either only once catalogue release 8 is live (the phone's mode gate, [ADR-0027](adr/0027-carry-sled-sprint-logging.md) decision 7). **Deploy order:** run the manual `supabase-database` Codemagic job (preview, then deploy with the full reviewed commit SHA) with `20261215090000_distance_sets_and_carry_modes.sql` **before** any app build from the phone PRs of this stage. Then update every TestFlight and Android install to that build before using a second device: an older build refuses a restore page with a distance set (`unsupported_field`) and pauses program restore on a program with the new modes (`invalid_change`). A phone build with the distance data layer lifts these decode pauses once, on its first restore after the update, and asks for the same page again; until that update, the workout-restore pause clears only when the person taps "Retry restore" on the conflict review page, and the program pause only with "Try again" on the Account page. Safe to deploy at any time: existing rep, timed and drop-set payloads and v1 and v2 programs validate as before. pgTAP ran on a local PostgreSQL 16 with pgTAP 1.3.2 and stubbed Supabase auth, storage and cron objects, not on the Supabase CLI; CI is authoritative.
 
 | Check | Evidence |
 | --- | --- |

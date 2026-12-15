@@ -39,8 +39,11 @@ CatalogExercise stretch() => cat(
   targets: const ['hamstrings'],
 );
 
-CatalogSnapshot snapshotOf(List<CatalogExercise> exercises) => CatalogSnapshot(
-  release: 4,
+CatalogSnapshot snapshotOf(
+  List<CatalogExercise> exercises, {
+  int release = 4,
+}) => CatalogSnapshot(
+  release: release,
   schemaVersion: 1,
   minAppCatalogSchema: 1,
   publishedAt: '2026-11-26T00:00:00Z',
@@ -369,18 +372,62 @@ void main() {
     expect(choices.firstWhere((c) => c.id == 'custom-1').release, isNull);
   });
 
+  test('the weight-and-time and distance modes need release 8', () {
+    const before = {'reps_load', 'duration'};
+    const all = {'reps_load', 'duration', 'duration_load', 'distance_load'};
+    expect(loggableModesFor(null), before);
+    expect(loggableModesFor(7), before);
+    expect(loggableModesFor(8), all);
+    expect(loggableModesFor(9), all);
+  });
+
+  final mixed = [
+    cat('builtin.v1.a', 'A load'),
+    cat('builtin.v1.b', 'B timed', mode: 'duration'),
+    cat('builtin.v1.c', 'C reps only', mode: 'reps'),
+    cat('builtin.v1.d', 'D timed load', mode: 'duration_load'),
+    cat('builtin.v1.e', 'E carry', mode: 'distance_load'),
+    cat('builtin.v1.f', 'F future', mode: 'future_mode'),
+  ];
+
   test('only loggable modes are offered from the catalogue', () {
-    expect(loggableModes, {'reps_load', 'duration'});
     final choices = buildExerciseChoices(
       local: const [],
-      catalog: snapshotOf([
-        cat('builtin.v1.a', 'A load'),
-        cat('builtin.v1.b', 'B timed', mode: 'duration'),
-        cat('builtin.v1.c', 'C reps only', mode: 'reps'),
-        cat('builtin.v1.d', 'D timed load', mode: 'duration_load'),
-      ]),
+      catalog: snapshotOf(mixed, release: 8),
     );
-    expect(choices.map((c) => c.id), ['builtin.v1.a', 'builtin.v1.b']);
+    expect(choices.map((c) => c.id), [
+      'builtin.v1.a',
+      'builtin.v1.b',
+      'builtin.v1.d',
+      'builtin.v1.e',
+    ]);
+  });
+
+  test('before release 8 weight-and-time and distance exercises are hidden, '
+      'but ones the account already has still show', () {
+    final hidden = buildExerciseChoices(
+      local: const [],
+      catalog: snapshotOf(mixed, release: 7),
+    );
+    expect(hidden.map((c) => c.id), ['builtin.v1.a', 'builtin.v1.b']);
+    final kept = buildExerciseChoices(
+      local: [
+        local('builtin.v1.d', 'D timed load', mode: 'duration_load'),
+        local(
+          'custom-1',
+          'Garage carry',
+          builtIn: false,
+          mode: 'distance_load',
+        ),
+      ],
+      catalog: snapshotOf(mixed, release: 7),
+    );
+    expect(kept.map((c) => c.id), [
+      'builtin.v1.a',
+      'builtin.v1.b',
+      'builtin.v1.d',
+      'custom-1',
+    ]);
   });
 
   test(

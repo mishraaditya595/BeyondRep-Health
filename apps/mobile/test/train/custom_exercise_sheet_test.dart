@@ -16,6 +16,13 @@ class _Saved {
   final String mode;
 }
 
+const trackingLabels = [
+  'Reps and weight',
+  'Time',
+  'Weight and time',
+  'Distance',
+];
+
 void main() {
   final saved = <_Saved>[];
   Object? failWith;
@@ -32,6 +39,7 @@ void main() {
     double textScale = 1,
     Size size = const Size(400, 900),
     double keyboard = 0,
+    Set<String>? modes,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -52,6 +60,7 @@ void main() {
                 context,
                 builder: (sheetContext) => CustomExerciseSheet(
                   existing: existing,
+                  modes: modes ?? loggableModesFor(8),
                   onSave: (name, primary, secondary, equipment, mode) {
                     if (failWith != null) throw failWith!;
                     saved.add(
@@ -224,7 +233,7 @@ void main() {
         )
         .map((t) => t.data)
         // The Tracking field's items are in the tree too.
-        .where((t) => t != 'Reps and weight' && t != 'Time')
+        .where((t) => !trackingLabels.contains(t))
         .toList();
     expect(labels.first, 'None');
     expect(labels, containsAllInOrder(['Barbell', 'Dumbbell', 'Pull-up bar']));
@@ -255,6 +264,49 @@ void main() {
     await tapSave(tester);
     expect(saved.single.mode, 'reps_load');
   });
+
+  testWidgets('Tracking offers the four ways to log', (tester) async {
+    await open(tester);
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is NsDropdown<String> && w.label == 'Tracking',
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final label in trackingLabels) {
+      expect(find.text(label), findsWidgets, reason: label);
+    }
+  });
+
+  testWidgets('before release 8 Tracking offers only reps and time', (
+    tester,
+  ) async {
+    await open(tester, modes: loggableModesFor(7));
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is NsDropdown<String> && w.label == 'Tracking',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Reps and weight'), findsWidgets);
+    expect(find.text('Time'), findsWidgets);
+    expect(find.text('Weight and time'), findsNothing);
+    expect(find.text('Distance'), findsNothing);
+  });
+
+  for (final (label, mode) in [
+    ('Weight and time', 'duration_load'),
+    ('Distance', 'distance_load'),
+  ]) {
+    testWidgets('choosing $label saves the $mode mode', (tester) async {
+      await open(tester);
+      await tester.enterText(find.byType(TextField), 'Synthetic carry');
+      await pick(tester, 'Primary muscles *', ['Forearms']);
+      await pickDropdown(tester, 'Tracking', label);
+      await tapSave(tester);
+      expect(saved.single.mode, mode);
+    });
+  }
 
   testWidgets('choosing Time saves the duration mode', (tester) async {
     await open(tester);

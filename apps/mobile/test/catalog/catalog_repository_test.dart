@@ -346,7 +346,7 @@ void main() {
     test('unsupported schema reports outdated app and keeps cache', () async {
       await seed(r1);
       final t = FakeCatalogTransport(
-        manifest: () async => manifestFor(r2, minAppCatalogSchema: 3),
+        manifest: () async => manifestFor(r2, minAppCatalogSchema: 4),
         snapshot: (_) async => r2,
       );
       final r = repo(t);
@@ -362,7 +362,7 @@ void main() {
 
     test('outdated status clears once the app can read the release', () async {
       await seed(r1);
-      var minApp = 3;
+      var minApp = 4;
       final t = FakeCatalogTransport(
         manifest: () async => manifestFor(r1, minAppCatalogSchema: minApp),
         snapshot: (_) async => r1,
@@ -718,7 +718,7 @@ void main() {
 
   group('persisted outdated state', () {
     FakeCatalogTransport outdated() => FakeCatalogTransport(
-      manifest: () async => manifestFor(r2, minAppCatalogSchema: 3),
+      manifest: () async => manifestFor(r2, minAppCatalogSchema: 4),
     );
 
     test('survives a restart and keeps the cached snapshot usable', () async {

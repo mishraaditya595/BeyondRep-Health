@@ -2,10 +2,18 @@ import 'canonical_json.dart';
 import '../../programs/domain/program_routine.dart';
 import 'catalog_models.dart';
 
-const supportedCatalogSchema = 2;
+/// Schema 3 adds the `distance_load` mode (carries, sleds, sprints).
+const supportedCatalogSchema = 3;
 
-const _modes = {'reps_load', 'reps', 'duration', 'duration_load'};
+const _modes = {
+  'reps_load',
+  'reps',
+  'duration',
+  'duration_load',
+  'distance_load',
+};
 const _durationModes = {'duration', 'duration_load'};
+const _repModes = {'reps_load', 'reps'};
 
 // The closed vocabularies and limits of catalog/schema/catalog.schema.json.
 const _muscles = {
@@ -126,7 +134,6 @@ CatalogManifest? parseCatalogManifest(Object? json) {
 CatalogExercise _exercise(Object? value, Set<String> hiddenIds) {
   final map = _map(value);
   final mode = _string(map, 'mode');
-  if (!_modes.contains(mode)) throw const CatalogFormatException('shape');
   final status = _string(map, 'status');
   if (status != 'active' && status != 'retired') {
     throw const CatalogFormatException('shape');
@@ -146,13 +153,14 @@ CatalogExercise _exercise(Object? value, Set<String> hiddenIds) {
       : const <String>[];
   final equipment = _known(map, 'equipment', _equipment);
   // Lenient vocabularies: unknown list values are dropped. The exercise is
-  // hidden (not the snapshot) when a scalar is unknown, the name is blank, or
-  // nothing known is left to log it with: no primary muscle (training
-  // exercises), a mode other than seconds (non-training ones) or no
-  // equipment. Hidden is safer than loggable: a half-described exercise would
+  // hidden (not the snapshot) when a scalar is unknown (the mode included, so
+  // a future mode needs no schema bump), the name is blank, or nothing known
+  // is left to log it with: no primary muscle (training exercises), a mode
+  // other than seconds (non-training ones) or no equipment. Hidden is safer than loggable: a half-described exercise would
   // show with an empty equipment label and wrong filters. Logged history
   // keeps its own snapshot, so hiding never touches saved workouts.
   final hidden =
+      !_modes.contains(mode) ||
       muscleGroup == null ||
       category == null ||
       name.trim().isEmpty ||
@@ -201,6 +209,12 @@ CatalogTemplate _template(
   final usesHidden = rows.any(
     (row) => row is Map && hiddenIds.contains(row['exerciseId']),
   );
+  // Plans have no distance targets yet, so a template with a distance row
+  // cannot be started here: hide it, never the snapshot.
+  final usesDistance = rows.any(
+    (row) =>
+        row is Map && exercises[row['exerciseId']]?.mode == 'distance_load',
+  );
   return CatalogTemplate(
     id: _id(map, _templateId),
     name: name,
@@ -211,7 +225,11 @@ CatalogTemplate _template(
     estimatedMinutes: _int(map, 'estimatedMinutes'),
     standalone: standalone as bool? ?? true,
     retired:
-        _retired(map) || level == null || name.trim().isEmpty || usesHidden,
+        _retired(map) ||
+        level == null ||
+        name.trim().isEmpty ||
+        usesHidden ||
+        usesDistance,
     exercises: List.unmodifiable([
       for (final item in rows) _prescription(_map(item), exercises, hiddenIds),
     ]),
@@ -290,14 +308,31 @@ CatalogPrescription _prescription(
   if (sets < 1 || sets > 30 || rest < 0 || rest > 3600) {
     throw const CatalogFormatException('range');
   }
+  // A hidden exercise (an unknown mode included) or a distance_load one has
+  // no row shape this build can check, and its template is hidden
+  // (_template), so its targets are not read: a future row shape hides the
+  // template instead of rejecting the snapshot.
+  if (hiddenIds.contains(exercise.id) || exercise.mode == 'distance_load') {
+    return CatalogPrescription(
+      exerciseId: exercise.id,
+      sets: sets,
+      repsMin: null,
+      repsMax: null,
+      durationSeconds: null,
+      restSeconds: rest,
+      note: '',
+    );
+  }
   final hasReps = item.containsKey('repsMin') || item.containsKey('repsMax');
   final hasDuration = item.containsKey('durationSeconds');
   if (hasReps && hasDuration) throw const CatalogFormatException('mode');
   if (_durationModes.contains(exercise.mode)) {
     if (hasReps || !hasDuration) throw const CatalogFormatException('mode');
-  } else if (hasDuration ||
-      !(item.containsKey('repsMin') && item.containsKey('repsMax'))) {
-    throw const CatalogFormatException('mode');
+  } else if (_repModes.contains(exercise.mode)) {
+    if (hasDuration ||
+        !(item.containsKey('repsMin') && item.containsKey('repsMax'))) {
+      throw const CatalogFormatException('mode');
+    }
   }
   final note = item['note'];
   if (note != null) {
@@ -312,7 +347,7 @@ CatalogPrescription _prescription(
     if (seconds < 1 || seconds > 3600) {
       throw const CatalogFormatException('range');
     }
-  } else {
+  } else if (hasReps) {
     low = _int(item, 'repsMin');
     high = _int(item, 'repsMax');
     if (low < 1 || high > 1000 || low > high) {

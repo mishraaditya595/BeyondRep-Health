@@ -194,9 +194,10 @@ void main() {
     });
 
     test('min app schema above the supported one is a schema error', () {
+      expect(supportedCatalogSchema, 3);
       final json = validSnapshot()
-        ..['schemaVersion'] = 3
-        ..['minAppCatalogSchema'] = 3;
+        ..['schemaVersion'] = 4
+        ..['minAppCatalogSchema'] = 4;
       expectCode(json, 'schema');
     });
 
@@ -242,10 +243,9 @@ void main() {
       expectCode(json, 'shape');
     });
 
-    test('shape: unknown mode value', () {
+    test('shape: a mode that is not a string', () {
       final json = validSnapshot();
-      ((json['exercises']! as List).first as Map<String, Object?>)['mode'] =
-          'weird';
+      ((json['exercises']! as List).first as Map<String, Object?>)['mode'] = 1;
       expectCode(json, 'shape');
     });
 
@@ -961,6 +961,254 @@ void main() {
       expect(byId['builtin.v1.squat']!.retired, isFalse);
       expect(byId['builtin.v1.plank']!.retired, isFalse);
       expect(old.templates.single.retired, isFalse);
+    });
+  });
+
+  group('carry, sled and sprint modes', () {
+    Map<String, Object?> schema3() {
+      final json = validSnapshot()
+        ..['schemaVersion'] = 3
+        ..['minAppCatalogSchema'] = 3
+        ..['release'] = 9;
+      json['templates'] = <Object?>[...json['templates']! as List];
+      (json['exercises']! as List).addAll(<Map<String, Object?>>[
+        {
+          ...exercise('builtin.v1.synthetic-carry', mode: 'distance_load'),
+          'category': 'carry',
+          'muscleGroup': 'Full body',
+          'primaryMuscles': ['forearms'],
+          'equipment': ['dumbbell'],
+        },
+        {
+          ...exercise('builtin.v1.synthetic-hold', mode: 'duration_load'),
+          'category': 'core',
+        },
+      ]);
+      return json;
+    }
+
+    Map<String, Object?> template(String id, List<Map<String, Object?>> rows) =>
+        {
+          'id': id,
+          'name': 'Template $id',
+          'description': '',
+          'tags': {
+            'goal': ['general'],
+            'level': 'beginner',
+            'equipment': ['dumbbell'],
+          },
+          'estimatedMinutes': 30,
+          'exercises': rows,
+        };
+
+    test('schema 3 parses with distance_load and duration_load exercises', () {
+      final snapshot = parseCatalogSnapshot(schema3());
+      expect(snapshot.schemaVersion, 3);
+      expect(snapshot.minAppCatalogSchema, 3);
+      final byId = {for (final e in snapshot.exercises) e.id: e};
+      expect(byId['builtin.v1.synthetic-carry']!.mode, 'distance_load');
+      expect(byId['builtin.v1.synthetic-carry']!.retired, isFalse);
+      expect(byId['builtin.v1.synthetic-hold']!.mode, 'duration_load');
+      expect(byId['builtin.v1.synthetic-hold']!.retired, isFalse);
+      expect(snapshot.templates.single.retired, isFalse);
+    });
+
+    test('a template with a distance_load row is hidden, not rejected', () {
+      final json = schema3();
+      (json['templates']! as List).add(
+        template('tpl.carry', [
+          {
+            'exerciseId': 'builtin.v1.synthetic-carry',
+            'sets': 3,
+            'restSeconds': 90,
+          },
+        ]),
+      );
+      final snapshot = parseCatalogSnapshot(json);
+      final byId = {for (final t in snapshot.templates) t.id: t};
+      expect(byId['tpl.carry']!.retired, isTrue);
+      expect(byId['tpl.a']!.retired, isFalse);
+      expect(browsableTemplates(snapshot).map((t) => t.id), ['tpl.a']);
+    });
+
+    test('a duration_load template row takes seconds, as before', () {
+      final json = schema3();
+      (json['templates']! as List).add(
+        template('tpl.hold', [
+          {
+            'exerciseId': 'builtin.v1.synthetic-hold',
+            'sets': 3,
+            'durationSeconds': 30,
+            'restSeconds': 60,
+          },
+        ]),
+      );
+      final snapshot = parseCatalogSnapshot(json);
+      final hold = snapshot.templates.firstWhere((t) => t.id == 'tpl.hold');
+      expect(hold.retired, isFalse);
+      expect(hold.exercises.single.durationSeconds, 30);
+      expect(
+        browsableTemplates(snapshot).map((t) => t.id),
+        contains('tpl.hold'),
+      );
+    });
+
+    test('an unknown mode hides that exercise and its templates only', () {
+      final json = schema3();
+      (json['exercises']! as List).add(
+        exercise('builtin.v1.synthetic-future', mode: 'future_mode'),
+      );
+      (json['templates']! as List).add(
+        template('tpl.future', [
+          {
+            'exerciseId': 'builtin.v1.synthetic-future',
+            'sets': 3,
+            'restSeconds': 60,
+            'futureTarget': 20,
+          },
+        ]),
+      );
+      final snapshot = parseCatalogSnapshot(json);
+      final future = snapshot.exercises.firstWhere(
+        (e) => e.id == 'builtin.v1.synthetic-future',
+      );
+      expect(future.retired, isTrue);
+      expect(future.mode, 'future_mode');
+      expect(
+        snapshot.activeExercises.map((e) => e.id),
+        isNot(contains('builtin.v1.synthetic-future')),
+      );
+      final byId = {for (final t in snapshot.templates) t.id: t};
+      expect(byId['tpl.future']!.retired, isTrue);
+      expect(byId['tpl.a']!.retired, isFalse);
+      expect(snapshot.programs.single.retired, isFalse);
+    });
+
+    test('a row of a hidden, unknown-mode or distance exercise checks only '
+        'reference, sets and rest, and hides its template', () {
+      final json = schema3();
+      (json['exercises']! as List).add(
+        exercise('builtin.v1.synthetic-future', mode: 'future_mode'),
+      );
+      (json['templates']! as List).addAll([
+        template('tpl.future-both', [
+          {
+            'exerciseId': 'builtin.v1.synthetic-future',
+            'sets': 3,
+            'repsMin': 8,
+            'repsMax': 12,
+            'durationSeconds': 30,
+            'restSeconds': 60,
+          },
+        ]),
+        template('tpl.future-range', [
+          {
+            'exerciseId': 'builtin.v1.synthetic-future',
+            'sets': 3,
+            'durationSeconds': 5000,
+            'restSeconds': 60,
+          },
+        ]),
+        template('tpl.carry-reps', [
+          {
+            'exerciseId': 'builtin.v1.synthetic-carry',
+            'sets': 3,
+            'repsMin': 8,
+            'restSeconds': 60,
+          },
+        ]),
+      ]);
+      final snapshot = parseCatalogSnapshot(json);
+      final byId = {for (final t in snapshot.templates) t.id: t};
+      for (final id in [
+        'tpl.future-both',
+        'tpl.future-range',
+        'tpl.carry-reps',
+      ]) {
+        expect(byId[id]!.retired, isTrue, reason: id);
+      }
+      expect(byId['tpl.a']!.retired, isFalse);
+    });
+
+    test('such a row still needs a known exercise and valid sets and rest', () {
+      Map<String, Object?> withRow(Map<String, Object?> row) {
+        final json = schema3();
+        (json['exercises']! as List).add(
+          exercise('builtin.v1.synthetic-future', mode: 'future_mode'),
+        );
+        (json['templates']! as List).add(template('tpl.future', [row]));
+        return json;
+      }
+
+      expectCode(
+        withRow({
+          'exerciseId': 'builtin.v1.synthetic-future',
+          'sets': 0,
+          'restSeconds': 60,
+        }),
+        'range',
+      );
+      expectCode(
+        withRow({
+          'exerciseId': 'builtin.v1.synthetic-future',
+          'sets': 3,
+          'restSeconds': 4000,
+        }),
+        'range',
+      );
+      expectCode(
+        withRow({
+          'exerciseId': 'builtin.v1.synthetic-nope',
+          'sets': 3,
+          'restSeconds': 60,
+        }),
+        'reference',
+      );
+    });
+
+    test('a known mode still checks its row shape', () {
+      final json = schema3();
+      (json['templates']! as List).add(
+        template('tpl.hold', [
+          {
+            'exerciseId': 'builtin.v1.synthetic-hold',
+            'sets': 3,
+            'repsMin': 8,
+            'repsMax': 12,
+            'restSeconds': 60,
+          },
+        ]),
+      );
+      expectCode(json, 'mode');
+    });
+
+    test('older builds report schema 3 as outdated and keep release 8', () {
+      // The frozen parser stands in for an installed build before this
+      // stage: release 9 (schema 3, min 3) is refused as a newer schema,
+      // which the repository shows as "Update BeyondRep".
+      expect(
+        () => frozen.parseCatalogSnapshot(schema3()),
+        throwsA(
+          isA<CatalogFormatException>().having((e) => e.code, 'code', 'schema'),
+        ),
+      );
+      // Release 8 (schema 2, min 2) with a duration_load exercise still
+      // parses there.
+      final release8 = validSnapshot()
+        ..['schemaVersion'] = 2
+        ..['minAppCatalogSchema'] = 2
+        ..['release'] = 8;
+      (release8['exercises']! as List).add({
+        ...exercise('builtin.v1.synthetic-hold', mode: 'duration_load'),
+        'category': 'core',
+      });
+      final old = frozen.parseCatalogSnapshot(release8);
+      expect(
+        old.exercises
+            .firstWhere((e) => e.id == 'builtin.v1.synthetic-hold')
+            .retired,
+        isFalse,
+      );
     });
   });
 }

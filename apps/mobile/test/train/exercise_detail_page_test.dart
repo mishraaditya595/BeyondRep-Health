@@ -72,6 +72,34 @@ const stretch = CatalogExercise(
   retired: false,
 );
 
+const hold = CatalogExercise(
+  id: 'builtin.v1.synthetic-hold',
+  name: 'Synthetic loaded hold',
+  aliases: [],
+  muscleGroup: 'Core',
+  primaryMuscles: ['abs'],
+  secondaryMuscles: [],
+  equipment: ['plate'],
+  category: 'core',
+  mode: 'duration_load',
+  cues: [],
+  retired: false,
+);
+
+const carry = CatalogExercise(
+  id: 'builtin.v1.synthetic-carry',
+  name: 'Synthetic carry',
+  aliases: [],
+  muscleGroup: 'Full body',
+  primaryMuscles: ['forearms'],
+  secondaryMuscles: [],
+  equipment: ['dumbbell'],
+  category: 'carry',
+  mode: 'distance_load',
+  cues: [],
+  retired: false,
+);
+
 void main() {
   late Directory directory;
   late Store store;
@@ -112,7 +140,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final catalog = CatalogState(
-      snapshot: catalogSnapshotOf([rdl, plank, stretch]),
+      snapshot: catalogSnapshotOf([rdl, plank, stretch, hold, carry]),
       status: CatalogStatus.ready,
     );
     await tester.pumpWidget(
@@ -279,6 +307,27 @@ void main() {
       expect(map.recovery.loadOf(Muscle.quads), 0);
     }
   });
+
+  for (final (exercise, label) in [
+    (hold, 'Weight and time'),
+    (carry, 'Distance'),
+  ]) {
+    testWidgets('a ${exercise.mode} exercise says $label', (tester) async {
+      // A local copy makes it pickable whatever this build logs.
+      store.box<ExerciseDefinitionEntity>().put(
+        ExerciseDefinitionEntity(
+          uuid: exercise.id,
+          name: exercise.name,
+          inputMode: exercise.mode,
+          isBuiltIn: true,
+          createdAtMs: 1,
+          updatedAtMs: 1,
+        ),
+      );
+      await open(tester, exercise.id, size: const Size(390, 2400));
+      expect(find.text(label), findsOneWidget);
+    });
+  }
 
   testWidgets('a timed exercise says Time and shows no secondary list', (
     tester,

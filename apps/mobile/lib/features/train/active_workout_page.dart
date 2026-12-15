@@ -16,6 +16,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/units/load_units.dart';
 import '../workouts/domain/durations.dart';
 import '../workouts/domain/effort_choice.dart';
+import '../workouts/domain/exercise_measure.dart';
+import '../workouts/domain/set_distance.dart';
 import '../workouts/domain/workout_library_models.dart';
 import '../workouts/domain/live_workout_engine.dart';
 import '../workouts/domain/workout_models.dart';
@@ -778,9 +780,14 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard>
     // definition and only warm-up sets may still be a lift.
     final nonTraining =
         definitions[widget.exercise.definitionUuid]?.isNonTraining ?? false;
-    final timed =
-        nonTraining ||
-        isTimedExercise(widget.exercise, widget.sets, definitions);
+    // A non-training exercise is timed with no load, whatever its sets hold.
+    final measure = nonTraining
+        ? ExerciseMeasure.seconds
+        : exerciseMeasureOf(widget.exercise, widget.sets, definitions);
+    final showsLoad =
+        !nonTraining &&
+        exerciseShowsLoad(widget.exercise, widget.sets, definitions);
+    final timed = measure == ExerciseMeasure.seconds && !showsLoad;
     final swapSubject = widget.onSwap == null
         ? null
         : swapSubjectFor(
@@ -791,7 +798,9 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard>
           );
     final clock = ref.watch(timedSetClockProvider);
     final units = widget.sets.map((e) => e.inputUnit).toSet();
-    final bodyweight = !timed && bodyweightShare(widget.exercise) != null;
+    final bodyweight =
+        measure == ExerciseMeasure.reps &&
+        bodyweightShare(widget.exercise) != null;
     final unitHeader = units.length > 1
         ? 'Load'
         : (units.firstOrNull == LoadUnit.lb ? 'lb' : 'kg');
@@ -869,7 +878,17 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard>
                       width: SetEditorTile.repsWidth,
                       child: Center(
                         child: Text(
-                          timed ? 'Sec' : 'Reps',
+                          switch (measure) {
+                            ExerciseMeasure.seconds => 'Sec',
+                            ExerciseMeasure.metres => 'm',
+                            ExerciseMeasure.reps => 'Reps',
+                          },
+                          // Screen readers say the unit in full.
+                          semanticsLabel: switch (measure) {
+                            ExerciseMeasure.seconds => 'Seconds',
+                            ExerciseMeasure.metres => 'Metres',
+                            ExerciseMeasure.reps => null,
+                          },
                           style: head(context),
                         ),
                       ),
@@ -894,10 +913,11 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard>
                 laterSetDone: widget.sets
                     .skip(index + 1)
                     .any((s) => s.status == WorkoutSetStatus.completed),
-                timed: timed,
+                measure: measure,
+                showsLoad: showsLoad,
                 nonTraining: nonTraining,
                 requiresLoad:
-                    !timed &&
+                    measure == ExerciseMeasure.reps &&
                     exerciseRequiresExternalLoad(
                       inputMode:
                           definitions[widget.exercise.definitionUuid]
@@ -952,7 +972,9 @@ class SetEditorTile extends StatefulWidget {
     this.number,
     this.previous,
     this.restSeconds = 90,
-    this.timed = false,
+    bool timed = false,
+    ExerciseMeasure? measure,
+    bool? showsLoad,
     this.nonTraining = false,
     this.requiresLoad = false,
     this.askEffort = false,
@@ -961,7 +983,9 @@ class SetEditorTile extends StatefulWidget {
     this.laterSetDone = false,
     this.now = DateTime.now,
     super.key,
-  });
+  }) : measure =
+           measure ?? (timed ? ExerciseMeasure.seconds : ExerciseMeasure.reps),
+       showsLoad = showsLoad ?? !timed;
 
   static const badgeWidth = 44.0;
   static const loadWidth = 80.0;
@@ -986,8 +1010,17 @@ class SetEditorTile extends StatefulWidget {
   /// Countdown started when a not-yet-recorded set is recorded. 0 = none.
   final int restSeconds;
 
-  /// A timed exercise logs seconds with a stopwatch instead of reps and load.
-  final bool timed;
+  /// What the set is logged in: reps, seconds (with a stopwatch) or whole
+  /// metres. `timed: true` is shorthand for seconds with no load (the watch
+  /// mirror).
+  final ExerciseMeasure measure;
+
+  /// The set has a load field: reps sets, and loaded time or distance
+  /// (`duration_load`, `distance_load`), where the load is optional.
+  final bool showsLoad;
+
+  /// Seconds with no load: the stopwatch takes the load's column.
+  bool get timed => measure == ExerciseMeasure.seconds && !showsLoad;
 
   /// A warm-up or stretch: every set is a warm-up, numbered, with no set
   /// type, load unit, effort or drops to choose.
@@ -1038,6 +1071,7 @@ class _DropDraft {
 class _SetEditorTileState extends State<SetEditorTile> {
   late final TextEditingController reps;
   late final TextEditingController seconds;
+  late final TextEditingController metres;
   late final TextEditingController weight;
   late final TextEditingController rpe;
   late LoadUnit unit;
@@ -1067,6 +1101,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
         : s.kind;
     reps = TextEditingController(text: s.reps?.toString() ?? '');
     seconds = TextEditingController(text: s.durationSeconds?.toString() ?? '');
+    metres = TextEditingController(text: s.distanceMeters?.toString() ?? '');
     weight = TextEditingController(text: _savedWeightText(s.loadGrams, unit));
     rpe = TextEditingController(text: s.rpe?.toString() ?? '');
     _loadDrops(s.drops);
@@ -1092,7 +1127,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
       !widget.nonTraining &&
       !widget.laterSetDone &&
       widget.enabled &&
-      !widget.timed &&
+      widget.measure == ExerciseMeasure.reps &&
       kind == WorkoutSetKind.working &&
       _drops.length < maxSetDrops;
 
@@ -1180,6 +1215,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
     final sameValues =
         before.reps == after.reps &&
         before.durationSeconds == after.durationSeconds &&
+        before.distanceMeters == after.distanceMeters &&
         before.loadGrams == after.loadGrams &&
         before.rpe == after.rpe &&
         before.status == after.status &&
@@ -1196,6 +1232,8 @@ class _SetEditorTileState extends State<SetEditorTile> {
     // them (and any half-typed line below) instead of rebuilding them.
     if (before.status == after.status &&
         before.reps == after.reps &&
+        before.durationSeconds == after.durationSeconds &&
+        before.distanceMeters == after.distanceMeters &&
         before.loadGrams == after.loadGrams &&
         before.rpe == after.rpe &&
         before.inputUnit == after.inputUnit &&
@@ -1222,6 +1260,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
         : after.kind;
     reps.text = after.reps?.toString() ?? '';
     seconds.text = after.durationSeconds?.toString() ?? '';
+    metres.text = after.distanceMeters?.toString() ?? '';
     weight.text = _savedWeightText(after.loadGrams, unit);
     rpe.text = after.rpe?.toString() ?? '';
     _loadDrops(after.drops);
@@ -1258,6 +1297,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
     _dropSaveTimer?.cancel();
     reps.dispose();
     seconds.dispose();
+    metres.dispose();
     weight.dispose();
     rpe.dispose();
     for (final d in _drops) {
@@ -1291,9 +1331,15 @@ class _SetEditorTileState extends State<SetEditorTile> {
     setState(() => seconds.text = value.toString());
   }
 
+  void _toggleTimer() => _startedAt == null ? _startTimer() : _stopTimer();
+
+  String _timerTooltip() => _startedAt == null
+      ? 'Start timer for set ${widget.record.position + 1}'
+      : 'Stop timer for set ${widget.record.position + 1}';
+
   void _record({bool silent = false}) {
-    if (widget.timed) {
-      _recordTimed();
+    if (widget.measure != ExerciseMeasure.reps) {
+      _recordMeasured();
       return;
     }
     final count = int.tryParse(reps.text.trim());
@@ -1355,16 +1401,26 @@ class _SetEditorTileState extends State<SetEditorTile> {
     }
   }
 
-  void _recordTimed() {
+  /// Records a set logged in seconds or metres, with the optional load when
+  /// the exercise takes one. Seconds and metres never carry drops.
+  void _recordMeasured() {
     _stopTimer();
-    final count = int.tryParse(seconds.text.trim());
+    final inMetres = widget.measure == ExerciseMeasure.metres;
+    final field = inMetres ? metres : seconds;
+    final count = int.tryParse(field.text.trim());
+    final typedWeight = widget.showsLoad ? weight.text.trim() : '';
+    final load = typedWeight.isEmpty ? null : double.tryParse(typedWeight);
     final effort = rpe.text.trim().isEmpty
         ? null
         : double.tryParse(rpe.text.trim());
-    final problem = seconds.text.trim().isEmpty
-        ? 'Enter the seconds.'
+    final problem = field.text.trim().isEmpty
+        ? (inMetres ? 'Enter the metres.' : 'Enter the seconds.')
         : count == null || count < 0
-        ? 'Seconds must be a whole number.'
+        ? (inMetres
+              ? 'Metres must be a whole number.'
+              : 'Seconds must be a whole number.')
+        : typedWeight.isNotEmpty && (load == null || !load.isFinite || load < 0)
+        ? 'Weight must be a valid number.'
         : rpe.text.trim().isNotEmpty && effort == null
         ? 'Effort (RPE) must be a number.'
         : null;
@@ -1380,7 +1436,9 @@ class _SetEditorTileState extends State<SetEditorTile> {
         position: s.position,
         kind: kind,
         status: WorkoutSetStatus.completed,
-        durationSeconds: count,
+        durationSeconds: inMetres ? null : count,
+        distanceMeters: inMetres ? count : null,
+        loadGrams: load == null ? null : LoadUnits.toGrams(load, unit),
         inputUnit: unit,
         rpe: effort,
         completedAtUtc: s.completedAtUtc ?? DateTime.now().toUtc(),
@@ -1413,6 +1471,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
         status: s.status,
         reps: s.reps,
         durationSeconds: s.durationSeconds,
+        distanceMeters: s.distanceMeters,
         loadGrams: s.loadGrams,
         inputUnit: s.inputUnit == LoadUnit.unknown ? LoadUnit.kg : s.inputUnit,
         rpe: choice.rpe,
@@ -1427,6 +1486,8 @@ class _SetEditorTileState extends State<SetEditorTile> {
     final s = widget.record;
     final label = 'Set ${widget.number ?? s.position + 1} effort';
     final current = EffortChoice.fromRpe(s.rpe);
+    // "Reps left" hints mean nothing for a set of seconds or metres.
+    final repHints = widget.measure == ExerciseMeasure.reps;
     final open = widget.effortEditable && (widget.askEffort || _effortOpen);
     if (open) {
       return Padding(
@@ -1454,10 +1515,10 @@ class _SetEditorTileState extends State<SetEditorTile> {
                   NsPill(
                     choice,
                     choice.word,
-                    detail: widget.timed ? null : choice.hint,
-                    semanticsLabel: widget.timed
-                        ? '$label: ${choice.word}'
-                        : '$label: ${choice.word}, ${choice.spokenHint}',
+                    detail: repHints ? choice.hint : null,
+                    semanticsLabel: repHints
+                        ? '$label: ${choice.word}, ${choice.spokenHint}'
+                        : '$label: ${choice.word}',
                   ),
               ],
             ),
@@ -1467,7 +1528,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
     }
     final rpeValue = s.rpe;
     if (rpeValue == null) return const SizedBox.shrink();
-    final text = widget.timed && current != null
+    final text = !repHints && current != null
         ? current.word
         : effortTagText(rpeValue);
     final spoken = current == null ? text : current.word;
@@ -1508,42 +1569,62 @@ class _SetEditorTileState extends State<SetEditorTile> {
     );
   }
 
+  /// "45 s", "20 m", "60kg · 20 m" or "60kg × 8".
   String _previousText(WorkoutSetRecord p) {
-    final secondsValue = p.durationSeconds;
-    if (secondsValue != null) return formatDurationSeconds(secondsValue);
+    final measured = _measuredText(p);
+    if (measured != null) {
+      if (p.loadGrams == null) return measured;
+      return '${_loadText(p)}${_unitText(p)} · $measured';
+    }
     final count = p.reps?.toString() ?? '?';
     if (p.loadGrams == null) return '$count reps';
-    final u = p.inputUnit == LoadUnit.lb ? 'lb' : 'kg';
-    var load = _savedWeightText(p.loadGrams, p.inputUnit);
-    if (load.endsWith('.0')) load = load.substring(0, load.length - 2);
-    return '$load$u × $count';
+    return '${_loadText(p)}${_unitText(p)} × $count';
   }
 
   /// [_previousText] for the narrow Previous cell: without the unit when it
   /// is the one this set is entered in, as the column header names it.
   String _previousCellText(WorkoutSetRecord p) {
     final lb = p.inputUnit == LoadUnit.lb;
-    if (p.durationSeconds != null ||
-        p.loadGrams == null ||
-        lb != (unit == LoadUnit.lb)) {
+    if (p.loadGrams == null || lb != (unit == LoadUnit.lb)) {
       return _previousText(p);
     }
-    var load = _savedWeightText(p.loadGrams, p.inputUnit);
-    if (load.endsWith('.0')) load = load.substring(0, load.length - 2);
-    return '$load × ${p.reps?.toString() ?? '?'}';
+    final measured = _measuredText(p);
+    if (measured != null) return '${_loadText(p)} · $measured';
+    return '${_loadText(p)} × ${p.reps?.toString() ?? '?'}';
+  }
+
+  /// The distance or seconds of [p], null for a reps set. Distance leads, as
+  /// in history, because a distance set may also carry seconds.
+  static String? _measuredText(WorkoutSetRecord p) {
+    final metresValue = p.distanceMeters;
+    if (metresValue != null) return formatSetDistance(metresValue);
+    final secondsValue = p.durationSeconds;
+    return secondsValue == null ? null : formatDurationSeconds(secondsValue);
+  }
+
+  static String _unitText(WorkoutSetRecord p) =>
+      p.inputUnit == LoadUnit.lb ? 'lb' : 'kg';
+
+  static String _loadText(WorkoutSetRecord p) {
+    final load = _savedWeightText(p.loadGrams, p.inputUnit);
+    return load.endsWith('.0') ? load.substring(0, load.length - 2) : load;
   }
 
   void _usePrevious(WorkoutSetRecord p) {
     setState(() {
       unit = p.inputUnit == LoadUnit.unknown ? LoadUnit.kg : p.inputUnit;
-      if (widget.timed) {
-        _stopTimer();
-        seconds.text = p.durationSeconds?.toString() ?? '';
-      } else {
-        reps.text = p.reps?.toString() ?? '';
+      switch (widget.measure) {
+        case ExerciseMeasure.seconds:
+          _stopTimer();
+          seconds.text = p.durationSeconds?.toString() ?? '';
+        case ExerciseMeasure.metres:
+          metres.text = p.distanceMeters?.toString() ?? '';
+        case ExerciseMeasure.reps:
+          reps.text = p.reps?.toString() ?? '';
       }
       weight.text = _savedWeightText(p.loadGrams, unit);
-      if (!widget.timed && kind == WorkoutSetKind.working) {
+      if (widget.measure == ExerciseMeasure.reps &&
+          kind == WorkoutSetKind.working) {
         _loadDrops(p.drops);
       }
       error = null;
@@ -1569,6 +1650,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
         status: s.status,
         reps: s.reps,
         durationSeconds: s.durationSeconds,
+        distanceMeters: s.distanceMeters,
         loadGrams: s.loadGrams,
         inputUnit: s.inputUnit,
         rpe: s.rpe,
@@ -1876,27 +1958,40 @@ class _SetEditorTileState extends State<SetEditorTile> {
                       ),
               ),
               const SizedBox(width: SetEditorTile.gap),
-              if (widget.timed) ...[
-                SizedBox(
-                  width: SetEditorTile.loadWidth,
-                  child: Center(
-                    child: IconButton.filledTonal(
-                      tooltip: _startedAt == null
-                          ? 'Start timer for set ${s.position + 1}'
-                          : 'Stop timer for set ${s.position + 1}',
-                      onPressed: widget.enabled
-                          ? (_startedAt == null ? _startTimer : _stopTimer)
-                          : null,
-                      icon: Icon(
-                        _startedAt == null ? Icons.play_arrow : Icons.stop,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: SetEditorTile.gap),
-                SizedBox(
-                  width: SetEditorTile.repsWidth,
-                  child: NsTextField(
+              SizedBox(
+                width: SetEditorTile.loadWidth,
+                child: widget.timed
+                    ? Center(
+                        child: IconButton.filledTonal(
+                          tooltip: _timerTooltip(),
+                          onPressed: widget.enabled ? _toggleTimer : null,
+                          icon: Icon(
+                            _startedAt == null ? Icons.play_arrow : Icons.stop,
+                          ),
+                        ),
+                      )
+                    : widget.showsLoad
+                    ? NsTextField(
+                        key: ValueKey('weight-${s.uuid}'),
+                        controller: weight,
+                        dense: true,
+                        tabular: true,
+                        textAlign: TextAlign.center,
+                        enabled: widget.enabled,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        hint: previous?.loadGrams == null
+                            ? null
+                            : _savedWeightText(previous!.loadGrams, unit),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: SetEditorTile.gap),
+              SizedBox(
+                width: SetEditorTile.repsWidth,
+                child: switch (widget.measure) {
+                  ExerciseMeasure.seconds => NsTextField(
                     key: ValueKey('seconds-${s.uuid}'),
                     controller: seconds,
                     dense: true,
@@ -1906,29 +2001,17 @@ class _SetEditorTileState extends State<SetEditorTile> {
                     keyboardType: TextInputType.number,
                     hint: previous?.durationSeconds?.toString(),
                   ),
-                ),
-              ] else ...[
-                SizedBox(
-                  width: SetEditorTile.loadWidth,
-                  child: NsTextField(
-                    key: ValueKey('weight-${s.uuid}'),
-                    controller: weight,
+                  ExerciseMeasure.metres => NsTextField(
+                    key: ValueKey('metres-${s.uuid}'),
+                    controller: metres,
                     dense: true,
                     tabular: true,
                     textAlign: TextAlign.center,
                     enabled: widget.enabled,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    hint: previous?.loadGrams == null
-                        ? null
-                        : _savedWeightText(previous!.loadGrams, unit),
+                    keyboardType: TextInputType.number,
+                    hint: previous?.distanceMeters?.toString(),
                   ),
-                ),
-                const SizedBox(width: SetEditorTile.gap),
-                SizedBox(
-                  width: SetEditorTile.repsWidth,
-                  child: NsTextField(
+                  ExerciseMeasure.reps => NsTextField(
                     key: ValueKey('reps-${s.uuid}'),
                     controller: reps,
                     dense: true,
@@ -1938,8 +2021,8 @@ class _SetEditorTileState extends State<SetEditorTile> {
                     keyboardType: TextInputType.number,
                     hint: previous?.reps?.toString(),
                   ),
-                ),
-              ],
+                },
+              ),
               const SizedBox(width: SetEditorTile.gap),
               SizedBox(
                 width: SetEditorTile.checkWidth,
@@ -1953,6 +2036,34 @@ class _SetEditorTileState extends State<SetEditorTile> {
               ),
             ],
           ),
+          // Loaded time: the load takes the timer's column, so the stopwatch
+          // sits under the row until the set is recorded.
+          if (widget.measure == ExerciseMeasure.seconds &&
+              widget.showsLoad &&
+              (!done || _startedAt != null))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: SetEditorTile.badgeWidth + SetEditorTile.gap,
+                ),
+                child: Tooltip(
+                  message: _timerTooltip(),
+                  excludeFromSemantics: true,
+                  child: TextButton.icon(
+                    onPressed: widget.enabled ? _toggleTimer : null,
+                    icon: Icon(
+                      _startedAt == null ? Icons.play_arrow : Icons.stop,
+                      size: 18,
+                    ),
+                    label: Text(
+                      _startedAt == null ? 'Start timer' : 'Stop timer',
+                      semanticsLabel: _timerTooltip(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           for (var i = 0; i < _drops.length; i++) _dropRow(theme, i),
           if (_canDrop)
             ListenableBuilder(

@@ -140,6 +140,11 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
       context,
       builder: (_) => CustomExerciseSheet(
         initialName: name,
+        modes: loggableModesFor(
+          safeCatalogState(() => ref.read(catalogStateProvider))
+              .snapshot
+              ?.release,
+        ),
         onSave: (name, primaryMuscles, secondaryMuscles, equipment, mode) {
           created = ref
               .read(workoutLibraryRepositoryProvider)

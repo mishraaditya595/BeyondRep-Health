@@ -58,6 +58,8 @@ Current dashboard aggregates ~5–30 minute TTL while in use; historical aggrega
 
 Only for **completed BeyondRep-owned sessions**, not drafts or imported workouts. A settings control and contextual first-use explanation are required. Track origin: `northstar_phone`, `beyondrep_watch`, `northstar_wear_os`, `external_platform`, `manual`. Do not synthesize energy, heart rate or sleep to improve activity-ring metrics. Set-by-set details are not portable platform measurements.
 
+**Carry, sled and sprint sets ([ADR-0027](adr/0027-carry-sled-sprint-logging.md), in source, not released, deployed or device-verified):** no Health export change. A strength workout with loaded-time, carry, sled or sprint sets is still written as one strength-training summary entry, with no distance and no new permission; the set distances stay BeyondRep data (sync, backup and export).
+
 **Phone activities (ADR-0018, implemented in source, not released or device-verified):** with the same opt-in switch, a completed phone activity is written as one workout of its own Health type per kind (walk, run, cycle, hike, swim and the sports), with name, start, end and its distance when known; never calories, heart rate or route. iOS stores the distance on the `HKWorkout` and needs no new permission. Android adds `WRITE_DISTANCE`, asked once, in the foreground, the first time an activity with a distance is saved (existing users) or when Save workouts is turned on; if denied the activity is saved without distance and a later grant does not add distance to activities already saved. Receipts, retry and delete-follows are the ADR-0014 ones.
 
 ### Export receipt state machine

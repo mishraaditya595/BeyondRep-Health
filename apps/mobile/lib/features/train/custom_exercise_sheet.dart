@@ -8,7 +8,8 @@ import '../workouts/domain/workout_library_models.dart';
 
 /// Saves a custom exercise; throws when it cannot (duplicate name, older
 /// edit). Muscles are [muscleVocabulary] names, [equipment] a catalogue label
-/// or an empty string for none; [mode] is `reps_load` or `duration`.
+/// or an empty string for none; [mode] is `reps_load`, `duration`,
+/// `duration_load` or `distance_load`.
 typedef SaveCustomExercise = void Function(
   String name,
   List<String> primaryMuscles,
@@ -18,6 +19,13 @@ typedef SaveCustomExercise = void Function(
 );
 
 const _maxMuscles = 3;
+
+const _trackingOptions = [
+  NsOption('reps_load', 'Reps and weight'),
+  NsOption('duration', 'Time'),
+  NsOption('duration_load', 'Weight and time'),
+  NsOption('distance_load', 'Distance'),
+];
 
 final _muscleOptions = [
   for (final muscle in muscleDisplayOrder)
@@ -31,12 +39,17 @@ final _muscleOptions = [
 class CustomExerciseSheet extends StatefulWidget {
   const CustomExerciseSheet({
     required this.onSave,
+    required this.modes,
     this.existing,
     this.initialName = '',
     super.key,
   });
 
   final ExerciseRecord? existing;
+
+  /// The modes Tracking offers ([loggableModesFor] of the cached catalogue
+  /// release).
+  final Set<String> modes;
 
   /// Name to start with for a new exercise (ignored when [existing] is set).
   final String initialName;
@@ -156,9 +169,9 @@ class _CustomExerciseSheetState extends State<CustomExerciseSheet> {
         NsDropdown<String>(
           label: 'Tracking',
           value: _mode,
-          options: const [
-            NsOption('reps_load', 'Reps and weight'),
-            NsOption('duration', 'Time'),
+          options: [
+            for (final option in _trackingOptions)
+              if (widget.modes.contains(option.value)) option,
           ],
           onChanged: (next) => setState(() => _mode = next),
         ),

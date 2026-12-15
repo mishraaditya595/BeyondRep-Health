@@ -13,7 +13,8 @@ typedef RowTargets = ({
 String restClock(int seconds) =>
     '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 
-/// "3 sets × 8–12 reps · rest 1:30" ("1 set", "3 sets × 30 s" when timed).
+/// "3 sets × 8–12 reps · rest 1:30" ("1 set", "3 sets × 30 s" when timed,
+/// "3 sets" for a distance row, which has no distance target).
 String rowTargetsLabel(PlanExerciseRecord row) {
   final seconds = row.targetDurationSeconds;
   final min = row.targetRepsMin;
