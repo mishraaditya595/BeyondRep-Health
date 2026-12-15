@@ -1216,14 +1216,16 @@ class _SetEditorTileState extends State<SetEditorTile> {
     return '↓ ${p.drops.map((d) => '${load(d.loadGrams)} × ${d.reps}').join(', ')}';
   }
 
-  /// Keep unsaved drafts on unrelated session revisions; only refresh the
-  /// editor when this set's committed values actually change.
+  /// A set with no load starts in the Weight unit setting; a loaded set in
+  /// the unit it was typed in.
   LoadUnit _startUnit(WorkoutSetRecord s) => s.loadGrams == null
       ? widget.preferredUnit
       : s.inputUnit == LoadUnit.unknown
       ? LoadUnit.kg
       : s.inputUnit;
 
+  /// Keep unsaved drafts on unrelated session revisions; only refresh the
+  /// editor when this set's committed values actually change.
   @override
   void didUpdateWidget(covariant SetEditorTile oldWidget) {
     super.didUpdateWidget(oldWidget);

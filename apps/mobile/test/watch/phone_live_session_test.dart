@@ -39,6 +39,7 @@ const _sessionId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 WorkoutSessionRecord _record({
   WorkoutStatus status = WorkoutStatus.inProgress,
   int revision = 7,
+  List<WorkoutSetRecord>? sets,
 }) => WorkoutSessionRecord(
   uuid: _sessionId,
   name: 'Synthetic push day',
@@ -61,37 +62,39 @@ WorkoutSessionRecord _record({
       position: 1,
     ),
   ],
-  sets: [
-    WorkoutSetRecord(
-      uuid: _s1,
-      exerciseUuid: _x1,
-      position: 0,
-      kind: WorkoutSetKind.working,
-      status: WorkoutSetStatus.completed,
-      reps: 8,
-      loadGrams: 60000,
-      rpe: 8,
-      completedAtUtc: DateTime.utc(2026, 11, 24, 8, 5),
-    ),
-    const WorkoutSetRecord(
-      uuid: _s2,
-      exerciseUuid: _x1,
-      position: 1,
-      kind: WorkoutSetKind.working,
-      status: WorkoutSetStatus.planned,
-      reps: 8,
-      loadGrams: 60000,
-      inputUnit: LoadUnit.lb,
-    ),
-    const WorkoutSetRecord(
-      uuid: _s3,
-      exerciseUuid: _x2,
-      position: 0,
-      kind: WorkoutSetKind.working,
-      status: WorkoutSetStatus.skipped,
-      durationSeconds: 30,
-    ),
-  ],
+  sets:
+      sets ??
+      [
+        WorkoutSetRecord(
+          uuid: _s1,
+          exerciseUuid: _x1,
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.completed,
+          reps: 8,
+          loadGrams: 60000,
+          rpe: 8,
+          completedAtUtc: DateTime.utc(2026, 11, 24, 8, 5),
+        ),
+        const WorkoutSetRecord(
+          uuid: _s2,
+          exerciseUuid: _x1,
+          position: 1,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.planned,
+          reps: 8,
+          loadGrams: 60000,
+          inputUnit: LoadUnit.lb,
+        ),
+        const WorkoutSetRecord(
+          uuid: _s3,
+          exerciseUuid: _x2,
+          position: 0,
+          kind: WorkoutSetKind.working,
+          status: WorkoutSetStatus.skipped,
+          durationSeconds: 30,
+        ),
+      ],
 );
 
 WorkoutRecoveryCheckpoint _checkpoint({int? restDeadlineMs}) =>
@@ -109,6 +112,7 @@ SessionState _build(
   int pausedSeconds = 0,
   List<String> applied = const [],
   List<({String commandId, String reason})> rejected = const [],
+  LoadUnit unloadedUnit = LoadUnit.kg,
 }) {
   final state = buildPhoneSessionState(
     accountKey: watchAccountKey(accountA),
@@ -121,6 +125,7 @@ SessionState _build(
     pausedSeconds: pausedSeconds,
     appliedCommandIds: applied,
     rejectedCommands: rejected,
+    unloadedUnit: unloadedUnit,
   );
   // The strict decoder is the contract: what the phone builds must pass it.
   return WatchMessage.fromJson(
@@ -366,6 +371,39 @@ void main() {
       final hold = (exercises.last['sets']! as List).cast<Map>();
       expect(hold.single['status'], 'skipped');
       expect(hold.single.containsKey('duration_seconds'), isFalse);
+    });
+
+    test('a set with no load yet goes in the Weight unit setting', () {
+      final view = ActiveWorkoutView(
+        _record(
+          sets: const [
+            WorkoutSetRecord(
+              uuid: _s1,
+              exerciseUuid: _x1,
+              position: 0,
+              kind: WorkoutSetKind.working,
+              status: WorkoutSetStatus.planned,
+              reps: 8,
+            ),
+            WorkoutSetRecord(
+              uuid: _s2,
+              exerciseUuid: _x1,
+              position: 1,
+              kind: WorkoutSetKind.working,
+              status: WorkoutSetStatus.planned,
+              reps: 8,
+              loadGrams: 60000,
+            ),
+          ],
+        ),
+        _checkpoint(),
+      );
+      final s = _build(view, unloadedUnit: LoadUnit.lb);
+      final press =
+          (s.exercises.cast<Map<String, Object?>>().first['sets']! as List)
+              .cast<Map>();
+      expect(press[0]['input_unit'], 'lb');
+      expect(press[1]['input_unit'], 'kg', reason: 'a loaded set keeps its');
     });
 
     test('a paused workout has paused fields and no rest deadline', () {

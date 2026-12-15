@@ -346,7 +346,9 @@ WidgetHealth? _health(
     final w = value.weight;
     if (w != null && w.value.isFinite && w.value >= 20 && w.value <= 400) {
       body = WidgetBody(
-        weightKg: (w.value * 10).roundToDouble() / 10,
+        // Grams, not 0.1 kg: a weight typed in pounds converts back to the
+        // same pounds on the widget (ADR-0028).
+        weightKg: (w.value * 1000).roundToDouble() / 1000,
         measuredLocalDate: _localDate(dayOf(w.day)),
       );
     }

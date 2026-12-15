@@ -556,6 +556,25 @@ void main() {
       expect(h.body!.measuredLocalDate, '2026-11-20');
     });
 
+    test('body weight keeps grams, so a pounds entry shows again', () {
+      final s = _valid(
+        _build(
+          overview: overview(
+            body: SectionData(
+              BodyOverview(
+                // 180.0 lb typed on the phone.
+                weight: (day: DateTime(2026, 11, 20), value: 81.647),
+                weightDaily: const [],
+                bodyFat: null,
+                weightVsMonth: null,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(s.health!.body!.weightKg, 81.647);
+    });
+
     test('today values are copied', () {
       final s = _valid(_build(overview: overview(readiness: _ready(77))));
       final h = s.health!;
@@ -669,7 +688,7 @@ void main() {
       }
     });
 
-    test('weight is rounded to 0.1 kg', () {
+    test('weight is rounded to whole grams', () {
       final s = _valid(
         _build(
           overview: overview(
@@ -684,7 +703,7 @@ void main() {
           ),
         ),
       );
-      expect(s.health!.body!.weightKg, 81.2);
+      expect(s.health!.body!.weightKg, 81.235);
     });
 
     test('weight keeps its own date', () {
