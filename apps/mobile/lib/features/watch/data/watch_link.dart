@@ -42,11 +42,24 @@ abstract interface class WatchLink {
   Future<void> startMessages();
 }
 
+/// A Wear OS link that can leave the phone's background-refreshed health item
+/// in place (ADR-0024, amendment 2026-12-14).
+abstract interface class KeepingWatchLink implements WatchLink {
+  /// Like [updateContext], but a type in [keep] that is not in
+  /// [latestByType] keeps the item already on the Data Layer when it belongs
+  /// to the account of the binding in [latestByType] (`WearLinkBridge.kt`,
+  /// `ContextKeep.kt`). Otherwise it is deleted, as [updateContext] does.
+  Future<void> updateContextKeeping(
+    Map<String, String> latestByType,
+    Set<String> keep,
+  );
+}
+
 /// Platform bridge (`ios/Runner/WatchLinkBridge.swift`, Android
 /// `WearLinkBridge.kt`). A missing plugin or a
 /// platform error never reaches the UI: it means "no watch" and nothing is
 /// sent.
-class MethodChannelWatchLink implements WatchLink {
+class MethodChannelWatchLink implements KeepingWatchLink {
   MethodChannelWatchLink([
     this.channel = const MethodChannel('beyondrep/watch_link'),
   ]);
@@ -159,6 +172,25 @@ class MethodChannelWatchLink implements WatchLink {
       // No bridge on this platform.
     } on PlatformException {
       // WatchConnectivity errors are not user actionable.
+    }
+  }
+
+  /// Only `WearLinkBridge.kt` has the method; a bridge without it (iOS)
+  /// gets a plain [updateContext].
+  @override
+  Future<void> updateContextKeeping(
+    Map<String, String> latestByType,
+    Set<String> keep,
+  ) async {
+    try {
+      await channel.invokeMethod<void>('updateContextKeeping', {
+        'items': latestByType,
+        'keep': keep.toList(),
+      });
+    } on MissingPluginException {
+      await updateContext(latestByType);
+    } on PlatformException {
+      // Data Layer errors are not user actionable.
     }
   }
 
