@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "message_id": "77777777-3333-4333-8333-0000000000b1",
+  "type": "health_snapshot",
+  "sent_at_utc": "2026-10-23T05:30:00.000Z",
+  "account_key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "body": {
+    "local_date": "2026-10-23",
+    "as_of_utc": "2026-10-23T05:29:58.250Z",
+    "readiness": {
+      "score": 72,
+      "reason": "Synthetic reason text.",
+      "band": "good",
+      "headline": "Ready to train"
+    },
+    "sleep": {
+      "asleep_minutes": 430,
+      "deep_minutes": 75,
+      "rem_minutes": 90,
+      "core_minutes": 250,
+      "awake_minutes": 15
+    },
+    "resting_hr_bpm": 54,
+    "hrv_ms": 62,
+    "hrv_kind": "rmssd",
+    "steps": 2600,
+    "active_energy_kcal": 130,
+    "week": [
+      {
+        "local_date": "2026-10-21",
+        "asleep_minutes": 400,
+        "steps": 8100
+      },
+      {
+        "local_date": "2026-10-22",
+        "steps": 6400
+      },
+      {
+        "local_date": "2026-10-23",
+        "asleep_minutes": 430,
+        "steps": 2600
+      }
+    ]
+  }
+}

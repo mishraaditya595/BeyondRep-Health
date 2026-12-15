@@ -1643,3 +1643,17 @@ Implemented in source, **not deployed, released or device-verified**. Server and
 | --- | --- |
 | Deploy order: the `supabase-database` job has applied `20261215090000_distance_sets_and_carry_modes.sql` to the project under test **before** any app build that uploads `distance_meters` or a program with `duration_load` or `distance_load` exercises | not run |
 | After the job, an existing rep, timed and drop-set workout still uploads and restores, and an existing program still backs up | not run |
+
+## Wear OS sleep and steps detail without opening the phone app (device checks, none run)
+
+Bug: on Wear OS the Sleep and Steps detail screens were empty until the phone app ran that day. Fix in source (ADR-0024 amendment 2026-12-14): the phone refreshes the watch's health snapshot from Health Connect in the background every 15 minutes. No database job.
+
+Before a Play release: the Health Connect background read declaration in Play Console's health permissions form must also cover sleep (it is now read in the background for the watch).
+
+- [ ] Android with a Wear OS watch: health on in the app, background reading allowed. Open the phone app once, close it (swipe it away), and the next morning open Sleep on the watch without opening the phone app: last night's hours and stages and the 7-night chart show within about 30 minutes of waking.
+- [ ] Same day, walk 300+ steps with the phone app closed: the watch's Steps detail moves within about 15 to 30 minutes, and the 7-day chart has the past days.
+- [ ] Open the phone app afterwards: the sleep score, energy, resting heart rate and HRV come back on the watch; nothing flickers to older values.
+- [ ] Background reading denied, or health turned off in the app: the watch behaves as before (fills when the phone app runs).
+- [ ] Sign out on the phone, or switch account: the watch shows no health from the old account, and nothing reappears after 15 minutes.
+- [ ] Phone app left running in the background past midnight: the next morning the watch still gets the new day's sleep and steps.
+- [ ] A day on battery with a watch paired: no unusual battery use from BeyondRep in Android's battery settings.
