@@ -88,6 +88,8 @@ android {
 
     // Widget snapshot contract fixtures are test resources (valid/full.json ...).
     sourceSets["test"].resources.srcDir("../../../../contracts/widget_snapshot/v1/fixtures")
+    // Watch link sleep cases (health/, health_week/) for the background watch health sync.
+    sourceSets["test"].resources.srcDir("../../../../contracts/watch_link/v1/cases")
 
     signingConfigs {
         if (uploadSigning != null) {

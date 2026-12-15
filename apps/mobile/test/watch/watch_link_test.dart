@@ -141,6 +141,46 @@ void main() {
     });
   });
 
+  test('updateContextKeeping sends the map and the types to keep', () async {
+    handle(null);
+    await MethodChannelWatchLink().updateContextKeeping(
+      {'account_binding': '{"a":1}'},
+      {'health_snapshot'},
+    );
+    expect(calls.single.method, 'updateContextKeeping');
+    expect(calls.single.arguments, {
+      'items': {'account_binding': '{"a":1}'},
+      'keep': ['health_snapshot'],
+    });
+  });
+
+  test(
+    'updateContextKeeping falls back to updateContext on a bridge without it',
+    () async {
+      handle((call) async {
+        if (call.method == 'updateContextKeeping') {
+          throw MissingPluginException();
+        }
+        return null;
+      });
+      await MethodChannelWatchLink().updateContextKeeping(
+        {'account_binding': '{"a":1}'},
+        {'health_snapshot'},
+      );
+      expect(calls.map((c) => c.method), [
+        'updateContextKeeping',
+        'updateContext',
+      ]);
+      expect(calls.last.arguments, {'account_binding': '{"a":1}'});
+    },
+  );
+
+  test('a platform error from updateContextKeeping is swallowed', () async {
+    handle((_) async => throw PlatformException(code: 'wear_failed'));
+    await MethodChannelWatchLink().updateContextKeeping({'a': 'b'}, {'c'});
+    expect(calls.map((c) => c.method), ['updateContextKeeping']);
+  });
+
   test(
     'a watchStateChanged call from the platform reaches the stream',
     () async {

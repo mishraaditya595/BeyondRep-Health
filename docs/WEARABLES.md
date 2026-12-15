@@ -88,3 +88,7 @@ The Wear OS complication icons in `apps/wear_os/app/src/main/res/drawable/ic_com
 ## Drop sets on the watches
 
 A watch set screen can add 1 to 5 drops to a working reps set ("+ Drop", the crown edits the drop in focus, one "Log set" sends one set event carrying `drops`). The drops travel on `workout_sync/v2` `set_logged` and `set_corrected` and in the `completed_workout` set (link level 4); the phone backs them up with the workout. A watch that follows a phone workout cannot log drops (session commands and state carry none), and the phone's mirror of a watch workout hides the drop controls. Ship the phone and both watches from one commit. Design: [drop sets](superpowers/specs/2026-12-10-drop-sets-design.md).
+
+## Wear OS health without opening the phone app
+
+The Wear OS watch gets its health values only from the phone's `health_snapshot`. So that its Sleep and Steps detail screens fill without opening the phone app, the Android phone refreshes that Data Layer item in the background (`WatchHealthWorker`, every 15 minutes at the system's discretion): today's steps and active energy, and, while today has no sleep, last night's sleep with stages and the 7-day sleep and steps. The sleep score, energy, resting heart rate, HRV and the usual values still come only when the phone app runs. Rules and privacy: ADR-0024 amendment 2026-12-14. The Apple Watch reads its own HealthKit store instead (ADR-0012 amendment 2026-12-14). Implemented in source; not device-verified.
