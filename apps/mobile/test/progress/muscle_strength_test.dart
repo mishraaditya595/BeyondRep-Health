@@ -16,6 +16,7 @@ WorkoutSessionRecord lift(
   List<String> secondary = const [],
   String group = '',
   WorkoutSetKind kind = WorkoutSetKind.working,
+  String? name,
 }) {
   final id = '${finished.toIso8601String()}-$exercise';
   return WorkoutSessionRecord(
@@ -31,7 +32,7 @@ WorkoutSessionRecord lift(
         uuid: '$id-e',
         sessionUuid: id,
         definitionUuid: exercise,
-        nameSnapshot: exercise,
+        nameSnapshot: name ?? exercise,
         position: 0,
         muscleSnapshot: group,
         primaryMusclesSnapshot: primary,
@@ -168,5 +169,87 @@ void main() {
       ],
     );
     expect(of(all, 'chest').entries, 0);
+  });
+
+  test('two exercises with the same name both count', () {
+    final all = muscleStrength(
+      today: today,
+      sessions: [
+        lift(
+          DateTime.utc(2026, 11, 5),
+          'row-bb',
+          40,
+          primary: ['lats'],
+          name: 'Row',
+        ),
+        lift(
+          DateTime.utc(2026, 12, 5),
+          'row-bb',
+          44,
+          primary: ['lats'],
+          name: 'Row',
+        ),
+        lift(
+          DateTime.utc(2026, 11, 6),
+          'row-db',
+          20,
+          primary: ['lats'],
+          name: 'Row',
+        ),
+        lift(
+          DateTime.utc(2026, 12, 6),
+          'row-db',
+          20,
+          primary: ['lats'],
+          name: 'Row',
+        ),
+      ],
+    );
+    final lats = of(all, 'lats');
+    expect(lats.exercises, hasLength(2));
+    expect(lats.percent.last, closeTo(5, 0.01));
+  });
+
+  test('a snapshot of unknown muscle names falls back to the group', () {
+    final all = muscleStrength(
+      today: today,
+      sessions: [
+        lift(
+          DateTime.utc(2026, 11, 5),
+          'x',
+          40,
+          primary: ['legacy'],
+          group: 'Chest',
+        ),
+        lift(
+          DateTime.utc(2026, 12, 5),
+          'x',
+          44,
+          primary: ['legacy'],
+          group: 'Chest',
+        ),
+      ],
+    );
+    expect(of(all, 'chest').hasTrend, isTrue);
+  });
+
+  test('the window crosses a year boundary', () {
+    final all = muscleStrength(
+      today: DateTime.utc(2027, 1, 15),
+      sessions: [
+        lift(DateTime.utc(2026, 12, 5), 'bench', 60),
+        lift(DateTime.utc(2027, 1, 5), 'bench', 66),
+        lift(DateTime.utc(2026, 7, 5), 'bench', 10),
+      ],
+    );
+    // Aug 2026 to Jan 2027; July is outside.
+    expect(of(all, 'chest').percent, [
+      null,
+      null,
+      null,
+      null,
+      0.0,
+      closeTo(10, 0.01),
+    ]);
   });
 }

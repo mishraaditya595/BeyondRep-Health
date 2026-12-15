@@ -62,6 +62,29 @@ const _displayNames = {
   'hipFlexors': 'Hip flexors',
 };
 
+/// Catalog muscle groups (see built_in_exercises.dart) and the muscles they
+/// cover. Legs includes the adductors so a coarse set still shades the whole
+/// thigh.
+const _groupMuscles = {
+  'chest': ['chest'],
+  'shoulders': ['shoulders'],
+  'back': ['lats', 'traps', 'lowerBack'],
+  'legs': ['quads', 'hamstrings', 'glutes', 'calves', 'adductors'],
+  'arms': ['biceps', 'triceps', 'forearms'],
+  'core': ['abs', 'obliques'],
+};
+
+/// The muscle names a logged group covers: the catalog table, then a custom
+/// group named after a muscle, such as "Glutes". Empty when it names none.
+List<String> muscleNamesOfGroup(String group) {
+  final key = group.trim().toLowerCase();
+  return _groupMuscles[key] ??
+      [
+        for (final name in muscleVocabulary)
+          if (name.toLowerCase() == key) name,
+      ];
+}
+
 /// Reader-facing name of a muscle; an unknown name is returned unchanged.
 String muscleDisplayName(String name) => _displayNames[name] ?? name;
 

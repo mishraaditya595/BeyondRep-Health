@@ -74,8 +74,8 @@ List<MuscleStrength> muscleStrength({
     sessions,
     bodyGrams: bodyGrams,
   ).exerciseTrends;
-  // muscle -> exercise name -> month -> best grams
-  final byMuscle = <String, Map<String, Map<int, int>>>{};
+  // muscle -> exercise key -> name and month -> best grams
+  final byMuscle = <String, Map<String, ({String name, Map<int, int> best})>>{};
   for (final t in trends) {
     final best = <int, int>{};
     for (final p in t.points) {
@@ -85,21 +85,25 @@ List<MuscleStrength> muscleStrength({
     }
     if (best.isEmpty) continue;
     for (final muscle in t.muscles) {
-      byMuscle.putIfAbsent(muscle, () => {})[t.name] = best;
+      byMuscle.putIfAbsent(muscle, () => {})[t.key] = (
+        name: t.name,
+        best: best,
+      );
     }
   }
 
   return [
     for (final muscle in muscleDisplayOrder)
       () {
-        final exercises = byMuscle[muscle] ?? const <String, Map<int, int>>{};
+        final exercises = byMuscle[muscle] ?? const {};
         final firstMonth = exercises.values
-            .expand((m) => m.keys)
+            .expand((e) => e.best.keys)
             .fold<int?>(null, (a, i) => a == null || i < a ? i : a);
         double? at(int i) {
           if (i == firstMonth) return 0.0;
           final changes = <double>[];
-          for (final best in exercises.values) {
+          for (final e in exercises.values) {
+            final best = e.best;
             final here = best[i];
             final first = best.keys.reduce((a, b) => a < b ? a : b);
             if (here == null || first >= i) continue;
@@ -120,18 +124,19 @@ List<MuscleStrength> muscleStrength({
               [
                 for (final e in exercises.entries)
                   () {
-                    final months = e.value.keys.toList()..sort();
+                    final best = e.value.best;
+                    final months = best.keys.toList()..sort();
                     return MuscleExerciseChange(
-                      name: e.key,
-                      firstGrams: e.value[months.first]!,
-                      latestGrams: e.value[months.last]!,
+                      name: e.value.name,
+                      firstGrams: best[months.first]!,
+                      latestGrams: best[months.last]!,
                       months: months.length,
                     );
                   }(),
               ]..sort(
                 (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
               ),
-          entries: exercises.values.fold(0, (n, m) => n + m.length),
+          entries: exercises.values.fold(0, (n, e) => n + e.best.length),
         );
       }(),
   ];

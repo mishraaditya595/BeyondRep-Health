@@ -57,7 +57,15 @@ class NsMultiLineChart extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 for (final label in labels)
-                  Text(label, style: labelStyle, maxLines: 1),
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: labelStyle,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
               ],
             ),
           ),

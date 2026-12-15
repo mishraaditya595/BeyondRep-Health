@@ -1,8 +1,8 @@
 import '../../../core/units/load_units.dart';
 import '../../workouts/domain/durations.dart';
+import '../../workouts/domain/muscles.dart';
 import '../../workouts/domain/set_distance.dart';
 import '../../workouts/domain/workout_models.dart';
-import '../muscle_recovery.dart';
 import 'bodyweight_volume.dart';
 
 /// Only explicit, locally committed COMPLETED BeyondRep workouts are history.
@@ -209,13 +209,15 @@ WorkoutHistorySummary calculateWorkoutHistory(
       if (labelTimes[key] == null || !loggedAt.isBefore(labelTimes[key]!)) {
         labelTimes[key] = loggedAt;
         labels[key] = exercise.nameSnapshot;
-        muscleNames[key] = [
-          if (exercise.primaryMusclesSnapshot.isNotEmpty)
-            ...exercise.primaryMusclesSnapshot
-          else
-            for (final m in MuscleRecovery.musclesOf(exercise.muscleSnapshot))
-              m.name,
+        // As the body map: names it does not know are dropped, and an
+        // exercise left with none counts for its logged group.
+        final known = [
+          for (final name in exercise.primaryMusclesSnapshot)
+            if (muscleVocabulary.contains(name)) name,
         ];
+        muscleNames[key] = known.isNotEmpty
+            ? known
+            : muscleNamesOfGroup(exercise.muscleSnapshot);
       }
       final previous = bestByExercise[key];
       if (previous == null ||

@@ -139,7 +139,16 @@ class _MuscleStrengthSectionState extends State<MuscleStrengthSection> {
               for (final m in all)
                 if (!m.hasTrend) m.muscle,
             },
-            onChanged: (value) => setState(() => _picked = value),
+            // The sheet reports body order; keep the pick order so the oldest line
+            // is the one a fifth pick replaces, and colours stay put.
+            onChanged: (value) => setState(
+              () => _picked = [
+                for (final name in shown)
+                  if (value.contains(name)) name,
+                for (final name in value)
+                  if (!shown.contains(name)) name,
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           NsMultiLineChart(
@@ -199,7 +208,7 @@ class _MuscleStrengthSectionState extends State<MuscleStrengthSection> {
                 _percent(m.latestPercent!),
                 // Green only for a gain; a drop is plain text, not an alarm.
                 style: theme.textTheme.titleSmall?.copyWith(
-                  color: m.latestPercent! > 0
+                  color: m.latestPercent!.round() > 0
                       ? theme.metricColor(NsMetric.activity)
                       : null,
                 ),
@@ -209,13 +218,14 @@ class _MuscleStrengthSectionState extends State<MuscleStrengthSection> {
           for (final e in m.exercises)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Row(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 8,
+                runSpacing: 2,
                 children: [
-                  Expanded(
-                    child: Text(
-                      e.name,
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                    ),
+                  Text(
+                    e.name,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
                   ),
                   Text(
                     e.percent == null
