@@ -1334,31 +1334,9 @@ void main() {
   });
 
   group('load unit', () {
-    test('follows the latest completed session and defaults to kg', () {
-      expect(watchLoadUnit(const []), 'kg');
-      final lb = WorkoutSessionRecord(
-        uuid: 'u',
-        name: 'n',
-        status: WorkoutStatus.completed,
-        startedAtUtc: DateTime.utc(2026, 11, 1),
-        originalOffsetMinutes: 0,
-        revision: 1,
-        completedAtUtc: DateTime.utc(2026, 11, 1, 1),
-        exercises: const [],
-        sets: [
-          WorkoutSetRecord(
-            uuid: 's',
-            exerciseUuid: 'e',
-            position: 0,
-            kind: WorkoutSetKind.working,
-            status: WorkoutSetStatus.completed,
-            reps: 5,
-            inputUnit: LoadUnit.lb,
-            completedAtUtc: DateTime.utc(2026, 11, 1),
-          ),
-        ],
-      );
-      expect(watchLoadUnit([lb]), 'lb');
+    test('is the Weight unit setting', () {
+      expect(watchLoadUnit(LoadUnit.kg), 'kg');
+      expect(watchLoadUnit(LoadUnit.lb), 'lb');
     });
   });
 }

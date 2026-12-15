@@ -142,6 +142,7 @@ WidgetSnapshot _build({
   bool healthStale = false,
   DateTime? localNow,
   int maxBytes = widgetSnapshotMaxBytes,
+  LoadUnit loadUnit = LoadUnit.kg,
 }) => buildWidgetSnapshot(
   accountKey: _key,
   localNow: localNow ?? _localNow,
@@ -155,6 +156,7 @@ WidgetSnapshot _build({
   overview: overview,
   healthStale: healthStale,
   maxBytes: maxBytes,
+  loadUnit: loadUnit,
 );
 
 Section<ReadinessOverview> _ready(int value) => SectionData(
@@ -360,7 +362,18 @@ void main() {
       expect(s.training.week.volume, 1000);
     });
 
-    test('volume in lb when the unit is lb', () {
+    test('volume in lb when the Weight unit setting is lb', () {
+      final s = _valid(
+        _build(
+          sessions: [_session('a', DateTime.utc(2026, 11, 23, 12))],
+          loadUnit: LoadUnit.lb,
+        ),
+      );
+      expect(s.loadUnit, 'lb');
+      expect(s.training.week.volume, (1000000 / 453.59237).round());
+    });
+
+    test('sets logged in lb still total in the chosen kg', () {
       final s = _valid(
         _build(
           sessions: [
@@ -368,8 +381,8 @@ void main() {
           ],
         ),
       );
-      expect(s.loadUnit, 'lb');
-      expect(s.training.week.volume, (1000000 / 453.59237).round());
+      expect(s.loadUnit, 'kg');
+      expect(s.training.week.volume, 1000);
     });
   });
 

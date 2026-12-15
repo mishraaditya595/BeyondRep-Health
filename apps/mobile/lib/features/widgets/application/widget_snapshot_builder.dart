@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../core/units/load_units.dart';
 import '../../health/application/health_overview.dart';
 import '../../health/domain/daily_series.dart';
 import '../../health/domain/readiness.dart';
@@ -67,8 +68,9 @@ WidgetSnapshot buildWidgetSnapshot({
   required HealthOverview? overview,
   required bool healthStale,
   int maxBytes = widgetSnapshotMaxBytes,
+  LoadUnit loadUnit = LoadUnit.kg,
 }) {
-  final unit = watchLoadUnit(history.sessions);
+  final unit = watchLoadUnit(loadUnit);
 
   final activeTitle = active == null ? null : _title(active.title, 60);
   final activeSession = active == null || activeTitle == null

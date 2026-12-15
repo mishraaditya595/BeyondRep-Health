@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/beyondrep_app.dart';
 import '../../../core/clock.dart';
+import '../../../core/units/weight_unit_setting.dart';
 import '../../account/account_auth_controller.dart';
 import '../../account/account_auth_provider.dart';
 import '../../health/application/health_overview.dart';
@@ -59,6 +60,7 @@ class WidgetPublisher {
     _ref.listen(muscleRecoveryProvider, (_, _) => _schedule());
     _ref.listen(healthOverviewProvider, (_, _) => _schedule());
     _ref.listen(localNowProvider, (_, _) => _schedule());
+    _ref.listen(weightUnitProvider, (_, _) => _schedule());
     _schedule();
   }
 
@@ -155,6 +157,7 @@ class WidgetPublisher {
           overview != null &&
           (hasStaleEnergy(overview, localNow) ||
               hasStaleReadiness(overview, localNow)),
+      loadUnit: _ref.read(weightUnitProvider),
     );
     final json = snapshot.encode();
     final content = Map<String, Object?>.of(snapshot.toJson())
