@@ -587,7 +587,8 @@
       "Crunch with hands overhead",
       "Crunch with legs on exercise ball",
       "Tuck crunch",
-      "Weighted crunches"
+      "Weighted crunches",
+      "Toe touchers"
     ],
     "muscleGroup": "Core",
     "primaryMuscles": [
@@ -1234,7 +1235,8 @@
     "name": "Prone back extension",
     "aliases": [
       "Floor back extension",
-      "Hyperextensions with no hyperextension bench"
+      "Hyperextensions with no hyperextension bench",
+      "Lower back curl"
     ],
     "muscleGroup": "Back",
     "primaryMuscles": [
@@ -2926,7 +2928,8 @@
     "id": "builtin.v1.standing-long-jump",
     "name": "Standing long jump",
     "aliases": [
-      "Side standing long jump"
+      "Side standing long jump",
+      "Frog hops"
     ],
     "muscleGroup": "Legs",
     "primaryMuscles": [
@@ -3224,6 +3227,176 @@
       "Hold a weight plate or dumbbell against your chest",
       "Sit all the way up without pulling on the weight",
       "Lower back down with control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.side-lying-hip-adduction",
+    "name": "Side-lying hip adduction",
+    "aliases": [
+      "Inner thigh lift"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "adductors"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your side and cross your top foot in front of your bottom knee",
+      "Keep the bottom leg straight with the toes forward",
+      "Lift the bottom leg a few inches off the floor",
+      "Keep your hips stacked and switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.copenhagen-plank",
+    "name": "Copenhagen plank",
+    "aliases": [
+      "Copenhagen side plank"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "adductors"
+    ],
+    "secondaryMuscles": [
+      "obliques"
+    ],
+    "equipment": [
+      "bodyweight",
+      "bench"
+    ],
+    "category": "core",
+    "mode": "duration",
+    "cues": [
+      "Lie on your side with your elbow under your shoulder and the inside of your top knee on a bench",
+      "Lift your hips until your body is in a straight line and keep your hips stacked",
+      "Press the top leg down into the bench and hold",
+      "Move the bench under your ankle only once the knee version feels easy, then switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.seated-straight-leg-raise",
+    "name": "Seated straight-leg raise",
+    "aliases": [
+      "Seated leg lift"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hipFlexors"
+    ],
+    "secondaryMuscles": [
+      "quads"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Sit tall on the edge of a chair or on the floor with one leg straight out",
+      "Pull your toes up and lift the straight leg a few inches",
+      "Keep the knee straight and your torso still",
+      "Lower with control and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.ankle-weight-standing-knee-raise",
+    "name": "Ankle weight standing knee raise",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hipFlexors"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "other"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Strap an ankle weight to one leg and hold a support",
+      "Stand tall on the other leg",
+      "Raise the weighted knee to hip height and pause",
+      "Lower with control and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.isometric-neck-front-back-hold",
+    "name": "Isometric neck front and back hold",
+    "aliases": [
+      "Isometric neck exercise front and back"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "neck"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "isolation",
+    "mode": "duration",
+    "cues": [
+      "Sit or stand tall with your head level",
+      "Press your palms into your forehead and resist with your neck so nothing moves",
+      "Build the pressure slowly and keep breathing",
+      "Repeat with your hands behind your head"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.isometric-neck-side-hold",
+    "name": "Isometric neck side hold",
+    "aliases": [
+      "Isometric neck exercise sides"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "neck"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "isolation",
+    "mode": "duration",
+    "cues": [
+      "Sit or stand tall with your head level",
+      "Press one palm into the side of your head and resist so nothing moves",
+      "Build the pressure slowly and keep breathing",
+      "Switch sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.scissor-kick",
+    "name": "Scissor kick",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs",
+      "hipFlexors"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "core",
+    "mode": "reps_load",
+    "cues": [
+      "Lie on your back with your hands beside your hips",
+      "Lift both legs a few inches off the floor",
+      "Raise one leg higher as the other lowers, then switch",
+      "Keep your lower back pressed into the floor"
     ],
     "status": "active"
   }

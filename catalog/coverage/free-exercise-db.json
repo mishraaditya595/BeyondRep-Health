@@ -9,6 +9,15 @@
     "borderline": true
   },
   {
+    "source": "90/90 Hamstring",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.lying-hamstring-stretch",
+    "alias": "90/90 hamstring",
+    "note": "Active version: the knee straightens and bends instead of holding",
+    "borderline": true
+  },
+  {
     "source": "Ab Crunch Machine",
     "category": "strength",
     "outcome": "covered",
@@ -27,6 +36,24 @@
     "borderline": false
   },
   {
+    "source": "Adductor",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.foam-roller-adductors",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Adductor/Groin",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.lying-groin-stretch",
+    "alias": "Adductor/groin",
+    "note": "Partner-assisted in the source, with both legs out wide; the solo stretch takes one leg at a time",
+    "borderline": true
+  },
+  {
     "source": "Advanced Kettlebell Windmill",
     "category": "strength",
     "outcome": "alias",
@@ -41,6 +68,15 @@
     "outcome": "alias",
     "target": "builtin.v1.bicycle-crunch",
     "alias": "Air bike",
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "All Fours Quad Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.all-fours-quad-stretch",
+    "alias": null,
     "note": null,
     "borderline": false
   },
@@ -144,6 +180,33 @@
     "borderline": false
   },
   {
+    "source": "Ankle Circles",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.ankle-circle",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Ankle On The Knee",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.lying-figure-four-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Anterior Tibialis-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.massage-stick-shin-roll",
+    "alias": null,
+    "note": "Needs a massage stick, not a foam roller",
+    "borderline": false
+  },
+  {
     "source": "Anti-Gravity Press",
     "category": "strength",
     "outcome": "new",
@@ -151,6 +214,15 @@
     "alias": null,
     "note": "Unusual prone-incline press; low demand, owner may drop",
     "borderline": true
+  },
+  {
+    "source": "Arm Circles",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.arm-circle",
+    "alias": null,
+    "note": null,
+    "borderline": false
   },
   {
     "source": "Arnold Dumbbell Press",
@@ -191,10 +263,10 @@
   {
     "source": "Balance Board",
     "category": "strength",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.balance-board-stand",
     "alias": null,
-    "note": "Balance drill on a board; stability work, not strength training",
+    "note": null,
     "borderline": false
   },
   {
@@ -236,11 +308,11 @@
   {
     "source": "Band Hip Adductions",
     "category": "strength",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.band-hip-adduction",
     "alias": null,
-    "note": "Hip adduction: adductors are not in the muscle vocabulary",
-    "borderline": false
+    "note": "The source describes the leg moving out to the side; added as true adduction, the leg pulled in across the body",
+    "borderline": true
   },
   {
     "source": "Band Pull Apart",
@@ -502,6 +574,15 @@
     "alias": null,
     "note": "Battling ropes are conditioning with an anchored rope",
     "borderline": false
+  },
+  {
+    "source": "Behind Head Chest Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.arms-back-chest-stretch",
+    "alias": "Behind head chest stretch",
+    "note": "Partner-assisted in the source; the same elbows-back position done alone",
+    "borderline": true
   },
   {
     "source": "Bench Dips",
@@ -792,6 +873,15 @@
     "borderline": true
   },
   {
+    "source": "Brachialis-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.foam-roller-biceps",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Bradford/Rocky Presses",
     "category": "strength",
     "outcome": "new",
@@ -875,10 +965,10 @@
   {
     "source": "Cable Hip Adduction",
     "category": "strength",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.cable-hip-adduction",
     "alias": null,
-    "note": "Hip adduction: adductors are not in the muscle vocabulary",
+    "note": null,
     "borderline": false
   },
   {
@@ -1089,6 +1179,33 @@
     "borderline": false
   },
   {
+    "source": "Calf Stretch Elbows Against Wall",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.wall-calf-stretch",
+    "alias": "Calf stretch elbows against wall",
+    "note": "Forearms on the wall with both feet back; the same straight-knee calf stretch",
+    "borderline": true
+  },
+  {
+    "source": "Calf Stretch Hands Against Wall",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.wall-calf-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Calves-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.foam-roller-calves",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Car Drivers",
     "category": "strength",
     "outcome": "new",
@@ -1105,6 +1222,15 @@
     "alias": null,
     "note": "Agility footwork drill; no sets, reps or load",
     "borderline": false
+  },
+  {
+    "source": "Cat Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.cat-cow",
+    "alias": "Cat stretch",
+    "note": "The source holds only the rounded position; added as cat-cow",
+    "borderline": true
   },
   {
     "source": "Catch and Overhead Throw",
@@ -1134,6 +1260,24 @@
     "borderline": true
   },
   {
+    "source": "Chair Leg Extended Stretch",
+    "category": "stretching",
+    "outcome": "covered",
+    "target": "builtin.v1.seated-straight-leg-raise",
+    "alias": null,
+    "note": "A seated straight-leg lift with a sweep out to the side: hip flexor training, not a stretch",
+    "borderline": true
+  },
+  {
+    "source": "Chair Lower Back Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.standing-side-bend-stretch",
+    "alias": "Chair lower back stretch",
+    "note": "Side bend seated on a chair",
+    "borderline": true
+  },
+  {
     "source": "Chair Squat",
     "category": "strength",
     "outcome": "alias",
@@ -1141,6 +1285,24 @@
     "alias": "Chair squat",
     "note": "Smith machine squat with the feet set forward",
     "borderline": true
+  },
+  {
+    "source": "Chair Upper Body Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.arms-back-chest-stretch",
+    "alias": "Chair upper body stretch",
+    "note": "Hands hold the chair back behind you; the same open-chest position",
+    "borderline": true
+  },
+  {
+    "source": "Chest And Front Of Shoulder Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.shoulder-pass-through",
+    "alias": "Chest and front of shoulder stretch",
+    "note": null,
+    "borderline": false
   },
   {
     "source": "Chest Push from 3 point stance",
@@ -1179,10 +1341,37 @@
     "borderline": true
   },
   {
+    "source": "Chest Stretch on Stability Ball",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.exercise-ball-chest-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Child's Pose",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.childs-pose",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Chin-Up",
     "category": "strength",
     "outcome": "covered",
     "target": "builtin.v1.chin-up",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Chin To Chest Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.chin-to-chest-stretch",
     "alias": null,
     "note": null,
     "borderline": false
@@ -1377,6 +1566,15 @@
     "borderline": true
   },
   {
+    "source": "Crossover Reverse Lunge",
+    "category": "stretching",
+    "outcome": "covered",
+    "target": "builtin.v1.reverse-lunge",
+    "alias": null,
+    "note": "Reverse lunge with a torso twist over the front leg: a training move, logged as the reverse lunge",
+    "borderline": true
+  },
+  {
     "source": "Crunch - Hands Overhead",
     "category": "strength",
     "outcome": "alias",
@@ -1408,6 +1606,15 @@
     "category": "strength",
     "outcome": "new",
     "target": "builtin.v1.dumbbell-cuban-press",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Dancer's Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.seated-spinal-twist",
     "alias": null,
     "note": null,
     "borderline": false
@@ -1649,10 +1856,10 @@
   {
     "source": "Downward Facing Balance",
     "category": "strength",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.exercise-ball-prone-balance",
     "alias": null,
-    "note": "Balance hold on an exercise ball, not strength training",
+    "note": null,
     "borderline": false
   },
   {
@@ -1944,6 +2151,24 @@
     "borderline": true
   },
   {
+    "source": "Dynamic Back Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.overhead-arm-swing",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Dynamic Chest Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.horizontal-arm-swing",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "EZ-Bar Curl",
     "category": "strength",
     "outcome": "covered",
@@ -1962,11 +2187,29 @@
     "borderline": false
   },
   {
+    "source": "Elbow Circles",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.arm-circle",
+    "alias": "Elbow circles",
+    "note": "Circles with the hands on the shoulders rather than straight arms",
+    "borderline": true
+  },
+  {
     "source": "Elbow to Knee",
     "category": "strength",
     "outcome": "alias",
     "target": "builtin.v1.cross-body-crunch",
     "alias": "Elbow to knee",
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Elbows Back",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.arms-back-chest-stretch",
+    "alias": null,
     "note": null,
     "borderline": false
   },
@@ -2142,6 +2385,15 @@
     "borderline": true
   },
   {
+    "source": "Foot-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.massage-ball-foot-roll",
+    "alias": null,
+    "note": "Needs a massage ball, not a foam roller",
+    "borderline": false
+  },
+  {
     "source": "Frankenstein Squat",
     "category": "olympic weightlifting",
     "outcome": "new",
@@ -2158,6 +2410,15 @@
     "alias": null,
     "note": null,
     "borderline": false
+  },
+  {
+    "source": "Frog Hops",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.standing-long-jump",
+    "alias": "Frog hops",
+    "note": "Repeated broad jumps from a squat: a plyometric move, searchable on the standing long jump",
+    "borderline": true
   },
   {
     "source": "Frog Sit-Ups",
@@ -2227,6 +2488,15 @@
     "category": "strength",
     "outcome": "new",
     "target": "builtin.v1.dumbbell-incline-front-raise",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Front Leg Raises",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.front-to-back-leg-swing",
     "alias": null,
     "note": null,
     "borderline": false
@@ -2349,6 +2619,24 @@
     "borderline": true
   },
   {
+    "source": "Groin and Back Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.butterfly-stretch",
+    "alias": "Groin and back stretch",
+    "note": "Butterfly position with a curl down for reps",
+    "borderline": true
+  },
+  {
+    "source": "Groiners",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.spiderman-lunge",
+    "alias": "Groiners",
+    "note": "The source jumps both feet in from a push-up; the usual groiner steps one foot outside the hand, which is how it is added",
+    "borderline": true
+  },
+  {
     "source": "Hack Squat",
     "category": "strength",
     "outcome": "covered",
@@ -2374,6 +2662,24 @@
     "alias": null,
     "note": "Neutral grip; same incline dumbbell press",
     "borderline": true
+  },
+  {
+    "source": "Hamstring-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.foam-roller-hamstrings",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Hamstring Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.lying-hamstring-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
   },
   {
     "source": "Handstand Push-Ups",
@@ -2475,6 +2781,15 @@
     "borderline": true
   },
   {
+    "source": "Hip Circles (prone)",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.quadruped-hip-circle",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Hip Extension with Bands",
     "category": "strength",
     "outcome": "new",
@@ -2486,10 +2801,10 @@
   {
     "source": "Hip Flexion with Band",
     "category": "strength",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.band-hip-flexion",
     "alias": null,
-    "note": "Hip flexion: hip flexors are not in the muscle vocabulary",
+    "note": null,
     "borderline": false
   },
   {
@@ -2497,6 +2812,24 @@
     "category": "powerlifting",
     "outcome": "new",
     "target": "builtin.v1.band-hip-thrust",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Hug A Ball",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.deep-squat-hold",
+    "alias": "Hug a ball",
+    "note": "A deep wide squat holding an exercise ball for support",
+    "borderline": true
+  },
+  {
+    "source": "Hug Knees To Chest",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.knees-to-chest-stretch",
     "alias": null,
     "note": null,
     "borderline": false
@@ -2525,6 +2858,33 @@
     "outcome": "alias",
     "target": "builtin.v1.prone-back-extension",
     "alias": "Hyperextensions with no hyperextension bench",
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "IT Band and Glute Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.lying-spinal-twist",
+    "alias": "IT band and glute stretch",
+    "note": "Straight leg across the body with a strap rather than a bent knee",
+    "borderline": true
+  },
+  {
+    "source": "Iliotibial Tract-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.foam-roller-outer-thigh",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Inchworm",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.inchworm",
+    "alias": null,
     "note": null,
     "borderline": false
   },
@@ -2682,6 +3042,24 @@
     "borderline": true
   },
   {
+    "source": "Intermediate Groin Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.lying-groin-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Intermediate Hip Flexor and Quad Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.prone-quad-stretch",
+    "alias": null,
+    "note": "Uses a strap and lifts the knee off the floor",
+    "borderline": true
+  },
+  {
     "source": "Internal Rotation with Band",
     "category": "strength",
     "outcome": "new",
@@ -2718,30 +3096,39 @@
     "borderline": true
   },
   {
+    "source": "Iron Crosses (stretch)",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.prone-scorpion",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Isometric Chest Squeezes",
     "category": "plyometrics",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.isometric-chest-squeeze",
     "alias": null,
-    "note": "Isometric palm press held for time; timed non-training move, so it waits for the non-training exercise type",
+    "note": "Timed palm press: a non-training mobility move",
     "borderline": false
   },
   {
     "source": "Isometric Neck Exercise - Front And Back",
     "category": "strength",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.isometric-neck-front-back-hold",
     "alias": null,
-    "note": "Neck exercise: neck is not in the muscle vocabulary",
+    "note": null,
     "borderline": false
   },
   {
     "source": "Isometric Neck Exercise - Sides",
     "category": "strength",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.isometric-neck-side-hold",
     "alias": null,
-    "note": "Neck exercise: neck is not in the muscle vocabulary",
+    "note": null,
     "borderline": false
   },
   {
@@ -2979,6 +3366,24 @@
     "borderline": false
   },
   {
+    "source": "Knee Across The Body",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.lying-spinal-twist",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Knee Circles",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.knee-circle",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Knee/Hip Raise On Parallel Bars",
     "category": "strength",
     "outcome": "alias",
@@ -3024,10 +3429,28 @@
     "borderline": false
   },
   {
+    "source": "Kneeling Forearm Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.kneeling-forearm-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Kneeling High Pulley Row",
     "category": "strength",
     "outcome": "new",
     "target": "builtin.v1.cable-kneeling-high-pulley-row",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Kneeling Hip Flexor",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.kneeling-hip-flexor-stretch",
     "alias": null,
     "note": null,
     "borderline": false
@@ -3114,11 +3537,29 @@
     "borderline": false
   },
   {
+    "source": "Latissimus Dorsi-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.foam-roller-lats",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Leg-Over Floor Press",
     "category": "strength",
     "outcome": "new",
     "target": "builtin.v1.kettlebell-leg-over-floor-press",
     "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Leg-Up Hamstring Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.lying-hamstring-stretch",
+    "alias": "Leg-up hamstring stretch",
     "note": null,
     "borderline": false
   },
@@ -3267,6 +3708,15 @@
     "borderline": true
   },
   {
+    "source": "Looking At Ceiling",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.kneeling-camel-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Low Cable Crossover",
     "category": "strength",
     "outcome": "alias",
@@ -3294,6 +3744,24 @@
     "borderline": false
   },
   {
+    "source": "Lower Back-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.foam-roller-lower-back",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Lower Back Curl",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.prone-back-extension",
+    "alias": "Lower back curl",
+    "note": "A prone back extension for reps: a training move in the source's stretching list",
+    "borderline": true
+  },
+  {
     "source": "Lunge Pass Through",
     "category": "strength",
     "outcome": "new",
@@ -3310,6 +3778,15 @@
     "alias": null,
     "note": "Sprint: needs distance or time logging",
     "borderline": false
+  },
+  {
+    "source": "Lying Bent Leg Groin",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.butterfly-stretch",
+    "alias": "Lying bent leg groin",
+    "note": "Partner-assisted in the source, lying down with the soles together",
+    "borderline": true
   },
   {
     "source": "Lying Cable Curl",
@@ -3357,6 +3834,15 @@
     "borderline": true
   },
   {
+    "source": "Lying Crossover",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.lying-spinal-twist",
+    "alias": "Lying crossover",
+    "note": "Partner-assisted in the source",
+    "borderline": true
+  },
+  {
     "source": "Lying Dumbbell Tricep Extension",
     "category": "strength",
     "outcome": "covered",
@@ -3368,20 +3854,38 @@
   {
     "source": "Lying Face Down Plate Neck Resistance",
     "category": "strength",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.plate-lying-neck-extension",
     "alias": null,
-    "note": "Neck exercise: neck is not in the muscle vocabulary",
+    "note": null,
     "borderline": false
   },
   {
     "source": "Lying Face Up Plate Neck Resistance",
     "category": "strength",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.plate-lying-neck-flexion",
     "alias": null,
-    "note": "Neck exercise: neck is not in the muscle vocabulary",
+    "note": null,
     "borderline": false
+  },
+  {
+    "source": "Lying Glute",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.lying-figure-four-stretch",
+    "alias": "Lying glute",
+    "note": "Partner-assisted in the source; the leg crosses with the foot over the opposite hip",
+    "borderline": true
+  },
+  {
+    "source": "Lying Hamstring",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.lying-hamstring-stretch",
+    "alias": "Lying hamstring",
+    "note": "Partner-assisted in the source",
+    "borderline": true
   },
   {
     "source": "Lying High Bench Barbell Curl",
@@ -3417,6 +3921,15 @@
     "target": "builtin.v1.dumbbell-prone-rear-delt-raise",
     "alias": null,
     "note": "One arm at a time; same rear-delt raise",
+    "borderline": true
+  },
+  {
+    "source": "Lying Prone Quadriceps",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.prone-quad-stretch",
+    "alias": "Lying prone quadriceps",
+    "note": "Partner-assisted in the source; added as the solo stretch",
     "borderline": true
   },
   {
@@ -3537,6 +4050,15 @@
     "borderline": false
   },
   {
+    "source": "Middle Back Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.standing-torso-twist",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Mixed Grip Chin",
     "category": "strength",
     "outcome": "alias",
@@ -3627,6 +4149,15 @@
     "borderline": true
   },
   {
+    "source": "Neck-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.massage-stick-neck-roll",
+    "alias": null,
+    "note": "Needs a massage stick, not a foam roller",
+    "borderline": false
+  },
+  {
     "source": "Neck Press",
     "category": "strength",
     "outcome": "alias",
@@ -3661,6 +4192,24 @@
     "alias": null,
     "note": "Olympic squat is a high-bar back squat",
     "borderline": true
+  },
+  {
+    "source": "On-Your-Back Quad Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.side-lying-quad-stretch",
+    "alias": "On-your-back quad stretch",
+    "note": "Lying on a bench with the leg hanging off the side",
+    "borderline": true
+  },
+  {
+    "source": "On Your Side Quad Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.side-lying-quad-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
   },
   {
     "source": "One-Arm Dumbbell Row",
@@ -3870,6 +4419,15 @@
     "borderline": false
   },
   {
+    "source": "One Arm Against Wall",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.wall-lat-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "One Arm Chin-Up",
     "category": "strength",
     "outcome": "new",
@@ -3933,6 +4491,33 @@
     "borderline": false
   },
   {
+    "source": "One Half Locust",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.prone-quad-stretch",
+    "alias": "One half locust",
+    "note": "Also lifts the chest off the floor",
+    "borderline": true
+  },
+  {
+    "source": "One Handed Hang",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.supported-one-arm-hang",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "One Knee To Chest",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.single-knee-to-chest-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "One Leg Barbell Squat",
     "category": "strength",
     "outcome": "new",
@@ -3969,6 +4554,15 @@
     "borderline": false
   },
   {
+    "source": "Overhead Lat",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.overhead-triceps-stretch",
+    "alias": "Overhead lat",
+    "note": "Partner-assisted in the source; the same arm position, with the lat pressed against the partner",
+    "borderline": true
+  },
+  {
     "source": "Overhead Slam",
     "category": "plyometrics",
     "outcome": "new",
@@ -3985,6 +4579,24 @@
     "alias": null,
     "note": null,
     "borderline": false
+  },
+  {
+    "source": "Overhead Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.overhead-reach-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Overhead Triceps",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.overhead-triceps-stretch",
+    "alias": "Overhead triceps",
+    "note": "Partner-assisted in the source",
+    "borderline": true
   },
   {
     "source": "Pallof Press",
@@ -4050,6 +4662,33 @@
     "borderline": false
   },
   {
+    "source": "Pelvic Tilt Into Bridge",
+    "category": "stretching",
+    "outcome": "covered",
+    "target": "builtin.v1.glute-bridge",
+    "alias": null,
+    "note": "A glute bridge started with a slow pelvic tilt: a training move",
+    "borderline": true
+  },
+  {
+    "source": "Peroneals-SMR",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.foam-roller-calves",
+    "alias": "Peroneals SMR",
+    "note": "Rolls the outside of the lower leg",
+    "borderline": true
+  },
+  {
+    "source": "Peroneals Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.seated-strap-ankle-stretch",
+    "alias": null,
+    "note": "One exercise for both directions, the sole turned in or out",
+    "borderline": true
+  },
+  {
     "source": "Physioball Hip Bridge",
     "category": "strength",
     "outcome": "covered",
@@ -4063,6 +4702,15 @@
     "category": "powerlifting",
     "outcome": "new",
     "target": "builtin.v1.barbell-pin-press",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Piriformis-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.foam-roller-glutes",
     "alias": null,
     "note": null,
     "borderline": false
@@ -4129,6 +4777,15 @@
     "alias": null,
     "note": null,
     "borderline": false
+  },
+  {
+    "source": "Posterior Tibialis Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.seated-strap-ankle-stretch",
+    "alias": "Posterior tibialis stretch",
+    "note": "The same strap setup with the foot turned the other way",
+    "borderline": true
   },
   {
     "source": "Power Clean",
@@ -4320,6 +4977,33 @@
     "borderline": false
   },
   {
+    "source": "Pyramid",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.exercise-ball-pyramid",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Quad Stretch",
+    "category": "stretching",
+    "outcome": "covered",
+    "target": "builtin.v1.side-lying-quad-stretch",
+    "alias": null,
+    "note": "Side-lying with a strap around the foot",
+    "borderline": false
+  },
+  {
+    "source": "Quadriceps-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.foam-roller-quads",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Quick Leap",
     "category": "plyometrics",
     "outcome": "alias",
@@ -4354,6 +5038,15 @@
     "alias": null,
     "note": null,
     "borderline": false
+  },
+  {
+    "source": "Rear Leg Raises",
+    "category": "stretching",
+    "outcome": "covered",
+    "target": "builtin.v1.donkey-kick",
+    "alias": null,
+    "note": "A quadruped leg lift with the knee straightening: a training move, logged as the donkey kick",
+    "borderline": true
   },
   {
     "source": "Return Push from Stance",
@@ -4518,6 +5211,15 @@
     "borderline": false
   },
   {
+    "source": "Rhomboids-SMR",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.foam-roller-upper-back",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Ring Dips",
     "category": "strength",
     "outcome": "covered",
@@ -4599,6 +5301,24 @@
     "borderline": false
   },
   {
+    "source": "Round The World Shoulder Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.shoulder-pass-through",
+    "alias": "Round the world shoulder stretch",
+    "note": "Starts with the stick behind the hips; the same path in reverse",
+    "borderline": true
+  },
+  {
+    "source": "Runner's Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.runners-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Russian Twist",
     "category": "strength",
     "outcome": "covered",
@@ -4615,6 +5335,15 @@
     "alias": null,
     "note": null,
     "borderline": false
+  },
+  {
+    "source": "Scissor Kick",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.scissor-kick",
+    "alias": null,
+    "note": "A core training move in the source's stretching list",
+    "borderline": true
   },
   {
     "source": "Scissors Jump",
@@ -4680,6 +5409,15 @@
     "borderline": false
   },
   {
+    "source": "Seated Biceps",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.standing-biceps-stretch",
+    "alias": "Seated biceps",
+    "note": "Partner-assisted in the source and seated",
+    "borderline": true
+  },
+  {
     "source": "Seated Cable Rows",
     "category": "strength",
     "outcome": "covered",
@@ -4702,6 +5440,15 @@
     "category": "strength",
     "outcome": "covered",
     "target": "builtin.v1.seated-calf-raise-machine",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Seated Calf Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.seated-calf-stretch",
     "alias": null,
     "note": null,
     "borderline": false
@@ -4770,6 +5517,33 @@
     "borderline": false
   },
   {
+    "source": "Seated Floor Hamstring Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.seated-hamstring-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Seated Front Deltoid",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.arms-back-chest-stretch",
+    "alias": "Seated front deltoid",
+    "note": "Partner-assisted in the source, with straight arms",
+    "borderline": true
+  },
+  {
+    "source": "Seated Glute",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.lying-figure-four-stretch",
+    "alias": "Seated glute",
+    "note": "Partner-assisted in the source and seated; the same crossed-ankle position",
+    "borderline": true
+  },
+  {
     "source": "Seated Good Mornings",
     "category": "powerlifting",
     "outcome": "new",
@@ -4779,12 +5553,30 @@
     "borderline": false
   },
   {
+    "source": "Seated Hamstring",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.seated-forward-fold",
+    "alias": "Seated hamstring",
+    "note": "Partner-assisted in the source",
+    "borderline": true
+  },
+  {
+    "source": "Seated Hamstring and Calf Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.seated-hamstring-stretch",
+    "alias": "Seated hamstring and calf stretch",
+    "note": "Both legs straight with a strap on one foot",
+    "borderline": true
+  },
+  {
     "source": "Seated Head Harness Neck Resistance",
     "category": "strength",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.head-harness-neck-extension",
     "alias": null,
-    "note": "Neck exercise: neck is not in the muscle vocabulary",
+    "note": null,
     "borderline": false
   },
   {
@@ -4831,6 +5623,15 @@
     "alias": null,
     "note": null,
     "borderline": false
+  },
+  {
+    "source": "Seated Overhead Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.standing-side-bend-stretch",
+    "alias": "Seated overhead stretch",
+    "note": "Side bend done seated with the soles together",
+    "borderline": true
   },
   {
     "source": "Seated Palm-Up Barbell Wrist Curl",
@@ -4896,6 +5697,15 @@
     "borderline": false
   },
   {
+    "source": "Shoulder Circles",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.shoulder-roll",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Shoulder Press - With Bands",
     "category": "strength",
     "outcome": "covered",
@@ -4903,6 +5713,33 @@
     "alias": null,
     "note": null,
     "borderline": false
+  },
+  {
+    "source": "Shoulder Raise",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.shoulder-roll",
+    "alias": "Shoulder raise",
+    "note": "Up and down only, without the roll",
+    "borderline": true
+  },
+  {
+    "source": "Shoulder Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.cross-body-shoulder-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Side-Lying Floor Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.standing-side-bend-stretch",
+    "alias": "Side-lying floor stretch",
+    "note": "The same side-body stretch done lying on the side",
+    "borderline": true
   },
   {
     "source": "Side Bridge",
@@ -4950,6 +5787,33 @@
     "borderline": false
   },
   {
+    "source": "Side Leg Raises",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.side-to-side-leg-swing",
+    "alias": null,
+    "note": "Standing leg swings; the side-lying hip abduction also has the search name Side leg raise",
+    "borderline": true
+  },
+  {
+    "source": "Side Lying Groin Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.side-lying-groin-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Side Neck Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.side-neck-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Side Standing Long Jump",
     "category": "plyometrics",
     "outcome": "alias",
@@ -4965,6 +5829,15 @@
     "target": "builtin.v1.wide-grip-pull-up",
     "alias": "Side to side chins",
     "note": "Wide overhand pull-up leaning toward one hand, then the other",
+    "borderline": true
+  },
+  {
+    "source": "Side Wrist Pull",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.cross-body-shoulder-stretch",
+    "alias": "Side wrist pull",
+    "note": "Pulls the arm across by the wrist at hip height",
     "borderline": true
   },
   {
@@ -5101,6 +5974,15 @@
     "alias": null,
     "note": null,
     "borderline": false
+  },
+  {
+    "source": "Sit Squats",
+    "category": "stretching",
+    "outcome": "covered",
+    "target": "builtin.v1.bodyweight-squat",
+    "alias": null,
+    "note": "Quick partial-range squats: a training move, logged as the bodyweight squat",
+    "borderline": true
   },
   {
     "source": "Sled Overhead Backward Walk",
@@ -5276,10 +6158,10 @@
   {
     "source": "Smith Machine Reverse Calf Raises",
     "category": "strength",
-    "outcome": "stage2",
+    "outcome": "deferred",
     "target": null,
     "alias": null,
-    "note": "Heels on the platform and the toes lifted: a shin raise, outside the 14-muscle vocabulary",
+    "note": "Heels on the platform and toes lifted: a shin raise for the tibialis, which the muscle vocabulary does not track",
     "borderline": true
   },
   {
@@ -5427,6 +6309,15 @@
     "borderline": false
   },
   {
+    "source": "Spinal Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.seated-spinal-twist",
+    "alias": "Spinal stretch",
+    "note": "Seated on a chair with the hands behind the head",
+    "borderline": true
+  },
+  {
     "source": "Split Clean",
     "category": "olympic weightlifting",
     "outcome": "new",
@@ -5470,6 +6361,15 @@
     "alias": null,
     "note": null,
     "borderline": false
+  },
+  {
+    "source": "Split Squats",
+    "category": "stretching",
+    "outcome": "covered",
+    "target": "builtin.v1.split-jump",
+    "alias": null,
+    "note": "The source describes a jumping split squat: a plyometric move, logged as the split jump",
+    "borderline": true
   },
   {
     "source": "Squat Jerk",
@@ -5566,6 +6466,15 @@
     "category": "strength",
     "outcome": "covered",
     "target": "builtin.v1.cable-biceps-curl",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Standing Biceps Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.standing-biceps-stretch",
     "alias": null,
     "note": null,
     "borderline": false
@@ -5679,6 +6588,15 @@
     "borderline": false
   },
   {
+    "source": "Standing Elevated Quad Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.standing-quad-stretch",
+    "alias": null,
+    "note": "Rests the back foot on a bench; the standing quad stretch offers the bench in place of holding the ankle",
+    "borderline": true
+  },
+  {
     "source": "Standing Front Barbell Raise Over Head",
     "category": "strength",
     "outcome": "new",
@@ -5688,6 +6606,42 @@
     "borderline": false
   },
   {
+    "source": "Standing Gastrocnemius Calf Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.wall-calf-stretch",
+    "alias": "Standing gastrocnemius calf stretch",
+    "note": "Heel on a step and a hand to the toes rather than leaning on a wall",
+    "borderline": true
+  },
+  {
+    "source": "Standing Hamstring and Calf Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.staggered-stance-hamstring-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Standing Hip Circles",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.standing-hip-circle",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Standing Hip Flexors",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.kneeling-hip-flexor-stretch",
+    "alias": "Standing hip flexor stretch",
+    "note": "Standing split stance rather than kneeling",
+    "borderline": true
+  },
+  {
     "source": "Standing Inner-Biceps Curl",
     "category": "strength",
     "outcome": "covered",
@@ -5695,6 +6649,15 @@
     "alias": null,
     "note": "Starts neutral and turns the palms up and out; a supinated dumbbell curl, not a hammer curl",
     "borderline": true
+  },
+  {
+    "source": "Standing Lateral Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.standing-side-bend-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
   },
   {
     "source": "Standing Leg Curl",
@@ -5814,6 +6777,15 @@
     "borderline": false
   },
   {
+    "source": "Standing Pelvic Tilt",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.standing-pelvic-tilt",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Standing Rope Crunch",
     "category": "strength",
     "outcome": "covered",
@@ -5821,6 +6793,24 @@
     "alias": null,
     "note": "Standing rope crunch treated as a position change of the cable crunch",
     "borderline": true
+  },
+  {
+    "source": "Standing Soleus And Achilles Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.bent-knee-calf-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Standing Toe Touches",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.standing-toe-touch",
+    "alias": null,
+    "note": null,
+    "borderline": false
   },
   {
     "source": "Standing Towel Triceps Extension",
@@ -5884,6 +6874,15 @@
     "alias": null,
     "note": "Stiff-leg good morning treated as a knee-angle detail of the good morning",
     "borderline": true
+  },
+  {
+    "source": "Stomach Vacuum",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.stomach-vacuum",
+    "alias": null,
+    "note": null,
+    "borderline": false
   },
   {
     "source": "Straight-Arm Dumbbell Pullover",
@@ -5955,6 +6954,15 @@
     "target": "builtin.v1.sumo-deadlift",
     "alias": null,
     "note": "Chains on a sumo deadlift treated as a setup detail",
+    "borderline": true
+  },
+  {
+    "source": "Superman",
+    "category": "stretching",
+    "outcome": "covered",
+    "target": "builtin.v1.superman-hold",
+    "alias": null,
+    "note": "Short repeated holds: a training move, logged as the superman hold",
     "borderline": true
   },
   {
@@ -6057,6 +7065,15 @@
     "borderline": false
   },
   {
+    "source": "The Straddle",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.seated-straddle-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Thigh Abductor",
     "category": "strength",
     "outcome": "covered",
@@ -6068,11 +7085,29 @@
   {
     "source": "Thigh Adductor",
     "category": "strength",
-    "outcome": "stage2",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.hip-adduction-machine",
     "alias": null,
-    "note": "Hip adduction: adductors are not in the muscle vocabulary",
+    "note": null,
     "borderline": false
+  },
+  {
+    "source": "Toe Touchers",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.crunch",
+    "alias": "Toe touchers",
+    "note": "A crunch with the legs straight up, reaching for the toes: a training move",
+    "borderline": true
+  },
+  {
+    "source": "Torso Rotation",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.standing-torso-twist",
+    "alias": "Torso rotation",
+    "note": "Done holding an exercise ball",
+    "borderline": true
   },
   {
     "source": "Trap Bar Deadlift",
@@ -6091,6 +7126,15 @@
     "alias": null,
     "note": null,
     "borderline": false
+  },
+  {
+    "source": "Tricep Side Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.cross-body-shoulder-stretch",
+    "alias": "Tricep side stretch",
+    "note": "Bent arm pulled across at the elbow",
+    "borderline": true
   },
   {
     "source": "Triceps Overhead Extension with Rope",
@@ -6124,6 +7168,15 @@
     "category": "strength",
     "outcome": "covered",
     "target": "builtin.v1.triceps-pushdown",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Triceps Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.overhead-triceps-stretch",
     "alias": null,
     "note": null,
     "borderline": false
@@ -6192,6 +7245,24 @@
     "borderline": false
   },
   {
+    "source": "Upper Back-Leg Grab",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.seated-forward-fold",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Upper Back Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.upper-back-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Upright Barbell Row",
     "category": "strength",
     "outcome": "covered",
@@ -6215,6 +7286,15 @@
     "outcome": "new",
     "target": "builtin.v1.band-upright-row",
     "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Upward Stretch",
+    "category": "stretching",
+    "outcome": "alias",
+    "target": "builtin.v1.overhead-reach-stretch",
+    "alias": "Upward stretch",
     "note": null,
     "borderline": false
   },
@@ -6415,6 +7495,33 @@
     "alias": "Wind sprints",
     "note": "Alternating hanging knee drives",
     "borderline": true
+  },
+  {
+    "source": "Windmills",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.lying-leg-crossover",
+    "alias": null,
+    "note": "Shares a name with the kettlebell windmill, a different exercise",
+    "borderline": true
+  },
+  {
+    "source": "World's Greatest Stretch",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.worlds-greatest-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Wrist Circles",
+    "category": "stretching",
+    "outcome": "new",
+    "target": "builtin.v1.wrist-circle",
+    "alias": null,
+    "note": null,
+    "borderline": false
   },
   {
     "source": "Wrist Roller",

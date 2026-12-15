@@ -36,12 +36,22 @@ PREFERRED = ("covered", "new")
 USED = PREFERRED + ("alias",)
 # Drawings the owner picked by hand; they beat the coverage match.
 OVERRIDES = {"builtin.v1.lat-pulldown": "Wide-Grip_Lat_Pulldown"}
+# Exercises whose matched drawing shows a different movement (owner review of
+# release 7); they keep the fallback tile.
+NO_DRAWING = {
+    "builtin.v1.band-hip-adduction",
+    "builtin.v1.spiderman-lunge",
+    "builtin.v1.couch-stretch",
+    "builtin.v1.foam-roller-biceps",
+    "builtin.v1.reverse-lunge",
+}
 
 
 def build_mapping(coverage, fedb, exercise_ids):
     """Our exercise id -> dataset id; covered or new rows beat alias rows.
 
-    Dataset entries without both drawings are ignored.
+    Dataset entries without both drawings, and exercises in NO_DRAWING, are
+    ignored.
     """
     by_name = {
         entry["name"]: entry["id"]
@@ -53,6 +63,8 @@ def build_mapping(coverage, fedb, exercise_ids):
         for item in coverage:
             target = item.get("target")
             if item["outcome"] not in outcomes or target not in exercise_ids:
+                continue
+            if target in NO_DRAWING:
                 continue
             source_id = by_name.get(item["source"])
             if source_id and target not in chosen:

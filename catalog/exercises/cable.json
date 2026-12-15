@@ -1464,5 +1464,51 @@
       "Return to straight arms with control"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.cable-hip-adduction",
+    "name": "Cable hip adduction",
+    "aliases": [],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "adductors"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "cable"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Attach the ankle strap to the leg nearest the low pulley",
+      "Stand tall beside the stack and hold the frame",
+      "Pull the strapped leg across in front of your standing foot",
+      "Let it return with control and finish one side first"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.cable-standing-hip-flexion",
+    "name": "Cable standing hip flexion",
+    "aliases": [
+      "Cable knee drive"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hipFlexors"
+    ],
+    "secondaryMuscles": [],
+    "equipment": [
+      "cable"
+    ],
+    "category": "isolation",
+    "mode": "reps_load",
+    "cues": [
+      "Attach the ankle strap and stand facing away from the low pulley",
+      "Hold the frame and stand tall on the free leg",
+      "Lift the strapped knee to hip height",
+      "Lower with control and finish one side first"
+    ],
+    "status": "active"
   }
 ]

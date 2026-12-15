@@ -58,6 +58,13 @@ class MappingTest(unittest.TestCase):
 
 
 class NoDrawingsTest(unittest.TestCase):
+    def test_exercise_whose_drawing_misleads_is_not_mapped(self):
+        coverage = [row("Face Pull", "new", "builtin.v1.reverse-lunge")]
+        self.assertIn("builtin.v1.reverse-lunge", eib.NO_DRAWING)
+        self.assertEqual(
+            eib.build_mapping(coverage, FEDB, {"builtin.v1.reverse-lunge"}), {}
+        )
+
     def test_dataset_entry_without_drawings_is_not_mapped(self):
         coverage = [row("Halo", "covered", "builtin.v1.halo")]
         self.assertEqual(eib.build_mapping(coverage, FEDB, {"builtin.v1.halo"}), {})
@@ -106,6 +113,14 @@ class CommittedMappingTest(unittest.TestCase):
             "builtin.v1.kb-halo",
             "builtin.v1.kb-overhead-triceps-extension",
             "builtin.v1.kettlebell-halo-overhead-extension",
+        }
+        # Five whose matched drawing shows a different movement (owner review).
+        expected -= {
+            "builtin.v1.band-hip-adduction",
+            "builtin.v1.spiderman-lunge",
+            "builtin.v1.couch-stretch",
+            "builtin.v1.foam-roller-biceps",
+            "builtin.v1.reverse-lunge",
         }
         mapping = json.loads((ROOT / "catalog/images/mapping.json").read_text("utf-8"))
         self.assertEqual(set(mapping), expected)

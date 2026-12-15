@@ -26,13 +26,22 @@
   exercise name, alias, cue and muscle assignment added in release 6 is
   original BeyondRep writing.
 
+## Coverage checklist (release 7)
+
+- Free Exercise DB, github.com/yuhonas/free-exercise-db, Unlicense, used the
+  same way for its `stretching` rows and the rows release 6 left for stage 2:
+  only as a checklist of which movements exist, read as data and never
+  committed. Every exercise name, alias, cue and muscle or target muscle
+  assignment added in release 7, including the warm-up, stretches, foam-roll
+  and balance moves, is original BeyondRep writing.
+
 ## Exercise drawings (ADR-0025)
 
 - Free Exercise DB, github.com/yuhonas/free-exercise-db, Unlicense (public
   domain), commit `1932bd844ae839ec2d9bcdc95be43f49636ee0d4`. The two drawings
   per exercise are re-encoded (360 px WebP) and hosted in Supabase Storage, not
   in this repository. `catalog/images/mapping.json` records which drawing
-  belongs to which exercise; 462 of the 517 exercises have one.
+  belongs to which exercise; 549 of the 619 exercises (release 7) have one.
 - The dataset does not document the original artist of the drawings; its
   public-domain status is the upstream maintainer's claim, accepted by the
   owner on 2026-12-11. No text from the dataset is used.

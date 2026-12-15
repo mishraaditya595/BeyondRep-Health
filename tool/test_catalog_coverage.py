@@ -1,4 +1,4 @@
-"""Checks on the Free Exercise DB coverage map (catalogue release 6)."""
+"""Checks on the Free Exercise DB coverage map (catalogue releases 6 and 7)."""
 import json
 import re
 import unittest
@@ -7,16 +7,35 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 COVERAGE = ROOT / "catalog/coverage/free-exercise-db.json"
-OUTCOMES = {"covered", "alias", "new", "stage2", "stage3", "duplicate"}
-CATEGORIES = {"strength", "powerlifting", "olympic weightlifting", "plyometrics"}
+OUTCOMES = {"covered", "alias", "new", "deferred", "stage3", "duplicate"}
+CATEGORIES = {
+    "strength", "powerlifting", "olympic weightlifting", "plyometrics", "stretching",
+}
 KEYS = {"source", "category", "outcome", "target", "alias", "note", "borderline"}
-NEEDS_NOTE = {"stage2", "stage3", "duplicate"}
+NEEDS_NOTE = {"deferred", "stage3", "duplicate"}
 EXPECTED_COUNTS = {
     "strength": 584,
     "powerlifting": 38,
     "olympic weightlifting": 35,
     "plyometrics": 61,
+    "stretching": 123,
 }
+# Self-massage rows that need a stick or a ball rather than a foam roller.
+SMR_WITHOUT_FOAM_ROLLER = {"Anterior Tibialis-SMR", "Foot-SMR", "Neck-SMR"}
+# Rows that waited for adductors, neck and hip flexors (release 7).
+NEW_MUSCLE_ROWS = {
+    "Band Hip Adductions": "adductors",
+    "Cable Hip Adduction": "adductors",
+    "Thigh Adductor": "adductors",
+    "Hip Flexion with Band": "hipFlexors",
+    "Isometric Neck Exercise - Front And Back": "neck",
+    "Isometric Neck Exercise - Sides": "neck",
+    "Lying Face Down Plate Neck Resistance": "neck",
+    "Lying Face Up Plate Neck Resistance": "neck",
+    "Seated Head Harness Neck Resistance": "neck",
+}
+# Timed non-training rows from the strength and plyometrics lists.
+MOBILITY_ROWS = {"Balance Board", "Downward Facing Balance", "Isometric Chest Squeezes"}
 QUALIFIER = re.compile(
     r"wide[- ]grip|close[- ]grip|reverse[- ]grip|one[- ]arm|single[- ]arm|"
     r"one[- ]leg|single[- ]leg|incline|decline|deficit|from blocks|with bands|"
@@ -168,7 +187,7 @@ class CoverageMapTest(unittest.TestCase):
 
     def test_coverage_is_complete(self):
         rows = coverage_rows()
-        self.assertEqual(len(rows), 718)
+        self.assertEqual(len(rows), 841)
         self.assertEqual(Counter(r["category"] for r in rows), EXPECTED_COUNTS)
 
     def test_alias_outcomes_do_not_change_grip_or_implement(self):
@@ -207,11 +226,62 @@ class CoverageMapTest(unittest.TestCase):
                 if len(ids) > 1:
                     self.assertIn(frozenset(ids), SEATED_AND_STANDING, sorted(ids))
 
+    def test_only_the_shin_raise_is_deferred(self):
+        deferred = {r["source"] for r in coverage_rows() if r["outcome"] == "deferred"}
+        self.assertEqual(deferred, {"Smith Machine Reverse Calf Raises"})
+
+    def test_new_muscle_rows_train_that_muscle(self):
+        rows = {r["source"]: r for r in coverage_rows()}
+        by_id = exercises()
+        for source, muscle in NEW_MUSCLE_ROWS.items():
+            with self.subTest(source):
+                row = rows[source]
+                self.assertIn(row["outcome"], ("new", "alias"))
+                self.assertIn(muscle, by_id[row["target"]]["primaryMuscles"])
+
+    def test_timed_stage_two_rows_are_mobility(self):
+        rows = {r["source"]: r for r in coverage_rows()}
+        by_id = exercises()
+        for source in MOBILITY_ROWS:
+            with self.subTest(source):
+                self.assertEqual(rows[source]["outcome"], "new")
+                self.assertEqual(by_id[rows[source]["target"]]["category"], "mobility")
+
+    def test_stretching_rows_land_on_mobility_unless_borderline(self):
+        by_id = exercises()
+        for row in coverage_rows():
+            if row["category"] != "stretching" or row["target"] is None:
+                continue
+            with self.subTest(row["source"]):
+                if by_id[row["target"]]["category"] != "mobility":
+                    self.assertTrue(row["borderline"], "training target must be borderline")
+                    self.assertTrue((row["note"] or "").strip(), "note required")
+
+    def test_smr_rows_use_the_foam_roller(self):
+        by_id = exercises()
+        rows = [
+            r for r in coverage_rows()
+            if r["category"] == "stretching"
+            and ("SMR" in r["source"] or r["source"] == "Adductor")
+        ]
+        self.assertEqual(len(rows), 14)
+        for row in rows:
+            with self.subTest(row["source"]):
+                ex = by_id[row["target"]]
+                if row["source"] in SMR_WITHOUT_FOAM_ROLLER:
+                    self.assertNotIn("foam_roller", ex["equipment"])
+                    self.assertIn("other", ex["equipment"])
+                else:
+                    self.assertIn("foam_roller", ex["equipment"])
+                self.assertEqual(ex["category"], "mobility")
+
     def test_plyometrics_are_conditioning_reps(self):
         by_id = exercises()
         for row in coverage_rows():
             if row["outcome"] != "new" or row["category"] != "plyometrics":
                 continue
+            if row["source"] in MOBILITY_ROWS:
+                continue  # a timed non-training move, checked above
             with self.subTest(row["source"]):
                 ex = by_id[row["target"]]
                 self.assertEqual(ex["category"], "conditioning")
