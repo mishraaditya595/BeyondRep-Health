@@ -12,7 +12,7 @@ Fixtures are fictional and synthetic. `$id` values use the reserved `.invalid` d
 
 ## Health snapshot extras (optional)
 
-`health_snapshot` carries these optional fields, all additive (`schema_version` stays 1). Missing values are left out, never sent as 0. Fixtures: `valid/health_snapshot_full.json` and the `invalid/health_snapshot_*` files.
+`health_snapshot` carries these optional fields, all additive (`schema_version` stays 1). Missing values are left out, never sent as 0. On Android two writers produce it: the app (`watch_snapshots.dart`) and, while the app is closed, the phone's background worker (`WatchHealthPatch.kt`, ADR-0024 amendment 2026-12-14), which sends a new `message_id`, a fresh `sent_at_utc` and `as_of_utc`, the app's `account_key` and `link_revision`, and a body with only the fields it read (on a new day: `steps`, `active_energy_kcal`, `sleep` without `score`, `week` with `asleep_minutes` and `steps`). The watch acks it like any snapshot; the app ignores an ack for an id it did not send. Fixtures: `valid/health_snapshot_full.json` and the `invalid/health_snapshot_*` files.
 
 - `sleep.core_minutes`, `sleep.awake_minutes`: only when the night has stages.
 - `resting_hr_usual_bpm`, `hrv_usual_ms`: the readiness baseline mean, only when a baseline exists.
