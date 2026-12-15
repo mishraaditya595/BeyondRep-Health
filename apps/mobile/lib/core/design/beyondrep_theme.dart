@@ -65,6 +65,15 @@ class BeyondRepPalette {
   static const bodyDark = Color(0xFFFF8AC2);
   static const bodyLight = Color(0xFFA8327A);
 
+  // Line chart series, up to four lines on one chart (see
+  // core/design/metric_colors.dart `seriesColor`). The first is training.
+  static const seriesSandDark = Color(0xFFE8C8A0);
+  static const seriesRoseDark = Color(0xFFC97B6B);
+  static const seriesTaupeDark = Color(0xFF9C8B78);
+  static const seriesSandLight = Color(0xFFA87420);
+  static const seriesRoseLight = Color(0xFFB5524A);
+  static const seriesTaupeLight = Color(0xFF7D6B58);
+
   // Floating navigation bar and navigation indicator.
   static const navBackgroundDark = Color(0xE023211F);
   static const navBackgroundLight = Color(0xE3FAF6F1);
