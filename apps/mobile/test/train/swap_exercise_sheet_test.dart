@@ -87,6 +87,7 @@ void main() {
     Size size = const Size(800, 4000),
     Set<String> excludeIds = const {},
     TrainingPreferences? preferences,
+    SwapSubject subject = _subject,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -121,7 +122,7 @@ void main() {
                     context,
                     ref,
                     exerciseName: 'Back squat',
-                    subject: _subject,
+                    subject: subject,
                     excludeIds: excludeIds,
                   );
                   calls++;
@@ -232,6 +233,82 @@ void main() {
     expect(result, isNull);
     expect(find.text('Pick an exercise logged the same way.'), findsOneWidget);
     expect(find.text('Pick any exercise'), findsOneWidget);
+  });
+
+  group('non-training exercises', () {
+    const plankSubject = SwapSubject(
+      mode: 'duration',
+      category: 'core',
+      primaryMuscles: ['abs'],
+      muscleGroup: 'Core',
+    );
+    const stretchSubject = SwapSubject(
+      mode: 'duration',
+      category: 'mobility',
+      muscleGroup: 'Legs',
+      nonTraining: true,
+      targetMuscles: ['hamstrings'],
+    );
+    final snapshot = catalogSnapshotOf([
+      catalogExercise(
+        'builtin.v1.plank',
+        'Plank',
+        mode: 'duration',
+        category: 'core',
+        group: 'Core',
+        primary: const ['abs'],
+        equipment: const ['bodyweight'],
+      ),
+      catalogStretch('builtin.v1.hamstring-stretch', 'Hamstring stretch'),
+    ]);
+
+    Future<void> pickAny(WidgetTester tester, String name) async {
+      await open(tester);
+      await tester.tap(find.text('Pick any exercise'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Pick any exercise will not swap a plank for a stretch', (
+      tester,
+    ) async {
+      ObjectBoxTrainingPreferences(store).setEquipment({'kettlebell'});
+      await pump(
+        tester,
+        snapshot: snapshot,
+        subject: plankSubject,
+        excludeIds: {'builtin.v1.plank'},
+      );
+      await pickAny(tester, 'Hamstring stretch');
+
+      expect(calls, 0);
+      expect(result, isNull);
+      expect(
+        find.text('Warm-ups and stretches swap only with each other.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Pick any exercise will not swap a stretch for a plank', (
+      tester,
+    ) async {
+      ObjectBoxTrainingPreferences(store).setEquipment({'kettlebell'});
+      await pump(
+        tester,
+        snapshot: snapshot,
+        subject: stretchSubject,
+        excludeIds: {'builtin.v1.hamstring-stretch'},
+      );
+      await pickAny(tester, 'Plank');
+
+      expect(calls, 0);
+      expect(result, isNull);
+      expect(
+        find.text('Warm-ups and stretches swap only with each other.'),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('Pick any exercise rejects one already in the workout', (

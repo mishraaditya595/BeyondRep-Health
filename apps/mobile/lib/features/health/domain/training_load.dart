@@ -1,3 +1,4 @@
+import '../../workouts/domain/non_training.dart';
 import '../../workouts/domain/workout_models.dart';
 import 'daily_series.dart';
 import 'outside_workouts.dart';
@@ -17,9 +18,12 @@ const _minHistoryDays = 14;
 
 double _minutesOf(WorkoutSessionRecord session) {
   final moving = session.activity?.movingSeconds;
-  return moving != null
-      ? moving / 60
-      : session.completedAtUtc!.difference(session.startedAtUtc).inSeconds / 60;
+  if (moving != null) return moving / 60;
+  if (session.activity != null) {
+    return session.completedAtUtc!.difference(session.startedAtUtc).inSeconds /
+        60;
+  }
+  return trainingMinutesOf(session);
 }
 
 double _intensityOf(WorkoutSessionRecord session) {
@@ -40,13 +44,18 @@ double _intensityOf(WorkoutSessionRecord session) {
 }
 
 /// Completed BeyondRep sessions plus outside workouts that did not merge
-/// into one; merged outside workouts are not counted twice.
+/// into one; merged outside workouts are not counted twice. Stretch-only
+/// sessions add no load; [nonTrainingByDefinition] decides what is a stretch
+/// where a logged exercise has a stored definition.
 List<LoadSession> loadSessions(
   List<WorkoutSessionRecord> sessions,
-  WorkoutMerge merge,
-) => [
+  WorkoutMerge merge, {
+  Map<String, bool> nonTrainingByDefinition = const {},
+}) => [
   for (final s in sessions)
-    if (s.status == WorkoutStatus.completed && s.completedAtUtc != null)
+    if (s.status == WorkoutStatus.completed &&
+        s.completedAtUtc != null &&
+        !isNonTrainingOnly(s, nonTrainingByDefinition: nonTrainingByDefinition))
       (
         start: s.startedAtUtc,
         minutes: _minutesOf(s),
@@ -95,3 +104,18 @@ double _scoreOf(double r) {
   final ratio = (acute / _acuteDays) / (chronic / _chronicDays);
   return (ratio: ratio, score: _scoreOf(ratio));
 }
+
+/// [loadSessions] for the completed [sessions] and the [outside] workouts.
+/// The merge runs over all sessions, as in the history view: an outside
+/// workout that overlaps a stretch-only session is most likely the same
+/// stretch recorded by another app, so it merges into that session and both
+/// add no load.
+List<LoadSession> trainingLoadSessions(
+  List<WorkoutSessionRecord> sessions,
+  List<OutsideWorkout> outside, {
+  Map<String, bool> nonTrainingByDefinition = const {},
+}) => loadSessions(
+  sessions,
+  mergeWorkouts(sessions, outside),
+  nonTrainingByDefinition: nonTrainingByDefinition,
+);

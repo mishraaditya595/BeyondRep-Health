@@ -1,3 +1,5 @@
+import 'non_training.dart';
+
 /// Local-only exercise definitions and workout templates. UUIDs are portable
 /// identities, never ObjectBox integer IDs.
 class ExerciseRecord {
@@ -28,7 +30,20 @@ class ExerciseRecord {
   /// Specific muscles from the catalogue; empty for custom exercises.
   final List<String> primaryMuscles;
   final List<String> secondaryMuscles;
+
+  /// A catalogue warm-up, stretch or other non-training exercise. Custom
+  /// exercises never are.
+  bool get isNonTraining => isNonTrainingDefinition(
+    isBuiltIn: isBuiltIn,
+    movementCategory: movementCategory,
+  );
 }
+
+/// Each of [exercises]' non-training status by definition UUID, as
+/// [isNonTrainingExercise] and [isNonTrainingOnly] take it.
+Map<String, bool> nonTrainingByDefinitionOf(
+  Iterable<ExerciseRecord> exercises,
+) => {for (final e in exercises) e.uuid: e.isNonTraining};
 
 /// One catalogue exercise as the local definitions backfill needs it.
 typedef CatalogDefinitionInput = ({

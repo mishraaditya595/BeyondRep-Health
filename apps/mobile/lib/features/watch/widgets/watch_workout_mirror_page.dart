@@ -18,6 +18,7 @@ import '../../../core/units/load_units.dart';
 import '../../train/active_workout_page.dart' show AddSetButton, SetEditorTile;
 import '../../train/active_workout_state.dart' show activeWorkoutProvider;
 import '../../train/train_library_state.dart' show trainLibraryProvider;
+import '../../workouts/domain/workout_library_models.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../application/live_watch_workout.dart';
 import '../domain/live_watch_workout.dart';
@@ -146,10 +147,10 @@ class _WatchWorkoutMirrorPageState
   Widget _body(LiveWatchState state, LiveWatchWorkout workout) {
     final enabled = state.isLive && !workout.isPaused;
     final phoneWorkout = ref.watch(activeWorkoutProvider).value;
-    final exerciseDefinitions = {
+    final exerciseDefinitions = <String, ExerciseRecord>{
       for (final definition
           in ref.watch(trainLibraryProvider).asData?.value.exercises ??
-              const [])
+              const <ExerciseRecord>[])
         definition.uuid: definition,
     };
     final top = <Widget>[
@@ -199,6 +200,7 @@ class _WatchWorkoutMirrorPageState
           state: state,
           enabled: enabled,
           firstWorkingNumber: working + 1,
+          nonTraining: _nonTraining(exercise, exerciseDefinitions),
           requiresLoad:
               !exercise.isTimed &&
               exerciseRequiresExternalLoad(
@@ -651,6 +653,18 @@ class _NoteRow extends StatelessWidget {
   );
 }
 
+/// A warm-up or stretch, as the phone logger shows it: by its definition, or
+/// without one (the watch's own exercise) a timed exercise whose sets are
+/// all warm-ups.
+bool _nonTraining(
+  LiveExercise exercise,
+  Map<String, ExerciseRecord> definitions,
+) =>
+    definitions[exercise.exerciseId]?.isNonTraining ??
+    (exercise.isTimed &&
+        exercise.sets.isNotEmpty &&
+        exercise.sets.every((s) => s.isWarmup));
+
 class _ExerciseCard extends StatelessWidget {
   const _ExerciseCard({
     required this.exercise,
@@ -658,6 +672,7 @@ class _ExerciseCard extends StatelessWidget {
     required this.state,
     required this.enabled,
     required this.firstWorkingNumber,
+    required this.nonTraining,
     required this.requiresLoad,
     required this.onSave,
     required this.onAddSet,
@@ -670,6 +685,10 @@ class _ExerciseCard extends StatelessWidget {
   final LiveWatchState state;
   final bool enabled;
   final int firstWorkingNumber;
+
+  /// A warm-up or stretch: its sets are numbered 1, 2, ... and offer no set
+  /// type, load unit or effort, as on the phone logger.
+  final bool nonTraining;
   final bool requiresLoad;
   final void Function(WorkoutSetRecord updated) onSave;
   final VoidCallback onAddSet;
@@ -700,8 +719,12 @@ class _ExerciseCard extends StatelessWidget {
     final done = exercise.sets.where((s) => s.isCompleted).length;
     var working = firstWorkingNumber - 1;
     final numbers = <String, int>{};
-    for (final s in exercise.sets) {
-      if (!s.isWarmup) numbers[s.setId] = ++working;
+    for (final (index, s) in exercise.sets.indexed) {
+      if (nonTraining) {
+        numbers[s.setId] = index + 1;
+      } else if (!s.isWarmup) {
+        numbers[s.setId] = ++working;
+      }
     }
     return Card(
       margin: EdgeInsets.zero,
@@ -734,8 +757,9 @@ class _ExerciseCard extends StatelessWidget {
                   record: _record(set),
                   number: numbers[set.setId],
                   enabled: enabled,
-                  timed: exercise.isTimed,
-                  requiresLoad: requiresLoad,
+                  timed: nonTraining || exercise.isTimed,
+                  nonTraining: nonTraining,
+                  requiresLoad: !nonTraining && requiresLoad,
                   restSeconds: 0,
                   allowDrops: false,
                   onSave: (updated, _) => onSave(updated),

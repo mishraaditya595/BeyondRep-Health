@@ -1,3 +1,4 @@
+import '../../workouts/domain/non_training.dart';
 import '../../workouts/domain/workout_models.dart';
 import 'energy_day.dart';
 import 'energy_tuning.dart';
@@ -239,8 +240,14 @@ EnergyLearning energyLearningOf({
 }
 
 /// Completed BeyondRep sessions in the [energyLearningWindowDays] days up to
-/// [now].
-int completedSessionsWithin(List<WorkoutSessionRecord> sessions, DateTime now) {
+/// [now]. Stretch-only sessions teach the energy model nothing, so they are
+/// not counted; [nonTrainingByDefinition] decides what is a stretch where a
+/// logged exercise has a stored definition.
+int completedSessionsWithin(
+  List<WorkoutSessionRecord> sessions,
+  DateTime now, {
+  Map<String, bool> nonTrainingByDefinition = const {},
+}) {
   final from = now.subtract(const Duration(days: energyLearningWindowDays));
   var n = 0;
   for (final s in sessions) {
@@ -248,7 +255,11 @@ int completedSessionsWithin(List<WorkoutSessionRecord> sessions, DateTime now) {
     if (s.status == WorkoutStatus.completed &&
         done != null &&
         done.isAfter(from) &&
-        !done.isAfter(now)) {
+        !done.isAfter(now) &&
+        !isNonTrainingOnly(
+          s,
+          nonTrainingByDefinition: nonTrainingByDefinition,
+        )) {
       n++;
     }
   }

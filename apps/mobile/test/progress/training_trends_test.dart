@@ -45,6 +45,44 @@ WorkoutSessionRecord session(
   );
 }
 
+/// A finished session ending [finished] with one completed timed warm-up
+/// set per exercise of [exercises], as stretches and foam rolling are
+/// stored: no muscles, no load.
+WorkoutSessionRecord stretchSession(
+  String id,
+  DateTime finished, {
+  List<String> exercises = const ['hamstring-stretch'],
+}) => WorkoutSessionRecord(
+  uuid: id,
+  name: id,
+  status: WorkoutStatus.completed,
+  startedAtUtc: finished.subtract(const Duration(minutes: 15)),
+  completedAtUtc: finished,
+  originalOffsetMinutes: 0,
+  revision: 3,
+  exercises: [
+    for (final (i, e) in exercises.indexed)
+      WorkoutExerciseRecord(
+        uuid: '$id-$e',
+        sessionUuid: id,
+        definitionUuid: e,
+        nameSnapshot: e,
+        position: i,
+      ),
+  ],
+  sets: [
+    for (final (i, e) in exercises.indexed)
+      WorkoutSetRecord(
+        uuid: '$id-set-$i',
+        exerciseUuid: '$id-$e',
+        position: i,
+        kind: WorkoutSetKind.warmup,
+        status: WorkoutSetStatus.completed,
+        durationSeconds: 60,
+      ),
+  ],
+);
+
 DayValue dv(int month, int day, double value) =>
     (day: DateTime(2026, month, day), value: value);
 
@@ -120,6 +158,67 @@ void main() {
       expect(september.start, DateTime.utc(2026, 9));
       expect(september.sessions, 1);
       expect(september.volumeGramReps, isNull);
+    });
+
+    test('a stretch-only session is not a training session', () {
+      final buckets = trainingTrends(
+        period: TrendPeriod.week,
+        today: today,
+        sessions: [
+          session('a', DateTime.utc(2026, 10, 19, 18)),
+          stretchSession('s', DateTime.utc(2026, 10, 20, 7)),
+          stretchSession('t', DateTime.utc(2026, 10, 13, 7)),
+        ],
+      );
+      expect(buckets.last.sessions, 1);
+      expect(buckets.last.volumeGramReps, 500000);
+      expect(buckets[6].sessions, 0);
+      expect(buckets[6].volumeGramReps, isNull);
+      expect(buckets[6].strengthPercent, isNull);
+    });
+
+    test('stored definitions decide what is a stretch', () {
+      final mobility = stretchSession(
+        's',
+        DateTime.utc(2026, 10, 20, 7),
+        exercises: ['cat-cow'],
+      );
+      // Logged like a stretch but its definition is a training exercise.
+      final plank = stretchSession(
+        'p',
+        DateTime.utc(2026, 10, 21, 7),
+        exercises: ['plank'],
+      );
+      final buckets = trainingTrends(
+        period: TrendPeriod.week,
+        today: today,
+        sessions: [mobility, plank],
+        nonTrainingByDefinition: const {'cat-cow': true, 'plank': false},
+      );
+      expect(buckets.last.sessions, 1);
+    });
+
+    test('a stretch alongside training still counts the session', () {
+      final mixed = session('m', DateTime.utc(2026, 10, 19, 18));
+      final stretch = stretchSession('x', DateTime.utc(2026, 10, 19, 18));
+      final both = WorkoutSessionRecord(
+        uuid: 'm',
+        name: 'm',
+        status: WorkoutStatus.completed,
+        startedAtUtc: mixed.startedAtUtc,
+        completedAtUtc: mixed.completedAtUtc,
+        originalOffsetMinutes: 0,
+        revision: 3,
+        exercises: [...mixed.exercises, ...stretch.exercises],
+        sets: [...mixed.sets, ...stretch.sets],
+      );
+      final buckets = trainingTrends(
+        period: TrendPeriod.week,
+        today: today,
+        sessions: [both],
+      );
+      expect(buckets.last.sessions, 1);
+      expect(buckets.last.volumeGramReps, 500000);
     });
   });
 

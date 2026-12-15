@@ -267,6 +267,60 @@ void main() {
     });
   });
 
+  group('non-training exercises', () {
+    ExerciseRecord mobility(String uuid, String group) => ExerciseRecord(
+      uuid: uuid,
+      name: uuid,
+      muscleGroup: group,
+      equipment: '',
+      movementCategory: 'Mobility',
+      inputMode: 'duration',
+      isBuiltIn: true,
+      updatedAtMs: 0,
+    );
+    final withMobility = {
+      ...exercises,
+      'warmup': mobility('warmup', 'Full body'),
+      'stretch': mobility('stretch', 'Legs'),
+      'calf': mobility('calf', 'Calves'),
+    };
+    const legsTired = MuscleRecovery({
+      Muscle.chest: 0.6,
+      Muscle.quads: 0.9,
+      Muscle.hamstrings: 0.9,
+      Muscle.calves: 0.9,
+    });
+
+    test('a Warm-up or a stretch row changes neither recovery nor sets', () {
+      final without = planRecoveryOf(
+        _plan('p', {'bench': 3, 'curl': 4}),
+        withMobility,
+        legsTired,
+      )!;
+      final with_ = planRecoveryOf(
+        _plan('p', {'warmup': 1, 'bench': 3, 'stretch': 2, 'curl': 4}),
+        withMobility,
+        legsTired,
+      )!;
+      expect(with_.groups, without.groups);
+      expect(with_.recovering, without.recovering);
+      expect(with_.worstLoad, without.worstLoad);
+      expect(with_.totalSets, without.totalSets);
+      expect(with_.totalSets, 7);
+    });
+
+    test('a plan of only non-training rows gives null', () {
+      expect(
+        planRecoveryOf(
+          _plan('p', {'warmup': 1, 'stretch': 2, 'calf': 2}),
+          withMobility,
+          legsTired,
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('suggestPlan normal readiness', () {
     final fresh = _pr('a', groups: {'Arms'}, worst: 0.05);
     final tired = _pr(

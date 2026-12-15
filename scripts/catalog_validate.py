@@ -14,11 +14,11 @@ MUSCLES = frozenset(
     "chest shoulders biceps forearms abs obliques quads calves traps lats "
     "lowerBack triceps glutes hamstrings adductors neck hipFlexors".split()
 )
-MUSCLE_GROUPS = frozenset("Chest Back Legs Shoulders Arms Core".split())
+MUSCLE_GROUPS = frozenset(["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Full body"])
 MODES = frozenset(["reps_load", "reps", "duration", "duration_load"])
 EQUIPMENT = frozenset(
     "barbell dumbbell kettlebell machine cable band bodyweight bench "
-    "pull_up_bar ez_bar trap_bar plate box rings other".split()
+    "pull_up_bar ez_bar trap_bar plate box rings foam_roller other".split()
 )
 CATEGORIES = frozenset(
     "squat hinge lunge push_horizontal push_vertical pull_horizontal "
@@ -93,7 +93,7 @@ def _check_prescription(owner, item, modes, errors):
             errors.append(f"{label}: repsMin greater than repsMax")
 
 
-def _check_lock(snapshot, kinds, modes, lock, errors):
+def _check_lock(snapshot, kinds, modes, non_training, lock, errors):
     releases = lock.get("releases", [])
     if releases and snapshot["release"] <= max(r["release"] for r in releases):
         errors.append(
@@ -101,11 +101,15 @@ def _check_lock(snapshot, kinds, modes, lock, errors):
         )
     locked_kind = {}
     locked_mode = {}
+    locked_non_training = {}
     retired = set()
     for entry in releases:
+        # Entries written before non-training exercises have no key: none.
+        entry_non_training = set(entry.get("nonTraining", []))
         for ex_id, mode in entry.get("exercises", {}).items():
             locked_kind[ex_id] = "exercise"
             locked_mode[ex_id] = mode
+            locked_non_training[ex_id] = ex_id in entry_non_training
         for t_id in entry.get("templates", []):
             locked_kind[t_id] = "template"
         for p_id in entry.get("programs", []):
@@ -121,6 +125,9 @@ def _check_lock(snapshot, kinds, modes, lock, errors):
             errors.append(
                 f"{ex_id}: mode changed from {mode} to {modes[ex_id]}; use a new id"
             )
+    for ex_id, locked in sorted(locked_non_training.items()):
+        if kinds.get(ex_id) == "exercise" and (ex_id in non_training) != locked:
+            errors.append(f"{ex_id}: non-training status changed; use a new id")
     for ex_id in sorted(retired):
         if kinds.get(ex_id) == "exercise" and snapshot_status(snapshot, ex_id) != "retired":
             errors.append(f"{ex_id}: retired id reused as active")
@@ -185,6 +192,9 @@ def validate_snapshot(snapshot, lock):
             kinds[item_id] = kind
 
     modes = {ex["id"]: ex["mode"] for ex in snapshot["exercises"]}
+    non_training = {
+        ex["id"] for ex in snapshot["exercises"] if ex["category"] == "mobility"
+    }
     retired = {ex["id"] for ex in snapshot["exercises"] if ex["status"] == "retired"}
     templates = {t["id"] for t in snapshot["templates"]}
     retired_templates = {
@@ -196,6 +206,11 @@ def validate_snapshot(snapshot, lock):
             if item["exerciseId"] in retired:
                 errors.append(
                     f"template {template['id']}: references retired exercise "
+                    f"{item['exerciseId']}"
+                )
+            if item["exerciseId"] in non_training:
+                errors.append(
+                    f"template {template['id']}: uses non-training exercise "
                     f"{item['exerciseId']}"
                 )
             _check_prescription(f"template {template['id']}", item, modes, errors)
@@ -228,5 +243,5 @@ def validate_snapshot(snapshot, lock):
                     f"program {pid}: active program uses retired template {day}"
                 )
 
-    _check_lock(snapshot, kinds, modes, lock, errors)
+    _check_lock(snapshot, kinds, modes, non_training, lock, errors)
     return errors

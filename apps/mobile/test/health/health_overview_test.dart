@@ -13,6 +13,8 @@ import 'package:beyondrep/features/health/domain/outside_workouts.dart';
 import 'package:beyondrep/features/progress/data/objectbox_workout_history_repository.dart';
 import 'package:beyondrep/features/progress/domain/workout_history_models.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
+import 'package:beyondrep/features/train/train_library_state.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/objectbox.g.dart';
@@ -164,12 +166,19 @@ void main() {
   });
 
   WorkoutHistoryRepository? history;
+  List<ExerciseRecord>? library;
+  setUp(() => library = null);
 
   ProviderContainer container() {
     final c = ProviderContainer(
       overrides: [
         if (history != null)
           workoutHistoryRepositoryProvider.overrideWithValue(history!),
+        if (library case final exercises?)
+          trainLibraryProvider.overrideWith(
+            (ref) async =>
+                WorkoutLibrarySnapshot(exercises: exercises, plans: const []),
+          ),
         healthReaderProvider.overrideWithValue(fake),
         healthConnectionRepositoryProvider.overrideWithValue(repo),
         healthOwnerIdProvider.overrideWith((ref) => ref.watch(_ownerProvider)),
@@ -1307,6 +1316,65 @@ void main() {
       history = _FakeHistory(const [], fail: true);
       e = energyOf((await container().read(healthOverviewProvider.future))!);
       expect(e.learning.workoutsNeeded, isNull);
+    });
+
+    test('learning uses stored definitions to tell stretches apart', () async {
+      readinessWeek();
+      // Only warm-up sets and a blank snapshot, so without its definition
+      // each session looks stretch-only.
+      WorkoutSessionRecord circuit(String id, int daysBack) {
+        final s = _logged(id, daysBack);
+        return WorkoutSessionRecord(
+          uuid: s.uuid,
+          name: s.name,
+          status: s.status,
+          startedAtUtc: s.startedAtUtc,
+          completedAtUtc: s.completedAtUtc,
+          originalOffsetMinutes: 0,
+          revision: 1,
+          exercises: [
+            WorkoutExerciseRecord(
+              uuid: '$id-e',
+              sessionUuid: id,
+              definitionUuid: 'custom-1',
+              nameSnapshot: 'My circuit',
+              position: 0,
+            ),
+          ],
+          sets: [
+            WorkoutSetRecord(
+              uuid: '$id-s',
+              exerciseUuid: '$id-e',
+              position: 0,
+              kind: WorkoutSetKind.warmup,
+              status: WorkoutSetStatus.completed,
+              durationSeconds: 600,
+              completedAtUtc: s.completedAtUtc,
+            ),
+          ],
+        );
+      }
+
+      history = _FakeHistory([for (var i = 1; i <= 8; i++) circuit('s$i', i)]);
+      var e = energyOf(
+        (await container().read(healthOverviewProvider.future))!,
+      );
+      expect(e.learning.workoutsNeeded, 20);
+
+      library = const [
+        ExerciseRecord(
+          uuid: 'custom-1',
+          name: 'My circuit',
+          muscleGroup: 'Legs',
+          equipment: 'Bodyweight',
+          movementCategory: 'Custom',
+          inputMode: 'duration',
+          isBuiltIn: false,
+          updatedAtMs: 1,
+        ),
+      ];
+      e = energyOf((await container().read(healthOverviewProvider.future))!);
+      expect(e.learning.workoutsNeeded, 12);
     });
 
     test("account B never sees A's energy", () async {

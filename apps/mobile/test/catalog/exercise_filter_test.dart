@@ -8,15 +8,17 @@ ExerciseChoice choice(
   String equipment = 'Barbell',
   List<String> primary = const ['quads'],
   bool custom = false,
+  bool nonTraining = false,
 }) => ExerciseChoice(
   id: name,
   name: name,
   aliases: const [],
   muscleGroup: group,
   equipment: equipment,
-  mode: 'reps_load',
+  mode: nonTraining ? 'duration' : 'reps_load',
   isCustom: custom,
   primaryMuscles: primary,
+  nonTraining: nonTraining,
 );
 
 void main() {
@@ -27,6 +29,28 @@ void main() {
     choice('Romanian deadlift', primary: const ['hamstrings', 'glutes']),
     choice('Sled push', group: 'legs', equipment: 'Sled', custom: true),
   ];
+
+  group('warm-up and mobility', () {
+    final stretch = choice(
+      'Hamstring stretch',
+      equipment: 'Bodyweight',
+      primary: const [],
+      nonTraining: true,
+    );
+    final rows = [...all, stretch];
+
+    test('the mobility filter keeps only non-training rows', () {
+      final names = rows
+          .where(const ExerciseFilter(mobility: true).matches)
+          .map((c) => c.name);
+      expect(names, ['Hamstring stretch']);
+    });
+
+    test('a muscle group shows training exercises only', () {
+      expect(const ExerciseFilter(group: 'Legs').matches(stretch), isFalse);
+      expect(const ExerciseFilter().matches(stretch), isTrue);
+    });
+  });
 
   test('no filter matches everything', () {
     expect(all.every(const ExerciseFilter().matches), isTrue);

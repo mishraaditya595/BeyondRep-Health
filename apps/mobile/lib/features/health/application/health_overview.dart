@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../progress/workout_history_state.dart';
+import '../../train/train_library_state.dart';
+import '../../workouts/domain/workout_library_models.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../data/health_connection_repository.dart';
 import '../data/health_reader.dart';
@@ -329,6 +331,7 @@ class HealthOverviewController extends AsyncNotifier<HealthOverview?> {
     final reader = ref.read(healthReaderProvider);
     final repository = ref.read(healthConnectionRepositoryProvider);
     final history = _completedSessions(ref);
+    final nonTraining = _nonTrainingByDefinition(ref);
     final overview = await _read(
       owner,
       ref.watch(ownPlatformWorkoutIdsProvider),
@@ -337,6 +340,7 @@ class HealthOverviewController extends AsyncNotifier<HealthOverview?> {
       repository.connectedAt(owner),
       repository.accessScope(owner),
       history,
+      nonTraining,
       ref.read(energyHistoryCacheProvider.notifier),
     );
     // An account switch or disconnect while reading discards the result.
@@ -405,6 +409,18 @@ Future<List<WorkoutSessionRecord>?> _completedSessions(Ref ref) async {
     // A failed read stays cached; let the next overview read try again.
     if (ref.mounted) ref.invalidate(completedWorkoutHistoryProvider);
     return null;
+  }
+}
+
+/// The stored exercise definitions' non-training status by UUID, which
+/// decides what is a stretch where a logged exercise has a definition; empty
+/// when the library can't be read, so the logged shape decides.
+Future<Map<String, bool>> _nonTrainingByDefinition(Ref ref) async {
+  try {
+    final library = await ref.read(trainLibraryProvider.future);
+    return nonTrainingByDefinitionOf(library.exercises);
+  } catch (_) {
+    return const {};
   }
 }
 
@@ -589,6 +605,7 @@ const _tuningHistoryWait = Duration(seconds: 3);
 Future<EnergyTuning> _tuningOf(
   Future<EnergyHistory?> historyF, {
   required List<WorkoutSessionRecord> sessions,
+  required Map<String, bool> nonTrainingByDefinition,
   required List<LoadSession> load,
   required WakingDay currentDay,
   required DateTime now,
@@ -596,6 +613,7 @@ Future<EnergyTuning> _tuningOf(
 }) async {
   EnergyTuning usualOnly() => energyTuningOf(
     sessions: sessions,
+    nonTrainingByDefinition: nonTrainingByDefinition,
     load: load,
     nights: const [],
     readinessOnDay: (_) => const ReadinessNotReady(),
@@ -615,6 +633,7 @@ Future<EnergyTuning> _tuningOf(
     );
     return energyTuningOf(
       sessions: sessions,
+      nonTrainingByDefinition: nonTrainingByDefinition,
       load: load,
       nights: nights,
       readinessOnDay: (day) => readinessOn(
@@ -644,6 +663,7 @@ Future<HealthOverview> _read(
   DateTime? connectedAt,
   int accessScope,
   Future<List<WorkoutSessionRecord>?> history,
+  Future<Map<String, bool>> nonTrainingF,
   EnergyHistoryCache historyCache,
 ) async {
   final platform = reader.platform;
@@ -654,9 +674,14 @@ Future<HealthOverview> _read(
   // The tuning history is read once per local day, in parallel with the main
   // reads and only when the sessions could teach anything (usual hours need
   // [energyUsualHoursMinSessions]); it is only ever waited for at the end.
-  final tuningHistoryF = history.then<EnergyHistory?>((sessions) {
+  final tuningHistoryF = history.then<EnergyHistory?>((sessions) async {
     if (sessions == null ||
-        completedSessionsWithin(sessions, now) < energyUsualHoursMinSessions) {
+        completedSessionsWithin(
+              sessions,
+              now,
+              nonTrainingByDefinition: await nonTrainingF,
+            ) <
+            energyUsualHoursMinSessions) {
       return null;
     }
     return historyCache.historyFor((
@@ -725,6 +750,7 @@ Future<HealthOverview> _read(
   final energyResult = await energyF;
   final workoutsResult = await workoutsF;
   final sessions = await history;
+  final nonTraining = await nonTrainingF;
 
   // A revoked permission must not be served from the held history.
   final revoked = [
@@ -871,7 +897,11 @@ Future<HealthOverview> _read(
           metricGapOf(hrvResult) == MetricGap.failed);
   final load = sessions == null
       ? const <LoadSession>[]
-      : loadSessions(sessions, mergeWorkouts(sessions, outside));
+      : trainingLoadSessions(
+          sessions,
+          outside,
+          nonTrainingByDefinition: nonTraining,
+        );
   final readiness = _readiness(
     sleep,
     heart,
@@ -910,7 +940,11 @@ Future<HealthOverview> _read(
       final learning = energyLearningOf(
         completedSessions: sessions == null
             ? null
-            : completedSessionsWithin(sessions, now),
+            : completedSessionsWithin(
+                sessions,
+                now,
+                nonTrainingByDefinition: nonTraining,
+              ),
         baselineDays: ready?.baselineDays,
       );
       var tuning = EnergyTuning.generic;
@@ -918,6 +952,7 @@ Future<HealthOverview> _read(
         tuning = await _tuningOf(
           revoked ? Future<EnergyHistory?>.value() : tuningHistoryF,
           sessions: sessions,
+          nonTrainingByDefinition: nonTraining,
           load: load,
           currentDay: waking,
           now: now,

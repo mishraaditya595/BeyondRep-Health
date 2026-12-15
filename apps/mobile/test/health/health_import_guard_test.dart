@@ -113,10 +113,25 @@ import 'sibling.dart'
               // training load.
               i != 'lib/features/workouts/domain/workout_models.dart' &&
               // The activity value types an export candidate carries.
-              i != 'lib/features/workouts/domain/activity.dart')
+              i != 'lib/features/workouts/domain/activity.dart' &&
+              // Pure rules that keep non-training sessions out of training
+              // load and the energy model (pinned pure below).
+              i != 'lib/features/workouts/domain/non_training.dart')
             '$p -> $i',
     ];
     expect(offenders, isEmpty);
+  });
+
+  test('the non-training rules import only dart: and workout models', () {
+    const path = 'lib/features/workouts/domain/non_training.dart';
+    expect(
+      importsOf(path).where(
+        (i) =>
+            !i.startsWith('dart:') &&
+            i != 'lib/features/workouts/domain/workout_models.dart',
+      ),
+      isEmpty,
+    );
   });
 
   test('health application and domain never import objectbox or dart:io', () {

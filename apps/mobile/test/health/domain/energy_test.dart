@@ -3,6 +3,7 @@ import 'package:beyondrep/features/health/domain/energy_tuning.dart';
 import 'package:beyondrep/features/health/domain/health_types.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/features/health/domain/training_load.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -186,6 +187,89 @@ void main() {
         record(WorkoutStatus.inProgress, now.subtract(const Duration(days: 1))),
       ], now);
       expect(n, 1);
+    });
+
+    test('stretch-only sessions do not count toward calibration', () {
+      final now = t(12);
+      const stretch = WorkoutExerciseRecord(
+        uuid: 'w',
+        sessionUuid: 'u',
+        nameSnapshot: 'Warm-up',
+        position: 0,
+      );
+      final sessions = [
+        for (var i = 1; i <= 20; i++)
+          WorkoutSessionRecord(
+            uuid: 'u$i',
+            name: 'n',
+            status: WorkoutStatus.completed,
+            startedAtUtc: now.subtract(Duration(days: i, minutes: 20)),
+            completedAtUtc: now.subtract(Duration(days: i)),
+            originalOffsetMinutes: 0,
+            revision: 1,
+            exercises: const [stretch],
+            sets: [
+              WorkoutSetRecord(
+                uuid: 's$i',
+                exerciseUuid: 'w',
+                position: 0,
+                kind: WorkoutSetKind.warmup,
+                status: WorkoutSetStatus.completed,
+                durationSeconds: 600,
+                completedAtUtc: now.subtract(Duration(days: i)),
+              ),
+            ],
+          ),
+      ];
+      expect(completedSessionsWithin(sessions, now), 0);
+      // The same shape under a training custom definition is a workout.
+      expect(
+        completedSessionsWithin(
+          [
+            for (final s in sessions)
+              WorkoutSessionRecord(
+                uuid: s.uuid,
+                name: s.name,
+                status: s.status,
+                startedAtUtc: s.startedAtUtc,
+                completedAtUtc: s.completedAtUtc,
+                originalOffsetMinutes: 0,
+                revision: 1,
+                exercises: const [
+                  WorkoutExerciseRecord(
+                    uuid: 'w',
+                    sessionUuid: 'u',
+                    definitionUuid: 'custom-1',
+                    nameSnapshot: 'My circuit',
+                    position: 0,
+                  ),
+                ],
+                sets: s.sets,
+              ),
+          ],
+          now,
+          nonTrainingByDefinition: nonTrainingByDefinitionOf(const [
+            ExerciseRecord(
+              uuid: 'custom-1',
+              name: 'My circuit',
+              muscleGroup: 'Legs',
+              equipment: 'Bodyweight',
+              movementCategory: 'Custom',
+              inputMode: 'duration',
+              isBuiltIn: false,
+              updatedAtMs: 1,
+            ),
+          ]),
+        ),
+        20,
+      );
+      final l = energyLearningOf(
+        completedSessions: completedSessionsWithin(sessions, now),
+        baselineDays: 30,
+      );
+      expect(l.workoutsNeeded, energyCalibratedSessions);
+      expect(l.workoutsNeeded, 20);
+      expect(l.show, isTrue);
     });
   });
 

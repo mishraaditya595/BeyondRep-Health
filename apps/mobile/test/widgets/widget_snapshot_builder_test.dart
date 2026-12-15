@@ -199,6 +199,46 @@ void main() {
       expect(s.training.week.target, 2);
     });
 
+    test('warm-ups and stretches add no muscle group or sets', () {
+      final plan = WorkoutPlanRecord(
+        uuid: _id(1),
+        name: 'Legs',
+        description: '',
+        updatedAtMs: 0,
+        exercises: [
+          PlanExerciseRecord(
+            uuid: '${_id(1)}-pe-0',
+            exerciseUuid: 'stretch',
+            position: 0,
+            targetSets: 2,
+          ),
+          PlanExerciseRecord(
+            uuid: '${_id(1)}-pe-1',
+            exerciseUuid: 'ex-3',
+            position: 1,
+            targetSets: 3,
+          ),
+        ],
+      );
+      const stretch = ExerciseRecord(
+        uuid: 'stretch',
+        name: 'Hamstring stretch',
+        muscleGroup: 'Full body',
+        equipment: 'bodyweight',
+        movementCategory: 'Mobility',
+        inputMode: 'duration',
+        isBuiltIn: true,
+        updatedAtMs: 0,
+      );
+      final n = buildWidgetNextWorkout(_routine([plan]), [
+        stretch,
+        ..._exercises,
+      ])!;
+      expect(n.exerciseCount, 2);
+      expect(n.setCount, 3);
+      expect(n.muscleGroups, ['Legs']);
+    });
+
     test('no program gives no next_workout and no target', () {
       final s = _valid(_build());
       expect(s.training.nextWorkout, isNull);

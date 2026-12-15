@@ -12,6 +12,8 @@ class SwapSubject {
     this.primaryMuscles = const [],
     this.secondaryMuscles = const [],
     required this.muscleGroup,
+    this.nonTraining = false,
+    this.targetMuscles = const [],
   });
 
   final String mode;
@@ -21,6 +23,11 @@ class SwapSubject {
   final List<String> primaryMuscles;
   final List<String> secondaryMuscles;
   final String muscleGroup;
+
+  /// A warm-up, stretch or other non-training exercise: swaps stay among
+  /// those, matched by [targetMuscles] and then group.
+  final bool nonTraining;
+  final List<String> targetMuscles;
 }
 
 /// Null when the exercise cannot be swapped (no definition, or a custom
@@ -40,6 +47,8 @@ SwapSubject? swapSubjectFor({
         primaryMuscles: e.primaryMuscles,
         secondaryMuscles: e.secondaryMuscles,
         muscleGroup: e.muscleGroup,
+        nonTraining: e.nonTraining,
+        targetMuscles: e.targetMuscles,
       );
       break;
     }
@@ -52,6 +61,7 @@ SwapSubject? swapSubjectFor({
           primaryMuscles: r.primaryMuscles,
           secondaryMuscles: r.secondaryMuscles,
           muscleGroup: r.muscleGroup,
+          nonTraining: r.isNonTraining,
         );
         break;
       }
@@ -66,8 +76,10 @@ SwapSubject? swapSubjectFor({
 
 /// Close alternatives to [current], best first. Tier 1 is the same category
 /// and first primary muscle, tier 2 the same first primary muscle, tier 3 the
-/// same muscle group; within a tier by muscle overlap, then name. An empty
-/// [equipment] means everything.
+/// same muscle group; within a tier by muscle overlap, then name. A
+/// non-training [current] gets only non-training candidates, first those
+/// sharing a target muscle, then the same group; a training one never gets
+/// them. An empty [equipment] means everything.
 List<CatalogExercise> swapCandidates(
   SwapSubject current,
   List<CatalogExercise> catalogue,
@@ -79,13 +91,29 @@ List<CatalogExercise> swapCandidates(
       : current.primaryMuscles.first;
   final ranked = <(int, double, CatalogExercise)>[];
   for (final e in catalogue) {
-    if (e.retired || e.mode != current.mode || excludeIds.contains(e.id)) {
+    if (e.retired ||
+        e.mode != current.mode ||
+        e.nonTraining != current.nonTraining ||
+        excludeIds.contains(e.id)) {
       continue;
     }
     if (equipment.isNotEmpty &&
         !e.equipment.every(
           (id) => id == _alwaysAvailable || equipment.contains(id),
         )) {
+      continue;
+    }
+    if (current.nonTraining) {
+      final sharedTargets = current.targetMuscles
+          .toSet()
+          .intersection(e.targetMuscles.toSet())
+          .length;
+      if (sharedTargets > 0) {
+        ranked.add((1, sharedTargets.toDouble(), e));
+      } else if (current.muscleGroup.isNotEmpty &&
+          e.muscleGroup == current.muscleGroup) {
+        ranked.add((3, 0, e));
+      }
       continue;
     }
     final samePrimary =

@@ -209,8 +209,12 @@ WidgetNextWorkout? buildWidgetNextWorkout(
   if (programTitle == null || workoutTitle == null) return null;
 
   final byId = {for (final e in exercises) e.uuid: e};
-  final rows = [...plan.exercises]
-    ..sort((a, b) => a.position.compareTo(b.position));
+  // Warm-ups and stretches are not training: no muscle group and no sets,
+  // as in plan fit.
+  final rows = [
+    for (final row in plan.exercises)
+      if (byId[row.exerciseUuid]?.isNonTraining != true) row,
+  ]..sort((a, b) => a.position.compareTo(b.position));
   final groups = <String>[];
   for (final row in rows) {
     final raw = byId[row.exerciseUuid]?.muscleGroup;
@@ -229,7 +233,7 @@ WidgetNextWorkout? buildWidgetNextWorkout(
     roundLength: roundLength,
     exerciseCount: _clamp(plan.exercises.length, 0, 60),
     setCount: _clamp(
-      plan.exercises.fold<int>(
+      rows.fold<int>(
         0,
         (sum, e) => sum + (e.targetSets < 0 ? 0 : e.targetSets),
       ),

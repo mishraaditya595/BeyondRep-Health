@@ -774,7 +774,13 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard>
               const <ExerciseRecord>[])
         e.uuid: e,
     };
-    final timed = isTimedExercise(widget.exercise, widget.sets, definitions);
+    // A warm-up or stretch, by its definition only: a live exercise with no
+    // definition and only warm-up sets may still be a lift.
+    final nonTraining =
+        definitions[widget.exercise.definitionUuid]?.isNonTraining ?? false;
+    final timed =
+        nonTraining ||
+        isTimedExercise(widget.exercise, widget.sets, definitions);
     final swapSubject = widget.onSwap == null
         ? null
         : swapSubjectFor(
@@ -793,9 +799,13 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard>
     final loadHeader = bodyweight ? '+$unitHeader' : unitHeader;
     var working = 0;
     final numbers = <String, int>{};
-    for (final set in widget.sets) {
+    for (final (index, set) in widget.sets.indexed) {
       if (set.kind != WorkoutSetKind.warmup) working++;
-      numbers[set.uuid] = working == 0 ? 1 : working;
+      numbers[set.uuid] = nonTraining
+          ? index + 1
+          : working == 0
+          ? 1
+          : working;
     }
     TextStyle? head(BuildContext c) =>
         theme.textTheme.labelMedium?.copyWith(color: muted);
@@ -885,6 +895,7 @@ class _ExerciseCardState extends ConsumerState<_ExerciseCard>
                     .skip(index + 1)
                     .any((s) => s.status == WorkoutSetStatus.completed),
                 timed: timed,
+                nonTraining: nonTraining,
                 requiresLoad:
                     !timed &&
                     exerciseRequiresExternalLoad(
@@ -942,6 +953,7 @@ class SetEditorTile extends StatefulWidget {
     this.previous,
     this.restSeconds = 90,
     this.timed = false,
+    this.nonTraining = false,
     this.requiresLoad = false,
     this.askEffort = false,
     this.effortEditable = false,
@@ -976,6 +988,10 @@ class SetEditorTile extends StatefulWidget {
 
   /// A timed exercise logs seconds with a stopwatch instead of reps and load.
   final bool timed;
+
+  /// A warm-up or stretch: every set is a warm-up, numbered, with no set
+  /// type, load unit, effort or drops to choose.
+  final bool nonTraining;
 
   /// A completed rep set for this exercise must carry a positive external load.
   final bool requiresLoad;
@@ -1044,7 +1060,11 @@ class _SetEditorTileState extends State<SetEditorTile> {
     super.initState();
     final s = widget.record;
     unit = s.inputUnit == LoadUnit.unknown ? LoadUnit.kg : s.inputUnit;
-    kind = s.kind == WorkoutSetKind.unknown ? WorkoutSetKind.working : s.kind;
+    kind = widget.nonTraining
+        ? WorkoutSetKind.warmup
+        : s.kind == WorkoutSetKind.unknown
+        ? WorkoutSetKind.working
+        : s.kind;
     reps = TextEditingController(text: s.reps?.toString() ?? '');
     seconds = TextEditingController(text: s.durationSeconds?.toString() ?? '');
     weight = TextEditingController(text: _savedWeightText(s.loadGrams, unit));
@@ -1069,6 +1089,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
 
   bool get _canDrop =>
       widget.allowDrops &&
+      !widget.nonTraining &&
       !widget.laterSetDone &&
       widget.enabled &&
       !widget.timed &&
@@ -1571,56 +1592,60 @@ class _SetEditorTileState extends State<SetEditorTile> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 children: [
                   SectionHeading('Set ${s.position + 1} options'),
-                  NsDropdown<WorkoutSetKind>(
-                    value: kind,
-                    label: 'Set type',
-                    onChanged: (value) {
-                      _changeKind(value);
-                      refresh(() {});
-                    },
-                    options: const [
-                      NsOption(WorkoutSetKind.working, 'Working'),
-                      NsOption(WorkoutSetKind.warmup, 'Warm-up'),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  NsDropdown<LoadUnit>(
-                    value: unit,
-                    label: 'Load unit',
-                    onChanged: (next) {
-                      if (next == unit) return;
-                      final entered = double.tryParse(weight.text.trim());
-                      if (entered != null && entered >= 0 && entered.isFinite) {
-                        final grams = LoadUnits.toGrams(entered, unit);
-                        weight.text = _savedWeightText(grams, next);
-                      }
-                      // Drop weights are typed in the same unit as the set.
-                      for (final d in _drops) {
-                        final typed = double.tryParse(d.weight.text.trim());
-                        if (typed != null && typed >= 0 && typed.isFinite) {
-                          d.weight.text = _savedWeightText(
-                            LoadUnits.toGrams(typed, unit),
-                            next,
-                          );
-                        }
-                      }
-                      setState(() => unit = next);
-                      refresh(() {});
-                    },
-                    options: const [
-                      NsOption(LoadUnit.kg, 'Kilograms (kg)'),
-                      NsOption(LoadUnit.lb, 'Pounds (lb)'),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  NsTextField(
-                    key: ValueKey('rpe-${s.uuid}'),
-                    controller: rpe,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  if (!widget.nonTraining) ...[
+                    NsDropdown<WorkoutSetKind>(
+                      value: kind,
+                      label: 'Set type',
+                      onChanged: (value) {
+                        _changeKind(value);
+                        refresh(() {});
+                      },
+                      options: const [
+                        NsOption(WorkoutSetKind.working, 'Working'),
+                        NsOption(WorkoutSetKind.warmup, 'Warm-up'),
+                      ],
                     ),
-                    label: 'Effort (RPE, optional)',
-                  ),
+                    const SizedBox(height: 12),
+                    NsDropdown<LoadUnit>(
+                      value: unit,
+                      label: 'Load unit',
+                      onChanged: (next) {
+                        if (next == unit) return;
+                        final entered = double.tryParse(weight.text.trim());
+                        if (entered != null &&
+                            entered >= 0 &&
+                            entered.isFinite) {
+                          final grams = LoadUnits.toGrams(entered, unit);
+                          weight.text = _savedWeightText(grams, next);
+                        }
+                        // Drop weights are typed in the same unit as the set.
+                        for (final d in _drops) {
+                          final typed = double.tryParse(d.weight.text.trim());
+                          if (typed != null && typed >= 0 && typed.isFinite) {
+                            d.weight.text = _savedWeightText(
+                              LoadUnits.toGrams(typed, unit),
+                              next,
+                            );
+                          }
+                        }
+                        setState(() => unit = next);
+                        refresh(() {});
+                      },
+                      options: const [
+                        NsOption(LoadUnit.kg, 'Kilograms (kg)'),
+                        NsOption(LoadUnit.lb, 'Pounds (lb)'),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    NsTextField(
+                      key: ValueKey('rpe-${s.uuid}'),
+                      controller: rpe,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      label: 'Effort (RPE, optional)',
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   if (s.status == WorkoutSetStatus.planned)
                     Padding(
@@ -1756,8 +1781,12 @@ class _SetEditorTileState extends State<SetEditorTile> {
     final done = s.status == WorkoutSetStatus.completed;
     final skipped = s.status == WorkoutSetStatus.skipped;
     final warm = kind == WorkoutSetKind.warmup;
+    // A non-training set is a warm-up by kind but is shown by its number.
+    final warmBadge = warm && !widget.nonTraining;
     final number = widget.number ?? s.position + 1;
-    final badgeColor = warm ? theme.cautionColor : theme.colorScheme.onSurface;
+    final badgeColor = warmBadge
+        ? theme.cautionColor
+        : theme.colorScheme.onSurface;
     final previous = widget.previous;
     final hintStyle = TextStyle(color: theme.mutedColor.withValues(alpha: .6));
     final row = Container(
@@ -1785,7 +1814,7 @@ class _SetEditorTileState extends State<SetEditorTile> {
                         height: 48,
                         child: Center(
                           child: Text(
-                            warm ? 'W' : '$number',
+                            warmBadge ? 'W' : '$number',
                             style: theme.textTheme.titleMedium?.copyWith(
                               color: skipped ? theme.mutedColor : badgeColor,
                               decoration: skipped

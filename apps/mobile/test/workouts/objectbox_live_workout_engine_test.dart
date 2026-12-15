@@ -308,6 +308,70 @@ void main() {
     expect(engine.readCheckpoint(s.uuid), isNotNull);
   });
 
+  group('non-training exercises', () {
+    void makeWarmUpPlan() {
+      library.materializeCatalogExercise(
+        id: 'builtin.v1.warm-up',
+        name: 'Warm-up',
+        muscleGroup: 'Full body',
+        equipment: 'Bodyweight',
+        category: 'Mobility',
+        mode: 'duration',
+        release: 7,
+        primaryMuscles: const [],
+        secondaryMuscles: const [],
+      );
+      library.savePlan(
+        uuid: 'plan-w',
+        name: 'Warm and press',
+        description: '',
+        exercises: const [
+          PlanExerciseRecord(
+            uuid: 'plan-item-w',
+            exerciseUuid: 'builtin.v1.warm-up',
+            position: 0,
+            targetSets: 2,
+            targetDurationSeconds: 300,
+          ),
+          PlanExerciseRecord(
+            uuid: 'plan-item-b',
+            exerciseUuid: 'builtin.v1.bench-press',
+            position: 1,
+            targetSets: 3,
+            targetRepsMin: 8,
+            targetRepsMax: 12,
+          ),
+        ],
+      );
+    }
+
+    test('a plan start gives a non-training row warm-up sets and a blank '
+        'muscle snapshot', () {
+      makeWarmUpPlan();
+      final s = engine.startWorkout(
+        sessionUuid: 'session-w',
+        planUuid: 'plan-w',
+        startedAtUtc: started,
+        originalOffsetMinutes: 0,
+      );
+      final warmUp = s.exercises.firstWhere(
+        (e) => e.definitionUuid == 'builtin.v1.warm-up',
+      );
+      expect(warmUp.muscleSnapshot, '');
+      expect(warmUp.primaryMusclesSnapshot, isEmpty);
+      expect(warmUp.secondaryMusclesSnapshot, isEmpty);
+      final warmUpSets = s.sets.where((x) => x.exerciseUuid == warmUp.uuid);
+      expect(warmUpSets, hasLength(2));
+      expect(warmUpSets.every((x) => x.kind == WorkoutSetKind.warmup), isTrue);
+      final bench = s.exercises.firstWhere(
+        (e) => e.definitionUuid == 'builtin.v1.bench-press',
+      );
+      expect(bench.muscleSnapshot, 'Chest');
+      final benchSets = s.sets.where((x) => x.exerciseUuid == bench.uuid);
+      expect(benchSets.every((x) => x.kind == WorkoutSetKind.working), isTrue);
+    });
+  });
+
   group('muscle snapshots', () {
     ExerciseDefinitionEntity definition(String uuid) => store
         .box<ExerciseDefinitionEntity>()

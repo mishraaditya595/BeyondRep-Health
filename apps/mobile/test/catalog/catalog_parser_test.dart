@@ -8,6 +8,8 @@ import 'package:beyondrep/features/catalog/domain/catalog_programs.dart';
 import 'package:beyondrep/features/catalog/domain/catalog_templates.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'frozen_catalog_parser_2026_12.dart' as frozen;
+
 Map<String, Object?> exercise(String id, {String mode = 'reps_load'}) => {
   'id': id,
   'name': 'Name of $id',
@@ -774,6 +776,157 @@ void main() {
         {for (final p in four.programs) p.id: p.workouts},
         {for (final p in five.programs) p.id: p.workouts},
       );
+    });
+  });
+
+  group('non-training (mobility) exercises', () {
+    Map<String, Object?> stretch({Map<String, Object?> extra = const {}}) => {
+      'id': 'builtin.v1.hamstring-stretch',
+      'name': 'Standing hamstring stretch',
+      'aliases': <String>[],
+      'muscleGroup': 'Legs',
+      'primaryMuscles': <String>[],
+      'secondaryMuscles': <String>[],
+      'targetMuscles': ['hamstrings'],
+      'equipment': ['bodyweight'],
+      'category': 'mobility',
+      'mode': 'duration',
+      'cues': ['Hinge at the hips'],
+      'status': 'active',
+      ...extra,
+    };
+
+    Map<String, Object?> withRow(Map<String, Object?> row) {
+      final json = validSnapshot();
+      (json['exercises']! as List).add(row);
+      return json;
+    }
+
+    CatalogExercise parsedRow(Map<String, Object?> row) =>
+        parseCatalogSnapshot(withRow(row)).exercises.last;
+
+    test('a timed mobility row with no muscles is active and non-training', () {
+      final exercise = parsedRow(stretch());
+      expect(exercise.retired, isFalse);
+      expect(exercise.nonTraining, isTrue);
+      expect(exercise.primaryMuscles, isEmpty);
+      expect(exercise.targetMuscles, ['hamstrings']);
+      final squat = parseCatalogSnapshot(validSnapshot()).exercises.first;
+      expect(squat.nonTraining, isFalse);
+      expect(squat.targetMuscles, isEmpty);
+    });
+
+    test('muscles listed on a mobility row are dropped', () {
+      final exercise = parsedRow(
+        stretch(
+          extra: {
+            'primaryMuscles': ['hamstrings'],
+            'secondaryMuscles': ['glutes'],
+          },
+        ),
+      );
+      expect(exercise.retired, isFalse);
+      expect(exercise.primaryMuscles, isEmpty);
+      expect(exercise.secondaryMuscles, isEmpty);
+    });
+
+    test('a mobility row that is not timed is hidden', () {
+      for (final mode in ['reps_load', 'reps', 'duration_load']) {
+        final exercise = parsedRow(stretch(extra: {'mode': mode}));
+        expect(exercise.retired, isTrue, reason: mode);
+      }
+    });
+
+    test('a training row with no primary muscle is still hidden', () {
+      final json = validSnapshot();
+      ((json['exercises']! as List).first
+              as Map<String, Object?>)['primaryMuscles'] =
+          <String>[];
+      expect(parseCatalogSnapshot(json).exercises.first.retired, isTrue);
+    });
+
+    test('targetMuscles: optional, unknown names dropped, not a list '
+        'rejected', () {
+      expect(parsedRow(stretch()..remove('targetMuscles')).targetMuscles, []);
+      expect(
+        parsedRow(
+          stretch(
+            extra: {
+              'targetMuscles': ['calves', 'wings'],
+            },
+          ),
+        ).targetMuscles,
+        ['calves'],
+      );
+      expectCode(withRow(stretch(extra: {'targetMuscles': 'calves'})), 'shape');
+      expectCode(
+        withRow(
+          stretch(
+            extra: {
+              'targetMuscles': [3],
+            },
+          ),
+        ),
+        'shape',
+      );
+    });
+
+    test('Full body and foam_roller are known values', () {
+      final exercise = parsedRow(
+        stretch(
+          extra: {
+            'muscleGroup': 'Full body',
+            'equipment': ['foam_roller'],
+          },
+        ),
+      );
+      expect(exercise.retired, isFalse);
+      expect(exercise.muscleGroup, 'Full body');
+      expect(exercise.equipment, ['foam_roller']);
+    });
+
+    test('unknown keys on a mobility row are ignored', () {
+      final exercise = parsedRow(stretch(extra: {'futureKey': 1}));
+      expect(exercise.retired, isFalse);
+    });
+
+    test('older builds hide every mobility row and still accept the '
+        'snapshot', () {
+      // Parsed by a frozen copy of the parser before non-training exercises
+      // (catalog_parser.dart at 49dac0e), as an installed older build would.
+      final rows = [
+        stretch(),
+        stretch(extra: {'muscleGroup': 'Full body'}),
+        stretch(
+          extra: {
+            'equipment': ['foam_roller'],
+          },
+        ),
+        stretch(
+          extra: {
+            'muscleGroup': 'Full body',
+            'equipment': ['foam_roller'],
+            'targetMuscles': ['quads', 'glutes', 'calves'],
+          },
+        ),
+      ];
+      final json = validSnapshot()
+        ..['schemaVersion'] = 2
+        ..['minAppCatalogSchema'] = 2
+        ..['release'] = 7;
+      (json['exercises']! as List).addAll(<Map<String, Object?>>[
+        for (final (i, row) in rows.indexed)
+          {...row, 'id': 'builtin.v1.mobility-$i'},
+      ]);
+      late final CatalogSnapshot old;
+      expect(() => old = frozen.parseCatalogSnapshot(json), returnsNormally);
+      final byId = {for (final e in old.exercises) e.id: e};
+      for (var i = 0; i < rows.length; i++) {
+        expect(byId['builtin.v1.mobility-$i']!.retired, isTrue, reason: '$i');
+      }
+      expect(byId['builtin.v1.squat']!.retired, isFalse);
+      expect(byId['builtin.v1.plank']!.retired, isFalse);
+      expect(old.templates.single.retired, isFalse);
     });
   });
 }

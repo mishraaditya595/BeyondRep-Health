@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../workouts/domain/non_training.dart';
 import '../../workouts/domain/workout_models.dart';
 import 'energy.dart';
 import 'energy_day.dart';
@@ -249,10 +250,15 @@ EnergyTuning energyTuningOf({
   required WakingDay? currentDay,
   required DateTime now,
   required bool calibrated,
+  Map<String, bool> nonTrainingByDefinition = const {},
 }) {
   final from = now.subtract(const Duration(days: energyLearningWindowDays));
+  // Stretch-only sessions are not training: they set no usual hours and
+  // have no performance to learn from.
   bool isCompleted(WorkoutSessionRecord s) =>
-      s.status == WorkoutStatus.completed && s.completedAtUtc != null;
+      s.status == WorkoutStatus.completed &&
+      s.completedAtUtc != null &&
+      !isNonTrainingOnly(s, nonTrainingByDefinition: nonTrainingByDefinition);
   final used = [
     for (final s in sessions)
       if (isCompleted(s) &&

@@ -132,7 +132,10 @@ class _DetailState extends State<_Detail> {
           if (_tab == 0)
             _SummaryTab(choice: choice)
           else
-            ExerciseHistoryView(exerciseId: choice.id),
+            ExerciseHistoryView(
+              exerciseId: choice.id,
+              nonTraining: choice.nonTraining,
+            ),
         ],
       ),
     );
@@ -253,6 +256,35 @@ class _SummaryTab extends StatelessWidget {
         ),
       ),
     );
+
+    if (choice.nonTraining) {
+      // A warm-up or stretch: the muscles it targets (a neutral word that also
+      // fits foam-roll and balance moves), and no records or chart.
+      final targets = choice.targetMuscles.map(muscleDisplayName).join(', ');
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (targets.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text('Targets: $targets'),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Text(
+                "Doesn't count toward recovery, training load or volume.",
+                style: TextStyle(color: muted),
+              ),
+            ),
+            facts('Equipment', choice.equipment),
+            facts('Category', category),
+            facts('Mode', _modeLabel(choice.mode)),
+          ],
+        ),
+      );
+    }
 
     final about = Column(
       crossAxisAlignment: CrossAxisAlignment.start,

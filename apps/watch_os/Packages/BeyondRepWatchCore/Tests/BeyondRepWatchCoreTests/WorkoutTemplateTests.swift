@@ -112,6 +112,26 @@ final class WorkoutTemplateTests: XCTestCase {
         XCTAssertEqual(added.restSeconds, 90)
     }
 
+    func testAddSetOnAnAllWarmupExerciseIsWarmup() throws {
+        // A warm-up or stretch from the phone arrives with warm-up sets only.
+        var template = try TemplateFixtures.template()
+        for i in template.exercises[1].sets.indices { template.exercises[1].sets[i].kind = "warmup" }
+        let exerciseId = template.exercises[1].exerciseId
+        let setId = template.addSet(exerciseId: exerciseId, makeId: TemplateFixtures.counterIds(from: 500))
+        let added = try XCTUnwrap(template.exercises[1].sets.last)
+        XCTAssertEqual(added.setId, setId)
+        XCTAssertEqual(added.kind, "warmup")
+    }
+
+    func testAddSetAfterAnyWorkingSetIsWorking() throws {
+        // Last set a warm-up, but the exercise has a working set: a lift.
+        var template = try TemplateFixtures.template()
+        template.exercises[0].sets.reverse()
+        let exerciseId = template.exercises[0].exerciseId
+        _ = template.addSet(exerciseId: exerciseId, makeId: TemplateFixtures.counterIds(from: 500))
+        XCTAssertEqual(template.exercises[0].sets.last?.kind, "working")
+    }
+
     func testAddExerciseHasOneSet() {
         var template = WorkoutTemplate.quick()
         let id = template.addExercise(name: "Synthetic curl", kind: "reps", muscle: "biceps", makeId: TemplateFixtures.counterIds())

@@ -9,6 +9,7 @@ import '../../health/widgets/energy_text.dart';
 import '../../health/widgets/readiness_card.dart';
 import '../../programs/application/program_providers.dart';
 import '../../widgets/domain/widget_snapshot.dart';
+import '../../workouts/domain/non_training.dart';
 import '../../workouts/domain/workout_library_models.dart';
 import '../../workouts/domain/workout_models.dart';
 import '../domain/watch_message.dart';
@@ -144,7 +145,7 @@ PlansSnapshot buildPlansSnapshot({
   ];
   final ordered = [?todayPlan, ...others].take(100);
 
-  final recent = _recentExercises(completed);
+  final recent = _recentExercises(completed, exercises);
 
   PlansSnapshot message(List<Map<String, Object?>> plans, bool withToday) =>
       PlansSnapshot(
@@ -199,10 +200,13 @@ Map<String, Object?> _planJson(
       for (final row in rows.take(40))
         () {
           final definition = exercises[row.exerciseUuid];
+          // A warm-up or stretch: warm-up sets and no muscle, so the watch
+          // never counts it as training.
+          final nonTraining = definition?.isNonTraining ?? false;
           final timed =
               definition?.inputMode == 'duration' ||
               row.targetDurationSeconds != null;
-          final muscle = definition?.muscleGroup ?? '';
+          final muscle = nonTraining ? '' : definition?.muscleGroup ?? '';
           return <String, Object?>{
             'exercise_id': _cap(row.exerciseUuid, 128),
             'name': _cap(
@@ -215,7 +219,7 @@ Map<String, Object?> _planJson(
               for (var i = 0; i < row.targetSets.clamp(0, 30); i++)
                 <String, Object?>{
                   'position': i,
-                  'kind': 'working',
+                  'kind': nonTraining ? 'warmup' : 'working',
                   if (!timed && row.targetRepsMin != null)
                     'target_reps': row.targetRepsMin,
                   if (row.targetDurationSeconds != null)
@@ -229,18 +233,26 @@ Map<String, Object?> _planJson(
   };
 }
 
-/// The last 30 distinct exercises of [newestFirst] completed sessions.
+/// The last 30 distinct training exercises of [newestFirst] completed
+/// sessions. Warm-ups and stretches are left out: by their definition in
+/// [definitions], or without one by their blank, all-warm-up shape.
 List<Map<String, Object?>> _recentExercises(
   List<WorkoutSessionRecord> newestFirst,
+  Map<String, ExerciseRecord> definitions,
 ) {
   final seen = <String>{};
   final out = <Map<String, Object?>>[];
+  final nonTrainingByDefinition = nonTrainingByDefinitionOf(definitions.values);
   for (final session in newestFirst) {
     final rows = [...session.exercises]
       ..sort((a, b) => a.position.compareTo(b.position));
     for (final e in rows) {
       final id = e.definitionUuid ?? e.uuid;
-      if (e.nameSnapshot.isEmpty || !seen.add(id)) continue;
+      final nonTraining = isNonTrainingExercise(e, [
+        for (final s in session.sets)
+          if (s.exerciseUuid == e.uuid) s,
+      ], nonTrainingByDefinition: nonTrainingByDefinition);
+      if (e.nameSnapshot.isEmpty || nonTraining || !seen.add(id)) continue;
       final timed = session.sets.any(
         (s) => s.exerciseUuid == e.uuid && s.durationSeconds != null,
       );

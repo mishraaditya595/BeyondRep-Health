@@ -1503,6 +1503,189 @@ void main() {
     });
   });
 
+  group('non-training exercises', () {
+    void putDefinition(
+      String uuid, {
+      String category = 'Mobility',
+      bool builtIn = true,
+      String mode = 'duration',
+    }) => store.box<ExerciseDefinitionEntity>().put(
+      ExerciseDefinitionEntity(
+        uuid: uuid,
+        name: 'Definition $uuid',
+        muscleGroup: 'Legs',
+        equipment: 'Bodyweight',
+        movementCategory: category,
+        inputMode: mode,
+        isBuiltIn: builtIn,
+        createdAtMs: 1,
+        updatedAtMs: 1,
+        primaryMuscles: category == 'Mobility' ? [] : ['abs'],
+      ),
+    );
+
+    WorkoutExerciseRecord stretchRecord({
+      String uuid = 'exercise-1',
+      String definition = 'builtin.v1.hamstring-stretch',
+      int position = 0,
+    }) => WorkoutExerciseRecord(
+      uuid: uuid,
+      sessionUuid: 'session-1',
+      definitionUuid: definition,
+      nameSnapshot: 'Standing hamstring stretch',
+      muscleSnapshot: 'Legs',
+      equipmentSnapshot: 'Bodyweight',
+      position: position,
+      primaryMusclesSnapshot: const ['hamstrings'],
+      secondaryMusclesSnapshot: const ['glutes'],
+    );
+
+    WorkoutSessionRecord startStretch() {
+      putDefinition('builtin.v1.hamstring-stretch');
+      repository.createSession(
+        uuid: 'session-1',
+        name: 'Mobility',
+        startedAtUtc: DateTime.utc(2026, 10, 24, 9),
+        originalOffsetMinutes: 0,
+      );
+      repository.addExercise(stretchRecord());
+      return repository.getSession('session-1')!;
+    }
+
+    final loggedAsWorking = WorkoutSetRecord(
+      uuid: 'set-1',
+      exerciseUuid: 'exercise-1',
+      position: 0,
+      kind: WorkoutSetKind.working,
+      status: WorkoutSetStatus.completed,
+      durationSeconds: 45,
+      loadGrams: 10000,
+      rpe: 8,
+      completedAtUtc: DateTime.utc(2026, 10, 24, 10),
+    );
+
+    test('addExercise blanks the snapshot muscles of a non-training '
+        'exercise, and an exact retry is a no-op', () {
+      final active = startStretch();
+      final exercise = active.exercises.single;
+      expect(exercise.muscleSnapshot, '');
+      expect(exercise.primaryMusclesSnapshot, isEmpty);
+      expect(exercise.secondaryMusclesSnapshot, isEmpty);
+      repository.addExercise(stretchRecord());
+      expect(repository.getSession('session-1')!.revision, active.revision);
+    });
+
+    test('a custom Mobility exercise keeps its snapshot', () {
+      putDefinition('custom-1', builtIn: false);
+      repository.createSession(
+        uuid: 'session-1',
+        name: 'Mobility',
+        startedAtUtc: DateTime.utc(2026, 10, 24, 9),
+        originalOffsetMinutes: 0,
+      );
+      repository.addExercise(stretchRecord(definition: 'custom-1'));
+      final exercise = repository.getSession('session-1')!.exercises.single;
+      expect(exercise.muscleSnapshot, 'Legs');
+      expect(exercise.primaryMusclesSnapshot, ['hamstrings']);
+    });
+
+    test('saveSet stores a non-training set as a warm-up with no load, '
+        'effort or drops', () {
+      final active = startStretch();
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        set: loggedAsWorking,
+        expectedRevision: active.revision,
+      );
+      final set = repository.getSession('session-1')!.sets.single;
+      expect(set.kind, WorkoutSetKind.warmup);
+      expect(set.durationSeconds, 45);
+      expect(set.loadGrams, isNull);
+      expect(set.rpe, isNull);
+      expect(set.drops, isEmpty);
+    });
+
+    test('an exact retry of a normalised set is a no-op', () {
+      final active = startStretch();
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        set: loggedAsWorking,
+        expectedRevision: active.revision,
+      );
+      final saved = repository.getSession('session-1')!;
+      // The same command again, with the revision it was first sent with.
+      repository.saveSet(
+        sessionUuid: 'session-1',
+        set: loggedAsWorking,
+        expectedRevision: active.revision,
+      );
+      expect(repository.getSession('session-1')!.revision, saved.revision);
+    });
+
+    test('a swap between training and non-training is rejected', () {
+      startStretch();
+      putDefinition('builtin.v1.plank', category: 'Core');
+      var session = repository.getSession('session-1')!;
+      expect(
+        () => repository.swapExercise(
+          sessionUuid: 'session-1',
+          oldExerciseUuid: 'exercise-1',
+          replacement: const WorkoutExerciseRecord(
+            uuid: 'exercise-2',
+            sessionUuid: 'session-1',
+            definitionUuid: 'builtin.v1.plank',
+            nameSnapshot: 'Plank',
+            position: 0,
+          ),
+          expectedRevision: session.revision,
+        ),
+        throwsStateError,
+      );
+      repository.addExercise(
+        const WorkoutExerciseRecord(
+          uuid: 'exercise-3',
+          sessionUuid: 'session-1',
+          definitionUuid: 'builtin.v1.plank',
+          nameSnapshot: 'Plank',
+          position: 1,
+        ),
+      );
+      session = repository.getSession('session-1')!;
+      expect(
+        () => repository.swapExercise(
+          sessionUuid: 'session-1',
+          oldExerciseUuid: 'exercise-3',
+          replacement: stretchRecord(uuid: 'exercise-4', position: 1),
+          expectedRevision: session.revision,
+        ),
+        throwsStateError,
+      );
+      expect(repository.getSession('session-1')!.exercises.map((e) => e.uuid), [
+        'exercise-1',
+        'exercise-3',
+      ]);
+    });
+
+    test('a swap between two non-training exercises blanks the '
+        'replacement snapshot', () {
+      final active = startStretch();
+      putDefinition('builtin.v1.calf-stretch');
+      repository.swapExercise(
+        sessionUuid: 'session-1',
+        oldExerciseUuid: 'exercise-1',
+        replacement: stretchRecord(
+          uuid: 'exercise-2',
+          definition: 'builtin.v1.calf-stretch',
+        ),
+        expectedRevision: active.revision,
+      );
+      final exercise = repository.getSession('session-1')!.exercises.single;
+      expect(exercise.uuid, 'exercise-2');
+      expect(exercise.muscleSnapshot, '');
+      expect(exercise.primaryMusclesSnapshot, isEmpty);
+    });
+  });
+
   group('timed exercises', () {
     WorkoutSessionRecord startWith(String definitionUuid, String inputMode) {
       store.box<ExerciseDefinitionEntity>().put(

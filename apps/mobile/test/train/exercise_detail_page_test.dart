@@ -57,6 +57,21 @@ const plank = CatalogExercise(
   retired: false,
 );
 
+const stretch = CatalogExercise(
+  id: 'builtin.v1.hamstring-stretch',
+  name: 'Hamstring stretch',
+  aliases: [],
+  muscleGroup: 'Legs',
+  primaryMuscles: [],
+  secondaryMuscles: [],
+  targetMuscles: ['hamstrings'],
+  equipment: ['bodyweight'],
+  category: 'mobility',
+  mode: 'duration',
+  cues: [],
+  retired: false,
+);
+
 void main() {
   late Directory directory;
   late Store store;
@@ -97,7 +112,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final catalog = CatalogState(
-      snapshot: catalogSnapshotOf([rdl, plank]),
+      snapshot: catalogSnapshotOf([rdl, plank, stretch]),
       status: CatalogStatus.ready,
     );
     await tester.pumpWidget(
@@ -389,7 +404,7 @@ void main() {
           catalogRepositoryProvider.overrideWithValue(
             StubCatalogRepository(
               CatalogState(
-                snapshot: catalogSnapshotOf([rdl, plank]),
+                snapshot: catalogSnapshotOf([rdl, plank, stretch]),
                 status: CatalogStatus.ready,
               ),
               directory,
@@ -409,5 +424,101 @@ void main() {
     expect(find.text('Primary'), findsOneWidget);
     expect(find.text('Summary'), findsOneWidget);
     expect(find.text('Push the hips back'), findsNothing);
+  });
+
+  group('non-training exercises', () {
+    const notCounted =
+        "Doesn't count toward recovery, training load or volume.";
+    final at = DateTime.utc(2026, 12, 1, 12);
+    WorkoutHistorySnapshot stretched() => WorkoutHistorySnapshot(
+      sessions: [
+        WorkoutSessionRecord(
+          uuid: 'wk',
+          name: 'Mobility day',
+          status: WorkoutStatus.completed,
+          startedAtUtc: at.subtract(const Duration(minutes: 20)),
+          completedAtUtc: at,
+          originalOffsetMinutes: 0,
+          revision: 1,
+          exercises: [
+            WorkoutExerciseRecord(
+              uuid: 'e1',
+              sessionUuid: 'wk',
+              definitionUuid: stretch.id,
+              nameSnapshot: stretch.name,
+              position: 0,
+            ),
+          ],
+          sets: [
+            for (var i = 0; i < 2; i++)
+              WorkoutSetRecord(
+                uuid: 's$i',
+                exerciseUuid: 'e1',
+                position: i,
+                kind: WorkoutSetKind.warmup,
+                status: WorkoutSetStatus.completed,
+                durationSeconds: 45,
+                completedAtUtc: at,
+              ),
+          ],
+        ),
+      ],
+    );
+
+    testWidgets('names its target muscles and that it does not count', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        stretch.id,
+        size: const Size(390, 2400),
+        history: stretched(),
+      );
+      expect(find.text('Targets: Hamstrings'), findsOneWidget);
+      expect(find.textContaining('Stretches'), findsNothing);
+      expect(find.text(notCounted), findsOneWidget);
+      expect(find.text('Mobility'), findsOneWidget);
+      expect(find.text('Time'), findsOneWidget);
+      expect(find.text('Primary'), findsNothing);
+      expect(find.text("Muscles aren't mapped yet."), findsNothing);
+      expect(find.byType(MuscleMap), findsNothing);
+      expect(find.text('Personal records'), findsNothing);
+      expect(find.text('Set records'), findsNothing);
+      expect(find.text('Best time'), findsNothing);
+    });
+
+    testWidgets('its History tab numbers the sets, never Warm-up', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        stretch.id,
+        size: const Size(390, 2400),
+        history: stretched(),
+      );
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mobility day'), findsOneWidget);
+      expect(find.text('Warm-up'), findsNothing);
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('45 s'), findsNWidgets(2));
+      expect(find.text('Weight & reps'), findsNothing);
+    });
+
+    for (final brightness in Brightness.values) {
+      testWidgets('no overflow at text scale 2.0, ${brightness.name}', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          stretch.id,
+          brightness: brightness,
+          textScale: 2,
+          history: stretched(),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

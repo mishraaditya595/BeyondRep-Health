@@ -13,7 +13,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.catalog_build import canonical_bytes, load_lock, lock_entry
+from scripts.catalog_build import (
+    canonical_bytes,
+    digest,
+    load_lock,
+    lock_entry,
+    render_publish_migration,
+)
 from scripts.catalog_validate import validate_snapshot
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +40,25 @@ LAYOUT = re.compile(
     r"\);\n\Z",
     re.DOTALL,
 )
+
+
+# Releases 1 to 4 predate the recorded schema versions, and releases 1 to 6
+# predate the recorded non-training ids; later entries must carry them.
+_LAST_RELEASE_WITHOUT = {
+    "schemaVersion": 4,
+    "minAppCatalogSchema": 4,
+    "nonTraining": 6,
+}
+
+
+def expected_lock_entry(snapshot, sha, entry):
+    """The lock entry `snapshot` should have, leaving out a key that `entry`
+    lacks only where its release predates that key."""
+    expected = lock_entry(snapshot, sha)
+    for key, last in _LAST_RELEASE_WITHOUT.items():
+        if key not in entry and snapshot["release"] <= last:
+            expected.pop(key)
+    return expected
 
 
 def check_migrations(migrations, lock):
@@ -94,13 +119,7 @@ def _check_one(path, release, entry, lock):
     ]:
         if value != want:
             errors.append(f"{name}: {label} is {value!r}, expected {want!r}")
-    expected = lock_entry(snapshot, sha)
-    if entry is not None:
-        # Releases 1 to 4 predate the recorded schema versions.
-        for key in ("schemaVersion", "minAppCatalogSchema"):
-            if key not in entry:
-                expected.pop(key)
-    if entry is not None and entry != expected:
+    if entry is not None and entry != expected_lock_entry(snapshot, sha, entry):
         errors.append(f"{name}: differs from its entry in releases.lock.json")
     before = {"releases": [r for r in lock["releases"] if r["release"] < release]}
     for problem in validate_snapshot(snapshot, before):
@@ -176,6 +195,44 @@ class CatalogMigrationsTest(unittest.TestCase):
         lock["releases"][2]["sha256"] = "1" * 64
         errors = check_migrations(tmp, lock)
         self.assertTrue(any("releases.lock.json" in e for e in errors), errors)
+
+    def test_lock_non_training_that_disagrees_is_caught(self):
+        tmp = self.copy_migrations()
+        lock = json.loads(json.dumps(self.lock))
+        lock["releases"][-1]["nonTraining"] = ["builtin.v1.squat"]
+        errors = check_migrations(tmp, lock)
+        self.assertTrue(any("releases.lock.json" in e for e in errors), errors)
+
+    def fabricate_release_7(self, tmp, keep_non_training):
+        """Adds a release 7 migration (release 6 republished) and returns a
+        lock whose release 7 entry has or lacks `nonTraining`."""
+        six = next(tmp.glob("*_catalog_release_6.sql")).read_text(encoding="utf-8")
+        snapshot = json.loads(LAYOUT.match(six)["body"])
+        snapshot["release"] = 7
+        sha, size = digest(snapshot)
+        (tmp / "20261215000000_catalog_release_7.sql").write_text(
+            render_publish_migration(snapshot, sha, size), encoding="utf-8"
+        )
+        entry = lock_entry(snapshot, sha)
+        if not keep_non_training:
+            entry.pop("nonTraining")
+        lock = json.loads(json.dumps(self.lock))
+        lock["releases"].append(entry)
+        return lock
+
+    def test_release_7_entry_needs_non_training(self):
+        tmp = self.copy_migrations()
+        lock = self.fabricate_release_7(tmp, keep_non_training=True)
+        self.assertEqual(
+            [e for e in check_migrations(tmp, lock) if "release_7" in e], []
+        )
+        tmp = self.copy_migrations()
+        lock = self.fabricate_release_7(tmp, keep_non_training=False)
+        errors = check_migrations(tmp, lock)
+        self.assertTrue(
+            any("release_7" in e and "releases.lock.json" in e for e in errors),
+            errors,
+        )
 
     def test_missing_and_extra_migrations_are_caught(self):
         tmp = self.copy_migrations()

@@ -754,6 +754,131 @@ void main() {
       _roundTrip(m);
     });
 
+    group('non-training exercises', () {
+      const stretch = ExerciseRecord(
+        uuid: 'stretch',
+        name: 'Hamstring stretch',
+        muscleGroup: 'Legs',
+        equipment: '',
+        movementCategory: 'Mobility',
+        inputMode: 'duration',
+        isBuiltIn: true,
+        updatedAtMs: 0,
+      );
+
+      test('a Mobility row sends every set as warm-up and no muscle', () {
+        final plan = WorkoutPlanRecord(
+          uuid: 'p',
+          name: 'Legs',
+          description: '',
+          updatedAtMs: 0,
+          exercises: const [
+            PlanExerciseRecord(
+              uuid: 'a',
+              exerciseUuid: 'stretch',
+              position: 0,
+              targetSets: 2,
+              targetDurationSeconds: 45,
+            ),
+            PlanExerciseRecord(
+              uuid: 'b',
+              exerciseUuid: 'ex-0',
+              position: 1,
+              targetSets: 1,
+              targetRepsMin: 8,
+            ),
+          ],
+        );
+        final m = buildPlansSnapshot(
+          accountKey: _key,
+          library: WorkoutLibrarySnapshot(
+            exercises: [stretch, _exercise(0)],
+            plans: const [],
+          ),
+          routine: _routine([plan]),
+          localNow: _localNow,
+          recentSessions: const [],
+          nowUtc: _now,
+          messageId: _id,
+        );
+        final rows = ((m.plans.single! as Map)['exercises']! as List);
+        final row = rows[0] as Map;
+        expect(row['kind'], 'duration');
+        expect(row.containsKey('muscle'), isFalse);
+        expect(
+          [for (final s in row['sets'] as List) (s as Map)['kind']],
+          ['warmup', 'warmup'],
+        );
+        final lift = rows[1] as Map;
+        expect(lift['muscle'], 'chest');
+        expect(((lift['sets'] as List).single as Map)['kind'], 'working');
+        _roundTrip(m);
+      });
+
+      test('recent exercises leave non-training exercises out', () {
+        WorkoutSessionRecord stretched(
+          String uuid, {
+          required String? definition,
+        }) => WorkoutSessionRecord(
+          uuid: uuid,
+          name: 'Session $uuid',
+          status: WorkoutStatus.completed,
+          startedAtUtc: DateTime.utc(2026, 11, 20, 9),
+          originalOffsetMinutes: 0,
+          revision: 1,
+          completedAtUtc: DateTime.utc(2026, 11, 20, 10),
+          exercises: [
+            WorkoutExerciseRecord(
+              uuid: '$uuid-we',
+              sessionUuid: uuid,
+              definitionUuid: definition,
+              nameSnapshot: 'Hamstring stretch',
+              position: 0,
+            ),
+          ],
+          sets: [
+            WorkoutSetRecord(
+              uuid: '$uuid-s',
+              exerciseUuid: '$uuid-we',
+              position: 0,
+              kind: WorkoutSetKind.warmup,
+              status: WorkoutSetStatus.completed,
+              durationSeconds: 45,
+              completedAtUtc: DateTime.utc(2026, 11, 20, 10),
+            ),
+          ],
+        );
+        final m = buildPlansSnapshot(
+          accountKey: _key,
+          library: WorkoutLibrarySnapshot(
+            exercises: [stretch, _exercise(1)],
+            plans: const [],
+          ),
+          routine: null,
+          localNow: _localNow,
+          recentSessions: [
+            stretched('with', definition: 'stretch'),
+            stretched('without', definition: null),
+            // A training custom exercise with only warm-up sets and a blank
+            // snapshot: its definition keeps it a training exercise.
+            stretched('custom', definition: 'ex-1'),
+            _session(
+              'lift',
+              planUuid: null,
+              completedAt: DateTime.utc(2026, 11, 19),
+            ),
+          ],
+          nowUtc: _now,
+          messageId: _id,
+        );
+        expect(
+          [for (final e in m.recentExercises) (e! as Map)['exercise_id']],
+          ['ex-1'],
+        );
+        expect((m.recentExercises.single! as Map)['name'], 'Hamstring stretch');
+      });
+    });
+
     test('recent exercises are the last 30 distinct, newest first', () {
       final sessions = [
         for (var i = 0; i < 40; i++)

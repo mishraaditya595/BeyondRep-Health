@@ -250,7 +250,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                       ),
                     ),
                     data: (all) {
-                      final filter = ExerciseFilter(
+                      final filter = exerciseFilterFor(
                         group: group,
                         equipment: equipmentChoices.contains(equipment)
                             ? equipment
@@ -336,10 +336,7 @@ class _ExercisePickerBodyState extends ConsumerState<_ExercisePickerBody> {
                               size: 40,
                             ),
                             title: choice.name,
-                            subtitle: [
-                              choice.muscleGroup,
-                              choice.equipment,
-                            ].where((s) => s.isNotEmpty).join(' · '),
+                            subtitle: exerciseChoiceSubtitle(choice),
                             action: FavouriteStar(exerciseId: choice.id),
                             trailing: widget.multiple
                                 ? Icon(

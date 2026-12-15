@@ -114,6 +114,29 @@ def has_error(errors, text):
     return any(text in e for e in errors)
 
 
+def mobility_exercise(**overrides):
+    exercise = {
+        "id": "builtin.v1.hamstring-stretch",
+        "name": "Standing hamstring stretch",
+        "aliases": [],
+        "muscleGroup": "Legs",
+        "primaryMuscles": [],
+        "secondaryMuscles": [],
+        "targetMuscles": ["hamstrings"],
+        "equipment": ["bodyweight"],
+        "category": "mobility",
+        "mode": "duration",
+        "cues": ["Hinge at the hips with a long back"],
+        "status": "active",
+    }
+    exercise.update(overrides)
+    return exercise
+
+
+def with_mobility(**overrides):
+    return mutated(lambda s: s["exercises"].append(mobility_exercise(**overrides)))
+
+
 class ValidatorTest(unittest.TestCase):
     def test_valid_snapshot_has_no_errors(self):
         self.assertEqual(validate_snapshot(valid_snapshot(), EMPTY_LOCK), [])
@@ -371,6 +394,71 @@ class ValidatorTest(unittest.TestCase):
         errors = validate_snapshot(snap, EMPTY_LOCK)
         self.assertTrue(has_error(errors, "builtin.v1.squat"))
 
+    def test_mobility_exercise_without_muscles_is_valid(self):
+        self.assertEqual(validate_snapshot(with_mobility(), EMPTY_LOCK), [])
+        snap = with_mobility(targetMuscles=[])
+        self.assertEqual(validate_snapshot(snap, EMPTY_LOCK), [])
+        snap = mutated(lambda s: s["exercises"].append(
+            {k: v for k, v in mobility_exercise().items() if k != "targetMuscles"}))
+        self.assertEqual(validate_snapshot(snap, EMPTY_LOCK), [])
+
+    def test_mobility_exercise_rejects_primary_or_secondary_muscles(self):
+        for key in ("primaryMuscles", "secondaryMuscles"):
+            with self.subTest(key):
+                snap = with_mobility(**{key: ["hamstrings"]})
+                self.assertTrue(has_error(validate_snapshot(snap, EMPTY_LOCK), "schema:"))
+
+    def test_mobility_exercise_must_be_timed(self):
+        for mode in ("reps_load", "reps", "duration_load"):
+            with self.subTest(mode):
+                snap = with_mobility(mode=mode)
+                self.assertTrue(has_error(validate_snapshot(snap, EMPTY_LOCK), "schema:"))
+
+    def test_training_exercise_still_needs_a_primary_muscle(self):
+        snap = mutated(lambda s: s["exercises"][1].update(primaryMuscles=[]))
+        self.assertTrue(has_error(validate_snapshot(snap, EMPTY_LOCK), "schema:"))
+
+    def test_target_muscles_only_on_mobility(self):
+        snap = mutated(lambda s: s["exercises"][1].update(targetMuscles=["abs"]))
+        self.assertTrue(has_error(validate_snapshot(snap, EMPTY_LOCK), "schema:"))
+
+    def test_target_muscles_at_most_three_known_and_unique(self):
+        cases = {
+            "four": ["hamstrings", "glutes", "calves", "quads"],
+            "unknown": ["hammies"],
+            "repeated": ["calves", "calves"],
+        }
+        for label, muscles in cases.items():
+            with self.subTest(label):
+                snap = with_mobility(targetMuscles=muscles)
+                self.assertTrue(has_error(validate_snapshot(snap, EMPTY_LOCK), "schema:"))
+        snap = with_mobility(targetMuscles=["hamstrings", "glutes", "calves"])
+        self.assertEqual(validate_snapshot(snap, EMPTY_LOCK), [])
+
+    def test_full_body_group_only_on_mobility(self):
+        snap = with_mobility(muscleGroup="Full body")
+        self.assertEqual(validate_snapshot(snap, EMPTY_LOCK), [])
+        snap = mutated(lambda s: s["exercises"][1].update(muscleGroup="Full body"))
+        self.assertTrue(has_error(validate_snapshot(snap, EMPTY_LOCK), "schema:"))
+
+    def test_foam_roller_equipment_accepted(self):
+        snap = with_mobility(equipment=["foam_roller"])
+        self.assertEqual(validate_snapshot(snap, EMPTY_LOCK), [])
+
+    def test_template_cannot_use_a_mobility_exercise(self):
+        def f(s):
+            s["exercises"].append(mobility_exercise())
+            s["templates"][0]["exercises"].append({
+                "exerciseId": "builtin.v1.hamstring-stretch",
+                "sets": 2,
+                "durationSeconds": 30,
+                "restSeconds": 30,
+            })
+
+        errors = validate_snapshot(mutated(f), EMPTY_LOCK)
+        self.assertTrue(has_error(errors, "template tpl.test"))
+        self.assertTrue(has_error(errors, "non-training exercise builtin.v1.hamstring-stretch"))
+
     def test_mode_change_against_lock(self):
         lock = lock_with(exercises={"builtin.v1.squat": "reps"})
         snap = valid_snapshot()
@@ -410,6 +498,63 @@ class ValidatorTest(unittest.TestCase):
         errors = validate_snapshot(snap, lock)
         self.assertTrue(has_error(errors, "tpl.test"))
         self.assertTrue(has_error(errors, "kind"))
+
+    def test_training_id_cannot_become_non_training(self):
+        lock = lock_with(
+            exercises={"builtin.v1.squat": "reps_load", "builtin.v1.plank": "duration"},
+            nonTraining=[],
+        )
+        snap = mutated(lambda s: s["exercises"][1].update(
+            category="mobility", primaryMuscles=[]))
+        snap["release"] = 2
+        errors = validate_snapshot(snap, lock)
+        self.assertIn(
+            "builtin.v1.plank: non-training status changed; use a new id", errors
+        )
+
+    def test_old_lock_entries_without_the_key_lock_ids_as_training(self):
+        lock = lock_with(
+            exercises={"builtin.v1.squat": "reps_load", "builtin.v1.plank": "duration"}
+        )
+        snap = mutated(lambda s: s["exercises"][1].update(
+            category="mobility", primaryMuscles=[]))
+        snap["release"] = 2
+        errors = validate_snapshot(snap, lock)
+        self.assertIn(
+            "builtin.v1.plank: non-training status changed; use a new id", errors
+        )
+
+    def test_non_training_id_cannot_become_training(self):
+        lock = lock_with(
+            exercises={
+                "builtin.v1.squat": "reps_load",
+                "builtin.v1.plank": "duration",
+                "builtin.v1.hamstring-stretch": "duration",
+            },
+            nonTraining=["builtin.v1.hamstring-stretch"],
+        )
+        snap = with_mobility(
+            category="core", primaryMuscles=["hamstrings"], muscleGroup="Legs")
+        del snap["exercises"][2]["targetMuscles"]
+        snap["release"] = 2
+        errors = validate_snapshot(snap, lock)
+        self.assertIn(
+            "builtin.v1.hamstring-stretch: non-training status changed; use a new id",
+            errors,
+        )
+
+    def test_unchanged_non_training_status_passes_the_lock(self):
+        lock = lock_with(
+            exercises={
+                "builtin.v1.squat": "reps_load",
+                "builtin.v1.plank": "duration",
+                "builtin.v1.hamstring-stretch": "duration",
+            },
+            nonTraining=["builtin.v1.hamstring-stretch"],
+        )
+        snap = with_mobility()
+        snap["release"] = 2
+        self.assertEqual(validate_snapshot(snap, lock), [])
 
     def test_release_must_exceed_lock(self):
         lock = lock_with(

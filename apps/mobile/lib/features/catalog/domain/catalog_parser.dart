@@ -13,11 +13,13 @@ const _muscles = {
   'calves', 'traps', 'lats', 'lowerBack', 'triceps', 'glutes', 'hamstrings', //
   'adductors', 'neck', 'hipFlexors',
 };
-const _muscleGroups = {'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'};
+const _muscleGroups = {
+  'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Full body', //
+};
 const _equipment = {
   'barbell', 'dumbbell', 'kettlebell', 'machine', 'cable', 'band', //
   'bodyweight', 'bench', 'pull_up_bar', 'ez_bar', 'trap_bar', 'plate', 'box',
-  'rings', 'other',
+  'rings', 'foam_roller', 'other',
 };
 const _categories = {
   'squat', 'hinge', 'lunge', 'push_horizontal', 'push_vertical', //
@@ -133,19 +135,29 @@ CatalogExercise _exercise(Object? value, Set<String> hiddenIds) {
   final name = _text(map, 'name', max: 80);
   final muscleGroup = _scalar(map, 'muscleGroup', _muscleGroups);
   final category = _scalar(map, 'category', _categories);
-  final primary = _known(map, 'primaryMuscles', _muscles);
+  // A mobility exercise is non-training: timed, with no muscles to recover.
+  final nonTraining = category == 'mobility';
+  final primary = nonTraining
+      ? const <String>[]
+      : _known(map, 'primaryMuscles', _muscles);
+  final secondary = _known(map, 'secondaryMuscles', _muscles);
+  final targets = map.containsKey('targetMuscles')
+      ? _known(map, 'targetMuscles', _muscles)
+      : const <String>[];
   final equipment = _known(map, 'equipment', _equipment);
   // Lenient vocabularies: unknown list values are dropped. The exercise is
   // hidden (not the snapshot) when a scalar is unknown, the name is blank, or
-  // nothing known is left to log it with: no primary muscle or no equipment.
-  // Hidden is safer than loggable: a half-described exercise would show with
-  // an empty equipment label and wrong filters. Logged history keeps its own
-  // snapshot, so hiding never touches saved workouts.
+  // nothing known is left to log it with: no primary muscle (training
+  // exercises), a mode other than seconds (non-training ones) or no
+  // equipment. Hidden is safer than loggable: a half-described exercise would
+  // show with an empty equipment label and wrong filters. Logged history
+  // keeps its own snapshot, so hiding never touches saved workouts.
   final hidden =
       muscleGroup == null ||
       category == null ||
       name.trim().isEmpty ||
-      primary.isEmpty ||
+      (primary.isEmpty && !nonTraining) ||
+      (nonTraining && mode != 'duration') ||
       equipment.isEmpty;
   if (hidden && status == 'active') hiddenIds.add(id);
   return CatalogExercise(
@@ -154,7 +166,8 @@ CatalogExercise _exercise(Object? value, Set<String> hiddenIds) {
     aliases: _strings(map, 'aliases', maxItems: 10, min: 1, max: 60),
     muscleGroup: muscleGroup ?? _string(map, 'muscleGroup'),
     primaryMuscles: primary,
-    secondaryMuscles: _known(map, 'secondaryMuscles', _muscles),
+    secondaryMuscles: nonTraining ? const [] : secondary,
+    targetMuscles: nonTraining ? targets : const [],
     equipment: equipment,
     category: category ?? _string(map, 'category'),
     mode: mode,

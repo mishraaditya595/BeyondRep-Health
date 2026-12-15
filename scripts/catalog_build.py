@@ -73,6 +73,9 @@ def lock_entry(snapshot, sha256):
         ),
         "templates": [t["id"] for t in snapshot["templates"]],
         "programs": [p["id"] for p in snapshot["programs"]],
+        "nonTraining": sorted(
+            e["id"] for e in snapshot["exercises"] if e["category"] == "mobility"
+        ),
     }
 
 

@@ -3,6 +3,7 @@ import 'package:beyondrep/features/health/domain/energy_tuning.dart';
 import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/features/health/domain/sleep_nights.dart';
 import 'package:beyondrep/features/health/domain/training_load.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -287,8 +288,10 @@ void main() {
       WakingDay? currentDay,
       ReadinessResult Function(DateTime)? onDay,
       List<SleepNight>? n,
+      Map<String, bool> nonTrainingByDefinition = const {},
     }) => energyTuningOf(
       sessions: sessions,
+      nonTrainingByDefinition: nonTrainingByDefinition,
       load: load,
       nights: n ?? nights,
       readinessOnDay: onDay ?? (_) => ready(80),
@@ -321,6 +324,57 @@ void main() {
         ),
       );
       expect(u.usualHours, isEmpty);
+    });
+
+    test('stretch-only sessions are ignored', () {
+      final stretches = [
+        for (var i = 0; i < 8; i++)
+          session(
+            'w$i',
+            DateTime(2026, 11, 1 + i, 22),
+            exercises: [('w$i-e', 'builtin.v1.warm-up', 'Warm-up')],
+            sets: [
+              (ex: 'w$i-e', reps: null, grams: null, secs: 300, rpe: null),
+            ],
+            kind: WorkoutSetKind.warmup,
+          ),
+      ];
+      expect(run(stretches).usualHours, isEmpty);
+    });
+
+    test('a training custom exercise with only warm-up sets is not a '
+        'stretch', () {
+      final circuits = [
+        for (var i = 0; i < 8; i++)
+          session(
+            'w$i',
+            DateTime(2026, 11, 1 + i, 22),
+            exercises: [('w$i-e', 'custom-1', 'My circuit')],
+            sets: [
+              (ex: 'w$i-e', reps: null, grams: null, secs: 300, rpe: null),
+            ],
+            kind: WorkoutSetKind.warmup,
+          ),
+      ];
+      expect(run(circuits).usualHours, isEmpty);
+      expect(
+        run(
+          circuits,
+          nonTrainingByDefinition: nonTrainingByDefinitionOf(const [
+            ExerciseRecord(
+              uuid: 'custom-1',
+              name: 'My circuit',
+              muscleGroup: 'Legs',
+              equipment: 'Bodyweight',
+              movementCategory: 'Custom',
+              inputMode: 'duration',
+              isBuiltIn: false,
+              updatedAtMs: 1,
+            ),
+          ]),
+        ).usualHours,
+        {21, 22, 23},
+      );
     });
 
     test('no waking day or a not-ready start gives generic multiplier', () {

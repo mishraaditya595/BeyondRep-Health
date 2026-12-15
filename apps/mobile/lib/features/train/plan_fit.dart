@@ -26,13 +26,13 @@ class PlanRecovery {
   /// Highest load over the plan's drawn muscles.
   final double worstLoad;
 
-  /// Target sets over every plan exercise, mapped or not.
+  /// Target sets over every training plan exercise, mapped or not.
   final int totalSets;
 
   bool get isRecovered => recovering.isEmpty;
 }
 
-/// Null when no exercise of [plan] maps to a drawn muscle.
+/// Null when no training exercise of [plan] maps to a drawn muscle.
 PlanRecovery? planRecoveryOf(
   WorkoutPlanRecord plan,
   Map<String, ExerciseRecord> exercisesByUuid,
@@ -44,8 +44,10 @@ PlanRecovery? planRecoveryOf(
   var totalSets = 0;
   var mapped = false;
   for (final planExercise in plan.exercises) {
-    totalSets += planExercise.targetSets;
     final exercise = exercisesByUuid[planExercise.exerciseUuid];
+    // Warm-ups and stretches are not training: no muscles, no sets.
+    if (exercise != null && exercise.isNonTraining) continue;
+    totalSets += planExercise.targetSets;
     if (exercise == null) continue;
     // Catalogue exercises name their specific primary muscles; secondary
     // muscles never make a plan "recovering". Others use the logged group.

@@ -289,6 +289,70 @@ void main() {
     });
   });
 
+  test('a non-training exercise uploads warm-up sets with no muscles', () {
+    store.box<ExerciseDefinitionEntity>().put(
+      ExerciseDefinitionEntity(
+        uuid: 'builtin.v1.hamstring-stretch',
+        name: 'Standing hamstring stretch',
+        muscleGroup: 'Legs',
+        equipment: 'Bodyweight',
+        movementCategory: 'Mobility',
+        inputMode: 'duration',
+        isBuiltIn: true,
+        createdAtMs: 1,
+        updatedAtMs: 1,
+      ),
+    );
+    final started = engine.startWorkout(
+      sessionUuid: workoutId,
+      quickName: 'Mobility',
+      startedAtUtc: DateTime.utc(2026, 10, 25, 9),
+      originalOffsetMinutes: 330,
+    );
+    repository.addExercise(
+      WorkoutExerciseRecord(
+        uuid: exerciseId,
+        sessionUuid: workoutId,
+        definitionUuid: 'builtin.v1.hamstring-stretch',
+        nameSnapshot: 'Standing hamstring stretch',
+        muscleSnapshot: 'Legs',
+        equipmentSnapshot: 'Bodyweight',
+        position: 0,
+        primaryMusclesSnapshot: const ['hamstrings'],
+      ),
+    );
+    final active = repository.getSession(started.uuid)!;
+    repository.saveSet(
+      sessionUuid: workoutId,
+      expectedRevision: active.revision,
+      set: WorkoutSetRecord(
+        uuid: setId,
+        exerciseUuid: exerciseId,
+        position: 0,
+        kind: WorkoutSetKind.working,
+        status: WorkoutSetStatus.completed,
+        durationSeconds: 45,
+        loadGrams: 5000,
+        rpe: 7,
+        completedAtUtc: DateTime.utc(2026, 10, 25, 9, 15),
+      ),
+    );
+    engine.finishWorkout(
+      workoutId,
+      expectedRevision: repository.getSession(workoutId)!.revision,
+      finishedAtUtc: DateTime.utc(2026, 10, 25, 10),
+    );
+    final dto = jsonDecode(outbox.pending().single.payloadJson) as Map;
+    final exercise = (dto['exercises'] as List).single as Map;
+    expect(exercise['muscle'], '');
+    expect(exercise.containsKey('primary_muscles'), isFalse);
+    final set = (exercise['sets'] as List).single as Map;
+    expect(set['kind'], 'warmup');
+    expect(set['duration_seconds'], 45);
+    expect(set['load_grams'], isNull);
+    expect(set['rpe'], isNull);
+  });
+
   group('activity payload', () {
     Map<String, dynamic> finishRun({int? distance, int? effort}) {
       final started = engine.startActivity(

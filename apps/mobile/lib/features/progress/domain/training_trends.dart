@@ -1,4 +1,5 @@
 import '../../health/domain/health_types.dart';
+import '../../workouts/domain/non_training.dart';
 import '../../workouts/domain/workout_models.dart';
 import 'progress_overview.dart';
 import 'workout_history_models.dart';
@@ -41,7 +42,7 @@ class TrendBucket {
   /// Loaded working-set volume; null when no loaded set was logged.
   final int? volumeGramReps;
 
-  /// Finished BeyondRep sessions.
+  /// Finished BeyondRep sessions, stretch-only sessions left out.
   final int sessions;
 
   /// Mean morning energy over [energyDays]; null below the minimum days.
@@ -92,7 +93,9 @@ double? _mean(List<double> v) =>
 /// Volume, sessions, morning energy, weight and strength per period of
 /// [period] ending with the one holding [today]. [morningEnergy] and
 /// [weight] are per local day; [bodyGrams] counts bodyweight moves as the
-/// Progress tiles do.
+/// Progress tiles do. A stretch-only session is not training, so it is not
+/// counted; [nonTrainingByDefinition] decides what is a stretch where a
+/// logged exercise has a stored definition.
 List<TrendBucket> trainingTrends({
   required TrendPeriod period,
   required DateTime today,
@@ -100,6 +103,7 @@ List<TrendBucket> trainingTrends({
   List<DayValue> morningEnergy = const [],
   List<DayValue> weight = const [],
   int? bodyGrams,
+  Map<String, bool> nonTrainingByDefinition = const {},
 }) {
   final starts = trendPeriodStarts(period, today);
   final last = starts.last;
@@ -145,7 +149,14 @@ List<TrendBucket> trainingTrends({
           volumeGramReps: summary.loadedWorkingSets == 0
               ? null
               : summary.loadedVolumeGramReps,
-          sessions: bySession[i].length,
+          sessions: bySession[i]
+              .where(
+                (s) => !isNonTrainingOnly(
+                  s,
+                  nonTrainingByDefinition: nonTrainingByDefinition,
+                ),
+              )
+              .length,
           energy: energy[i].length >= _minEnergyDays[period]!
               ? _mean(energy[i])
               : null,

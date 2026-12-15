@@ -105,6 +105,21 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(entry["templates"], [])
         self.assertEqual(entry["programs"], [])
 
+    def test_lock_entry_records_non_training_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_root(tmp, {"exercises/e.json": [
+                exercise("squat"),
+                exercise("z-stretch", category="mobility", mode="duration",
+                         primaryMuscles=[]),
+                exercise("a-roll", category="mobility", mode="duration",
+                         primaryMuscles=[]),
+            ]})
+            snap = assemble(Path(tmp), 7, "2026-11-26T00:00:00Z")
+        entry = lock_entry(snap, "f" * 64)
+        self.assertEqual(
+            entry["nonTraining"], ["builtin.v1.a-roll", "builtin.v1.z-stretch"]
+        )
+
     def test_load_lock_missing_file_is_empty(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(load_lock(Path(tmp) / "none.json"), {"releases": []})

@@ -22,6 +22,7 @@ class CatalogExercise {
     required this.mode,
     required this.cues,
     required this.retired,
+    this.targetMuscles = const [],
   });
 
   final String id;
@@ -35,6 +36,15 @@ class CatalogExercise {
   final String mode;
   final List<String> cues;
   final bool retired;
+
+  /// Muscles a mobility exercise stretches or works, for display and search
+  /// only; never stored on definitions, snapshotted or synced. Empty for
+  /// training exercises.
+  final List<String> targetMuscles;
+
+  /// A non-training exercise (warm-up, stretch, foam roll, balance drill):
+  /// timed, no muscles, its sets are warm-up sets and never count as training.
+  bool get nonTraining => category == 'mobility';
 }
 
 class CatalogPrescription {

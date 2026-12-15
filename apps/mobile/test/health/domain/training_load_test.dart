@@ -1,6 +1,7 @@
 import 'package:beyondrep/features/health/domain/outside_workouts.dart';
 import 'package:beyondrep/features/health/domain/training_load.dart';
 import 'package:beyondrep/features/workouts/domain/activity.dart';
+import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -183,6 +184,164 @@ void main() {
         ),
       ], const WorkoutMerge());
       expect(l.single.intensity, closeTo(0.7, 1e-9));
+    });
+
+    group('non-training exercises', () {
+      const stretch = WorkoutExerciseRecord(
+        uuid: 'w',
+        sessionUuid: 's',
+        nameSnapshot: 'Warm-up',
+        position: 0,
+      );
+      const bench = WorkoutExerciseRecord(
+        uuid: 'b',
+        sessionUuid: 's',
+        nameSnapshot: 'Bench press',
+        position: 1,
+        muscleSnapshot: 'Chest',
+      );
+      final warmUp = WorkoutSetRecord(
+        uuid: 'wu',
+        exerciseUuid: 'w',
+        position: 0,
+        kind: WorkoutSetKind.warmup,
+        status: WorkoutSetStatus.completed,
+        durationSeconds: 600,
+        completedAtUtc: DateTime.utc(2026, 3, 1, 10, 10),
+      );
+      final pressed = WorkoutSetRecord(
+        uuid: 'bp',
+        exerciseUuid: 'b',
+        position: 0,
+        kind: WorkoutSetKind.working,
+        status: WorkoutSetStatus.completed,
+        reps: 5,
+        loadGrams: 60000,
+        completedAtUtc: DateTime.utc(2026, 3, 1, 10, 30),
+      );
+      WorkoutSessionRecord logged(
+        List<WorkoutExerciseRecord> exercises,
+        List<WorkoutSetRecord> sets,
+      ) => WorkoutSessionRecord(
+        uuid: 's',
+        name: 'S',
+        status: WorkoutStatus.completed,
+        startedAtUtc: DateTime.utc(2026, 3, 1, 10),
+        completedAtUtc: DateTime.utc(2026, 3, 1, 11),
+        originalOffsetMinutes: 0,
+        revision: 1,
+        exercises: exercises,
+        sets: sets,
+      );
+
+      test('a stretch-only session adds no load', () {
+        final l = loadSessions([
+          logged([stretch], [warmUp]),
+        ], const WorkoutMerge());
+        expect(l, isEmpty);
+      });
+
+      test('a training custom exercise with only warm-up sets adds load', () {
+        const circuit = WorkoutExerciseRecord(
+          uuid: 'w',
+          sessionUuid: 's',
+          definitionUuid: 'custom-1',
+          nameSnapshot: 'My circuit',
+          position: 0,
+        );
+        final nonTraining = nonTrainingByDefinitionOf(const [
+          ExerciseRecord(
+            uuid: 'custom-1',
+            name: 'My circuit',
+            muscleGroup: 'Legs',
+            equipment: 'Bodyweight',
+            movementCategory: 'Custom',
+            inputMode: 'duration',
+            isBuiltIn: false,
+            updatedAtMs: 1,
+          ),
+        ]);
+        expect(
+          loadSessions([
+            logged([circuit], [warmUp]),
+          ], const WorkoutMerge()),
+          isEmpty,
+        );
+        final l = trainingLoadSessions(
+          [
+            logged([circuit], [warmUp]),
+          ],
+          const [],
+          nonTrainingByDefinition: nonTraining,
+        );
+        expect(l.single.minutes, 50);
+      });
+
+      test('a mixed session leaves its warm-up seconds out', () {
+        final l = loadSessions([
+          logged([stretch, bench], [warmUp, pressed]),
+        ], const WorkoutMerge());
+        expect(l.single.minutes, 50);
+      });
+
+      test('an outside workout during a stretch-only session adds no load', () {
+        // Most likely the same stretch recorded by another app: the
+        // stretch-only session absorbs it, as in the history view.
+        final l = trainingLoadSessions(
+          [
+            logged([stretch], [warmUp]),
+          ],
+          [
+            OutsideWorkout(
+              id: 'o',
+              kind: OutsideWorkoutKind.running,
+              start: DateTime.utc(2026, 3, 1, 10),
+              end: DateTime.utc(2026, 3, 1, 10, 45),
+              source: 'x',
+            ),
+          ],
+        );
+        expect(l, isEmpty);
+      });
+
+      test('an outside workout overlapping nothing still adds load', () {
+        final l = trainingLoadSessions(
+          [
+            logged([stretch], [warmUp]),
+          ],
+          [
+            OutsideWorkout(
+              id: 'o',
+              kind: OutsideWorkoutKind.running,
+              start: DateTime.utc(2026, 3, 1, 14),
+              end: DateTime.utc(2026, 3, 1, 14, 45),
+              source: 'x',
+            ),
+          ],
+        );
+        expect(l.single.minutes, 45);
+        expect(l.single.intensity, 0.7);
+      });
+
+      test('an outside workout during a lift session still merges into it', () {
+        final l = trainingLoadSessions(
+          [
+            logged([bench], [pressed]),
+          ],
+          [
+            OutsideWorkout(
+              id: 'o',
+              kind: OutsideWorkoutKind.running,
+              start: DateTime.utc(2026, 3, 1, 10),
+              end: DateTime.utc(2026, 3, 1, 10, 45),
+              source: 'x',
+            ),
+          ],
+        );
+        expect(l.single.start, DateTime.utc(2026, 3, 1, 10));
+        expect(l.single.minutes, 60);
+        expect(l.single.intensity, 0.8);
+      });
     });
 
     test('unrated walk uses 0.5', () {
