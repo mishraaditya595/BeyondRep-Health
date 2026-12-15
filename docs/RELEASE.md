@@ -1739,3 +1739,18 @@ Before a Play release: the Health Connect background read declaration in Play Co
 - [ ] Sign out on the phone, or switch account: the watch shows no health from the old account, and nothing reappears after 15 minutes.
 - [ ] Phone app left running in the background past midnight: the next morning the watch still gets the new day's sleep and steps.
 - [ ] A day on battery with a watch paired: no unusual battery use from BeyondRep in Android's battery settings.
+
+## Strength by muscle in Trends (device checks, none run)
+
+UI only: no database job, no watch change, nothing to deploy. The separate Strength trend card, its exercise dropdown and kg/lb toggle are gone; Trends (Weekly and Monthly tabs alike) holds a monthly Strength change section for the last 6 months.
+
+| Check | Result |
+| --- | --- |
+| Progress, light and dark: no Strength trend card; Trends shows Strength change, "Monthly · last 6 months", under both tabs | not run |
+| With logs in 2+ months for a muscle: its chip is selectable, up to 4 lines draw in copper, sand, rose, taupe, and each shown muscle lists its exercises with load from → to and a percent | not run |
+| A month with no workout for a muscle shows a dotted bridge, not a drop to zero | not run |
+| A muscle logged in one month only is not offered as a chip and is dimmed "not enough data" in "All 17 muscles" | not run |
+| No muscle with 2 months of logs: one "Not enough strength data yet" message, no chart | not run |
+| Loads show in lb when the latest loaded set was logged in lb | not run |
+| Large text on a small phone: chips wrap, nothing clips | not run |
+

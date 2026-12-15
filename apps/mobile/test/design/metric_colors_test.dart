@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/contrast.dart';
 
 void main() {
+  seriesContrastTests();
   test('every metric colour passes 4.5:1 on its surfaces', () {
     final dark = BeyondRepTheme.build(Brightness.dark);
     final light = BeyondRepTheme.build(Brightness.light);
@@ -98,4 +99,29 @@ void main() {
       }
     },
   );
+}
+
+void seriesContrastTests() {
+  test('every chart series colour passes 3:1 on card surfaces', () {
+    for (final (theme, surfaces) in [
+      (
+        BeyondRepTheme.build(Brightness.dark),
+        const [Color(0xFF23211F), Color(0xFF171513)],
+      ),
+      (
+        BeyondRepTheme.build(Brightness.light),
+        const [Color(0xFFFFFFFF), Color(0xFFF5F0EA)],
+      ),
+    ]) {
+      for (var i = 0; i < 4; i++) {
+        for (final s in surfaces) {
+          expect(
+            contrast(theme.seriesColor(i), s),
+            greaterThanOrEqualTo(3.0),
+            reason: 'series $i ${theme.brightness} on $s',
+          );
+        }
+      }
+    }
+  });
 }

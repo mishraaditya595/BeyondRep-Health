@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
-import 'package:beyondrep/core/design/charts/bar_series.dart';
 import 'package:beyondrep/core/design/charts/trend_label.dart';
 import 'package:beyondrep/core/design/fact_grid.dart';
 import 'package:beyondrep/core/design/page_header.dart';
@@ -43,13 +42,6 @@ void tallView(WidgetTester tester, {double? width}) {
   addTearDown(view.resetPhysicalSize);
   addTearDown(view.resetDevicePixelRatio);
 }
-
-/// The strength trend's chart; the Trends card on Progress has its own.
-final _strengthChart = find.byWidgetPredicate(
-  (w) =>
-      w is NsBarChart &&
-      w.semanticsLabel.startsWith('Recent best working-set loads'),
-);
 
 void main() {
   late Directory directory;
@@ -337,26 +329,6 @@ void main() {
     expect(find.bySemanticsLabel('Week streak, 1 week'), findsOneWidget);
   });
 
-  testWidgets('strength trend: last bar is high copper, earlier bars mid', (
-    tester,
-  ) async {
-    tallView(tester);
-    writeWorkout('wk1', startedAtUtc: DateTime.utc(2026, 10, 20, 10));
-    writeWorkout('wk2', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
-    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
-    final theme = Theme.of(tester.element(_strengthChart));
-    final bars = tester.widget<NsBarChart>(_strengthChart).bars;
-    expect(bars, hasLength(2));
-    expect(
-      bars.first.segments.single.color,
-      theme.trainingShade(NsTrainingShade.mid),
-    );
-    expect(
-      bars.last.segments.single.color,
-      theme.trainingShade(NsTrainingShade.high),
-    );
-  });
-
   testWidgets('a zero streak keeps the muted dash', (tester) async {
     tallView(tester);
     writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 9, 1, 10));
@@ -364,50 +336,22 @@ void main() {
     expect(find.bySemanticsLabel('Week streak, no data'), findsOneWidget);
   });
 
-  testWidgets('strength trend card shows the best load and a bar chart', (
+  testWidgets('strength change is monthly in Trends, not its own card', (
     tester,
   ) async {
     tallView(tester);
     writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
     await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
-    expect(find.text('Strength trend'), findsOneWidget);
-    expect(find.text('Last 30 days'), findsOneWidget);
-    expect(find.text('Best logged load'), findsOneWidget);
-    final best = tester.widget<NsMetricValue>(
-      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '62.5'),
+    expect(find.text('Strength trend'), findsNothing);
+    expect(find.text('Best logged load'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Strength change'),
+      180,
+      scrollable: find.byType(Scrollable).first,
     );
-    expect(best.unit, 'kg');
-    expect(best.metric, NsMetric.training);
-    expect(_strengthChart, findsOneWidget);
-    expect(
-      find.bySemanticsLabel(
-        RegExp('Recent best working-set loads for .*62.5 kg for 8 reps'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('8 reps'), findsNothing);
-    expect(find.text('22/10'), findsOneWidget);
-    expect(find.text('Last: 62.5 kg × 8 reps · Thu 22 Oct'), findsOneWidget);
-    expect(
-      find.text(
-        'Top working-set weight per workout · actual logs, '
-        'not an estimated 1-rep maximum',
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('90 days'));
-    await tester.pumpAndSettle();
-    expect(find.text('Last 90 days'), findsOneWidget);
-    await tester.tap(find.text('All time'));
-    await tester.pumpAndSettle();
-    expect(find.text('Last 30 days'), findsNothing);
-    expect(find.text('All time'), findsNWidgets(2));
-    await tester.tap(find.text('lb'));
-    await tester.pumpAndSettle();
-    final lb = tester.widget<NsMetricValue>(
-      find.byWidgetPredicate((w) => w is NsMetricValue && w.value == '137.79'),
-    );
-    expect(lb.unit, 'lb');
+    expect(find.text('Monthly · last 6 months'), findsOneWidget);
+    // One month of logs is not a trend yet.
+    expect(find.textContaining('Not enough strength data yet'), findsOneWidget);
   });
 
   testWidgets('loading shows skeleton cards and no spinner', (tester) async {
@@ -1000,18 +944,6 @@ void main() {
       findsNWidgets(2),
     );
     await tester.scrollUntilVisible(
-      find.textContaining('Best logged load'),
-      180,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Best logged load'), findsOneWidget);
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is NsMetricValue && w.value == '62.5' && w.unit == 'kg',
-      ),
-      findsOneWidget,
-    );
-    await tester.scrollUntilVisible(
       find.text('Workout first'),
       180,
       scrollable: find.byType(Scrollable).first,
@@ -1063,7 +995,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1'), findsWidgets);
     expect(find.byType(ChoiceChip), findsAtLeastNWidgets(3));
-    expect(find.text('Best logged load'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Workout wide'),
       180,
@@ -1081,14 +1012,7 @@ void main() {
       await showProgress(tester);
       // Missing volume shows as a dash wherever it appears, never as zero.
       expect(find.text('—'), findsWidgets);
-      expect(find.text('Strength trend'), findsOneWidget);
-      expect(
-        find.text(
-          'Record a completed working set with weight to see '
-          'exercise-level load history.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Strength trend'), findsNothing);
       expect(find.text('0'), findsNothing);
       expect(find.textContaining('0 kg'), findsNothing);
     },
@@ -1096,43 +1020,6 @@ void main() {
 
   test('a zero-load weighted set is rejected before entering history', () {
     expect(() => writeWorkout('zero', loadGrams: 0), throwsArgumentError);
-  });
-
-  testWidgets('date and reps are visible on trend, with an lb toggle', (
-    tester,
-  ) async {
-    tallView(tester, width: 1024);
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
-    writeWorkout('trend', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
-    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
-    await tester.scrollUntilVisible(
-      find.textContaining('Best logged load'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('8 reps'), findsNothing);
-    final session = ObjectBoxWorkoutRepository(store).getSession('trend')!;
-    final local = session.completedAtUtc!.add(const Duration(minutes: 330));
-    expect(find.text('${local.day}/${local.month}'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'lb'));
-    await tester.pumpAndSettle();
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is NsMetricValue && w.value == '137.79' && w.unit == 'lb',
-      ),
-      findsOneWidget,
-    );
-    expect(find.textContaining('lb'), findsWidgets);
-    // The week tile and the session row follow the chosen unit.
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is NsMetricValue && w.value == '1102.31' && w.unit == 'lb',
-      ),
-      findsNWidgets(2),
-    );
   });
 
   testWidgets('period filter honors injected UTC clock and boundary', (

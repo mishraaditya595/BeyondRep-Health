@@ -95,21 +95,6 @@ class MuscleRecovery {
   /// muscles they cover. A custom group named after a drawn muscle, such as
   /// "Glutes", maps to that muscle; any other group is not drawn. Legs
   /// includes the adductors so a coarse set still shades the whole thigh.
-  static const _groups = {
-    'chest': [Muscle.chest],
-    'shoulders': [Muscle.shoulders],
-    'back': [Muscle.lats, Muscle.traps, Muscle.lowerBack],
-    'legs': [
-      Muscle.quads,
-      Muscle.hamstrings,
-      Muscle.glutes,
-      Muscle.calves,
-      Muscle.adductors,
-    ],
-    'arms': [Muscle.biceps, Muscle.triceps, Muscle.forearms],
-    'core': [Muscle.abs, Muscle.obliques],
-  };
-
   /// Groups that recover in [_smallWindow]: the catalog's small groups and
   /// custom groups named after a small drawn muscle.
   static const _smallGroups = {
@@ -128,14 +113,9 @@ class MuscleRecovery {
 
   /// The drawn muscles a logged group covers: the catalog table, then a
   /// custom group named after a drawn muscle. Empty when none is drawn.
-  static List<Muscle> musclesOf(String group) {
-    final key = group.trim().toLowerCase();
-    return _groups[key] ??
-        [
-          for (final m in Muscle.values)
-            if (m.name.toLowerCase() == key) m,
-        ];
-  }
+  static List<Muscle> musclesOf(String group) => [
+    for (final name in muscleNamesOfGroup(group)) ?muscleFromName(name),
+  ];
 
   /// Each drop adds this share of its set's stimulus: the drop is done on
   /// tired muscle with no rest, but is shorter than a set of its own.

@@ -4,13 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/design/card_title.dart';
-import '../../core/design/charts/bar_series.dart';
 import '../../core/design/charts/trend_label.dart';
 import '../../core/design/fact_grid.dart';
 import '../../core/design/inputs.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/metric_colors.dart';
-import '../../core/design/metric_value.dart';
 import '../../core/design/beyondrep_theme.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
@@ -52,8 +50,6 @@ class ProgressPage extends ConsumerStatefulWidget {
 class _ProgressPageState extends ConsumerState<ProgressPage>
     with WidgetsBindingObserver {
   WorkoutHistoryPeriod _period = WorkoutHistoryPeriod.last30Days;
-  String? _selectedExerciseKey;
-  LoadUnit? _selectedLoadUnit;
   DateTime? _month;
 
   /// Wide windows: the history item open in the detail pane
@@ -431,7 +427,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     return rows;
   }
 
-  /// The spacer and note under the strength trend when working sets were
+  /// The spacer and note under the trends when working sets were
   /// recorded with a 0 kg load; empty otherwise.
   List<Widget> _zeroLoadNote(ThemeData theme, int count) => [
     if (count > 0) ...[
@@ -444,134 +440,12 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     ],
   ];
 
-  Widget _strengthTrend(
-    BuildContext context,
-    List<ExerciseStrengthTrend> trends,
-    ExerciseStrengthTrend selected,
-    LoadUnit displayUnit,
-    int zeroLoadWorkingSets,
-    DateTime today,
-  ) {
-    final theme = Theme.of(context);
-    final points = selected.points.length <= 8
-        ? selected.points
-        : selected.points.sublist(selected.points.length - 8);
-    final spoken = points
-        .map(
-          (p) =>
-              '${formatDayLabel(p.originalLocalDay, today: today)}: '
-              '${_mass(p.grams, displayUnit)} for ${p.reps} reps',
-        )
-        .join('; ');
-    final muted = theme.mutedColor;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const NsCardTitle('Strength trend'),
-            const SizedBox(height: 2),
-            Text(switch (_period) {
-              WorkoutHistoryPeriod.last30Days => 'Last 30 days',
-              WorkoutHistoryPeriod.last90Days => 'Last 90 days',
-              WorkoutHistoryPeriod.all => 'All time',
-            }, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-            const SizedBox(height: 12),
-            NsDropdown<String>(
-              key: ValueKey(selected.key),
-              value: selected.key,
-              label: 'Exercise',
-              options: [
-                for (final trend in trends) NsOption(trend.key, trend.name),
-              ],
-              onChanged: (value) =>
-                  setState(() => _selectedExerciseKey = value),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Best logged load',
-              style: theme.textTheme.labelMedium?.copyWith(color: muted),
-            ),
-            NsMetricValue(
-              _decimalLoad(selected.bestLoadGrams, displayUnit),
-              unit: displayUnit == LoadUnit.lb ? 'lb' : 'kg',
-              metric: NsMetric.training,
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final unit in [LoadUnit.kg, LoadUnit.lb])
-                  NsChip(
-                    label: unit == LoadUnit.kg ? 'kg' : 'lb',
-                    selected: displayUnit == unit,
-                    onSelected: (_) => setState(() => _selectedLoadUnit = unit),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            NsBarChart(
-              bars: [
-                for (final p in points)
-                  NsBar(
-                    segments: [
-                      (
-                        value: p.grams.toDouble(),
-                        color: theme.trainingShade(
-                          p == points.last
-                              ? NsTrainingShade.high
-                              : NsTrainingShade.mid,
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-              height: 120,
-              axisLabels: [
-                for (final p in points.map((p) => p.originalLocalDay))
-                  '${p.day}/${p.month}',
-              ],
-              semanticsLabel:
-                  'Recent best working-set loads for ${selected.name}: $spoken',
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Last: ${_mass(points.last.grams, displayUnit)} × '
-              '${points.last.reps} reps · '
-              '${formatDayLabel(points.last.originalLocalDay, today: today)}',
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Top working-set weight per workout · actual logs, '
-              'not an estimated 1-rep maximum',
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
-            ),
-            ..._zeroLoadNote(theme, zeroLoadWorkingSets),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _content(BuildContext context, WorkoutHistorySnapshot data) {
     final sessions = workoutsInPeriod(
       data,
       _period,
       ref.watch(progressNowProvider),
     );
-    final summary = calculateWorkoutHistory(
-      sessions,
-      bodyGrams: ref.watch(bodyWeightGramsProvider).value,
-    );
-    final trends = summary.exerciseTrends;
-    final selected = trends.isEmpty
-        ? null
-        : trends.firstWhere(
-            (t) => t.key == _selectedExerciseKey,
-            orElse: () => trends.first,
-          );
     // Workouts from other apps show only when the overview for this account
     // holds them; otherwise the page is exactly what it was without health.
     final overview = ref.watch(healthOverviewProvider).value;
@@ -611,11 +485,21 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     // Trends look back months, so they use every finished workout, not only
     // the period picked for the list.
     final finished = finishedSessions(data).toList();
-    final displayUnit =
-        _selectedLoadUnit ??
-        (selected != null && selected.points.last.inputUnit == LoadUnit.lb
-            ? LoadUnit.lb
-            : LoadUnit.kg);
+    final history = calculateWorkoutHistory(
+      finished,
+      bodyGrams: ref.watch(bodyWeightGramsProvider).value,
+    );
+    // Loads show in the unit of the latest loaded set.
+    final latestPoint = history.exerciseTrends
+        .map((t) => t.points.last)
+        .fold<ExerciseStrengthPoint?>(
+          null,
+          (a, p) =>
+              a == null || p.performedAtUtc.isAfter(a.performedAtUtc) ? p : a,
+        );
+    final displayUnit = latestPoint?.inputUnit == LoadUnit.lb
+        ? LoadUnit.lb
+        : LoadUnit.kg;
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -637,39 +521,6 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
         ),
         const SizedBox(height: 20),
         _overview(context, data, displayUnit, allOutside),
-        if (sessions.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          if (selected == null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const NsCardTitle('Strength trend'),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Record a completed working set with weight to see '
-                      'exercise-level load history.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.mutedColor,
-                      ),
-                    ),
-                    ..._zeroLoadNote(theme, summary.zeroLoadWorkingSets),
-                  ],
-                ),
-              ),
-            )
-          else
-            _strengthTrend(
-              context,
-              trends,
-              selected,
-              displayUnit,
-              summary.zeroLoadWorkingSets,
-              _localToday(nowUtc),
-            ),
-        ],
         if (finished.isNotEmpty) ...[
           const SizedBox(height: 10),
           TrainingTrendsCard(
@@ -678,6 +529,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
             unit: displayUnit,
             bodyGrams: ref.watch(bodyWeightGramsProvider).value,
           ),
+          ..._zeroLoadNote(theme, history.zeroLoadWorkingSets),
         ],
         const SizedBox(height: 24),
         const SectionHeading('Sessions'),
@@ -757,9 +609,6 @@ DateTime _localToday(DateTime nowUtc) {
 String _decimalLoad(int grams, LoadUnit unit) => formatLoadAmount(grams, unit);
 
 String _volume(int gramReps, LoadUnit unit) => _decimalLoad(gramReps, unit);
-
-String _mass(int grams, LoadUnit unit) =>
-    '${_decimalLoad(grams, unit)} ${unit == LoadUnit.lb ? 'lb' : 'kg'}';
 
 /// One finished BeyondRep workout. Merged outside workouts add a line with
 /// their source, energy and the average heart rate inside the session window.

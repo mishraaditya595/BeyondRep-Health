@@ -45,6 +45,27 @@ extension NsMetricColors on ThemeData {
     };
   }
 
+  /// Colour of line [index] (0 to 3) when several lines share one chart:
+  /// copper, sand, rose, taupe. Each passes 3:1 on the card surfaces.
+  Color seriesColor(int index) {
+    final dark = brightness == Brightness.dark;
+    return switch (index % 4) {
+      0 => metricColor(NsMetric.training),
+      1 =>
+        dark
+            ? BeyondRepPalette.seriesSandDark
+            : BeyondRepPalette.seriesSandLight,
+      2 =>
+        dark
+            ? BeyondRepPalette.seriesRoseDark
+            : BeyondRepPalette.seriesRoseLight,
+      _ =>
+        dark
+            ? BeyondRepPalette.seriesTaupeDark
+            : BeyondRepPalette.seriesTaupeLight,
+    };
+  }
+
   /// Copper ramp step for [shade] in the current brightness.
   Color trainingShade(NsTrainingShade shade) {
     final dark = brightness == Brightness.dark;

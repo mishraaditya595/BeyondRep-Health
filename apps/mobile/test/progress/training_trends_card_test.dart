@@ -140,7 +140,6 @@ void main() {
     // The latest value of each line reads beside its title.
     expect(find.text('Latest 60'), findsOneWidget);
     expect(find.text('Latest 81.2 kg'), findsOneWidget);
-    expect(find.text('Latest +4%'), findsOneWidget);
     // No loaded sets yet this week, so volume shows no figure.
     expect(find.textContaining('This week:'), findsNothing);
     semantics.dispose();
@@ -184,7 +183,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp('^Training volume')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('^Strength change')), findsOneWidget);
+    expect(find.text('Strength change'), findsOneWidget);
+    expect(find.text('Monthly · last 6 months'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^Morning energy')), findsNothing);
     expect(
       find.textContaining(
