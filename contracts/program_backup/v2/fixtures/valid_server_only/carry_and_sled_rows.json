@@ -1,0 +1,66 @@
+{
+  "schema_version": 2,
+  "program_id": "00000000-0000-4000-8000-000000000001",
+  "name": "Strongman",
+  "description": "",
+  "source_id": "custom",
+  "source_release": 0,
+  "order": [
+    "00000000-0000-4000-8000-100000000001"
+  ],
+  "workouts": [
+    {
+      "workout_id": "00000000-0000-4000-8000-100000000001",
+      "name": "Carries and sleds",
+      "description": "",
+      "exercises": [
+        {
+          "row_id": "00000000-0000-4000-8000-200000000001",
+          "position": 0,
+          "target_sets": 3,
+          "target_reps_min": null,
+          "target_reps_max": null,
+          "target_duration_seconds": 30,
+          "rest_seconds": 90,
+          "notes": "",
+          "exercise": {
+            "exercise_id": "00000000-0000-4000-8000-300000000001",
+            "name": "Farmer hold",
+            "muscle_group": "Forearms",
+            "equipment": "Dumbbell",
+            "movement_category": "Carry",
+            "input_mode": "duration_load",
+            "primary_muscles": [
+              "forearms"
+            ],
+            "secondary_muscles": [],
+            "is_built_in": false
+          }
+        },
+        {
+          "row_id": "00000000-0000-4000-8000-200000000002",
+          "position": 1,
+          "target_sets": 3,
+          "target_reps_min": null,
+          "target_reps_max": null,
+          "target_duration_seconds": null,
+          "rest_seconds": 90,
+          "notes": "",
+          "exercise": {
+            "exercise_id": "00000000-0000-4000-8000-300000000002",
+            "name": "Sled push",
+            "muscle_group": "Forearms",
+            "equipment": "Other",
+            "movement_category": "Carry",
+            "input_mode": "distance_load",
+            "primary_muscles": [
+              "forearms"
+            ],
+            "secondary_muscles": [],
+            "is_built_in": false
+          }
+        }
+      ]
+    }
+  ]
+}

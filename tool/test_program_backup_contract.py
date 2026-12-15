@@ -22,6 +22,8 @@ ROW = {"row_id", "position", "target_sets", "target_reps_min", "target_reps_max"
        "target_duration_seconds", "rest_seconds", "notes", "exercise"}
 EXERCISE = {"exercise_id", "name", "muscle_group", "equipment", "movement_category",
             "input_mode", "primary_muscles", "secondary_muscles", "is_built_in"}
+# The four loggable exercise modes (validate_program_workouts, shared by v1 and v2).
+INPUT_MODES = ("reps_load", "duration", "duration_load", "distance_load")
 
 
 def _int(v, lo, hi):
@@ -100,7 +102,7 @@ def program_errors(doc):
             if not (_text(x["exercise_id"], 1, 128) and _text(x["name"], 1, 100)
                     and _text(x["muscle_group"], 0, 64) and _text(x["equipment"], 0, 64)
                     and _text(x["movement_category"], 0, 64)
-                    and x["input_mode"] in ("reps_load", "duration")
+                    and x["input_mode"] in INPUT_MODES
                     and isinstance(x["is_built_in"], bool)):
                 errors.append("exercise values")
             for key in ("primary_muscles", "secondary_muscles"):
@@ -142,6 +144,18 @@ class ProgramBackupFixturesTest(unittest.TestCase):
             with self.subTest(file=path.name):
                 doc = json.loads(path.read_text(encoding="utf-8"))
                 self.assertTrue(program_errors(doc), path.name)
+
+    def test_input_modes(self):
+        # The server's shared workouts rules take the four loggable modes in v1 too.
+        doc = json.loads((FIXTURES / "valid" / "minimal.json").read_text(encoding="utf-8"))
+        for mode in ("reps_load", "duration", "duration_load", "distance_load", "timed", "reps"):
+            with self.subTest(mode=mode):
+                changed = json.loads(json.dumps(doc))
+                row = changed["workouts"][0]["exercises"][0]
+                row["exercise"]["input_mode"] = mode
+                errors = program_errors(changed)
+                self.assertEqual(errors, [] if mode in INPUT_MODES else ["exercise values"])
+        self.assertEqual(INPUT_MODES, ("reps_load", "duration", "duration_load", "distance_load"))
 
     def test_fixtures_are_synthetic(self):
         for path in FIXTURES.rglob("*.json"):
