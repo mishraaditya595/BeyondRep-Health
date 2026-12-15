@@ -265,5 +265,94 @@
       "Switch your top hand halfway; every strike is one rep"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.frame-carry",
+    "name": "Frame carry",
+    "aliases": [
+      "Rickshaw carry",
+      "Farmer's frame carry"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "glutes",
+      "abs"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "carry",
+    "mode": "distance_load",
+    "cues": [
+      "Use a strongman frame or rickshaw, evenly loaded and started light, on a flat lane clear of people",
+      "Lift it with a flat back as for a deadlift, then walk with short, quick steps",
+      "Lower it by bending your knees if it starts to tip or your grip opens",
+      "Log the total load"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.yoke-carry",
+    "name": "Yoke carry",
+    "aliases": [
+      "Yoke walk"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "traps",
+      "abs",
+      "lowerBack",
+      "calves"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "carry",
+    "mode": "distance_load",
+    "cues": [
+      "Use a strongman yoke, evenly loaded and started light, on a flat lane clear of people",
+      "Set the crossbar on your upper back as for a squat, brace hard and stand it up",
+      "Take short, quick steps and squat it back down if it starts to sway",
+      "Log the total load"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.sandbag-bear-hug-carry",
+    "name": "Sandbag bear hug carry",
+    "aliases": [
+      "Sandbag carry"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs",
+      "lowerBack"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "traps",
+      "quads"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "carry",
+    "mode": "distance_load",
+    "cues": [
+      "Use a closed sandbag on a lane clear of people, and start light",
+      "Lift the bag to your lap, then hug it high against your chest and stand tall",
+      "Walk with short steps without rounding your back over the bag",
+      "Log the total load"
+    ],
+    "status": "active"
   }
 ]

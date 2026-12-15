@@ -104,5 +104,148 @@
       "Row the handles to your ribs so the sled slides toward you, then back up to retake the slack"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.sled-push",
+    "name": "Sled push",
+    "aliases": [
+      "Prowler push",
+      "Prowler sprint"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "abs",
+      "shoulders"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "distance_load",
+    "cues": [
+      "Start light with a weighted sled or prowler on turf or a lane clear of people",
+      "Hold the uprights and lean in with a flat back and braced trunk",
+      "Drive with short, powerful steps, pushing the floor back behind you"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.sled-harness-drag",
+    "name": "Sled harness drag",
+    "aliases": [
+      "Sled drag",
+      "Forward sled drag"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "calves",
+      "abs"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "distance_load",
+    "cues": [
+      "Start light with a sled clipped by straps to a harness or belt, on a lane clear of people",
+      "Lean forward with your chest up and walk or run with long, driving steps",
+      "Keep tension on the straps from the first step to the last"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.sled-backward-drag",
+    "name": "Sled backward drag",
+    "aliases": [
+      "Backward sled drag",
+      "Reverse sled drag"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "glutes",
+      "forearms"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "distance_load",
+    "cues": [
+      "Start light with a sled and handles or straps, on a lane with nothing behind you",
+      "Hold the handles at arm's length, sit into a quarter squat and lean back slightly",
+      "Walk backward with short steps, pushing through the balls of your feet"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.sled-bear-crawl-drag",
+    "name": "Sled bear crawl drag",
+    "aliases": [
+      "Bear crawl sled drags"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "chest",
+      "triceps"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "distance_load",
+    "cues": [
+      "Start light with a sled clipped to a harness or belt behind you, on a lane clear of people",
+      "Set up on hands and feet with your knees just off the floor and your back flat",
+      "Crawl forward moving opposite hand and foot together, keeping your hips low"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.sled-rope-pull",
+    "name": "Sled rope pull",
+    "aliases": [
+      "Sled pull",
+      "Hand-over-hand sled pull"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "lats",
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms",
+      "traps",
+      "abs"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "distance_load",
+    "cues": [
+      "Start light with a sled tied to a long rope laid straight along a lane clear of people",
+      "Face the sled at the end of the rope and set a flat back",
+      "Pull hand over hand to bring the sled to you, keeping the slack rope clear of your feet"
+    ],
+    "status": "active"
   }
 ]

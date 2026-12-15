@@ -139,6 +139,14 @@ def temp_repo(tmp):
         "# Catalogue changelog\n\n## Unreleased\n\n- Starter content.\n"
     )
     (Path(tmp) / "supabase" / "migrations").mkdir(parents=True)
+    # Distance exercises need schema 3 (release 9 on); these tests publish
+    # with the default versions, so they start from content without them.
+    for path in (Path(tmp) / "catalog/exercises").glob("*.json"):
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        kept = [ex for ex in rows if ex["mode"] != "distance_load"]
+        if kept != rows:
+            path.write_text(json.dumps(kept, indent=2, ensure_ascii=False) + "\n",
+                            encoding="utf-8")
     return Path(tmp)
 
 

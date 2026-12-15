@@ -39,6 +39,9 @@ OVERRIDES = {
     "builtin.v1.lat-pulldown": "Wide-Grip_Lat_Pulldown",
     # The coverage match is the bar trainer; the stone drawing shows the lift.
     "builtin.v1.atlas-stone-load": "Atlas_Stones",
+    # Release 9: no source row of its own; the sandbag load drawing shows the
+    # same bear hug. Frames are stored per exercise, so a drawing may serve two.
+    "builtin.v1.sandbag-bear-hug-carry": "Sandbag_Load",
 }
 # Exercises whose matched drawing shows a different movement (owner review of
 # release 7); they keep the fallback tile.
@@ -50,6 +53,8 @@ NO_DRAWING = {
     "builtin.v1.reverse-lunge",
     # Release 8: the drawing holds clubs, the exercise uses dumbbells.
     "builtin.v1.dumbbell-crucifix-hold",
+    # Release 9: the Conan's wheel drawing shows a pivot arm, not a barbell.
+    "builtin.v1.barbell-zercher-carry",
 }
 
 

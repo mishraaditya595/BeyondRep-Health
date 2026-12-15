@@ -3556,5 +3556,90 @@
       "Swing your arms and land quietly; each crossing is one rep"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.sprint",
+    "name": "Sprint",
+    "aliases": [
+      "Flat sprint"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "hamstrings",
+      "glutes",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "hipFlexors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "distance_load",
+    "cues": [
+      "Warm up with easy jogging and a few build-up runs before you sprint all out",
+      "Run tall on the balls of your feet with your arms driving forward and back",
+      "Ease to a stop over several strides rather than stopping dead"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.hill-sprint",
+    "name": "Hill sprint",
+    "aliases": [
+      "Uphill sprint"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "quads",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "hipFlexors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "distance_load",
+    "cues": [
+      "Warm up first, then pick a steady, even slope with safe footing",
+      "Lean slightly into the hill and drive your knees and arms",
+      "Walk back down to recover before the next sprint"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.shuttle-run",
+    "name": "Shuttle run",
+    "aliases": [
+      "Shuttle sprint"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "calves",
+      "adductors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "category": "conditioning",
+    "mode": "distance_load",
+    "cues": [
+      "Warm up first, then mark two lines a set distance apart on a non-slip surface",
+      "Sprint to the far line, plant your outside foot and touch the line with your hand",
+      "Lower your hips as you turn and push off hard back the other way",
+      "Log the total distance you run, counting every length"
+    ],
+    "status": "active"
   }
 ]

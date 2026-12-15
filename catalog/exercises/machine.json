@@ -1267,5 +1267,37 @@
       "Do all the reps on one side, then switch; reps are per side"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.rowing-machine",
+    "name": "Rowing machine",
+    "aliases": [
+      "Indoor rowing",
+      "Stationary rowing",
+      "Rower"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "quads",
+      "glutes",
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "biceps",
+      "traps"
+    ],
+    "equipment": [
+      "machine"
+    ],
+    "category": "conditioning",
+    "mode": "distance_load",
+    "cues": [
+      "Start easy, with the damper low to middle and the foot straps across your laces",
+      "Push with your legs first, then swing your torso back and pull the handle to your lower ribs",
+      "Return in reverse order: arms, then torso, then knees",
+      "Log the distance from the monitor and leave the load blank"
+    ],
+    "status": "active"
   }
 ]

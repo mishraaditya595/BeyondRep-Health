@@ -2149,5 +2149,62 @@
       "Log the weight in one hand"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-farmers-carry",
+    "name": "Dumbbell farmer's carry",
+    "aliases": [
+      "Farmer's walk",
+      "Farmer's carry"
+    ],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "obliques"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "carry",
+    "mode": "distance_load",
+    "cues": [
+      "Pick up a heavy dumbbell in each hand from the floor with a flat back",
+      "Walk with short, quick steps, standing tall with your shoulders set",
+      "Set the dumbbells down under control before your grip opens",
+      "Log the weight in one hand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-suitcase-carry",
+    "name": "Dumbbell suitcase carry",
+    "aliases": [
+      "Suitcase carry"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques",
+      "forearms"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "traps"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "carry",
+    "mode": "distance_load",
+    "cues": [
+      "Pick up a dumbbell at your side with a flat back, holding it in one hand",
+      "Walk tall without leaning toward or away from the weight",
+      "Carry the distance on each side; one set covers both sides",
+      "Log the weight in one hand"
+    ],
+    "status": "active"
   }
 ]

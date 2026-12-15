@@ -1572,6 +1572,20 @@ Release 8 (`20261215110000_catalog_release_8.sql`, 648 exercises, schema 2, `min
 | An install still on a build from before the carry, sled and sprint build: release 8 downloads, the loaded holds are missing from the pickers and every other exercise shows | not run | not run |
 | New drawings show for Atlas stone load (a stone, not the trainer), Tire flip and Battle rope wave; Dumbbell crucifix hold keeps the fallback tile | not run | not run |
 
+## Catalogue release 9 (distance exercises, owner actions, none done)
+
+Release 9 (`20261215120000_catalog_release_9.sql`, 668 exercises, **schema 3, `minAppCatalogSchema` 3**) is generated in source only: **not published to any Supabase project, released or device-verified**. It adds 20 `distance_load` exercises: carries, sleds, sprints and the rowing machine ([CATALOG.md](CATALOG.md#release-9-carries-sleds-sprints-and-rowing-by-distance)). Review sheet first: the borderline rows are listed at its top. Every row is not run.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| Deploy order: publish release 9 only after every TestFlight and Android install is updated to the carry, sled and sprint build (see [Carry, sled and sprint logging, phone](#carry-sled-and-sprint-logging-phone-device-checks-none-run)) and release 8 is live; then the `supabase-database` job (preview, then deploy) applies `20261215120000_catalog_release_9.sql` and the `supabase-storage` job uploads the 9 new drawings | not run | not run |
+| An older build with release 9 live shows "Update BeyondRep to get the latest exercises." and keeps its cached release 8 | not run | not run |
+| The Exercises page shows 668 exercises; "farmer's walk" finds Dumbbell farmer's carry; "prowler" finds Sled push; "yoke walk" finds Yoke carry; "rowing" finds Rowing machine | not run | not run |
+| Log a Dumbbell farmer's carry and a Sled push: load and metres, load optional; history reads "24 kg × 40 m"; the exercise page shows Longest distance | not run | not run |
+| Log a Sprint and a Rowing machine set with the load blank: they save, count as working sets and add no volume | not run | not run |
+| Templates and programs show no distance exercise; adding a Sled push to a program reads "3 sets" | not run | not run |
+| New drawings show for Sled push, Yoke carry, Rowing machine and Sandbag bear hug carry (the sandbag load drawing); Barbell Zercher carry keeps the fallback tile | not run | not run |
+
 ## Rest timer vibration (device checks, none run)
 
 Implemented in source, **not released or device-verified**. No database change, no `supabase-database` job and no deploy order. Watch contracts and the watch build level are unchanged, so phone and watches need not ship from the same commit, but the watch follower buzz needs the new watch builds. New permissions: iOS notifications (asked the first time a rest starts), Android `SCHEDULE_EXACT_ALARM` ("Alarms & reminders"). Design: [rest timer vibration](superpowers/specs/2026-12-09-rest-timer-vibration-design.md).
