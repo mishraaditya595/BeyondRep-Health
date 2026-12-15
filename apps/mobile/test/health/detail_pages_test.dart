@@ -4,6 +4,8 @@ import 'package:beyondrep/core/design/charts/line_chart.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/design/session_row.dart';
+import 'package:beyondrep/core/units/load_units.dart';
+import 'package:beyondrep/core/units/weight_unit_setting.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/health/application/health_details.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
@@ -30,6 +32,11 @@ import '../support/fake_health_reader.dart';
 import '../support/health_overview_fixtures.dart';
 
 const _owner = 'synthetic-owner';
+
+class _Pounds extends WeightUnitSetting {
+  @override
+  LoadUnit build() => LoadUnit.lb;
+}
 
 class _Owner extends Notifier<String?> {
   @override
@@ -761,6 +768,41 @@ void main() {
         findsOneWidget,
       );
       expect(_phrase('Body fat, 17.2 %'), findsOneWidget);
+    });
+
+    testWidgets('in pounds weight, weekly change and lean mass read lb', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const BodyDetailPage(),
+        overview(
+          body: SectionData(
+            _body([
+              (day: DateTime(2026, 11, 3), value: 80.0),
+              (day: DateTime(2026, 11, 10), value: 79.5),
+              (day: DateTime(2026, 11, 17), value: 79.0),
+              (day: DateTime(2026, 11, 24), value: 78.5),
+            ]),
+          ),
+        ),
+        reader: FakeHealthReader()
+          ..series[HealthSeriesType.leanMass] = [
+            _sample(DateTime(2026, 11, 22, 8), 61.3),
+          ],
+        extra: [weightUnitProvider.overrideWith(_Pounds.new)],
+      );
+      expect(
+        find.bySemanticsLabel(RegExp(r'Latest 173\.1 lb on')),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Average weekly change, −1.1 lb a week'),
+        findsOneWidget,
+      );
+      expect(_phrase('Lean mass, 135.1 lb'), findsOneWidget);
+      expect(_phrase('Body fat, 17.2 %'), findsOneWidget);
+      expect(find.textContaining('kg'), findsNothing);
     });
 
     testWidgets('body fat not allowed reads Not allowed', (tester) async {

@@ -8,6 +8,7 @@ import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
 import '../../core/design/skeleton.dart';
+import '../../core/units/weight_unit_setting.dart';
 import 'application/health_overview.dart';
 import 'application/health_summary_controller.dart';
 import 'application/training_insights.dart';
@@ -227,6 +228,7 @@ class _HealthPageState extends ConsumerState<HealthPage>
           onTap: tapFor(overview.body, '/health/body'),
           onAllowMore: allowMore,
           onLogWeight: () => showLogWeightSheet(context, ref),
+          weightUnit: ref.watch(weightUnitProvider),
         ),
       ];
     } else {
