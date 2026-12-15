@@ -9,6 +9,8 @@ import '../../core/design/inputs.dart';
 import '../../core/design/layout.dart';
 import '../../core/design/page_header.dart';
 import '../../core/design/section.dart';
+import '../../core/units/load_units.dart';
+import '../../core/units/weight_unit_setting.dart';
 import '../programs/application/program_providers.dart';
 import '../programs/data/program_notice_repository.dart';
 import '../sync/workout_conflict_resolution.dart';
@@ -232,6 +234,19 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage>
                 navClearedBottomPadding(context),
               ),
               children: [
+                NsDropdown<LoadUnit>(
+                  // Rebuilt when the saved choice loads after the first frame.
+                  key: ValueKey(ref.watch(weightUnitProvider)),
+                  value: ref.watch(weightUnitProvider),
+                  label: 'Weight unit',
+                  onChanged: (unit) =>
+                      ref.read(weightUnitProvider.notifier).choose(unit),
+                  options: const [
+                    NsOption(LoadUnit.kg, 'Kilograms (kg)'),
+                    NsOption(LoadUnit.lb, 'Pounds (lb)'),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 NsSwitchRow(
                   label: 'Rest timer vibration',
                   subtitle: 'Buzz 10 s before rest ends and when it ends.',
