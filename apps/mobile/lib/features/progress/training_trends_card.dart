@@ -18,6 +18,7 @@ import '../health/health_format.dart';
 import '../health/widgets/training_insight_line.dart';
 import '../workouts/domain/workout_models.dart';
 import 'domain/training_trends.dart';
+import 'muscle_strength_section.dart';
 import 'domain/workout_history_models.dart';
 
 const _months = [
@@ -124,7 +125,6 @@ class _TrainingTrendsCardState extends ConsumerState<TrainingTrendsCard> {
     final currentVolume = buckets.last.volumeGramReps;
     final latestEnergy = lastOf((b) => b.energy);
     final latestWeight = lastOf((b) => _weight(b.weightKg));
-    final latestStrength = lastOf((b) => b.strengthPercent);
     Widget caption(String text) => Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Text(
@@ -360,40 +360,19 @@ class _TrainingTrendsCardState extends ConsumerState<TrainingTrendsCard> {
                 caption('No weight logged in this time.'),
               const SizedBox(height: 16),
             ],
-            label(
-              'Strength change',
-              latest: latestStrength == null
-                  ? null
-                  : 'Latest ${_percent(latestStrength)}',
-            ),
-            if (buckets.any((b) => b.strengthPercent != null))
-              Semantics(
-                container: true,
-                child: NsLineChart(
-                  values: [for (final b in buckets) b.strengthPercent],
-                  color: theme.metricColor(NsMetric.training),
-                  dots: true,
-                  connectGaps: true,
-                  height: 70,
-                  startLabel: _label(buckets.first.start),
-                  endLabel: 'This $_noun',
-                  semanticsLabel:
-                      'Strength change by $_noun: '
-                      '${_spoken(buckets, (b) => b.strengthPercent == null ? 'nothing to compare' : _percent(b.strengthPercent!))}',
-                ),
-              )
-            else
-              Semantics(
-                label: 'Strength change by $_noun: nothing to compare yet',
-                excludeSemantics: true,
-                child: caption(
-                  'Log an exercise with weight in two different ${_noun}s '
-                  'to see its change.',
-                ),
-              ),
-            caption(
-              'Top working-set loads against the first $_noun you logged '
-              'each exercise in this view',
+            const SizedBox(height: 4),
+            MuscleStrengthSection(
+              sessions: widget.sessions,
+              today: widget.today,
+              unit: widget.unit,
+              bodyGrams: widget.bodyGrams,
+              monthLabels: [
+                for (final start in trendPeriodStarts(
+                  TrendPeriod.month,
+                  widget.today,
+                ))
+                  _months[start.month - 1],
+              ],
             ),
             if (weightStrength != null) ...[
               const SizedBox(height: 10),
@@ -435,11 +414,6 @@ class _TrainingTrendsCardState extends ConsumerState<TrainingTrendsCard> {
     return 'top loads ${percent > 0 ? 'rose' : 'fell'} '
         '${percent.abs().round()}%';
   }
-}
-
-String _percent(double v) {
-  final r = v.round();
-  return r > 0 ? '+$r%' : '$r%';
 }
 
 /// A joined sentence and the caption with what it rests on.
