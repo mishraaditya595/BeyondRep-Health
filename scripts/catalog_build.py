@@ -167,12 +167,13 @@ def main(argv=None, root=None):
     root = Path(root) if root else Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="BeyondRep catalogue build tool")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("check")
+    check = sub.add_parser("check")
     pub = sub.add_parser("publish")
     pub.add_argument("--timestamp", required=True)
     pub.add_argument("--published-at", required=True)
-    pub.add_argument("--schema-version", type=int)
-    pub.add_argument("--min-app-schema", type=int)
+    for command in (check, pub):
+        command.add_argument("--schema-version", type=int)
+        command.add_argument("--min-app-schema", type=int)
     roll = sub.add_parser("rollback")
     roll.add_argument("--to", type=int, required=True)
     roll.add_argument("--timestamp", required=True)

@@ -48,7 +48,9 @@
     "muscleGroup": {
       "enum": ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Full body"]
     },
-    "mode": { "enum": ["reps_load", "reps", "duration", "duration_load"] },
+    "mode": {
+      "enum": ["reps_load", "reps", "duration", "duration_load", "distance_load"]
+    },
     "equipment": {
       "enum": [
         "barbell", "dumbbell", "kettlebell", "machine", "cable", "band",

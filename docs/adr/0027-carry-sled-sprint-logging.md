@@ -25,5 +25,5 @@ Every catalogue exercise was logged as reps and weight (`reps_load`) or time (`d
 - Watches leave `duration_load` and `distance_load` exercises out; no `watch_link/v1` change.
 - Health export is unchanged: a strength workout with carry or sled sets is still one summary entry with no distance.
 - Carries and sleds add nothing to tonnage, and each set counts as one set for recovery.
-- Distance is metric only, with no unit setting. Carry load is recorded per hand.
+- Distance is metric only, with no unit setting. Carry load is recorded per hand for two-implement carries and as the total for a single implement (trap bar, frame, yoke, sandbag, Zercher bar); each carry's cue says which.
 - A mode stays permanent per ID: a catalogue exercise cannot move to or from `distance_load`.

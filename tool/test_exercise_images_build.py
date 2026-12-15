@@ -57,6 +57,14 @@ class MappingTest(unittest.TestCase):
         )
 
 
+class ReleaseEightDrawingsTest(unittest.TestCase):
+    def test_atlas_stone_load_shows_a_stone_not_the_trainer(self):
+        self.assertEqual(eib.OVERRIDES["builtin.v1.atlas-stone-load"], "Atlas_Stones")
+
+    def test_crucifix_hold_drawing_shows_clubs_not_dumbbells(self):
+        self.assertIn("builtin.v1.dumbbell-crucifix-hold", eib.NO_DRAWING)
+
+
 class NoDrawingsTest(unittest.TestCase):
     def test_exercise_whose_drawing_misleads_is_not_mapped(self):
         coverage = [row("Face Pull", "new", "builtin.v1.reverse-lunge")]
@@ -108,11 +116,15 @@ class CommittedMappingTest(unittest.TestCase):
             for r in coverage
             if r["outcome"] in ("covered", "alias", "new") and r["target"]
         }
-        # Three exercises have no drawings upstream and stay on the fallback.
+        # Exercises with no drawings upstream stay on the fallback.
         expected -= {
             "builtin.v1.kb-halo",
             "builtin.v1.kb-overhead-triceps-extension",
             "builtin.v1.kettlebell-halo-overhead-extension",
+            # Release 8: Burpees, Jumping Jacks and Shadow Boxing have none.
+            "builtin.v1.burpee",
+            "builtin.v1.jumping-jack",
+            "builtin.v1.shadow-boxing",
         }
         # Five whose matched drawing shows a different movement (owner review).
         expected -= {
@@ -122,6 +134,8 @@ class CommittedMappingTest(unittest.TestCase):
             "builtin.v1.foam-roller-biceps",
             "builtin.v1.reverse-lunge",
         }
+        # Release 8: the crucifix drawing holds clubs, not dumbbells.
+        expected -= {"builtin.v1.dumbbell-crucifix-hold"}
         mapping = json.loads((ROOT / "catalog/images/mapping.json").read_text("utf-8"))
         self.assertEqual(set(mapping), expected)
         self.assertTrue(all(v and "/" not in v for v in mapping.values()))

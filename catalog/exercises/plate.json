@@ -299,5 +299,58 @@
       "Move slowly and set the plate down before you take the harness off"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.weighted-plank",
+    "name": "Weighted plank",
+    "aliases": [
+      "Plate-loaded plank"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "obliques",
+      "shoulders",
+      "glutes"
+    ],
+    "equipment": [
+      "plate"
+    ],
+    "category": "core",
+    "mode": "duration_load",
+    "cues": [
+      "Set up in a forearm plank and have a partner rest a plate flat across your upper back",
+      "Keep a straight line from head to heels with ribs down and glutes tight",
+      "Have the plate lifted off before you lower your knees"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.plate-wall-sit",
+    "name": "Plate wall sit",
+    "aliases": [
+      "Weighted wall sit"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "calves"
+    ],
+    "equipment": [
+      "plate"
+    ],
+    "category": "squat",
+    "mode": "duration_load",
+    "cues": [
+      "Hold a plate, slide down a wall until your thighs are level and rest the plate flat on your thighs near your hips",
+      "Keep your back flat on the wall and your knees over your ankles",
+      "Hold the plate in place with both hands and slide back up the wall to finish"
+    ],
+    "status": "active"
   }
 ]

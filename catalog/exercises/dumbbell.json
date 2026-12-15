@@ -2045,5 +2045,109 @@
       "Lower until your arms are straight"
     ],
     "status": "active"
+  },
+  {
+    "id": "builtin.v1.weighted-side-plank",
+    "name": "Weighted side plank",
+    "aliases": [],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "glutes",
+      "shoulders"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "core",
+    "mode": "duration_load",
+    "cues": [
+      "Lie on one side on your forearm and rest a dumbbell on your top hip, held there with your top hand",
+      "Lift your hips until your body is straight from head to feet",
+      "Hold the time on each side; one set covers both sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-farmers-hold",
+    "name": "Dumbbell farmer's hold",
+    "aliases": [],
+    "muscleGroup": "Arms",
+    "primaryMuscles": [
+      "forearms",
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "obliques"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "carry",
+    "mode": "duration_load",
+    "cues": [
+      "Pick up a heavy dumbbell in each hand from the floor with a flat back",
+      "Stand tall with your shoulders set down and back and your arms long at your sides",
+      "Set the dumbbells down under control before your grip opens",
+      "Log the weight in one hand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-overhead-hold",
+    "name": "Dumbbell overhead hold",
+    "aliases": [],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "traps",
+      "abs"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "push_vertical",
+    "mode": "duration_load",
+    "cues": [
+      "Press a dumbbell in each hand overhead and lock your elbows",
+      "Stack your wrists over your shoulders with your biceps near your ears and ribs down",
+      "Bring the dumbbells back to your shoulders before your arms bend or drift forward",
+      "Log the weight in one hand"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.dumbbell-crucifix-hold",
+    "name": "Dumbbell crucifix hold",
+    "aliases": [
+      "Crucifix hold"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "forearms",
+      "traps"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "category": "isolation",
+    "mode": "duration_load",
+    "cues": [
+      "Stand tall and raise a light dumbbell in each hand out to the sides to shoulder height",
+      "Keep your arms straight, palms down and shoulders away from your ears",
+      "Lower the dumbbells as soon as your hands drop below shoulder height",
+      "Log the weight in one hand"
+    ],
+    "status": "active"
   }
 ]

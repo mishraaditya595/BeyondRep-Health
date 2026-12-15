@@ -216,6 +216,15 @@
     "borderline": true
   },
   {
+    "source": "Aqua Jogging",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady water running; log it as a Swim activity",
+    "borderline": false
+  },
+  {
     "source": "Arm Circles",
     "category": "stretching",
     "outcome": "new",
@@ -243,12 +252,48 @@
     "borderline": false
   },
   {
+    "source": "Atlas Stone Trainer",
+    "category": "strongman",
+    "outcome": "covered",
+    "target": "builtin.v1.atlas-stone-load",
+    "alias": null,
+    "note": "A loadable bar trainer lifted the same way as a stone",
+    "borderline": true
+  },
+  {
+    "source": "Atlas Stones",
+    "category": "strongman",
+    "outcome": "new",
+    "target": "builtin.v1.atlas-stone-load",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Axle Deadlift",
+    "category": "strongman",
+    "outcome": "new",
+    "target": "builtin.v1.axle-deadlift",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Back Flyes - With Bands",
     "category": "strength",
     "outcome": "new",
     "target": "builtin.v1.band-reverse-fly",
     "alias": null,
     "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Backward Drag",
+    "category": "strongman",
+    "outcome": "stage3",
+    "target": null,
+    "alias": null,
+    "note": "Release 9: needs distance logging (schema 3)",
     "borderline": false
   },
   {
@@ -569,10 +614,19 @@
   {
     "source": "Battling Ropes",
     "category": "strength",
+    "outcome": "new",
+    "target": "builtin.v1.battle-rope-wave",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Bear Crawl Sled Drags",
+    "category": "strongman",
     "outcome": "stage3",
     "target": null,
     "alias": null,
-    "note": "Battling ropes are conditioning with an anchored rope",
+    "note": "Release 9: needs distance logging (schema 3)",
     "borderline": false
   },
   {
@@ -632,11 +686,11 @@
   {
     "source": "Bench Sprint",
     "category": "plyometrics",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.bench-step-switch",
     "alias": null,
-    "note": "Sprint: needs distance or time logging",
-    "borderline": false
+    "note": "Fast foot switches on a bench counted in reps, not a sprint",
+    "borderline": true
   },
   {
     "source": "Bent-Arm Barbell Pullover",
@@ -735,6 +789,24 @@
     "target": "builtin.v1.kettlebell-bent-press",
     "alias": null,
     "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Bicycling",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady riding; log it as a Cycle activity",
+    "borderline": false
+  },
+  {
+    "source": "Bicycling, Stationary",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady indoor riding; log it as a Cycle activity",
     "borderline": false
   },
   {
@@ -886,6 +958,15 @@
     "category": "strength",
     "outcome": "new",
     "target": "builtin.v1.barbell-bradford-press",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Burpees",
+    "category": "cardio",
+    "outcome": "new",
+    "target": "builtin.v1.burpee",
     "alias": null,
     "note": null,
     "borderline": false
@@ -1206,6 +1287,15 @@
     "borderline": false
   },
   {
+    "source": "Car Deadlift",
+    "category": "strongman",
+    "outcome": "alias",
+    "target": "builtin.v1.frame-deadlift",
+    "alias": "Car deadlift",
+    "note": "A frame deadlift where a car loads the frame",
+    "borderline": true
+  },
+  {
     "source": "Car Drivers",
     "category": "strength",
     "outcome": "new",
@@ -1217,10 +1307,10 @@
   {
     "source": "Carioca Quick Step",
     "category": "plyometrics",
-    "outcome": "stage3",
+    "outcome": "deferred",
     "target": null,
     "alias": null,
-    "note": "Agility footwork drill; no sets, reps or load",
+    "note": "Sideways footwork drill done in a warm-up; nothing to load or count",
     "borderline": false
   },
   {
@@ -1372,6 +1462,15 @@
     "category": "stretching",
     "outcome": "new",
     "target": "builtin.v1.chin-to-chest-stretch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Circus Bell",
+    "category": "strongman",
+    "outcome": "new",
+    "target": "builtin.v1.circus-dumbbell-clean-and-press",
     "alias": null,
     "note": null,
     "borderline": false
@@ -1530,6 +1629,15 @@
     "borderline": false
   },
   {
+    "source": "Conan's Wheel",
+    "category": "strongman",
+    "outcome": "stage3",
+    "target": null,
+    "alias": null,
+    "note": "Release 9: needs distance logging (schema 3)",
+    "borderline": false
+  },
+  {
     "source": "Concentration Curls",
     "category": "strength",
     "outcome": "covered",
@@ -1572,6 +1680,15 @@
     "target": "builtin.v1.reverse-lunge",
     "alias": null,
     "note": "Reverse lunge with a torso twist over the front leg: a training move, logged as the reverse lunge",
+    "borderline": true
+  },
+  {
+    "source": "Crucifix",
+    "category": "strongman",
+    "outcome": "new",
+    "target": "builtin.v1.dumbbell-crucifix-hold",
+    "alias": null,
+    "note": "Held with dumbbells; contests use axes or hammers",
     "borderline": true
   },
   {
@@ -2232,6 +2349,15 @@
     "borderline": true
   },
   {
+    "source": "Elliptical Trainer",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady machine cardio; log it as an Other sport activity",
+    "borderline": false
+  },
+  {
     "source": "Exercise Ball Crunch",
     "category": "strength",
     "outcome": "new",
@@ -2292,6 +2418,24 @@
     "target": "builtin.v1.face-pull",
     "alias": null,
     "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Fan Bike",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady or interval riding; log it as a Cycle activity",
+    "borderline": true
+  },
+  {
+    "source": "Farmer's Walk",
+    "category": "strongman",
+    "outcome": "stage3",
+    "target": null,
+    "alias": null,
+    "note": "Release 9: needs distance logging (schema 3)",
     "borderline": false
   },
   {
@@ -2391,6 +2535,15 @@
     "target": "builtin.v1.massage-ball-foot-roll",
     "alias": null,
     "note": "Needs a massage ball, not a foam roller",
+    "borderline": false
+  },
+  {
+    "source": "Forward Drag with Press",
+    "category": "strongman",
+    "outcome": "deferred",
+    "target": null,
+    "alias": null,
+    "note": "A sled drag with a strap press on every step; no single log fits both",
     "borderline": false
   },
   {
@@ -2765,10 +2918,10 @@
   {
     "source": "Heavy Bag Thrust",
     "category": "plyometrics",
-    "outcome": "stage3",
+    "outcome": "deferred",
     "target": null,
     "alias": null,
-    "note": "Heavy bag implement, not a loadable lift",
+    "note": "Shoves a hanging heavy bag; no load or rep count that means much",
     "borderline": false
   },
   {
@@ -3195,6 +3348,33 @@
     "borderline": true
   },
   {
+    "source": "Jogging, Treadmill",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady running; log it as a Run activity",
+    "borderline": false
+  },
+  {
+    "source": "Jumping Jacks",
+    "category": "cardio",
+    "outcome": "new",
+    "target": "builtin.v1.jumping-jack",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Keg Load",
+    "category": "strongman",
+    "outcome": "new",
+    "target": "builtin.v1.keg-load",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Kettlebell Arnold Press",
     "category": "strength",
     "outcome": "new",
@@ -3357,6 +3537,15 @@
     "borderline": false
   },
   {
+    "source": "Kickboard Swimming",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Swimming drill; log it as a Swim activity",
+    "borderline": false
+  },
+  {
     "source": "Kipping Muscle Up",
     "category": "strength",
     "outcome": "alias",
@@ -3404,10 +3593,10 @@
   {
     "source": "Kneeling Arm Drill",
     "category": "plyometrics",
-    "outcome": "stage3",
+    "outcome": "deferred",
     "target": null,
     "alias": null,
-    "note": "Running-form drill, no sets or load",
+    "note": "Running-form drill done in a warm-up; nothing to load or count",
     "borderline": false
   },
   {
@@ -3674,19 +3863,19 @@
   {
     "source": "Linear 3-Part Start Technique",
     "category": "plyometrics",
-    "outcome": "stage3",
+    "outcome": "deferred",
     "target": null,
     "alias": null,
-    "note": "Sprint start drill, no sets or load",
+    "note": "Sprint start practice; log the sprints themselves once release 9 adds them",
     "borderline": false
   },
   {
     "source": "Linear Acceleration Wall Drill",
     "category": "plyometrics",
-    "outcome": "stage3",
+    "outcome": "deferred",
     "target": null,
     "alias": null,
-    "note": "Sprint drill, no sets or load",
+    "note": "Running-form drill done in a warm-up; nothing to load or count",
     "borderline": false
   },
   {
@@ -3699,12 +3888,21 @@
     "borderline": false
   },
   {
+    "source": "Log Lift",
+    "category": "strongman",
+    "outcome": "new",
+    "target": "builtin.v1.log-clean-and-press",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "London Bridges",
     "category": "strength",
-    "outcome": "stage3",
+    "outcome": "deferred",
     "target": null,
     "alias": null,
-    "note": "Rope pull-up setup needing an anchored rope; unclear movement",
+    "note": "Rope lean-back from a locked bar; an unusual setup that is hard to describe safely",
     "borderline": true
   },
   {
@@ -3773,11 +3971,11 @@
   {
     "source": "Lunge Sprint",
     "category": "strength",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "covered",
+    "target": "builtin.v1.smith-machine-split-squat",
     "alias": null,
-    "note": "Sprint: needs distance or time logging",
-    "borderline": false
+    "note": "Without the jump switch, which is unsafe on a Smith machine",
+    "borderline": true
   },
   {
     "source": "Lying Bent Leg Groin",
@@ -4088,10 +4286,10 @@
   {
     "source": "Moving Claw Series",
     "category": "plyometrics",
-    "outcome": "stage3",
+    "outcome": "deferred",
     "target": null,
     "alias": null,
-    "note": "Running-form drill, no sets or load",
+    "note": "Running-form drill done in a warm-up; nothing to load or count",
     "borderline": false
   },
   {
@@ -4842,6 +5040,15 @@
     "borderline": true
   },
   {
+    "source": "Power Stairs",
+    "category": "strongman",
+    "outcome": "deferred",
+    "target": null,
+    "alias": null,
+    "note": "Needs a contest stair set; swinging an implement up steps is hard to describe safely",
+    "borderline": false
+  },
+  {
     "source": "Preacher Curl",
     "category": "strength",
     "outcome": "covered",
@@ -4876,6 +5083,15 @@
     "alias": null,
     "note": "Needs a partner; rare",
     "borderline": true
+  },
+  {
+    "source": "Prowler Sprint",
+    "category": "cardio",
+    "outcome": "stage3",
+    "target": null,
+    "alias": null,
+    "note": "Release 9: needs distance logging (schema 3)",
+    "borderline": false
   },
   {
     "source": "Pull Through",
@@ -5049,6 +5265,15 @@
     "borderline": true
   },
   {
+    "source": "Recumbent Bike",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady indoor riding; log it as a Cycle activity",
+    "borderline": false
+  },
+  {
     "source": "Return Push from Stance",
     "category": "plyometrics",
     "outcome": "alias",
@@ -5220,6 +5445,24 @@
     "borderline": false
   },
   {
+    "source": "Rickshaw Carry",
+    "category": "strongman",
+    "outcome": "stage3",
+    "target": null,
+    "alias": null,
+    "note": "Release 9: needs distance logging (schema 3)",
+    "borderline": false
+  },
+  {
+    "source": "Rickshaw Deadlift",
+    "category": "strongman",
+    "outcome": "new",
+    "target": "builtin.v1.frame-deadlift",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Ring Dips",
     "category": "strength",
     "outcome": "covered",
@@ -5276,10 +5519,10 @@
   {
     "source": "Rope Climb",
     "category": "strength",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.rope-climb",
     "alias": null,
-    "note": "Rope climb needs an anchored rope and a different log",
+    "note": null,
     "borderline": false
   },
   {
@@ -5287,6 +5530,15 @@
     "category": "strength",
     "outcome": "covered",
     "target": "builtin.v1.cable-crunch",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Rope Jumping",
+    "category": "cardio",
+    "outcome": "new",
+    "target": "builtin.v1.jump-rope",
     "alias": null,
     "note": null,
     "borderline": false
@@ -5310,6 +5562,24 @@
     "borderline": true
   },
   {
+    "source": "Rowing, On Water",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady rowing on water; log it as an Other sport activity",
+    "borderline": false
+  },
+  {
+    "source": "Rowing, Stationary",
+    "category": "cardio",
+    "outcome": "stage3",
+    "target": null,
+    "alias": null,
+    "note": "Release 9: rowing machine pieces by distance (schema 3)",
+    "borderline": false
+  },
+  {
     "source": "Runner's Stretch",
     "category": "stretching",
     "outcome": "new",
@@ -5319,10 +5589,28 @@
     "borderline": false
   },
   {
+    "source": "Running, Treadmill",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady running; log it as a Run activity",
+    "borderline": false
+  },
+  {
     "source": "Russian Twist",
     "category": "strength",
     "outcome": "covered",
     "target": "builtin.v1.russian-twist",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Sandbag Load",
+    "category": "strongman",
+    "outcome": "new",
+    "target": "builtin.v1.sandbag-load",
     "alias": null,
     "note": null,
     "borderline": false
@@ -5688,6 +5976,15 @@
     "borderline": false
   },
   {
+    "source": "Shadow Boxing",
+    "category": "cardio",
+    "outcome": "new",
+    "target": "builtin.v1.shadow-boxing",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Shotgun Row",
     "category": "strength",
     "outcome": "new",
@@ -5753,11 +6050,11 @@
   {
     "source": "Side Hop-Sprint",
     "category": "plyometrics",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "covered",
+    "target": "builtin.v1.lateral-cone-hop",
     "alias": null,
-    "note": "Sprint drill, no sets or load",
-    "borderline": false
+    "note": "The hops are a lateral cone hop; the short run after them is a separate sprint",
+    "borderline": true
   },
   {
     "source": "Side Jackknife",
@@ -5843,10 +6140,10 @@
   {
     "source": "Side to Side Box Shuffle",
     "category": "plyometrics",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.box-lateral-shuffle",
     "alias": null,
-    "note": "Footwork drill, no sets or load",
+    "note": null,
     "borderline": false
   },
   {
@@ -5879,10 +6176,10 @@
   {
     "source": "Single-Cone Sprint Drill",
     "category": "plyometrics",
-    "outcome": "stage3",
+    "outcome": "deferred",
     "target": null,
     "alias": null,
-    "note": "Sprint drill, no sets or load",
+    "note": "Quick-feet drill around a cone done in a warm-up; nothing to load or count",
     "borderline": false
   },
   {
@@ -5985,48 +6282,75 @@
     "borderline": true
   },
   {
+    "source": "Skating",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady skating; log it as an Other sport activity",
+    "borderline": false
+  },
+  {
+    "source": "Sled Drag - Harness",
+    "category": "strongman",
+    "outcome": "stage3",
+    "target": null,
+    "alias": null,
+    "note": "Release 9: needs distance logging (schema 3)",
+    "borderline": false
+  },
+  {
     "source": "Sled Overhead Backward Walk",
     "category": "strength",
     "outcome": "stage3",
     "target": null,
     "alias": null,
-    "note": "Sled work needs distance and load logging",
+    "note": "Release 9: needs distance logging (schema 3)",
     "borderline": false
   },
   {
     "source": "Sled Overhead Triceps Extension",
     "category": "strength",
+    "outcome": "covered",
+    "target": "builtin.v1.cable-overhead-triceps-extension",
+    "alias": null,
+    "note": "The same elbow extension against a sled strap instead of a cable",
+    "borderline": true
+  },
+  {
+    "source": "Sled Push",
+    "category": "strongman",
     "outcome": "stage3",
     "target": null,
     "alias": null,
-    "note": "Sled work needs distance and load logging",
+    "note": "Release 9: needs distance logging (schema 3)",
     "borderline": false
   },
   {
     "source": "Sled Reverse Flye",
     "category": "strength",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "covered",
+    "target": "builtin.v1.cable-rear-delt-fly",
     "alias": null,
-    "note": "Sled work needs distance and load logging",
-    "borderline": false
+    "note": "The same reverse fly against a sled strap instead of a cable",
+    "borderline": true
   },
   {
     "source": "Sled Row",
     "category": "strength",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.sled-row",
     "alias": null,
-    "note": "Sled work needs distance and load logging",
-    "borderline": false
+    "note": "Counted in rows with the sled load, not by distance",
+    "borderline": true
   },
   {
     "source": "Sledgehammer Swings",
     "category": "plyometrics",
-    "outcome": "stage3",
-    "target": null,
+    "outcome": "new",
+    "target": "builtin.v1.sledgehammer-tire-strike",
     "alias": null,
-    "note": "Sledgehammer is a strongman-style implement",
+    "note": null,
     "borderline": false
   },
   {
@@ -6414,6 +6738,15 @@
     "target": "builtin.v1.band-squat",
     "alias": null,
     "note": null,
+    "borderline": false
+  },
+  {
+    "source": "Stairmaster",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady stair climbing; log it as an Other sport activity",
     "borderline": false
   },
   {
@@ -6849,6 +7182,15 @@
     "borderline": false
   },
   {
+    "source": "Step Mill",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady stair climbing; log it as an Other sport activity",
+    "borderline": false
+  },
+  {
     "source": "Stiff-Legged Barbell Deadlift",
     "category": "strength",
     "outcome": "new",
@@ -7047,6 +7389,42 @@
     "borderline": false
   },
   {
+    "source": "Swimming, Backstroke",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady swimming; log it as a Swim activity",
+    "borderline": false
+  },
+  {
+    "source": "Swimming, Breaststroke",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady swimming; log it as a Swim activity",
+    "borderline": false
+  },
+  {
+    "source": "Swimming, Butterfly",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady swimming; log it as a Swim activity",
+    "borderline": false
+  },
+  {
+    "source": "Swimming, Freestyle",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady swimming; log it as a Swim activity",
+    "borderline": false
+  },
+  {
     "source": "T-Bar Row with Handle",
     "category": "strength",
     "outcome": "covered",
@@ -7092,6 +7470,15 @@
     "borderline": false
   },
   {
+    "source": "Tire Flip",
+    "category": "strongman",
+    "outcome": "new",
+    "target": "builtin.v1.tire-flip",
+    "alias": null,
+    "note": null,
+    "borderline": false
+  },
+  {
     "source": "Toe Touchers",
     "category": "stretching",
     "outcome": "alias",
@@ -7108,6 +7495,15 @@
     "alias": "Torso rotation",
     "note": "Done holding an exercise ball",
     "borderline": true
+  },
+  {
+    "source": "Trail Running/Walking",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady trail running or walking; log it as a Run or Hike activity",
+    "borderline": false
   },
   {
     "source": "Trap Bar Deadlift",
@@ -7326,6 +7722,15 @@
     "borderline": false
   },
   {
+    "source": "Walking, Treadmill",
+    "category": "cardio",
+    "outcome": "activity",
+    "target": null,
+    "alias": null,
+    "note": "Steady walking; log it as a Walk activity",
+    "borderline": false
+  },
+  {
     "source": "Weighted Ball Hyperextension",
     "category": "strength",
     "outcome": "new",
@@ -7540,6 +7945,15 @@
     "alias": null,
     "note": "Different wrist movement with a straight bar; closest logged lift is the barbell wrist curl",
     "borderline": true
+  },
+  {
+    "source": "Yoke Walk",
+    "category": "strongman",
+    "outcome": "stage3",
+    "target": null,
+    "alias": null,
+    "note": "Release 9: needs distance logging (schema 3)",
+    "borderline": false
   },
   {
     "source": "Zercher Squats",

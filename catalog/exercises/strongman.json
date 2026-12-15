@@ -1,0 +1,269 @@
+[
+  {
+    "id": "builtin.v1.atlas-stone-load",
+    "name": "Atlas stone load",
+    "aliases": [
+      "Atlas stones",
+      "Stone load"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "glutes",
+      "lowerBack"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "quads",
+      "biceps",
+      "forearms"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Use an atlas stone and a sturdy platform at about hip to chest height on clear ground, and start with a light stone",
+      "Straddle the stone, wrap your arms around it and pull it into your lap as you sit back",
+      "Hug it high on your chest and drive your hips through to roll it onto the platform",
+      "Let a slipping stone fall clear of your feet; never try to save it"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.log-clean-and-press",
+    "name": "Log clean and press",
+    "aliases": [
+      "Log lift",
+      "Log press"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "quads",
+      "glutes",
+      "traps",
+      "abs"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Use a strongman log with clear space around you, and start with an empty or light log",
+      "Pull the log to your hips, roll it up your chest and set it on your shoulders with elbows high",
+      "Brace, dip and drive with your legs, then press it to lockout over the middle of your feet",
+      "Bring it back to your shoulders and then your hips before you set it down"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.axle-deadlift",
+    "name": "Axle deadlift",
+    "aliases": [
+      "Thick bar deadlift"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "lowerBack",
+      "quads",
+      "traps",
+      "forearms"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Use an axle, a thick bar that does not spin, loaded light on the floor with clear space around it",
+      "Set your shins close, grip just outside your legs and pull your shoulders down",
+      "Push the floor away and stand tall with the bar close, then lower it with a flat back"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.frame-deadlift",
+    "name": "Frame deadlift",
+    "aliases": [
+      "Rickshaw deadlift",
+      "Car deadlift"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "quads",
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "lowerBack",
+      "traps",
+      "forearms"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Use a strongman frame or rickshaw with side handles, evenly loaded and started light, on a flat floor with clear space",
+      "Stand in the middle, grip the handles at your sides and set a flat back with your hips above your knees",
+      "Drive through your feet to stand tall, then lower the frame to the floor under control"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.tire-flip",
+    "name": "Tire flip",
+    "aliases": [
+      "Tyre flip"
+    ],
+    "muscleGroup": "Legs",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings",
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "lowerBack",
+      "chest",
+      "triceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Use a light tire you can stand up with good form, on flat ground with clear space where it lands",
+      "Squat down with your chest against the tire, grip under the edge palms up and keep your arms straight",
+      "Drive with your legs and hips to stand it up, then switch your hands and push it over",
+      "Never get under a falling tire; step back and let it drop"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.sandbag-load",
+    "name": "Sandbag load",
+    "aliases": [
+      "Sandbag to platform"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "glutes",
+      "lowerBack"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "quads",
+      "biceps"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Use a closed sandbag and a sturdy platform or box at about hip to chest height, start light and clear the area around you",
+      "Straddle the bag, grip it from underneath and pull it into your lap",
+      "Hug it to your chest and drive your hips through to set it on the platform"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.keg-load",
+    "name": "Keg load",
+    "aliases": [
+      "Keg to platform"
+    ],
+    "muscleGroup": "Back",
+    "primaryMuscles": [
+      "glutes",
+      "lowerBack"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "quads",
+      "biceps"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "hinge",
+    "mode": "reps_load",
+    "cues": [
+      "Use a filled strongman keg and a sturdy platform at about chest height on clear ground, and start light",
+      "Grip the keg by its rims, pull it onto your thighs and hug it to your chest",
+      "Drive your hips through and push it onto the platform, keeping your face clear of the rim"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.circus-dumbbell-clean-and-press",
+    "name": "Circus dumbbell clean and press",
+    "aliases": [
+      "Circus bell"
+    ],
+    "muscleGroup": "Shoulders",
+    "primaryMuscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "quads",
+      "traps",
+      "forearms"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "push_vertical",
+    "mode": "reps_load",
+    "cues": [
+      "Start light with a circus dumbbell, a single big bell with a fat grip, and clear space around you",
+      "Clean it to one shoulder with both hands, then let go with the free hand",
+      "Dip and drive with your legs, press it overhead to lockout, then lower it to your shoulder under control",
+      "Work one side, then the other; one set covers both sides"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "builtin.v1.sledgehammer-tire-strike",
+    "name": "Sledgehammer tire strike",
+    "aliases": [
+      "Sledgehammer swings"
+    ],
+    "muscleGroup": "Core",
+    "primaryMuscles": [
+      "obliques",
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "lats",
+      "shoulders",
+      "forearms"
+    ],
+    "equipment": [
+      "other"
+    ],
+    "category": "conditioning",
+    "mode": "reps_load",
+    "cues": [
+      "Stand a little back from a large tire with a sledgehammer, with clear space all around you",
+      "Slide your top hand along the handle as you lift the hammer over one shoulder",
+      "Brace and strike the tire with the head, controlling the rebound",
+      "Switch your top hand halfway; every strike is one rep"
+    ],
+    "status": "active"
+  }
+]

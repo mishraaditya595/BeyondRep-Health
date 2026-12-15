@@ -229,6 +229,23 @@ class MigrationTest(unittest.TestCase):
             self.assertIn('"schemaVersion":2', again.read_text(encoding="utf-8"))
             self.assertIn('"minAppCatalogSchema":2', again.read_text(encoding="utf-8"))
 
+    def test_check_cli_takes_schema_versions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = temp_repo(tmp)
+            path = root / "catalog/exercises/carry.json"
+            path.write_text(json.dumps([exercise(
+                "sled-push", category="conditioning", mode="distance_load",
+                equipment=["other"],
+            )]), encoding="utf-8")
+            code, out = run_cli(root, "check")
+            self.assertEqual(code, 1, out)
+            self.assertIn("distance_load needs schema 3", out)
+            code, out = run_cli(
+                root, "check", "--schema-version", "3", "--min-app-schema", "3"
+            )
+            self.assertEqual(code, 0, out)
+            self.assertEqual(list((root / "supabase/migrations").iterdir()), [])
+
     def test_rollback_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = temp_repo(tmp)

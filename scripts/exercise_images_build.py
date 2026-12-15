@@ -35,7 +35,11 @@ INDEX_CACHE_CONTROL = "public, max-age=300"
 PREFERRED = ("covered", "new")
 USED = PREFERRED + ("alias",)
 # Drawings the owner picked by hand; they beat the coverage match.
-OVERRIDES = {"builtin.v1.lat-pulldown": "Wide-Grip_Lat_Pulldown"}
+OVERRIDES = {
+    "builtin.v1.lat-pulldown": "Wide-Grip_Lat_Pulldown",
+    # The coverage match is the bar trainer; the stone drawing shows the lift.
+    "builtin.v1.atlas-stone-load": "Atlas_Stones",
+}
 # Exercises whose matched drawing shows a different movement (owner review of
 # release 7); they keep the fallback tile.
 NO_DRAWING = {
@@ -44,6 +48,8 @@ NO_DRAWING = {
     "builtin.v1.couch-stretch",
     "builtin.v1.foam-roller-biceps",
     "builtin.v1.reverse-lunge",
+    # Release 8: the drawing holds clubs, the exercise uses dumbbells.
+    "builtin.v1.dumbbell-crucifix-hold",
 }
 
 

@@ -1559,6 +1559,19 @@ Release 7 (`20261215100000_catalog_release_7.sql`, 619 exercises, schema 2, `min
 | New drawings show for Seated straight-leg raise, Lying leg crossover and Kneeling camel stretch (or the fallback tile until the storage job has run); Couch stretch and Spiderman lunge show the fallback tile | not run | not run |
 | Scroll and search the 619-exercise list on a low-end Android phone: no stalls | not run | not run |
 
+## Catalogue release 8 (loaded holds and strongman, owner actions, none done)
+
+Release 8 (`20261215110000_catalog_release_8.sql`, 648 exercises, schema 2, `minAppCatalogSchema` 2) is generated in source only: **not published to any Supabase project, released or device-verified**. It adds 29 exercises: loaded holds (`duration_load`), timed conditioning and strongman lifts ([CATALOG.md](CATALOG.md#release-8-loaded-holds-timed-conditioning-and-strongman)). Review sheet first: the borderline rows are listed at its top. Every row is not run.
+
+| Check | iOS | Android |
+| --- | --- | --- |
+| Deploy order: the carry, sled and sprint build is with testers **before** release 8 is published (see [Carry, sled and sprint logging, phone](#carry-sled-and-sprint-logging-phone-device-checks-none-run)); then the `supabase-database` job (preview, then deploy) applies `20261215110000_catalog_release_8.sql` and the `supabase-storage` job uploads the 16 new drawings | not run | not run |
+| The Exercises page shows 648 exercises; "farmer" finds the dumbbell and trap bar farmer's holds; "atlas" finds Atlas stone load; "burpees" finds Burpee | not run | not run |
+| Log a Weighted plank and a Dumbbell farmer's hold: load and seconds with "Start timer", load optional; history reads "20 kg × 45 s" | not run | not run |
+| Log a Battle rope wave (seconds only) and a Tire flip (reps and load): both save and the recovery map draws | not run | not run |
+| An install still on a build from before the carry, sled and sprint build: release 8 downloads, the loaded holds are missing from the pickers and every other exercise shows | not run | not run |
+| New drawings show for Atlas stone load (a stone, not the trainer), Tire flip and Battle rope wave; Dumbbell crucifix hold keeps the fallback tile | not run | not run |
+
 ## Rest timer vibration (device checks, none run)
 
 Implemented in source, **not released or device-verified**. No database change, no `supabase-database` job and no deploy order. Watch contracts and the watch build level are unchanged, so phone and watches need not ship from the same commit, but the watch follower buzz needs the new watch builds. New permissions: iOS notifications (asked the first time a rest starts), Android `SCHEDULE_EXACT_ALARM` ("Alarms & reminders"). Design: [rest timer vibration](superpowers/specs/2026-12-09-rest-timer-vibration-design.md).

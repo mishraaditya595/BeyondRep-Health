@@ -85,7 +85,7 @@ No change; a test pins that a strength workout with sled sets exports with no di
 
 ### 6. Catalogue
 
-Schema mode enum adds `distance_load`. Content tests: `TEMPLATE_MODES = {reps_load, duration}`; every `distance_load` exercise is in a schema 3 release. Coverage: new outcome `activity` (needs a note) for steady-state cardio; categories `strongman` and `cardio`. Conventions: category `carry` for carries, `conditioning` for sleds, sprints and drills; equipment outside the vocabulary is `other` with the first cue naming it; carry load is recorded per hand.
+Schema mode enum adds `distance_load`. Content tests: `TEMPLATE_MODES = {reps_load, duration}`; every `distance_load` exercise is in a schema 3 release. Coverage: new outcome `activity` (needs a note) for steady-state cardio; categories `strongman` and `cardio`. Conventions: category `carry` for carries, `conditioning` for sleds, sprints and drills; equipment outside the vocabulary is `other` with the first cue naming it; carry load is recorded per hand for two-implement carries and as the total for a single implement (trap bar, frame, yoke, sandbag, Zercher bar); each carry's cue says which.
 
 Rough counts: release 8 about 28 exercises (`duration_load` holds, timed conditioning, strongman `reps_load`); release 9 about 22 `distance_load` exercises (carries, sleds, sprints, rowing machine).
 
@@ -108,7 +108,7 @@ Rough counts: release 8 about 28 exercises (`duration_load` holds, timed conditi
 8. The watches leave these exercises out.
 9. Health export unchanged.
 10. Release 8 (schema 2) and release 9 (schema 3) are split.
-11. Carry load is recorded per hand.
+11. Carry load is recorded per hand for two-implement carries and as the total for a single implement (trap bar, frame, yoke, sandbag, Zercher bar); each carry's cue says which.
 12. Sprints use `distance_load`; steady-state cardio is an `activity` outcome, not a catalogue exercise.
 13. Catalogue templates and programs stay `reps_load` and `duration` only.
 14. Older builds refuse backups and programs with the new data, so every install must update (as in stage 4).
