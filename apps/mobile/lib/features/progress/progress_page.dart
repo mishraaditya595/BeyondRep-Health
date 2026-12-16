@@ -15,6 +15,7 @@ import '../../core/design/section.dart';
 import '../../core/design/session_row.dart';
 import '../../core/design/skeleton.dart';
 import '../../core/units/load_units.dart';
+import '../../core/units/weight_unit_setting.dart';
 
 import '../../core/design/stats.dart';
 import '../watch/domain/watch_platform.dart';
@@ -489,17 +490,8 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
       finished,
       bodyGrams: ref.watch(bodyWeightGramsProvider).value,
     );
-    // Loads show in the unit of the latest loaded set.
-    final latestPoint = history.exerciseTrends
-        .map((t) => t.points.last)
-        .fold<ExerciseStrengthPoint?>(
-          null,
-          (a, p) =>
-              a == null || p.performedAtUtc.isAfter(a.performedAtUtc) ? p : a,
-        );
-    final displayUnit = latestPoint?.inputUnit == LoadUnit.lb
-        ? LoadUnit.lb
-        : LoadUnit.kg;
+    // Totals and trends show in the Weight unit setting (ADR-0028).
+    final displayUnit = ref.watch(weightUnitProvider);
 
     return ListView(
       padding: EdgeInsets.fromLTRB(

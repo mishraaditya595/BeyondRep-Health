@@ -22,6 +22,8 @@ import 'package:beyondrep/features/watch/widgets/live_watch_workout_card.dart';
 import 'package:beyondrep/features/watch/widgets/watch_workout_mirror_page.dart';
 import 'package:beyondrep/features/train/train_library_state.dart';
 import 'package:beyondrep/features/workouts/domain/workout_library_models.dart';
+import 'package:beyondrep/core/units/load_units.dart';
+import 'package:beyondrep/core/units/weight_unit_setting.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,8 +132,17 @@ String _activityState({int at = 0, String status = 'active'}) {
   return jsonEncode(json);
 }
 
+class _Pounds extends WeightUnitSetting {
+  @override
+  LoadUnit build() => LoadUnit.lb;
+}
+
 class _Harness {
-  _Harness(this.tester, {List<ExerciseRecord>? definitions}) {
+  _Harness(
+    this.tester, {
+    List<ExerciseRecord>? definitions,
+    bool pounds = false,
+  }) {
     api = FakeAuthApi()..sessionId = accountA;
     bound = FakeBoundAccountStore()..saved = accountA;
     auth = controller(api, bound);
@@ -142,6 +153,7 @@ class _Harness {
         watchLiveLinkProvider.overrideWithValue(link),
         watchMessageIdsProvider.overrideWithValue(_Ids()),
         wallClockProvider.overrideWithValue(() => _t0.add(elapsed)),
+        if (pounds) weightUnitProvider.overrideWith(_Pounds.new),
         if (definitions != null)
           trainLibraryProvider.overrideWith(
             (ref) async =>
@@ -324,6 +336,18 @@ void main() {
     expect(sent.set?['set_id'], _set2);
     await h.receive(_state(at: 2, applied: [sent.commandId]));
     expect(find.text('Saving…'), findsNothing);
+    await h.close();
+  });
+
+  testWidgets('in pounds an empty set is logged in lb', (tester) async {
+    final h = _Harness(tester, pounds: true);
+    await h.pump();
+    await h.receive(_state());
+    await tester.enterText(find.byKey(const ValueKey('weight-$_set2')), '135');
+    await tester.enterText(find.byKey(const ValueKey('reps-$_set2')), '5');
+    await tester.tap(find.byTooltip('Save set 2'));
+    await tester.pump();
+    expect(h.commands.single.set?['input_unit'], 'lb');
     await h.close();
   });
 

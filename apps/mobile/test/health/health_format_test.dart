@@ -1,5 +1,6 @@
 import 'package:beyondrep/core/design/charts/trend_label.dart';
 import 'package:beyondrep/core/design/stats.dart';
+import 'package:beyondrep/core/units/load_units.dart';
 import 'package:beyondrep/features/health/data/health_reader.dart';
 import 'package:beyondrep/features/health/domain/trend.dart';
 import 'package:beyondrep/features/health/health_format.dart';
@@ -73,6 +74,14 @@ void main() {
         since: DateTime(2026, 11, 22),
       ),
       '0.9 kg since 22 Nov',
+    );
+    expect(
+      formatTrend(
+        TrendMetric.weight,
+        r(TrendDirection.down, TrendTone.neutral, -2),
+        weightUnit: LoadUnit.lb,
+      ),
+      '2.0 lb in 30 days',
     );
     expect(
       formatTrend(

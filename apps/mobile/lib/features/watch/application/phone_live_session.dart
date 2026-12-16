@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock.dart';
 import '../../../core/ids/uuid_factory.dart';
 import '../../../core/units/load_units.dart';
+import '../../../core/units/weight_unit_setting.dart';
 import '../../account/account_auth_provider.dart';
 import '../../programs/application/program_providers.dart';
 import '../../progress/workout_history_state.dart';
@@ -105,6 +106,7 @@ SessionState buildPhoneSessionState({
   List<({String commandId, String reason})> rejectedCommands = const [],
   String? endReason,
   OutdoorLiveState? outdoor,
+  LoadUnit unloadedUnit = LoadUnit.kg,
 }) {
   final session = view.session;
   final activity = session.activity;
@@ -228,20 +230,28 @@ SessionState buildPhoneSessionState({
           'kind': isTimed(e, byExercise[e.uuid]!) ? 'duration' : 'reps',
           'sets': [
             for (final s in byExercise[e.uuid]!.take(300))
-              _setJson(s, e.restSeconds),
+              _setJson(s, e.restSeconds, unloadedUnit),
           ],
         },
     ],
   );
 }
 
-Map<String, Object?> _setJson(WorkoutSetRecord s, int? exerciseRest) {
+/// A set with no load yet goes in [unloadedUnit] (the Weight unit setting,
+/// ADR-0028), so a watch typing its weight starts in that unit.
+Map<String, Object?> _setJson(
+  WorkoutSetRecord s,
+  int? exerciseRest,
+  LoadUnit unloadedUnit,
+) {
   final status = switch (s.status) {
     WorkoutSetStatus.completed => 'completed',
     WorkoutSetStatus.skipped => 'skipped',
     _ => 'planned',
   };
-  final unit = s.inputUnit == LoadUnit.lb ? 'lb' : 'kg';
+  final unit = (s.loadGrams == null ? unloadedUnit : s.inputUnit) == LoadUnit.lb
+      ? 'lb'
+      : 'kg';
   return {
     'set_id': s.uuid,
     'position': s.position,
@@ -613,6 +623,7 @@ class PhoneLiveSessionController extends Notifier<PhoneLiveSessionState> {
       appliedCommandIds: List.unmodifiable(_applied),
       rejectedCommands: List.unmodifiable(_rejected),
       endReason: endReason,
+      unloadedUnit: ref.read(weightUnitProvider),
     );
     return jsonEncode(state.toJson());
   }

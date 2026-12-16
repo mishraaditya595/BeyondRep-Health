@@ -1,6 +1,8 @@
 import '../../../core/design/charts/sleep_stages.dart';
 import '../../../core/design/metric_colors.dart';
+import '../../../core/units/load_units.dart';
 import '../application/health_overview.dart';
+import '../application/body_weight_unit.dart';
 import '../domain/metric_explanations.dart';
 import '../domain/trend.dart';
 import '../health_format.dart';
@@ -169,29 +171,38 @@ TodayTile _restingHrData(
   );
 }
 
-TodayTile weightTile(HealthOverview o) {
+TodayTile weightTile(HealthOverview o, {LoadUnit unit = LoadUnit.kg}) {
   TodayTile gap(MetricGap g) =>
       _gapTile('Weight', NsMetric.body, g, 'No weight in 30 days');
   return switch (o.body) {
     SectionGap(gap: final g) => gap(g),
-    SectionData(value: BodyOverview(weight: final weight?) && final body) => (
-      label: 'Weight',
-      metric: NsMetric.body,
-      when: weight.day == _dayOf(o.readAt)
-          ? 'Today'
-          : formatHealthDate(weight.day),
-      value: weight.value.toStringAsFixed(1),
-      unit: 'kg',
-      caption: switch (body.weightVsMonth) {
-        final trend? => _sentence(
-          formatTrendSpoken(TrendMetric.weight, trend, since: body.weightSince),
-        ),
-        null => 'No change data yet',
-      },
-      gap: null,
-      route: '/health/body',
-      picture: null,
-    ),
+    SectionData(value: BodyOverview(weight: _?) && final kgBody) => () {
+      final body = bodyIn(kgBody, unit);
+      final weight = body.weight!;
+      return (
+        label: 'Weight',
+        metric: NsMetric.body,
+        when: weight.day == _dayOf(o.readAt)
+            ? 'Today'
+            : formatHealthDate(weight.day),
+        value: weight.value.toStringAsFixed(1),
+        unit: weightUnitLabel(unit),
+        caption: switch (body.weightVsMonth) {
+          final trend? => _sentence(
+            formatTrendSpoken(
+              TrendMetric.weight,
+              trend,
+              since: body.weightSince,
+              weightUnit: unit,
+            ),
+          ),
+          null => 'No change data yet',
+        },
+        gap: null,
+        route: '/health/body',
+        picture: null,
+      );
+    }(),
     SectionData(value: BodyOverview(weightGap: final g?)) => gap(g),
     SectionData() => gap(MetricGap.noData),
   };

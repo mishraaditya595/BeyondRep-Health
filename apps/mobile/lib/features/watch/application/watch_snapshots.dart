@@ -99,19 +99,8 @@ Ack buildAck({
   reason: reason,
 );
 
-/// `kg` or `lb`: the unit of the latest completed set, `kg` without history.
-/// There is no separate unit setting; each set keeps the unit it was logged in.
-String watchLoadUnit(List<WorkoutSessionRecord> sessions) {
-  final newestFirst = [...sessions]
-    ..sort((a, b) => _doneAt(b).compareTo(_doneAt(a)));
-  for (final s in newestFirst) {
-    for (final set in s.sets.reversed) {
-      if (set.inputUnit == LoadUnit.lb) return 'lb';
-      if (set.inputUnit == LoadUnit.kg) return 'kg';
-    }
-  }
-  return 'kg';
-}
+/// `kg` or `lb`: the Weight unit setting (ADR-0028), for watches and widgets.
+String watchLoadUnit(LoadUnit chosen) => chosen == LoadUnit.lb ? 'lb' : 'kg';
 
 DateTime _doneAt(WorkoutSessionRecord s) => s.completedAtUtc ?? s.startedAtUtc;
 

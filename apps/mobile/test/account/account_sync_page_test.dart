@@ -8,6 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/inputs.dart';
+import 'package:beyondrep/core/units/load_units.dart';
+import 'package:beyondrep/core/units/weight_unit_setting.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/core/design/section.dart';
 import 'package:beyondrep/features/account/account_auth_provider.dart';
@@ -41,6 +44,17 @@ class _FakeRestAlerts extends RestAlertChannel {
   Future<bool> exactAlarmsAllowed() async => allowed;
   @override
   Future<void> openExactAlarmSettings() async => openedSettings++;
+}
+
+class _RecordingUnit extends WeightUnitSetting {
+  final calls = <LoadUnit>[];
+  @override
+  LoadUnit build() => LoadUnit.kg;
+  @override
+  Future<void> choose(LoadUnit unit) async {
+    calls.add(unit);
+    state = unit;
+  }
 }
 
 class _RecordingVibration extends RestVibrationSetting {
@@ -399,6 +413,11 @@ void main() {
       find.textContaining('workouts and backed-up programs currently in'),
       findsOneWidget,
     );
+    await tester.scrollUntilVisible(
+      find.textContaining('cloud history, including backed-up programs'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(
       find.textContaining('cloud history, including backed-up programs'),
       findsOneWidget,
@@ -430,6 +449,11 @@ void main() {
       ),
     );
     expect(find.text('Waiting for the watch'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Cloud session ready'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(
       tester.getTopLeft(find.text('Apple Watch')).dy,
       lessThan(tester.getTopLeft(find.text('Cloud session ready')).dy),
@@ -956,5 +980,23 @@ void main() {
       expect(find.text('Allow'), findsNothing);
       debugDefaultTargetPlatformOverride = null;
     });
+  });
+
+  testWidgets('Weight unit dropdown saves pounds', (tester) async {
+    final setting = _RecordingUnit();
+    await pumpPage(
+      tester,
+      null,
+      extra: [weightUnitProvider.overrideWith(() => setting)],
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Weight unit'), findsOneWidget);
+    expect(find.text('Kilograms (kg)'), findsOneWidget);
+    await tester.tap(find.byType(NsDropdown<LoadUnit>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pounds (lb)').last);
+    await tester.pumpAndSettle();
+    expect(setting.calls, [LoadUnit.lb]);
+    expect(find.text('Pounds (lb)'), findsOneWidget);
   });
 }

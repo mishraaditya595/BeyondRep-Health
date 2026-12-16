@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../core/units/load_units.dart';
 import '../../health/application/health_overview.dart';
 import '../../health/domain/daily_series.dart';
 import '../../health/domain/readiness.dart';
@@ -67,8 +68,9 @@ WidgetSnapshot buildWidgetSnapshot({
   required HealthOverview? overview,
   required bool healthStale,
   int maxBytes = widgetSnapshotMaxBytes,
+  LoadUnit loadUnit = LoadUnit.kg,
 }) {
-  final unit = watchLoadUnit(history.sessions);
+  final unit = watchLoadUnit(loadUnit);
 
   final activeTitle = active == null ? null : _title(active.title, 60);
   final activeSession = active == null || activeTitle == null
@@ -344,7 +346,9 @@ WidgetHealth? _health(
     final w = value.weight;
     if (w != null && w.value.isFinite && w.value >= 20 && w.value <= 400) {
       body = WidgetBody(
-        weightKg: (w.value * 10).roundToDouble() / 10,
+        // Grams, not 0.1 kg: a weight typed in pounds converts back to the
+        // same pounds on the widget (ADR-0028).
+        weightKg: (w.value * 1000).roundToDouble() / 1000,
         measuredLocalDate: _localDate(dayOf(w.day)),
       );
     }

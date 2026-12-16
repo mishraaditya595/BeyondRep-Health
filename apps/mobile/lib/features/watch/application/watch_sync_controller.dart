@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/ids/uuid_factory.dart';
+import '../../../core/units/weight_unit_setting.dart';
 import '../../account/account_auth_controller.dart';
 import '../../account/account_auth_provider.dart';
 import '../../health/application/health_overview.dart';
@@ -115,6 +116,7 @@ class WatchSyncController {
     _ref.listen(completedWorkoutHistoryProvider, (_, _) => _schedule());
     _ref.listen(muscleRecoveryProvider, (_, _) => _schedule());
     _ref.listen(localNowProvider, (_, _) => _schedule());
+    _ref.listen(weightUnitProvider, (_, _) => _schedule());
     _stateChanges = _link.watchStateChanges.listen((_) {
       // The watch may be new or may only now be reachable: send everything.
       _lastSignature = null;
@@ -380,7 +382,7 @@ class WatchSyncController {
       final overview = _ref.read(healthOverviewProvider).value;
       final binding = buildAccountBinding(
         accountKey: key,
-        unit: watchLoadUnit(sessions),
+        unit: watchLoadUnit(_ref.read(weightUnitProvider)),
         messageId: _ids.newId(),
         nowUtc: nowUtc,
       );
@@ -416,7 +418,7 @@ class WatchSyncController {
                 history,
                 routine,
                 localNow,
-                watchLoadUnit(sessions),
+                watchLoadUnit(_ref.read(weightUnitProvider)),
               ),
               recovery: buildWidgetRecovery(_ref.read(muscleRecoveryProvider)),
               next: buildWidgetNextWorkout(routine, library.exercises),

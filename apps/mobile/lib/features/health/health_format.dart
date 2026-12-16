@@ -1,6 +1,7 @@
 import '../../core/design/charts/trend_label.dart';
 import '../../core/design/stats.dart';
 import '../../core/formats.dart';
+import '../../core/units/load_units.dart';
 import 'data/health_reader.dart';
 import 'domain/trend.dart';
 
@@ -63,7 +64,13 @@ String formatCount(double v) => _grouped(v.round());
 /// Size of the change plus what it is compared with, without the arrow
 /// ([NsTrendLabel] adds it): `36m vs 7-day avg`, `3 bpm this month · better`.
 /// [since] replaces a weight's "in 30 days" with the compared reading's date.
-String formatTrend(TrendMetric metric, TrendResult trend, {DateTime? since}) {
+/// A weight change is already in [weightUnit] (see `bodyIn`).
+String formatTrend(
+  TrendMetric metric,
+  TrendResult trend, {
+  DateTime? since,
+  LoadUnit weightUnit = LoadUnit.kg,
+}) {
   final d = trend.delta.abs();
   if (trend.direction == TrendDirection.flat) {
     if (since != null) return 'steady since ${_date(since)}';
@@ -84,7 +91,8 @@ String formatTrend(TrendMetric metric, TrendResult trend, {DateTime? since}) {
     TrendMetric.vo2Max => d.toStringAsFixed(1),
     TrendMetric.steps => _grouped(d.round()),
     TrendMetric.activeEnergy => '${d.round()} kcal',
-    TrendMetric.weight => '${d.toStringAsFixed(1)} kg',
+    TrendMetric.weight =>
+      '${d.toStringAsFixed(1)} ${weightUnit == LoadUnit.lb ? 'lb' : 'kg'}',
     TrendMetric.bodyFat => '${d.toStringAsFixed(1)}%',
     TrendMetric.sleepScore || TrendMetric.readiness => '${d.round()}',
   };
@@ -110,13 +118,14 @@ String formatTrendSpoken(
   TrendMetric metric,
   TrendResult trend, {
   DateTime? since,
+  LoadUnit weightUnit = LoadUnit.kg,
 }) {
   final word = switch (trend.direction) {
     TrendDirection.up => 'up',
     TrendDirection.down => 'down',
     TrendDirection.flat => 'no change,',
   };
-  return '$word ${formatTrend(metric, trend, since: since)}';
+  return '$word ${formatTrend(metric, trend, since: since, weightUnit: weightUnit)}';
 }
 
 /// The kit's arrow and colour for a domain trend.
@@ -139,12 +148,13 @@ NsTrendLabel healthTrendLabel(
   TrendMetric metric,
   TrendResult trend, {
   DateTime? since,
+  LoadUnit weightUnit = LoadUnit.kg,
 }) {
   final t = nsTrendOf(trend);
   return NsTrendLabel(
     direction: t.direction,
     tone: t.tone,
-    text: formatTrend(metric, trend, since: since),
+    text: formatTrend(metric, trend, since: since, weightUnit: weightUnit),
   );
 }
 

@@ -3,16 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/dialogs.dart';
 import '../../../core/design/inputs.dart';
+import '../../../core/units/load_units.dart';
+import '../../../core/units/weight_unit_setting.dart';
 import '../application/health_overview.dart';
 import '../application/weight_logger.dart';
 import '../data/health_weight_writer.dart';
+import '../application/body_weight_unit.dart';
+import '../domain/weight_entry.dart';
 
 String _storeName(bool ios) => ios ? 'Apple Health' : 'Health Connect';
+
+/// `20`, `44.1`.
+String _trim(double v) =>
+    v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
 
 /// Opens the Log weight sheet. A saved weight shows "Saved to ..." with Undo
 /// on the page's messenger, so the message outlives the sheet.
 Future<void> showLogWeightSheet(BuildContext context, WidgetRef ref) async {
   final logger = ref.read(weightLoggerProvider);
+  final unit = ref.read(weightUnitProvider);
   final messenger = nsMessengerOf(context);
   final section = ref.read(healthOverviewProvider).value?.body;
   final latest = switch (section) {
@@ -26,7 +35,8 @@ Future<void> showLogWeightSheet(BuildContext context, WidgetRef ref) async {
     enableDrag: false,
     builder: (_) => _LogWeightSheet(
       logger: logger,
-      initial: latest?.toStringAsFixed(1) ?? '',
+      unit: unit,
+      initial: latest == null ? '' : weightIn(latest, unit).toStringAsFixed(1),
     ),
   );
   if (saved == null) return;
@@ -48,9 +58,14 @@ Future<void> showLogWeightSheet(BuildContext context, WidgetRef ref) async {
 }
 
 class _LogWeightSheet extends StatefulWidget {
-  const _LogWeightSheet({required this.logger, required this.initial});
+  const _LogWeightSheet({
+    required this.logger,
+    required this.unit,
+    required this.initial,
+  });
 
   final WeightLogger logger;
+  final LoadUnit unit;
   final String initial;
 
   @override
@@ -84,7 +99,10 @@ class _LogWeightSheetState extends State<_LogWeightSheet> {
       _error = null;
       _denied = false;
     });
-    final result = await widget.logger.save(_controller.text);
+    final result = await widget.logger.save(
+      _controller.text,
+      unit: widget.unit,
+    );
     if (!mounted) return;
     final store = _storeName(widget.logger.isIos);
     switch (result) {
@@ -92,7 +110,13 @@ class _LogWeightSheetState extends State<_LogWeightSheet> {
         Navigator.of(context).pop(saved);
         return;
       case WeightInvalid():
-        _error = 'Enter a weight between 20 and 400 kg';
+        final u = widget.unit;
+        // The kg limits in u, rounded inward so both ends are accepted.
+        final low = (weightIn(minWeightKg, u) * 10).ceil() / 10;
+        final high = (weightIn(maxWeightKg, u) * 10).floor() / 10;
+        _error =
+            'Enter a weight between ${_trim(low)} and ${_trim(high)} '
+            '${weightUnitLabel(u)}';
       case WeightDenied():
         _error = widget.logger.isIos
             ? 'Allow BeyondRep to write weight in the Health app: '
@@ -128,7 +152,7 @@ class _LogWeightSheetState extends State<_LogWeightSheet> {
           const SizedBox(height: 16),
           NsTextField(
             controller: _controller,
-            label: 'Weight (kg)',
+            label: 'Weight (${weightUnitLabel(widget.unit)})',
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onSubmitted: (_) => _save(),

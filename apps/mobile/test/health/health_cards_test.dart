@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:beyondrep/app/beyondrep_app.dart';
 import 'package:beyondrep/app/floating_nav_bar.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/units/load_units.dart';
+import 'package:beyondrep/core/units/weight_unit_setting.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/charts/bar_series.dart';
 import 'package:beyondrep/core/design/charts/line_chart.dart';
@@ -50,6 +52,11 @@ Color? unitColor(WidgetTester tester, String plain) {
 HealthConnected summary(HealthPlatformKind platform) =>
     HealthConnected(readAt: clock, platform: platform);
 
+class _Pounds extends WeightUnitSetting {
+  @override
+  LoadUnit build() => LoadUnit.lb;
+}
+
 Future<FakeHealthOverviewController> pumpHealth(
   WidgetTester tester,
   HealthOverview? value, {
@@ -62,6 +69,7 @@ Future<FakeHealthOverviewController> pumpHealth(
   FakeHealthSummaryController? summaryController,
   DateTime? now,
   bool use24h = false,
+  bool pounds = false,
 }) async {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
@@ -94,6 +102,7 @@ Future<FakeHealthOverviewController> pumpHealth(
         ),
         fakeHealthOverview(overview),
         healthClockProvider.overrideWithValue(() => now ?? clock),
+        if (pounds) weightUnitProvider.overrideWith(_Pounds.new),
       ],
       child: MaterialApp.router(
         theme: BeyondRepTheme.build(brightness),
@@ -775,6 +784,19 @@ void main() {
       find.bySemanticsLabel(RegExp(r'^Body: weight 78.4 kg')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Body shows weight in pounds when the setting is pounds', (
+    tester,
+  ) async {
+    await pumpHealth(tester, overview(), pounds: true);
+    expect(metricText('172.8\u2009lb'), findsOneWidget);
+    expect(find.text('▼ 2.0 lb in 30 days'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Body: weight 172.8 lb')),
+      findsOneWidget,
+    );
+    expect(metricText('17.2\u2009%'), findsOneWidget);
   });
 
   testWidgets('every card row has an About button', (tester) async {

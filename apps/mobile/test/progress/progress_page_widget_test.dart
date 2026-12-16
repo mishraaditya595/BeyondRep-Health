@@ -14,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
 import 'package:beyondrep/core/storage/objectbox_store_provider.dart';
+import 'package:beyondrep/core/units/load_units.dart';
+import 'package:beyondrep/core/units/weight_unit_setting.dart';
 import 'package:beyondrep/features/progress/progress_page.dart';
 import 'package:beyondrep/features/progress/workout_history_state.dart';
 import 'package:beyondrep/features/progress/data/objectbox_workout_history_repository.dart';
@@ -41,6 +43,11 @@ void tallView(WidgetTester tester, {double? width}) {
   view.physicalSize = Size(width ?? 800, 4200);
   addTearDown(view.resetPhysicalSize);
   addTearDown(view.resetDevicePixelRatio);
+}
+
+class _Pounds extends WeightUnitSetting {
+  @override
+  LoadUnit build() => LoadUnit.lb;
 }
 
 void main() {
@@ -206,6 +213,7 @@ void main() {
     WidgetTester tester,
     DateTime nowUtc, {
     Brightness brightness = Brightness.light,
+    bool pounds = false,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -215,6 +223,7 @@ void main() {
             _ImmediateHistoryRepository(store),
           ),
           progressNowProvider.overrideWithValue(nowUtc),
+          if (pounds) weightUnitProvider.overrideWith(_Pounds.new),
         ],
         child: MaterialApp.router(
           theme: BeyondRepTheme.build(brightness),
@@ -274,6 +283,28 @@ void main() {
     expect(find.text('Trends'), findsOneWidget);
     expect(find.text('Weekly'), findsOneWidget);
     expect(find.text('Training volume'), findsOneWidget);
+  });
+
+  testWidgets('totals show in kilograms by default', (tester) async {
+    tallView(tester);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12));
+    Finder unit(String u) =>
+        find.textContaining(RegExp('\\b$u\\b'), findRichText: true);
+    expect(unit('kg'), findsWidgets);
+    expect(unit('lb'), findsNothing);
+  });
+
+  testWidgets('totals show in pounds when the setting is pounds', (
+    tester,
+  ) async {
+    tallView(tester);
+    writeWorkout('wk', startedAtUtc: DateTime.utc(2026, 10, 22, 10));
+    await showProgressAt(tester, DateTime.utc(2026, 10, 24, 12), pounds: true);
+    Finder unit(String u) =>
+        find.textContaining(RegExp('\\b$u\\b'), findRichText: true);
+    expect(unit('lb'), findsWidgets);
+    expect(unit('kg'), findsNothing);
   });
 
   testWidgets('empty Progress has no Trends card', (tester) async {

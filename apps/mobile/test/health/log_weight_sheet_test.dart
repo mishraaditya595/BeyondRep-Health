@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/units/load_units.dart';
+import 'package:beyondrep/core/units/weight_unit_setting.dart';
 import 'package:beyondrep/features/health/application/health_overview.dart';
 import 'package:beyondrep/features/health/application/health_summary_controller.dart';
 import 'package:beyondrep/features/health/data/health_reader.dart';
@@ -27,6 +29,11 @@ class _GatedWriter extends FakeHealthWeightWriter {
   }
 }
 
+class _Pounds extends WeightUnitSetting {
+  @override
+  LoadUnit build() => LoadUnit.lb;
+}
+
 /// Lets a test remove the opener widget while the sheet is open.
 final _showOpener = ValueNotifier<bool>(true);
 
@@ -45,6 +52,7 @@ Future<FakeHealthWeightWriter> _pump(
   double textScale = 1,
   Brightness brightness = Brightness.light,
   FakeHealthReader? reader,
+  bool pounds = false,
 }) async {
   final fake = writer ?? FakeHealthWeightWriter();
   _showOpener.value = true;
@@ -58,6 +66,7 @@ Future<FakeHealthWeightWriter> _pump(
         healthWeightWriterProvider.overrideWithValue(fake),
         healthReaderProvider.overrideWithValue(reader ?? FakeHealthReader()),
         healthOwnerIdProvider.overrideWithValue('synthetic-owner'),
+        if (pounds) weightUnitProvider.overrideWith(_Pounds.new),
         fakeHealthOverview(
           FakeHealthOverviewController(
             overview(
@@ -130,6 +139,30 @@ void main() {
     expect(find.text('Log weight'), findsOneWidget);
     expect(find.text('Weight (kg)'), findsOneWidget);
     expect(_fieldText(tester), '72.4');
+  });
+
+  testWidgets('in pounds the sheet asks for lb and saves kg', (tester) async {
+    final writer = await _pump(tester, latestKg: 72.4, pounds: true);
+    await _open(tester);
+    expect(find.text('Weight (lb)'), findsOneWidget);
+    expect(_fieldText(tester), '159.6');
+    await _type(tester, '180');
+    await _save(tester);
+    expect(writer.writes.single.kg, 81.647);
+  });
+
+  testWidgets('in pounds an out of range weight names the lb range', (
+    tester,
+  ) async {
+    final writer = await _pump(tester, latestKg: null, pounds: true);
+    await _open(tester);
+    await _type(tester, '30');
+    await _save(tester);
+    expect(writer.writes, isEmpty);
+    expect(
+      find.text('Enter a weight between 44.1 and 881.8 lb'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the prefilled weight is selected so typing replaces it', (

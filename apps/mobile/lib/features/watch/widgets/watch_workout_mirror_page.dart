@@ -15,6 +15,7 @@ import '../../../core/design/metric_value.dart';
 import '../../../core/design/page_header.dart';
 import '../../../core/design/status_line.dart';
 import '../../../core/units/load_units.dart';
+import '../../../core/units/weight_unit_setting.dart';
 import '../../train/active_workout_page.dart' show AddSetButton, SetEditorTile;
 import '../../train/active_workout_state.dart' show activeWorkoutProvider;
 import '../../train/train_library_state.dart' show trainLibraryProvider;
@@ -665,7 +666,7 @@ bool _nonTraining(
         exercise.sets.isNotEmpty &&
         exercise.sets.every((s) => s.isWarmup));
 
-class _ExerciseCard extends StatelessWidget {
+class _ExerciseCard extends ConsumerWidget {
   const _ExerciseCard({
     required this.exercise,
     required this.workout,
@@ -714,7 +715,7 @@ class _ExerciseCard extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final done = exercise.sets.where((s) => s.isCompleted).length;
     var working = firstWorkingNumber - 1;
@@ -755,6 +756,7 @@ class _ExerciseCard extends StatelessWidget {
                 child: SetEditorTile(
                   key: ValueKey(set.setId),
                   record: _record(set),
+                  preferredUnit: ref.watch(weightUnitProvider),
                   number: numbers[set.setId],
                   enabled: enabled,
                   timed: nonTraining || exercise.isTimed,

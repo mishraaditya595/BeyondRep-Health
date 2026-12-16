@@ -4,6 +4,8 @@ import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/metric_colors.dart';
 import '../../../core/design/charts/line_chart.dart';
 import '../../../core/design/metric_value.dart';
+import '../../../core/units/load_units.dart';
+import '../application/body_weight_unit.dart';
 import '../application/health_overview.dart';
 import '../data/health_reader.dart';
 import '../domain/metric_explanations.dart';
@@ -26,6 +28,7 @@ class BodyCard extends StatelessWidget {
     this.onTap,
     this.onAllowMore,
     this.onLogWeight,
+    this.weightUnit = LoadUnit.kg,
     super.key,
   });
 
@@ -39,6 +42,9 @@ class BodyCard extends StatelessWidget {
 
   /// Shows the Log weight button under the card when set.
   final VoidCallback? onLogWeight;
+
+  /// The Weight unit setting (ADR-0028); body fat stays a percentage.
+  final LoadUnit weightUnit;
 
   Widget? get _logWeight => onLogWeight == null
       ? null
@@ -68,7 +74,11 @@ class BodyCard extends StatelessWidget {
         ],
       );
     }
-    final value = (section as SectionData<BodyOverview>).value;
+    final value = bodyIn(
+      (section as SectionData<BodyOverview>).value,
+      weightUnit,
+    );
+    final unit = weightUnitLabel(weightUnit);
     final theme = Theme.of(context);
     final weight = value.weight;
     final weightText = weight?.value.toStringAsFixed(1);
@@ -91,8 +101,8 @@ class BodyCard extends StatelessWidget {
       if (weight == null)
         'Body: $weightNone.'
       else
-        'Body: weight $weightText kg, ${formatHealthDate(weight.day)}'
-            '${trend == null ? '' : ', ${formatTrendSpoken(TrendMetric.weight, trend, since: value.weightSince)}'}.',
+        'Body: weight $weightText $unit, ${formatHealthDate(weight.day)}'
+            '${trend == null ? '' : ', ${formatTrendSpoken(TrendMetric.weight, trend, since: value.weightSince, weightUnit: weightUnit)}'}.',
       if (fatText != null) '$fatText.',
     ].join(' ');
     return HealthCardFrame(
@@ -108,7 +118,7 @@ class BodyCard extends StatelessWidget {
           MetricKey.weight,
           platform: platform,
           usual: usualFrom(value.weightDaily, today, reading: weight),
-          unit: 'kg',
+          unit: unit,
         ),
         if (fatText != null)
           metricInfoButton(context, MetricKey.bodyFat, platform: platform),
@@ -124,14 +134,19 @@ class BodyCard extends StatelessWidget {
         Row(
           children: [
             Flexible(
-              child: HealthValue(weightText, unit: 'kg', metric: NsMetric.body),
+              child: HealthValue(weightText, unit: unit, metric: NsMetric.body),
             ),
             const HealthInfoAnchor(index: 0),
           ],
         ),
         if (weight == null) HealthCaption(weightNone),
         if (trend != null)
-          healthTrendLabel(TrendMetric.weight, trend, since: value.weightSince),
+          healthTrendLabel(
+            TrendMetric.weight,
+            trend,
+            since: value.weightSince,
+            weightUnit: weightUnit,
+          ),
         if (value.weightDaily.length > 1) ...[
           const SizedBox(height: 8),
           LayoutBuilder(
