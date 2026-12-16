@@ -483,14 +483,8 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage>
                 const SectionHeading('Your data'),
                 const SizedBox(height: 8),
                 const Text(
-                  'Completed phone workouts (including sets, loads, exercise '
-                  'labels and timestamps) and your programs (their workouts '
-                  'and exercises) can be backed up automatically. '
-                  'Unfinished sessions and preferences stay '
-                  'on this device, as does which program is active. Readings from Apple Health or Health '
-                  'Connect are read on this device when shown and are never '
-                  'saved or backed up by BeyondRep. Signing out never deletes '
-                  'either local or cloud records.',
+                  'Finished workouts and your programs are backed up to your '
+                  'account. Health readings are never stored or backed up.',
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
@@ -506,11 +500,8 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage>
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Exports include completed phone workouts and backed-up '
-                  'programs currently in your cloud account. Pending local '
-                  'changes, unfinished sessions and HealthKit/Health Connect '
-                  'data are excluded. Choose the destination in the system '
-                  'document picker; treat the file as private.',
+                  'Exports finished workouts and backed-up programs. Keep the '
+                  'file private.',
                 ),
                 const SizedBox(height: 10),
                 const Text(
