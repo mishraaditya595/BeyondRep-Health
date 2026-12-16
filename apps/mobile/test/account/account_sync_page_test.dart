@@ -405,12 +405,12 @@ void main() {
   ) async {
     await pumpPage(tester, null);
     await tester.scrollUntilVisible(
-      find.textContaining('Exports include completed phone workouts and '),
+      find.textContaining('Exports finished workouts and '),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     expect(
-      find.textContaining('workouts and backed-up programs currently in'),
+      find.textContaining('and backed-up programs. Keep the file private'),
       findsOneWidget,
     );
     await tester.scrollUntilVisible(
@@ -696,17 +696,11 @@ void main() {
         ),
       ),
     );
-    final scope = find.textContaining('Completed phone workouts');
+    final scope = find.textContaining('Finished workouts and your programs');
     await tester.scrollUntilVisible(scope, 160);
     final copy = tester.widget<Text>(scope).data!;
     expect(copy, isNot(contains('not integrated')));
-    expect(
-      copy,
-      contains(
-        'Readings from Apple Health or Health Connect are read on this '
-        'device when shown and are never saved or backed up by BeyondRep.',
-      ),
-    );
+    expect(copy, contains('Health readings are never stored or backed up.'));
   });
 
   testWidgets('secure binding clear failure keeps account and shows message', (
