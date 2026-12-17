@@ -19,4 +19,4 @@ The app looks calm but plain. The owner wants a more distinctive look from two s
 
 - UI only: no Supabase, Codemagic or store step, and no deploy order.
 - Blur costs frame time on low-end Android. Device checks in `docs/RELEASE.md` decide whether `blurEnabled` defaults off there.
-- Status: kit implemented in source (PR 1); screens follow in later PRs.
+- Status: implemented in source (kit, glass tab bar, sheets, rest bar and logger stats strip, dot numbers, dot muscle map; #218 stages 1 to 5). Not released or device-verified. The Energy hero is not on glass: nothing scrolls behind it. Combined device gate: [RELEASE.md](../RELEASE.md#glass-and-dot-matrix-combined-device-gate-adr-0029-218-none-run).
