@@ -1,4 +1,4 @@
-name: WatchOS standalone build proof (manual)
+name: iOS and watchOS builds
 
 # Runs on every PR so the `watch` and `ios-with-watch` checks can be required
 # in branch rules. On PRs each macOS job is skipped (which counts as passing)
