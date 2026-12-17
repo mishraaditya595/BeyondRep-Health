@@ -1,12 +1,16 @@
-name: WatchOS standalone build proof (manual)
+name: iOS and watchOS builds
 
-# Runs on every PR so the `watch` check can be required in branch rules.
-# The macOS job is skipped (which counts as passing) only when path detection
-# succeeded and found no change under apps/watch_os/, apps/mobile/ios/Packages/, contracts/ or this workflow. A manual
-# run, or failed detection, runs the full build (fail closed).
+# Runs on every PR so the `watch` and `ios-with-watch` checks can be required
+# in branch rules. On PRs each macOS job is skipped (which counts as passing)
+# only when path detection succeeded and found no change in its paths below.
+# A manual run, a push to main, or failed detection runs both builds in full
+# (fail closed). The push run catches Dart changes that break the iOS build,
+# without a macOS job on every Dart-only PR.
 on:
   workflow_dispatch:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -40,6 +44,8 @@ jobs:
             ios:
               - "apps/watch_os/**"
               - "apps/mobile/ios/**"
+              - "apps/mobile/pubspec.yaml"
+              - "apps/mobile/pubspec.lock"
               - "contracts/**"
               - ".github/workflows/watchos_smoke.yml"
 

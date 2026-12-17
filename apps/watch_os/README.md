@@ -25,7 +25,7 @@ The generated `BeyondRepWatch.xcodeproj` from this standalone spec is only a com
 swift test --package-path apps/watch_os/Packages/BeyondRepWatchCore   # macOS
 ```
 
-CI runs this in the `WatchOS standalone build proof` workflow before the Xcode build. The package's source files are compiled directly into the watch app target (as part of the app module, not as a linked package), so app code guards `import BeyondRepWatchCore` with `#if canImport`.
+CI runs this in the `iOS and watchOS builds` workflow before the Xcode build. The package's source files are compiled directly into the watch app target (as part of the app module, not as a linked package), so app code guards `import BeyondRepWatchCore` with `#if canImport`.
 
 ## Planned modules
 
