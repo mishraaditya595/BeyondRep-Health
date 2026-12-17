@@ -340,6 +340,19 @@ extension BeyondRepThemeData on ThemeData {
       ? BeyondRepPalette.accentSoftDark
       : BeyondRepPalette.accentSoftLight;
 
+  /// Frosted glass fill (copper-tinted surface), its thin border and the
+  /// unlit dot of a dot-matrix number.
+  Color get glassTintColor => Color.alphaBlend(
+    colorScheme.primary.withValues(alpha: .07),
+    colorScheme.surface.withValues(
+      alpha: brightness == Brightness.dark ? .62 : .72,
+    ),
+  );
+  Color get glassBorderColor => colorScheme.onSurface.withValues(
+    alpha: brightness == Brightness.dark ? .14 : .10,
+  );
+  Color get dotOffColor => colorScheme.onSurface.withValues(alpha: .10);
+
   /// Inline bold span.
   TextStyle get strongSpan => const TextStyle(fontWeight: FontWeight.w700);
 
