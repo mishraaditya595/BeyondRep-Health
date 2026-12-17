@@ -9,6 +9,8 @@
 #
 # Editing the PR description re-runs the check. After a PR this one depends
 # on merges, edit the description or re-run the check to clear it.
+# The maintainer-approved label covers the commits that were reviewed: after
+# a new push, remove it and add it again.
 name: PR merge guards
 
 on:

@@ -21,6 +21,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 
 APPROVAL_LABEL = "maintainer-approved"
@@ -43,7 +44,8 @@ RESTRICTED_FILES = (
 RESTRICTED_NAMES = ("AGENTS.md", "CLAUDE.md")
 
 _PHRASE = re.compile(r"depends\s+on|merge\s+after", re.IGNORECASE)
-_NUMBER = re.compile(r"#(\d+)\b")
+# Skips cross-repo references such as other-repo#5.
+_NUMBER = re.compile(r"(?<![\w/.-])#(\d+)\b")
 
 
 def parse_dependencies(body: str | None) -> list[int]:
@@ -77,6 +79,12 @@ def evaluate(event: dict, pr_state, pr_files) -> list[str]:
         if number == pr["number"]:
             continue
         state = pr_state(number)
+        if state is None:
+            problems.append(
+                f"#{number} is not a pull request in this repo. "
+                "Update the Merge order line in the description."
+            )
+            continue
         if state.get("merged"):
             continue
         if state.get("state") == "closed":
@@ -91,9 +99,17 @@ def evaluate(event: dict, pr_state, pr_files) -> list[str]:
         pr["head"]["repo"]["full_name"] != pr["base"]["repo"]["full_name"]
     )
     labels = {label["name"] for label in pr.get("labels", [])}
-    if is_fork and APPROVAL_LABEL not in labels:
+    # The label covers the commits a maintainer reviewed, not ones pushed later.
+    approved = APPROVAL_LABEL in labels and event.get("action") != "synchronize"
+    if is_fork and not approved:
         hits = restricted_paths(pr_files())
-        if hits:
+        if hits and APPROVAL_LABEL in labels:
+            problems.append(
+                "New commits were pushed after this fork PR was approved, and it changes "
+                f"restricted areas. After reviewing them, remove the `{APPROVAL_LABEL}` "
+                "label and add it again."
+            )
+        elif hits:
             listed = ", ".join(hits[:20]) + (" and more" if len(hits) > 20 else "")
             problems.append(
                 "This PR comes from a fork and changes restricted areas: "
@@ -101,6 +117,11 @@ def evaluate(event: dict, pr_state, pr_files) -> list[str]:
                 f"`{APPROVAL_LABEL}` label."
             )
     return problems
+
+
+def escape_data(text: str) -> str:
+    """Escape text for the message part of a ::workflow command::."""
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
 def _api(path: str):
@@ -122,8 +143,13 @@ def main() -> int:
     repo = event["repository"]["full_name"]
     number = event["pull_request"]["number"]
 
-    def pr_state(n: int) -> dict:
-        return _api(f"/repos/{repo}/pulls/{n}")
+    def pr_state(n: int) -> dict | None:
+        try:
+            return _api(f"/repos/{repo}/pulls/{n}")
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return None
+            raise
 
     def pr_files() -> list[str]:
         files: list[str] = []
@@ -137,12 +163,13 @@ def main() -> int:
 
     problems = evaluate(event, pr_state, pr_files)
     for problem in problems:
-        print(f"::error title=Merge guard::{problem}")
+        print(f"::error title=Merge guard::{escape_data(problem)}")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as handle:
             if problems:
-                handle.write("## Merge guards\n\n" + "\n".join(f"- {p}" for p in problems) + "\n")
+                safe = [p.replace("\r", " ").replace("\n", " ") for p in problems]
+                handle.write("## Merge guards\n\n" + "\n".join(f"- {p}" for p in safe) + "\n")
             else:
                 handle.write("## Merge guards\n\nNo open dependencies and no unapproved restricted changes.\n")
     return 1 if problems else 0

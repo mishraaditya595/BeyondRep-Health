@@ -153,5 +153,43 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(self.doc["jobs"]["merge-guards"]["name"], "merge-guards")
 
 
+class ReviewFindingsTest(unittest.TestCase):
+    def _event(self, body="", fork=False, labels=(), action="opened"):
+        return {
+            "action": action,
+            "pull_request": {
+                "number": 300,
+                "body": body,
+                "labels": [{"name": n} for n in labels],
+                "head": {"repo": {"full_name": "someone/repo" if fork else "owner/repo"}},
+                "base": {"repo": {"full_name": "owner/repo"}},
+            },
+            "repository": {"full_name": "owner/repo"},
+        }
+
+    def test_cross_repo_references_are_ignored(self):
+        body = "Depends on or must merge after: none, see northstar-health#5 and owner/repo#6"
+        self.assertEqual(guards.parse_dependencies(body), [])
+
+    def test_number_that_is_not_a_pull_request(self):
+        problems = guards.evaluate(
+            self._event("Depends on #83"), pr_state=lambda n: None, pr_files=lambda: []
+        )
+        self.assertEqual(len(problems), 1)
+        self.assertIn("#83 is not a pull request", problems[0])
+
+    def test_label_does_not_cover_new_commits(self):
+        problems = guards.evaluate(
+            self._event(fork=True, labels=[guards.APPROVAL_LABEL], action="synchronize"),
+            pr_state=None,
+            pr_files=lambda: ["supabase/x.sql"],
+        )
+        self.assertEqual(len(problems), 1)
+        self.assertIn("add it again", problems[0])
+
+    def test_annotation_text_is_escaped(self):
+        self.assertEqual(guards.escape_data("a%b\r\nc"), "a%25b%0D%0Ac")
+
+
 if __name__ == "__main__":
     unittest.main()
