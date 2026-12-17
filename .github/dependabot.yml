@@ -12,3 +12,84 @@ updates:
       github-actions:
         patterns:
           - "*"
+
+  # Flutter app packages (pubspec.yaml / pubspec.lock).
+  - package-ecosystem: pub
+    directory: "/apps/mobile"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 3
+    groups:
+      pub-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Website (package.json / package-lock.json).
+  - package-ecosystem: npm
+    directory: "/apps/website"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 3
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Android app Gradle build. The Android Gradle plugin and Kotlin versions
+  # have to stay in the range Flutter supports, so major bumps are left to
+  # Flutter upgrades.
+  - package-ecosystem: gradle
+    directory: "/apps/mobile/android"
+    ignore:
+      - dependency-name: "com.android.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.jetbrains.kotlin*"
+        update-types: ["version-update:semver-major"]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 3
+    groups:
+      android-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Wear OS app Gradle build.
+  - package-ecosystem: gradle
+    directory: "/apps/wear_os"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 3
+    groups:
+      wear-os-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Python packages used by the contract tests in CI.
+  - package-ecosystem: pip
+    directory: "/tool"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 2
+    groups:
+      pip:
+        patterns:
+          - "*"

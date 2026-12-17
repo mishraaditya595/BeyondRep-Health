@@ -1,0 +1,28 @@
+# Checks the packages a PR adds or changes against GitHub's advisory database
+# (it compares the dependency graph through the API, so no checkout is needed)
+# and fails on a known high or critical vulnerability. Runs on every PR with a
+# read-only token and no secrets, so fork PRs get the same check. A PR that
+# changes no lockfile or manifest passes in seconds, so this check is safe to
+# require in the branch rules.
+name: Dependency review
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    name: dependency-review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
