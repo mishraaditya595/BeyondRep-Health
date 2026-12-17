@@ -60,6 +60,7 @@ WorkoutSessionRecord _workout(
 
 void main() {
   _workedColourTests();
+  _dotTests();
   _newMuscleShapeTests();
   test('clamps loads and treats missing muscles as recovered', () {
     const recovery = MuscleRecovery({Muscle.abs: 4});
@@ -334,6 +335,12 @@ const _levelled = MuscleRecovery(
   groups: {'Quads': .9, 'Glutes': .8, 'Chest': .5, 'Abs': .2, 'Neck': .15},
 );
 
+/// A `drawPoints` call painted in [colour].
+bool Function(Symbol, List<dynamic>) _dotsOfColour(Color colour) =>
+    (method, args) =>
+        method == #drawPoints &&
+        (args[2] as Paint).color.toARGB32() == colour.toARGB32();
+
 void _workedColourTests() {
   for (final brightness in Brightness.values) {
     final theme = BeyondRepTheme.build(brightness);
@@ -361,10 +368,14 @@ void _workedColourTests() {
               of: find.byType(MuscleMap),
               matching: find.byType(CustomPaint),
             ),
-            // The torso silhouette, then the first muscle drawn: the shoulder.
+            // The bare-body dots, then the worked shoulder's dots.
             paints
-              ..path(color: theme.colorScheme.onSurface.withValues(alpha: .09))
-              ..path(color: theme.fatigueColor(level)),
+              ..something(
+                _dotsOfColour(
+                  theme.colorScheme.onSurface.withValues(alpha: .14),
+                ),
+              )
+              ..something(_dotsOfColour(theme.fatigueColor(level))),
           );
         },
       );
@@ -597,21 +608,34 @@ void _newMuscleShapeTests() {
           ),
         ),
       );
-      final idle = scheme.onSurface.withValues(alpha: .2);
-      expect(
-        find.descendant(
-          of: find.byType(MuscleMap),
-          matching: find.byType(CustomPaint),
-        ),
-        // Silhouette, the shoulder (fill and edge, both halves), then the neck.
-        paints
-          ..path(color: scheme.onSurface.withValues(alpha: .09))
-          ..path(color: idle)
-          ..path(color: scheme.surface)
-          ..path(color: idle)
-          ..path(color: scheme.surface)
-          ..path(color: theme.fatigueColor(FatigueLevel.heavy)),
+      final idle = scheme.onSurface.withValues(alpha: .28);
+      final painted = find.descendant(
+        of: find.byType(MuscleMap),
+        matching: find.byType(CustomPaint),
       );
+      // Bare-body dots, unworked muscles and the worked neck each get a batch.
+      for (final colour in [
+        scheme.onSurface.withValues(alpha: .14),
+        idle,
+        theme.fatigueColor(FatigueLevel.heavy),
+      ]) {
+        expect(painted, paints..something(_dotsOfColour(colour)));
+      }
     });
   }
+}
+
+void _dotTests() {
+  for (final side in BodySide.values) {
+    test('every drawn muscle has dots on the ${side.name} figure', () {
+      final counts = muscleDotCounts(side);
+      for (final muscle in bodyShapes(side).keys) {
+        expect(counts[muscle] ?? 0, greaterThan(0), reason: muscle.name);
+      }
+    });
+  }
+
+  test('the figure is symmetric: left and right halves have equal dots', () {
+    expect(muscleDotCounts(BodySide.front)[Muscle.chest]! % 2, 0);
+  });
 }

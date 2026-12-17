@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -146,17 +148,84 @@ class MuscleMap extends StatelessWidget {
         painter: _BodyPainter(
           side: side,
           recovery: recovery,
-          silhouette: scheme.onSurface.withValues(alpha: .09),
-          idle: scheme.onSurface.withValues(alpha: .2),
+          silhouette: scheme.onSurface.withValues(alpha: .14),
+          idle: scheme.onSurface.withValues(alpha: .28),
           light: theme.fatigueColor(FatigueLevel.light),
           moderate: theme.fatigueColor(FatigueLevel.moderate),
           heavy: theme.fatigueColor(FatigueLevel.heavy),
-          outline: scheme.surface,
           detail: scheme.onSurface.withValues(alpha: .22),
         ),
       ),
     );
   }
+}
+
+// The figure is a field of dots on a 2 unit lattice (100 divides evenly, so both halves mirror): each dot belongs to a
+// muscle (so it takes that muscle's level colour) or to the bare silhouette.
+const _pitch = 2.0;
+
+class _Dot {
+  const _Dot(this.at, this.muscle);
+  final Offset at;
+  final Muscle? muscle;
+}
+
+final _headNeckTorso = <Path>[
+  Path()..addOval(const Rect.fromLTRB(42, 2, 58, 25)),
+  Path()..addRRect(RRect.fromLTRBR(45, 22, 55, 32, const Radius.circular(3))),
+  _svg(
+    'M28 33 Q50 25 72 33 C70 55 66 70 65 98 Q50 108 35 98 C34 70 30 55 28 33 Z',
+  ),
+];
+
+// Limbs, left half; the right half is the mirror image.
+final _limbs = <Path>[
+  Path()..addRRect(RRect.fromLTRBR(13, 32, 28, 64, const Radius.circular(8))),
+  Path()..addRRect(RRect.fromLTRBR(10, 62, 25, 98, const Radius.circular(7))),
+  Path()..addOval(const Rect.fromLTRB(9, 96, 24, 111)),
+  Path()..addRRect(RRect.fromLTRBR(33, 96, 50, 152, const Radius.circular(9))),
+  Path()..addRRect(RRect.fromLTRBR(35, 150, 49, 197, const Radius.circular(7))),
+  Path()..addOval(const Rect.fromLTRB(30, 195, 49, 210)),
+];
+
+final _dotCache = <BodySide, List<_Dot>>{};
+
+/// The dots of one side, built once (the shapes never change).
+List<_Dot> _dotsOf(BodySide side) => _dotCache[side] ??= _buildDots(side);
+
+List<_Dot> _buildDots(BodySide side) {
+  final shapes = side == BodySide.front ? _frontShapes : _backShapes;
+  final dots = <_Dot>[];
+  for (var y = _pitch / 2; y < 215; y += _pitch) {
+    for (var x = _pitch / 2; x < 100; x += _pitch) {
+      final p = Offset(x, y);
+      final left = Offset(x <= 50 ? x : 100 - x, y); // fold onto the left half
+      if (!_headNeckTorso.any((s) => s.contains(p)) &&
+          !_limbs.any((s) => s.contains(left))) {
+        continue;
+      }
+      Muscle? hit;
+      for (final e in shapes.entries) {
+        if (e.value.any((s) => s.contains(left))) {
+          hit = e.key;
+          break;
+        }
+      }
+      dots.add(_Dot(p, hit));
+    }
+  }
+  return dots;
+}
+
+/// Dots per muscle on one side, for tests (the figure's whole width).
+@visibleForTesting
+Map<Muscle, int> muscleDotCounts(BodySide side) {
+  final counts = <Muscle, int>{};
+  for (final d in _dotsOf(side)) {
+    final m = d.muscle;
+    if (m != null) counts[m] = (counts[m] ?? 0) + 1;
+  }
+  return counts;
 }
 
 class _BodyPainter extends CustomPainter {
@@ -168,7 +237,6 @@ class _BodyPainter extends CustomPainter {
     required this.light,
     required this.moderate,
     required this.heavy,
-    required this.outline,
     required this.detail,
   });
 
@@ -179,48 +247,34 @@ class _BodyPainter extends CustomPainter {
   final Color light;
   final Color moderate;
   final Color heavy;
-  final Color outline;
   final Color detail;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 100, size.height / 215);
-    final base = Paint()..color = silhouette;
-    canvas.drawOval(const Rect.fromLTRB(42, 2, 58, 25), base);
-    canvas.drawRRect(
-      RRect.fromLTRBR(45, 22, 55, 32, const Radius.circular(3)),
-      base,
-    );
-    canvas.drawPath(
-      _svg(
-        'M28 33 Q50 25 72 33 C70 55 66 70 65 98 Q50 108 35 98 C34 70 30 55 28 33 Z',
-      ),
-      base,
-    );
-    for (final mirror in [false, true]) {
-      _flip(canvas, mirror, () {
-        canvas.drawRRect(
-          RRect.fromLTRBR(13, 32, 28, 64, const Radius.circular(8)),
-          base,
-        );
-        canvas.drawRRect(
-          RRect.fromLTRBR(10, 62, 25, 98, const Radius.circular(7)),
-          base,
-        );
-        canvas.drawOval(const Rect.fromLTRB(9, 96, 24, 111), base);
-        canvas.drawRRect(
-          RRect.fromLTRBR(33, 96, 50, 152, const Radius.circular(9)),
-          base,
-        );
-        canvas.drawRRect(
-          RRect.fromLTRBR(35, 150, 49, 197, const Radius.circular(7)),
-          base,
-        );
-        canvas.drawOval(const Rect.fromLTRB(30, 195, 49, 210), base);
-      });
+    final byColour = <Color, List<Offset>>{};
+    for (final dot in _dotsOf(side)) {
+      final muscle = dot.muscle;
+      final colour = muscle == null
+          ? silhouette
+          : switch (fatigueLevelOf(recovery.loadOf(muscle))) {
+              null => idle,
+              FatigueLevel.light => light,
+              FatigueLevel.moderate => moderate,
+              FatigueLevel.heavy => heavy,
+            };
+      (byColour[colour] ??= []).add(dot.at);
     }
-    final shapes = side == BodySide.front ? _frontShapes : _backShapes;
-    shapes.forEach((muscle, paths) => _muscle(canvas, muscle, paths));
+    byColour.forEach((colour, points) {
+      canvas.drawPoints(
+        ui.PointMode.points,
+        points,
+        Paint()
+          ..color = colour
+          ..strokeWidth = 1.3
+          ..strokeCap = StrokeCap.round,
+      );
+    });
     _details(canvas);
   }
 
@@ -231,29 +285,6 @@ class _BodyPainter extends CustomPainter {
     canvas.scale(-1, 1);
     draw();
     canvas.restore();
-  }
-
-  void _muscle(Canvas canvas, Muscle muscle, List<Path> paths) {
-    final load = recovery.loadOf(muscle);
-    final fill = Paint()
-      ..color = switch (fatigueLevelOf(load)) {
-        null => idle,
-        FatigueLevel.light => light,
-        FatigueLevel.moderate => moderate,
-        FatigueLevel.heavy => heavy,
-      };
-    final edge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .9
-      ..color = outline;
-    for (final mirror in [false, true]) {
-      _flip(canvas, mirror, () {
-        for (final path in paths) {
-          canvas.drawPath(path, fill);
-          canvas.drawPath(path, edge);
-        }
-      });
-    }
   }
 
   /// Cues that make the sides unmistakable: collarbone and centre line on the
@@ -288,7 +319,6 @@ class _BodyPainter extends CustomPainter {
       old.light != light ||
       old.moderate != moderate ||
       old.heavy != heavy ||
-      old.outline != outline ||
       old.detail != detail;
 }
 
