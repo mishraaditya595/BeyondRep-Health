@@ -1,0 +1,22 @@
+# ADR-0029 — Glass and dot-matrix design
+
+**Status: proposed for the owner's review (in source). Not released or device-verified.** Plan: [glass and dot-matrix redesign](../superpowers/plans/2026-12-17-glass-dot-redesign.md). Reference prototype: [`docs/design/glass-dot/`](../design/glass-dot/README.md). Issue #218.
+
+**Amends:** the calm rules in [`DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md): the numbers people read stay plain text, with the four dot-matrix exceptions below. Does not alter the copper palette, data ownership, sync or health rules.
+
+## Context
+
+The app looks calm but plain. The owner wants a more distinctive look from two styles used in separate places: frosted glass surfaces and a dot-matrix look, without making workout screens harder to read.
+
+## Decision
+
+1. **Glass (`NsGlass`)** on six surfaces only: the tab bar, bottom sheets, the rest bar, the logger stats strip and the Energy hero. Blur with a copper-tinted fill and a thin border. It is solid (opaque tinted fill, same border) with reduce motion, high contrast, or when `NsGlass.blurEnabled` is false, which is the one switch for a low-end device. Never over a scrolling list.
+2. **Dot-matrix numbers (`NsDotNumber`)** on four values only: the rest countdown, the Energy score, the PR badge and the brand mark. Drawn by a painter from a 5x7 glyph table, not a font file (no asset, no licence). Screen readers get the real value. Above text scale 1.3, or for a character with no glyph, it shows plain text.
+3. **Dot textures (`NsDotGrid`)** for data decoration: the Muscle recovery map, small goal rows and chart backdrops. Hidden from screen readers; the caller supplies the semantics of what the dots show.
+4. **Unchanged:** set rows, weights, reps, volume, time, Settings, Health values and all other numbers stay plain text. The Today top (Next card, Start activity) is not redesigned. Watches and widgets are out of scope.
+
+## Consequences
+
+- UI only: no Supabase, Codemagic or store step, and no deploy order.
+- Blur costs frame time on low-end Android. Device checks in `docs/RELEASE.md` decide whether `blurEnabled` defaults off there.
+- Status: kit implemented in source (PR 1); screens follow in later PRs.

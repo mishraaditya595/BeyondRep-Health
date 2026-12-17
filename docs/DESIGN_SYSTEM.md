@@ -159,6 +159,13 @@ Primary actions are `FilledButton`, secondary `OutlinedButton`, tertiary `TextBu
 
 Exercise pictures (`NsExerciseImage` in `core/design/exercise_image.dart`): in dark mode the thumbnails have saturation kept at 70% and brightness at 85% so the photographs sit quietly. The white backing is dimmed with the photo, and a picture that fails to load (shown as the fallback tile) is dimmed too. The hero picture on the exercise page is shown as is.
 
+## Glass and dot-matrix ([ADR-0029](adr/0029-glass-and-dot-matrix-design.md))
+Three kit pieces, all in `lib/core/design/`; features never call `BackdropFilter` or paint dots themselves.
+- `NsGlass(child, radius, padding)`: frosted surface (blur 24, copper-tinted fill, thin border from `glassTintColor` and `glassBorderColor`). Solid fallback under reduce motion, high contrast or `NsGlass.blurEnabled = false`. Only for the tab bar, sheets, rest bar, logger stats strip and Energy hero; never over a scrolling list.
+- `NsDotNumber(value, dotSize, color, semanticsLabel)`: a number drawn as a 5x7 dot matrix (digits, `: . % -` and space). Only for the rest countdown, Energy score, PR badge and brand mark. Semantics read the value; plain `Text` above text scale 1.3 or for an unsupported character.
+- `NsDotGrid(columns, rows, colorAt, dot, gap)`: a decorative dot field (muscle map, goal rows, chart backdrop), excluded from semantics.
+- Theme getters: `glassTintColor`, `glassBorderColor`, `dotOffColor`. Every other number stays plain text, so the calm rule "numbers people read mid-workout stay a normal font" still holds.
+
 ## Layout and acceptance
 320–599: single-column, nav bottom, 2-column metric cards only if text fits. 600–839: side rail and constrained content. 840+: side rail, up to ~1120dp dashboard and optional secondary panel. Don't stretch content just because tablet width is available. Test 320, 390, 700, 1024, 1366 logical widths in light/dark, landscape, split screen and 200% text scale.
 
