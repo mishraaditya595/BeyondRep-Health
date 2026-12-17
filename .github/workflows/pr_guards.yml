@@ -1,0 +1,56 @@
+name: PR guards
+
+# Flags PRs that weaken tests: deleted or moved-out test files, new skips or
+# focused tests, new Dart lint ignores, test files that lose assertions, and
+# CI settings changed together with app code. It fails until the maintainer
+# adds the `test-change-approved` label, which re-runs the check. The label
+# doesn't carry over new commits: after a push, remove it and add it again.
+# See tool/pr_test_guard.py.
+#
+# This uses `pull_request_target` on purpose: the workflow and script always
+# come from `main`, so a PR cannot edit the check that judges it. That is only
+# safe because the job never checks out, builds or runs code from the PR. It
+# reads the PR's diff from GitHub's API as text, with a read-only token and
+# no secrets. tool/test_pr_test_guard.py fails if that changes.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-guards-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test-guard:
+    name: test-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Checks out main (the base branch), never the PR.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: tool/pr_test_guard.py
+          sparse-checkout-cone-mode: false
+      - name: Check for weakened tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          APPROVED: ${{ github.event.action != 'synchronize' && contains(github.event.pull_request.labels.*.name, 'test-change-approved') }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$APPROVED" == "true" ]]; then args+=(--approved); fi
+          if ! gh api -H "Accept: application/vnd.github.diff" "repos/$REPO/pulls/$PR_NUMBER" > "$RUNNER_TEMP/pr.diff"; then
+            echo "::error title=Test guard::GitHub couldn't return this PR's diff, usually because it's too large. The maintainer reviews the test changes and adds the test-change-approved label."
+            [[ "$APPROVED" == "true" ]] && exit 0
+            exit 1
+          fi
+          python3 -I tool/pr_test_guard.py "${args[@]}" < "$RUNNER_TEMP/pr.diff"

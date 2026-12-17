@@ -24,7 +24,10 @@ final class GlanceStateTests: XCTestCase {
     }
 
     private func ready(_ state: GlanceState) throws -> Glance {
-        guard case .ready(let glance) = state else { throw XCTSkip("expected ready, got \(state)") }
+        guard case .ready(let glance) = state else {
+            // A wrong state fails the test rather than skipping it.
+            return try XCTUnwrap(nil as Glance?, "expected ready, got \(state)")
+        }
         return glance
     }
 
