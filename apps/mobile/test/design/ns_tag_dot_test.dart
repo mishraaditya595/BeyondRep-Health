@@ -29,4 +29,17 @@ void main() {
     expect(find.byType(NsDotNumber), findsNothing);
     expect(find.text('PR weight'), findsOneWidget);
   });
+
+  testWidgets('a prefix the label does not start with is ignored', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BeyondRepTheme.build(Brightness.dark),
+        home: const Scaffold(body: NsTag('Best', dotPrefix: 'PR')),
+      ),
+    );
+    expect(find.byType(NsDotNumber), findsNothing);
+    expect(find.text('Best'), findsOneWidget);
+  });
 }

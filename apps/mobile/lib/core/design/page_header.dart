@@ -456,7 +456,7 @@ class NsTag extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  NsDotNumber(dotPrefix!, dotSize: 1.6, color: style.color),
+                  NsDotNumber(dotPrefix!, dotSize: 1.5, color: style.color),
                   Text(label.substring(dotPrefix!.length), style: style),
                 ],
               ),

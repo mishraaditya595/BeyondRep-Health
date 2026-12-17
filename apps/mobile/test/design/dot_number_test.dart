@@ -92,4 +92,17 @@ void main() {
     expect(tester.getSize(find.byType(NsDotNumber)).width, greaterThan(short));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('1.2x text still draws dots', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BeyondRepTheme.build(Brightness.dark),
+        home: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(1.2)),
+          child: const Scaffold(body: NsDotNumber('1:30', dotSize: 4)),
+        ),
+      ),
+    );
+    expect(find.text('1:30'), findsNothing); // 1.2x still draws dots
+  });
 }

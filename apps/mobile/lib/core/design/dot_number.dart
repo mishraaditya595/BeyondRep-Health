@@ -50,7 +50,7 @@ class NsDotNumber extends StatelessWidget {
     final tint = color ?? theme.colorScheme.primary;
     final plain =
         value.split('').any((c) => !_glyphs.containsKey(c)) ||
-        MediaQuery.textScalerOf(context).scale(1) > 1.3;
+        MediaQuery.textScalerOf(context).scale(40) / 40 > 1.3;
     if (plain) {
       return Text(
         value,
@@ -58,6 +58,8 @@ class NsDotNumber extends StatelessWidget {
         style: theme.textTheme.displaySmall?.copyWith(
           color: tint,
           fontSize: dotSize * 7,
+          fontWeight: FontWeight.w700,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       );
     }
