@@ -1,0 +1,34 @@
+name: PR guards
+
+# Flags PRs that weaken tests: deleted test files, new skips, new Dart lint
+# ignores, test files that lose assertions, and CI settings changed together
+# with app code. It fails until the maintainer adds the `test-change-approved`
+# label, which re-runs the check. See tool/pr_test_guard.py.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The PR merge commit and its first parent (the base) are enough for the diff.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Check for weakened tests
+        env:
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'test-change-approved') }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$APPROVED" == "true" ]]; then args+=(--approved); fi
+          git diff --no-color HEAD^1 HEAD | python3 -I tool/pr_test_guard.py "${args[@]}"

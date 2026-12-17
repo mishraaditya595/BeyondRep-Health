@@ -43,7 +43,10 @@ final class SyncLineTests: XCTestCase {
     private func timeText(daysAgo: Int64) throws -> String {
         try journal.saveBinding(M.binding())
         try journal.recordReceived(atMs: receivedMs - daysAgo * 86_400_000)
-        guard case .synced(let text) = try line(reachable: true) else { throw XCTSkip("not synced") }
+        guard case .synced(let text) = try line(reachable: true) else {
+            // A wrong state fails the test rather than skipping it.
+            return try XCTUnwrap(nil as String?, "not synced")
+        }
         return text
     }
 
