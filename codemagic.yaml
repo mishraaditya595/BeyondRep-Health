@@ -109,6 +109,11 @@ workflows:
         type: choice
         options: [none, internal, alpha]
         default: none
+      build_from_branch:
+        description: "Build a branch other than main? Leave no for a release; yes only to test an unmerged branch"
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
     environment:
       flutter: "3.47.7"
       # The Wear OS bundle is built with Gradle from apps/wear_os in the same job.
@@ -123,8 +128,20 @@ workflows:
         NS_VERSION_NAME: "${{ inputs.version_name }}"
         NS_BUILD_NUMBER: "${{ inputs.build_number }}"
         NS_PLAY_TRACK: "${{ inputs.play_track }}"
+        NS_BUILD_FROM_BRANCH: "${{ inputs.build_from_branch }}"
         BEYONDREP_REQUIRE_RELEASE_SIGNING: "true"
     scripts:
+      - name: "Refuse a build that is not from main"
+        script: |
+          set -euo pipefail
+          # A signed store upload ships what is on main. Building another
+          # branch needs build_from_branch=yes, chosen by whoever starts the job.
+          if [[ "${CM_BRANCH:-}" == "main" || "${NS_BUILD_FROM_BRANCH:-}" == "yes" ]]; then
+            echo "Building ${CM_BRANCH:-unknown} (build_from_branch=${NS_BUILD_FROM_BRANCH:-no})."
+          else
+            echo "Release builds run from main. Pick main, or set build_from_branch to yes to test this branch."
+            exit 1
+          fi
       - name: "Check public Supabase client settings"
         script: |
           set -euo pipefail
@@ -333,6 +350,11 @@ workflows:
         description: "Build number above the latest TestFlight build, or AUTO for latest + 1"
         type: string
         default: "AUTO"
+      build_from_branch:
+        description: "Build a branch other than main? Leave no for a release; yes only to test an unmerged branch"
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
     environment:
       flutter: "3.47.7"
       xcode: latest
@@ -359,10 +381,22 @@ workflows:
         NS_RELEASE_TYPE: "${{ inputs.release_type }}"
         NS_VERSION_NAME: "${{ inputs.version_name }}"
         NS_BUILD_NUMBER: "${{ inputs.build_number }}"
+        NS_BUILD_FROM_BRANCH: "${{ inputs.build_from_branch }}"
         # Location is when-in-use only: strips geolocator_apple's always-authorization
         # code (Swift Package Manager build), so no Always purpose string is needed.
         BYPASS_PERMISSION_LOCATION_ALWAYS: "1"
     scripts:
+      - name: "Refuse a build that is not from main"
+        script: |
+          set -euo pipefail
+          # A signed store upload ships what is on main. Building another
+          # branch needs build_from_branch=yes, chosen by whoever starts the job.
+          if [[ "${CM_BRANCH:-}" == "main" || "${NS_BUILD_FROM_BRANCH:-}" == "yes" ]]; then
+            echo "Building ${CM_BRANCH:-unknown} (build_from_branch=${NS_BUILD_FROM_BRANCH:-no})."
+          else
+            echo "Release builds run from main. Pick main, or set build_from_branch to yes to test this branch."
+            exit 1
+          fi
       - name: "Check public Supabase client settings"
         script: |
           set -euo pipefail

@@ -185,10 +185,14 @@ class CodemagicTemplateTest(unittest.TestCase):
                 "NS_VERSION_NAME": "${{ inputs.version_name }}",
                 "BYPASS_PERMISSION_LOCATION_ALWAYS": "1",
                 "NS_BUILD_NUMBER": "${{ inputs.build_number }}",
+                "NS_BUILD_FROM_BRANCH": "${{ inputs.build_from_branch }}",
             },
         )
         inputs = workflow["inputs"]
-        self.assertEqual(set(inputs), {"release_type", "version_name", "build_number"})
+        self.assertEqual(
+            set(inputs),
+            {"release_type", "version_name", "build_number", "build_from_branch"},
+        )
         self.assertEqual(inputs["release_type"]["type"], "choice")
         self.assertEqual(
             inputs["release_type"]["options"],
@@ -272,12 +276,14 @@ class CodemagicTemplateTest(unittest.TestCase):
                 "NS_VERSION_NAME": "${{ inputs.version_name }}",
                 "NS_BUILD_NUMBER": "${{ inputs.build_number }}",
                 "NS_PLAY_TRACK": "${{ inputs.play_track }}",
+                "NS_BUILD_FROM_BRANCH": "${{ inputs.build_from_branch }}",
                 "BEYONDREP_REQUIRE_RELEASE_SIGNING": "true",
             },
         )
         inputs = workflow["inputs"]
         self.assertEqual(
-            set(inputs), {"release_type", "version_name", "build_number", "play_track"}
+            set(inputs),
+            {"release_type", "version_name", "build_number", "play_track", "build_from_branch"},
         )
         self.assertEqual(inputs["release_type"]["type"], "choice")
         self.assertEqual(
@@ -379,6 +385,33 @@ class CodemagicTemplateTest(unittest.TestCase):
             "watchos-companion-release"
         ]
         self.assertIn("BLOCKED", workflow["scripts"][0]["script"])
+
+
+class ReleaseBranchGuardTest(unittest.TestCase):
+    """Signed store uploads build from main unless the person starting them opts in."""
+
+    RELEASES = ("mobile-ios-testflight", "mobile-android-release")
+
+    def _workflow(self, name):
+        return yaml.safe_load(FILE.read_text(encoding="utf-8"))["workflows"][name]
+
+    def test_release_jobs_refuse_other_branches_by_default(self):
+        for name in self.RELEASES:
+            with self.subTest(workflow=name):
+                workflow = self._workflow(name)
+                option = workflow["inputs"]["build_from_branch"]
+                self.assertEqual(option["type"], "choice")
+                self.assertEqual(option["options"], ["no", "yes"])
+                self.assertEqual(option["default"], "no")
+                self.assertEqual(
+                    workflow["environment"]["vars"]["NS_BUILD_FROM_BRANCH"],
+                    "${{ inputs.build_from_branch }}",
+                )
+                first = workflow["scripts"][0]
+                self.assertEqual(first["name"], "Refuse a build that is not from main")
+                self.assertIn('"${CM_BRANCH:-}" == "main"', first["script"])
+                self.assertIn('"${NS_BUILD_FROM_BRANCH:-}" == "yes"', first["script"])
+                self.assertIn("exit 1", first["script"])
 
 
 if __name__ == "__main__":
