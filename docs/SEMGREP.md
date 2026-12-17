@@ -20,7 +20,7 @@ The workflow explicitly rejects an empty token and runs `semgrep ci --no-suppres
 
 ## Trust boundary and limitations
 
-Fork PRs and Dependabot PRs intentionally **skip** the Semgrep job because repository secrets are not available to them. GitHub can count a skipped job as successful for required checks. Their merged code is scanned on the next `main` push and in nightly scans; this is a deliberate tradeoff, not equivalent to pre-merge protection. Other PR checks and human review still apply.
+Fork PRs and Dependabot PRs **skip** the `semgrep/ci` job because repository secrets are not available to them. GitHub can count a skipped job as successful for required checks. Fork PRs are instead scanned by the `semgrep/fork` job, which needs no token: it runs the public `p/default` rules with `--baseline-commit` set to the PR's base, so it fails only on findings the PR adds. It does not use the AppSec Platform policies, so it is weaker than `semgrep/ci`. Dependabot PRs are scanned on the next `main` push and in nightly scans. Other PR checks and human review still apply. Both container images are pinned by version and digest; bump both lines together.
 
 Semgrep only blocks findings covered by enabled blocking policies. Keep policy configuration under review and re-run the smoke tests when the token, scanning policies, or workflow change. `semgrep/semgrep` currently tracks upstream updates; changing the scanner version or adding a `.semgrepignore` should be separately reviewed for changes in coverage.
 
