@@ -31,8 +31,8 @@ class NsGlass extends StatelessWidget {
   final Color? color;
   final Color? borderColor;
 
-  /// False for a glass card with nothing scrolling behind it: tint and border
-  /// only, no blur layer.
+  /// False for a glass card with nothing scrolling behind it: no blur layer,
+  /// and the tint is laid over the opaque surface.
   final bool blur;
 
   /// shortcut: one global switch, make it per-platform if device checks need it.

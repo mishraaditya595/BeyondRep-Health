@@ -346,7 +346,7 @@ extension BeyondRepThemeData on ThemeData {
   Color get glassTintColor => Color.alphaBlend(
     colorScheme.primary.withValues(alpha: .07),
     colorScheme.surface.withValues(
-      alpha: brightness == Brightness.dark ? .62 : .72,
+      alpha: brightness == Brightness.dark ? .62 : .88,
     ),
   );
   Color get glassBorderColor => colorScheme.onSurface.withValues(

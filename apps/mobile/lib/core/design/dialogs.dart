@@ -62,7 +62,8 @@ Future<bool> showNsConfirm(
   return yes == true;
 }
 
-/// Bottom sheet for pickers. Shape and drag handle come from the theme.
+/// Bottom sheet for pickers: a glass surface with a drag handle (the theme's
+/// sheet is transparent; see `_GlassSheet`).
 Future<T?> showNsSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -104,13 +105,25 @@ class _GlassSheet extends StatelessWidget {
           ? Column(
               mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
               children: [
-                Container(
-                  width: 32,
-                  height: 4,
-                  margin: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).mutedColor.withValues(alpha: .4),
-                    borderRadius: BorderRadius.circular(2),
+                Semantics(
+                  button: true,
+                  label: MaterialLocalizations.of(context)
+                      .modalBarrierDismissLabel,
+                  onTap: () => Navigator.maybePop(context),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: Container(
+                        width: 32,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).mutedColor
+                              .withValues(alpha: .4),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 if (expand) Expanded(child: child) else Flexible(child: child),
