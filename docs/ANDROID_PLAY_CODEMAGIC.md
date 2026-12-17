@@ -64,7 +64,7 @@ With **Play App Signing**, Google holds the app signing key and this upload key 
 
 ## Version name and versionCode
 
-`scripts/codemagic_android_version.py` mirrors the iOS resolver (issue #49). **Start new build** shows four inputs.
+`scripts/codemagic_android_version.py` mirrors the iOS resolver (issue #49). **Start new build** shows five inputs.
 
 | Input | Default | Meaning |
 | --- | --- | --- |
@@ -72,6 +72,7 @@ With **Play App Signing**, Google holds the app signing key and this upload key 
 | `version_name` | `AUTO` | Only for `Exact version`: a version such as `1.2.0`. Leave `AUTO` otherwise. |
 | `build_number` | `AUTO` | `AUTO` is the highest versionCode Google Play has for `in.beyondrep.app` (all tracks and uploaded bundles) plus one. A manual number must be higher than that. |
 | `play_track` | `none` | `none`, `internal` or `alpha`. |
+| `build_from_branch` | `no` | The job refuses any branch but `main`. Set `yes` only to test an unmerged branch. |
 
 Versions are `MAJOR.FEATURE.FIX`. The version name is `versionName`; the build number is `versionCode`.
 

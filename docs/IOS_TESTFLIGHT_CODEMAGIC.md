@@ -93,7 +93,7 @@ Don't start two runs at once, or a second run before App Store Connect lists the
 
 ## Run
 
-1. Codemagic → **Start new build** → branch `main` → workflow `mobile-ios-testflight`. Pick a `release_type` and leave the other inputs on `AUTO`, or set them as described above.
+1. Codemagic → **Start new build** → branch `main` → workflow `mobile-ios-testflight`. Pick a `release_type` and leave the other inputs on `AUTO`, or set them as described above. The job refuses any branch but `main` unless you set `build_from_branch` to `yes`, which is only for testing an unmerged branch.
 2. When the build finishes, App Store Connect processes the IPA (usually 5–30 minutes). Internal testers then get it in the TestFlight app.
 3. Record the commit SHA, version name, build number (printed by the resolve step) and outcome in the P2-08 evidence before describing the build anywhere.
 
