@@ -627,15 +627,35 @@ void _newMuscleShapeTests() {
 
 void _dotTests() {
   for (final side in BodySide.values) {
-    test('every drawn muscle has dots on the ${side.name} figure', () {
-      final counts = muscleDotCounts(side);
-      for (final muscle in bodyShapes(side).keys) {
-        expect(counts[muscle] ?? 0, greaterThan(0), reason: muscle.name);
-      }
-    });
+    for (final pitch in [2.0, 4.0]) {
+      test(
+        'every drawn muscle has dots on the ${side.name} figure at $pitch',
+        () {
+          final counts = muscleDotCounts(side, pitch);
+          // The coarse lattice is for the tiny stats strip, where the neck
+          // and hip flexors are smaller than one dot.
+          for (final muscle in bodyShapes(side).keys) {
+            if (pitch > 2 &&
+                {Muscle.neck, Muscle.hipFlexors}.contains(muscle)) {
+              continue;
+            }
+            expect(counts[muscle] ?? 0, greaterThan(0), reason: muscle.name);
+          }
+        },
+      );
+
+      test(
+        'the ${side.name} figure mirrors: an even number of dots at $pitch',
+        () {
+          expect(totalDots(side, pitch) % 2, 0);
+        },
+      );
+    }
   }
 
-  test('the figure is symmetric: left and right halves have equal dots', () {
-    expect(muscleDotCounts(BodySide.front)[Muscle.chest]! % 2, 0);
+  test('where shapes overlap the later muscle keeps its dots, as drawn', () {
+    // Biceps and triceps overlap the shoulder shapes' lower edge.
+    expect(muscleDotCounts(BodySide.front)[Muscle.biceps]!, greaterThan(35));
+    expect(muscleDotCounts(BodySide.back)[Muscle.triceps]!, greaterThan(35));
   });
 }

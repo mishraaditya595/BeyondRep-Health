@@ -162,7 +162,6 @@ class MuscleMap extends StatelessWidget {
 
 // The figure is a field of dots on a 2 unit lattice (100 divides evenly, so both halves mirror): each dot belongs to a
 // muscle (so it takes that muscle's level colour) or to the bare silhouette.
-const _pitch = 2.0;
 
 class _Dot {
   const _Dot(this.at, this.muscle);
@@ -170,44 +169,64 @@ class _Dot {
   final Muscle? muscle;
 }
 
-final _headNeckTorso = <Path>[
+/// Paths with their bounds cached, so most lattice points are rejected by a
+/// rectangle test before the costly [Path.contains].
+class _Region {
+  _Region(this.paths) : bounds = [for (final p in paths) p.getBounds()];
+  final List<Path> paths;
+  final List<Rect> bounds;
+
+  bool contains(Offset p) {
+    for (var i = 0; i < paths.length; i++) {
+      if (bounds[i].contains(p) && paths[i].contains(p)) return true;
+    }
+    return false;
+  }
+}
+
+final _headNeckTorso = _Region(<Path>[
   Path()..addOval(const Rect.fromLTRB(42, 2, 58, 25)),
   Path()..addRRect(RRect.fromLTRBR(45, 22, 55, 32, const Radius.circular(3))),
   _svg(
     'M28 33 Q50 25 72 33 C70 55 66 70 65 98 Q50 108 35 98 C34 70 30 55 28 33 Z',
   ),
-];
+]);
 
 // Limbs, left half; the right half is the mirror image.
-final _limbs = <Path>[
+final _limbs = _Region(<Path>[
   Path()..addRRect(RRect.fromLTRBR(13, 32, 28, 64, const Radius.circular(8))),
   Path()..addRRect(RRect.fromLTRBR(10, 62, 25, 98, const Radius.circular(7))),
   Path()..addOval(const Rect.fromLTRB(9, 96, 24, 111)),
   Path()..addRRect(RRect.fromLTRBR(33, 96, 50, 152, const Radius.circular(9))),
   Path()..addRRect(RRect.fromLTRBR(35, 150, 49, 197, const Radius.circular(7))),
   Path()..addOval(const Rect.fromLTRB(30, 195, 49, 210)),
-];
+]);
 
-final _dotCache = <BodySide, List<_Dot>>{};
+final _dotCache = <(BodySide, double), List<_Dot>>{};
 
-/// The dots of one side, built once (the shapes never change).
-List<_Dot> _dotsOf(BodySide side) => _dotCache[side] ??= _buildDots(side);
+/// The dots of one side on a lattice of [pitch] units (100 must divide by it
+/// so both halves mirror), built once: the shapes never change.
+List<_Dot> _dotsOf(BodySide side, [double pitch = 2]) =>
+    _dotCache[(side, pitch)] ??= _buildDots(side, pitch);
 
-List<_Dot> _buildDots(BodySide side) {
+List<_Dot> _buildDots(BodySide side, double pitch) {
   final shapes = side == BodySide.front ? _frontShapes : _backShapes;
+  final regions = [for (final e in shapes.entries) (e.key, _Region(e.value))]
+      .reversed
+      .toList(); // where shapes overlap the later one wins, as drawn
   final dots = <_Dot>[];
-  for (var y = _pitch / 2; y < 215; y += _pitch) {
-    for (var x = _pitch / 2; x < 100; x += _pitch) {
+  for (var y = pitch / 2; y < 215; y += pitch) {
+    for (var x = pitch / 2; x < 100; x += pitch) {
       final p = Offset(x, y);
       final left = Offset(x <= 50 ? x : 100 - x, y); // fold onto the left half
-      if (!_headNeckTorso.any((s) => s.contains(p)) &&
-          !_limbs.any((s) => s.contains(left))) {
+      if (!_headNeckTorso.contains(Offset(left.dx, y)) &&
+          !_limbs.contains(left)) {
         continue;
       }
       Muscle? hit;
-      for (final e in shapes.entries) {
-        if (e.value.any((s) => s.contains(left))) {
-          hit = e.key;
+      for (final (muscle, region) in regions) {
+        if (region.contains(left)) {
+          hit = muscle;
           break;
         }
       }
@@ -219,14 +238,17 @@ List<_Dot> _buildDots(BodySide side) {
 
 /// Dots per muscle on one side, for tests (the figure's whole width).
 @visibleForTesting
-Map<Muscle, int> muscleDotCounts(BodySide side) {
+Map<Muscle, int> muscleDotCounts(BodySide side, [double pitch = 2]) {
   final counts = <Muscle, int>{};
-  for (final d in _dotsOf(side)) {
+  for (final d in _dotsOf(side, pitch)) {
     final m = d.muscle;
     if (m != null) counts[m] = (counts[m] ?? 0) + 1;
   }
   return counts;
 }
+
+@visibleForTesting
+int totalDots(BodySide side, [double pitch = 2]) => _dotsOf(side, pitch).length;
 
 class _BodyPainter extends CustomPainter {
   _BodyPainter({
@@ -252,8 +274,10 @@ class _BodyPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 100, size.height / 215);
+    // Small figures (the logger stats strip) get a coarser, bolder lattice.
+    final pitch = size.width < 60 ? 4.0 : 2.0;
     final byColour = <Color, List<Offset>>{};
-    for (final dot in _dotsOf(side)) {
+    for (final dot in _dotsOf(side, pitch)) {
       final muscle = dot.muscle;
       final colour = muscle == null
           ? silhouette
@@ -271,7 +295,7 @@ class _BodyPainter extends CustomPainter {
         points,
         Paint()
           ..color = colour
-          ..strokeWidth = 1.3
+          ..strokeWidth = pitch * .65
           ..strokeCap = StrokeCap.round,
       );
     });
