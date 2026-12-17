@@ -106,5 +106,87 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
 
 
+class ReviewFindingsTest(unittest.TestCase):
+    def kinds(self, text):
+        return sorted({f.kind for f in guard.findings(text)})
+
+    def rename(self, old, new):
+        return (
+            f"diff --git a/{old} b/{new}\nsimilarity index 100%\n"
+            f"rename from {old}\nrename to {new}\n"
+        )
+
+    def test_test_moved_out_of_test_folder(self):
+        text = self.rename("apps/mobile/test/a_test.dart", "apps/mobile/lib/a_test_old.dart")
+        self.assertEqual(self.kinds(text), ["deleted test file"])
+
+    def test_test_moved_within_tests_is_fine(self):
+        text = self.rename("apps/mobile/test/a_test.dart", "apps/mobile/test/train/a_test.dart")
+        self.assertEqual(guard.findings(text), [])
+
+    def test_more_skip_and_focus_forms(self):
+        cases = {
+            "apps/mobile/test/a_test.dart": ["  solo: true,", "@Skip('later')"],
+            "tool/test_a.py": ["pytest.skip('x')", "raise unittest.SkipTest('x')"],
+            "apps/website/scripts/a.test.mjs": [
+                "test.only('x', () => {});",
+                "describe.only('x', () => {});",
+                "xit('x', () => {});",
+                "xdescribe('x', () => {});",
+            ],
+        }
+        for path, lines in cases.items():
+            for line in lines:
+                with self.subTest(path=path, line=line):
+                    self.assertEqual(self.kinds(diff(path, added=[line])), ["added skip"])
+
+    def test_quoted_paths(self):
+        text = (
+            'diff --git "a/apps/mobile/test/\\303\\251_test.dart" "b/apps/mobile/test/\\303\\251_test.dart"\n'
+            "deleted file mode 100644\n"
+            '--- "a/apps/mobile/test/\\303\\251_test.dart"\n'
+            "+++ /dev/null\n@@ -1 +0,0 @@\n-x\n"
+        )
+        self.assertEqual(self.kinds(text), ["deleted test file"])
+
+    def test_annotation_text_is_escaped(self):
+        self.assertEqual(guard.escape_data("a%b\r\nc"), "a%25b%0D%0Ac")
+        self.assertEqual(guard.escape_property("a:b,c%"), "a%3Ab%2Cc%25")
+
+
+class WorkflowTest(unittest.TestCase):
+    WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "pr_guards.yml"
+
+    def setUp(self):
+        import re
+        import yaml
+
+        self.re = re
+        self.text = self.WORKFLOW.read_text(encoding="utf-8")
+        self.doc = yaml.safe_load(self.text)
+        self.on = self.doc.get("on", self.doc.get(True))
+
+    def test_runs_the_main_copy_so_a_pr_cannot_edit_its_own_guard(self):
+        self.assertIn("pull_request_target", self.on)
+        self.assertNotIn("pull_request", self.on)
+
+    def test_never_checks_out_or_runs_pr_code(self):
+        for marker in ("head.sha", "head.ref", "head_ref", "refs/pull/", "merge_commit_sha"):
+            self.assertNotIn(marker, self.text)
+        self.assertIn("application/vnd.github.diff", self.text)
+
+    def test_read_only_token_and_no_secrets(self):
+        self.assertEqual(self.doc["permissions"], {"contents": "read", "pull-requests": "read"})
+        self.assertIsNone(self.re.search(r"\$\{\{\s*secrets\.", self.text))
+        self.assertIsNone(self.re.search(r"\$\{\{\s*github\.event\.pull_request\.(body|title)", self.text))
+
+    def test_label_does_not_carry_over_new_commits(self):
+        approved = self.doc["jobs"]["test-guard"]["steps"][-1]["env"]["APPROVED"]
+        self.assertIn("github.event.action != 'synchronize'", approved)
+
+    def test_check_name(self):
+        self.assertEqual(self.doc["jobs"]["test-guard"]["name"], "test-guard")
+
+
 if __name__ == "__main__":
     unittest.main()
