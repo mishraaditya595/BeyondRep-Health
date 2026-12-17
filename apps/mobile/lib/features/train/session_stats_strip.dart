@@ -56,10 +56,10 @@ class SessionStatsStrip extends ConsumerWidget {
       label: 'Volume $volume $unitLabel, Sets $sets',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        padding: const EdgeInsets.only(bottom: 8), // the list already insets it
         child: NsGlass(
           radius: 16,
-          blur: false, // the list sits below it, nothing scrolls behind
+          blur: false, // it scrolls with the list: nothing to blur
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Row(
             children: [
