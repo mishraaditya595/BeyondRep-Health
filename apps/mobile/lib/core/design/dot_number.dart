@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'beyondrep_theme.dart';
 
-// 5x7 glyphs, one int per row, bit 4 = leftmost dot. ':' '.' '-' ' ' are narrow.
+// 5x7 glyphs, one int per row, bit 4 = leftmost dot. ':' '.' and ' ' are narrow.
 const _glyphs = <String, List<int>>{
   '0': [14, 17, 19, 21, 25, 17, 14],
   '1': [4, 12, 4, 4, 4, 4, 14],
@@ -52,7 +52,10 @@ class NsDotNumber extends StatelessWidget {
       return Text(
         value,
         semanticsLabel: semanticsLabel,
-        style: theme.textTheme.displaySmall?.copyWith(color: tint),
+        style: theme.textTheme.displaySmall?.copyWith(
+          color: tint,
+          fontSize: dotSize * 7,
+        ),
       );
     }
     final pitch = dotSize * 1.55;
@@ -85,11 +88,14 @@ class _NumberPainter extends CustomPainter {
       final rows = _glyphs[ch]!;
       final cols = _cols(ch);
       // Narrow glyphs use only the lowest bit column(s) of their rows.
+      if (ch == ' ') {
+        x += cols + 1;
+        continue;
+      }
       for (var r = 0; r < 7; r++) {
         for (var c = 0; c < cols; c++) {
           final bit = cols == 5 ? 4 - c : cols - 1 - c;
           final lit = (rows[r] >> bit) & 1 == 1;
-          if (ch == ' ') continue;
           paint.color = lit ? on : off;
           canvas.drawCircle(
             Offset((x + c) * pitch + dot / 2, r * pitch + dot / 2),

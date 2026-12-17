@@ -26,8 +26,10 @@ class NsGlass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final media = MediaQuery.of(context);
-    final blur = blurEnabled && !media.disableAnimations && !media.highContrast;
+    final contrast = MediaQuery.highContrastOf(context);
+    // Reduce motion is the closest Flutter exposes to "reduce transparency".
+    final blur =
+        blurEnabled && !MediaQuery.disableAnimationsOf(context) && !contrast;
     final shape = BorderRadius.circular(radius);
     final surface = Container(
       padding: padding,
@@ -37,7 +39,11 @@ class NsGlass extends StatelessWidget {
             ? theme.glassTintColor
             : Color.alphaBlend(theme.glassTintColor, theme.colorScheme.surface),
         borderRadius: shape,
-        border: Border.all(color: theme.glassBorderColor),
+        border: Border.all(
+          color: contrast
+              ? theme.colorScheme.onSurface
+              : theme.glassBorderColor,
+        ),
       ),
       child: child,
     );

@@ -40,4 +40,18 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     expect(find.text('hello'), findsOneWidget);
   });
+
+  testWidgets('light theme and 2x text still show the child', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BeyondRepTheme.build(Brightness.light),
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: const Scaffold(body: NsGlass(child: Text('hello'))),
+        ),
+      ),
+    );
+    expect(find.text('hello'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

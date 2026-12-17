@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 /// A [columns] x [rows] grid of round dots coloured by [colorAt]; a decoration
 /// (hidden from screen readers), so callers add the semantics of what it shows.
+/// Pass a stable [colorAt] (not a fresh closure each build) or it repaints on
+/// every parent rebuild.
 class NsDotGrid extends StatelessWidget {
   const NsDotGrid({
     required this.columns,
@@ -10,7 +12,7 @@ class NsDotGrid extends StatelessWidget {
     this.dot = 3,
     this.gap = 3,
     super.key,
-  });
+  }) : assert(columns > 0 && rows > 0);
 
   final int columns;
   final int rows;

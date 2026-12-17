@@ -48,4 +48,29 @@ void main() {
     await tester.pumpWidget(_app(const NsDotNumber('88', dotSize: 4)));
     expect(tester.getSize(find.byType(NsDotNumber)).width, greaterThan(one));
   });
+  testWidgets('empty string falls back, no negative size', (tester) async {
+    await tester.pumpWidget(_app(const NsDotNumber('', dotSize: 4)));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('narrow glyphs: size is the right edge of the last dot', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const NsDotNumber('1:30', dotSize: 4)));
+    // cells = (5+1)+(1+1)+(5+1)+(5+1)-1 = 19, pitch = 6.2
+    expect(
+      tester.getSize(find.byType(NsDotNumber)).width,
+      closeTo(19 * 6.2 - (6.2 - 4), 0.01),
+    );
+  });
+
+  testWidgets('works in the light theme', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BeyondRepTheme.build(Brightness.light),
+        home: const Scaffold(body: NsDotNumber('9.5%', dotSize: 4)),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
