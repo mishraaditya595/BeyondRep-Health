@@ -33,6 +33,7 @@ class SemgrepWorkflowTest(unittest.TestCase):
         script = "\n".join(step.get("run", "") for step in job["steps"])
         self.assertIn("semgrep scan", script)
         self.assertIn("--baseline-commit", script)
+        self.assertIn("--metrics=off", script)
         self.assertIn("--error", script)
         self.assertEqual(job["steps"][0]["with"]["fetch-depth"], 2)
 

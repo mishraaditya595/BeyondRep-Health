@@ -83,4 +83,4 @@ jobs:
       - name: Scan the PR's changes with public rules
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          semgrep scan --config p/default --baseline-commit "$(git rev-parse HEAD^1)" --error
+          semgrep scan --metrics=off --config p/default --baseline-commit "$(git rev-parse HEAD^1)" --error
