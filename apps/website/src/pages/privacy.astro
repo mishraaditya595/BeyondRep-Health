@@ -11,7 +11,7 @@ import { SITE } from '../site';
   <ul>
     <li>Your workouts are stored on your phone. Only workouts you finish are backed up to your account.</li>
     <li>We collect your email address so you can sign in. We do not ask for your name, phone number or contacts. Your phone or Wear OS watch uses location when you start an outdoor activity there; your Apple Watch can also use location while following it to measure distance for Apple Health. Outdoor routes stay on your devices; an independent opt-in allows private copies between your paired iPhone and Apple Watch.</li>
-    <li>If you connect Apple Health or Health Connect, BeyondRep reads your sleep, heart, activity, workouts and body measurements to show you a daily summary, trends, your training history and an energy score. They never leave your phone and are never saved.</li>
+    <li>If you connect Apple Health or Health Connect, BeyondRep reads your sleep, heart, activity, workouts and body measurements to show you a daily summary, trends, your training history and an energy score. These values are never backed up to your account, uploaded or sent to us. Only today’s summaries and your latest weight are saved, on your own phone and watch, so widgets and watch faces can show them, and they are removed at midnight or when you sign out.</li>
     <li>There are no ads, no analytics, no tracking across apps or websites, and we do not sell or share your data.</li>
     <li>You can export your workouts or delete your account at any time from inside the app.</li>
   </ul>
@@ -69,7 +69,7 @@ import { SITE } from '../site';
     <li>The route (GPS positions) of an outdoor activity</li>
     <li>Any Apple Health or Health Connect data</li>
   </ul>
-  <p>These stay on your phone. Your phone’s local BeyondRep data is excluded from iCloud, iTunes and Android backups.</p>
+  <p>These stay on your devices. Your phone’s local BeyondRep data is excluded from iCloud, iTunes and Android backups.</p>
 
   <h2>Location and maps</h2>
   <p>
@@ -107,7 +107,8 @@ import { SITE } from '../site';
     BeyondRep reads up to the last 90 days so it can compare today with your usual range. On Android, Health Connect
     normally only shares data from the 30 days before you first connected, so BeyondRep also asks for the
     <strong>access to past data</strong> (health data history) permission. If you deny it, BeyondRep shows only what
-    Health Connect allows.
+    Health Connect allows. It also asks to read in the background, so your widgets and watch stay up to date while the
+    app is closed; if you deny it, they update when you open the app.
   </p>
   <p>
     On your phone, BeyondRep works out an energy score from your sleep, heart data and recent training, shows it on the Train tab, and
@@ -116,10 +117,19 @@ import { SITE } from '../site';
   </p>
   <ul>
     <li>These values are used only to show you the summaries, trends, scores and insights described above, inside the app.</li>
-    <li>They are held in memory while the app is open. They are never written to disk, backed up to your account, included in exports, logged or sent to anyone.</li>
-    <li>The only thing stored is a note that you connected, which is removed when you disconnect or delete your account.</li>
+    <li>They are held in memory while the app is open. The only health values saved are today’s summaries for your widgets and watch, described below.</li>
+    <li>Health values are never backed up to your account, included in exports, logged or sent to us or anyone else.</li>
+    <li>BeyondRep also stores a note that you connected, which is removed when you disconnect or delete your account.</li>
     <li>Health data is never used for advertising, marketing or data mining, and is never sold or shared.</li>
     <li>To stop access, tap Disconnect in the app and revoke access in the Health app (iOS) or Health Connect settings (Android).</li>
+  </ul>
+  <h3>Widgets and watches</h3>
+  <ul>
+    <li><strong>Widgets.</strong> So BeyondRep’s home screen widgets (and, on iPhone and iPad, Lock Screen widgets) can show today’s values while the app is closed, your phone keeps one small file with today’s energy score, last night’s sleep, resting heart rate, heart rate variability, steps, active calories and your latest weight. It is kept in the app’s private storage, is excluded from backups, and its health values expire at local midnight. It is deleted when you sign out, switch account or delete your account, and its health values are removed when you disconnect health. On iPhone and iPad, health values are hidden on the Lock Screen, and on iPhone in StandBy, while the device is locked.</li>
+    <li><strong>Your watch.</strong> If you use the BeyondRep app on a paired Apple Watch or Wear OS watch, your phone sends it today’s summaries (energy score, sleep, heart, steps and active calories, and the past week’s sleep, resting heart rate, heart rate variability and steps, with your usual ranges) through the watch connection that Apple or Google provides. The watch keeps today’s values so its app, complications, Tiles and watch face can show them, and removes them at local midnight, when you sign out and when the watch is no longer linked to your account. The Apple Watch hides them while it is locked. Wear OS watch faces cannot hide them, so they stay visible on the face. If you disconnect health, the watch stops getting new values and removes those it has at local midnight.</li>
+    <li><strong>Reading on the watch.</strong> The Apple Watch also reads today’s sleep, steps, heart rate variability and resting heart rate from its own Apple Health data, including in the background, and keeps them with the phone’s values in the same file. While its app is open it also reads the past week’s sleep and steps, which it holds only in memory. It never sends any of these to the phone. A Wear OS watch reads today’s steps and heart rate from its own sensors in the background for its Tiles and watch face.</li>
+    <li><strong>Reading in the background.</strong> With your permission, BeyondRep refreshes today’s steps and active calories in your widgets from Apple Health or Health Connect while the app is closed. On Android, while a Wear OS watch with BeyondRep is linked, your phone also reads today’s steps and active calories from Health Connect about every 15 minutes and, until last night’s sleep is found, at most once an hour, last night’s sleep and the past week’s sleep and steps, to keep the watch up to date.</li>
+    <li>None of these copies is uploaded, backed up, included in exports, logged or sent to us or anyone else.</li>
   </ul>
   <p>
     BeyondRep’s use of information received from Health Connect follows the Health Connect Permissions policy, including
@@ -135,7 +145,7 @@ import { SITE } from '../site';
       <tr><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Hosts this website and receives email sent to our addresses</td><td>Website visitors’ IP addresses and browser details in request logs; emails you send us, which it forwards</td></tr>
       <tr><td><a href="https://www.zoho.com/privacy.html">Zoho Mail</a></td><td>Stores emails you send us and our replies</td><td>Your email address and what you write to us</td></tr>
       <tr><td><a href="https://openfreemap.org/privacy/">OpenFreeMap</a></td><td>Provides the map data and fonts that show the route of an outdoor activity</td><td>Your IP address, the app’s name and the map area shown with the tiles just around it; Cloudflare may also receive your IP address if it serves the tiles. It says access logs are anonymised without IP addresses, and error logs, which can hold your IP address and the requested address, are kept for up to 7 days, and security-incident logs for up to 30 days. Never your route or your account.</td></tr>
-      <tr><td>Apple and Google</td><td>App distribution, and Apple Health or Health Connect on your phone</td><td>Handled under their own privacy policies. Health data stays on your phone.</td></tr>
+      <tr><td>Apple and Google</td><td>App distribution, and Apple Health or Health Connect on your phone</td><td>Handled under their own privacy policies. Health data stays on your own phone and watch.</td></tr>
     </tbody>
   </table>
   <p>These providers act on our behalf. We do not sell or share your personal data with anyone else.</p>
@@ -154,7 +164,7 @@ import { SITE } from '../site';
       <tr><td>Data on your phone</td><td>You delete your account or uninstall the app. On iOS, the sign-in token in the Keychain can survive an uninstall.</td></tr>
       <tr><td>Routes of outdoor activities (local devices only)</td><td>Activity or account deletion; acknowledged copies removed on sign-out, unsent copies isolated until rebind or deletion; on Wear OS, routes of activities the phone already received are erased when a different account signs in</td></tr>
       <tr><td>Map data in your phone’s cache</td><td>Replaced as the cache fills, removed by your phone when it clears app caches, and deleted with your account</td></tr>
-      <tr><td>Apple Health and Health Connect values</td><td>Not kept</td></tr>
+      <tr><td>Apple Health and Health Connect values</td><td>Not kept, except today’s summaries for your widgets and watch, which are removed at local midnight and when you sign out (from the widget file also when you disconnect health; on a watch, at local midnight after you disconnect)</td></tr>
     </tbody>
   </table>
 
