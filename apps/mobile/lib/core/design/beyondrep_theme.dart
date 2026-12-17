@@ -209,10 +209,11 @@ class BeyondRepTheme {
         ),
         contentTextStyle: TextStyle(color: muted, fontSize: 14, height: 1.45),
       ),
+      // Transparent: the kit's sheets draw their own glass surface and handle.
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: surface,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        showDragHandle: true,
+        showDragHandle: false,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),

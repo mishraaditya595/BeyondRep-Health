@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/design/beyondrep_theme.dart';
+import '../../core/design/glass.dart';
 import '../../core/design/metric_colors.dart';
 import '../../core/design/metric_value.dart';
 import '../workouts/domain/live_workout_engine.dart';
@@ -119,9 +120,11 @@ class _RestBarState extends State<RestBar> with WidgetsBindingObserver {
     return Material(
       key: const Key('rest-bar'),
       elevation: 0,
-      color: theme.colorScheme.surface,
+      color: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      child: Padding(
+      child: NsGlass(
+        radius: 22,
+        blur: false, // nothing scrolls behind it: tint and border only
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(
           children: [

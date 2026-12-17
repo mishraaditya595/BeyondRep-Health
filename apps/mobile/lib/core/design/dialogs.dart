@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'beyondrep_theme.dart';
+import 'glass.dart';
 import 'inputs.dart';
 
 /// Modal dialog frame. Shape, colors and type come from `dialogTheme`.
@@ -73,9 +75,51 @@ Future<T?> showNsSheet<T>(
   enableDrag: enableDrag,
   builder: (sheetContext) => FractionallySizedBox(
     heightFactor: heightFactor,
-    child: builder(sheetContext),
+    child: _GlassSheet(expand: true, child: builder(sheetContext)),
   ),
 );
+
+/// The glass surface every sheet shares (the theme leaves the sheet itself
+/// transparent). Blurs only the page behind the sheet, never its content.
+class _GlassSheet extends StatelessWidget {
+  const _GlassSheet({
+    required this.child,
+    this.handle = true,
+    this.expand = false,
+  });
+
+  final Widget child;
+  final bool handle;
+
+  /// True when the sheet has a fixed height its content should fill.
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) => NsGlass(
+    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+    // Own Material so list tiles paint ink above the glass fill.
+    child: Material(
+      type: MaterialType.transparency,
+      child: handle
+          ? Column(
+              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                Container(
+                  width: 32,
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).mutedColor.withValues(alpha: .4),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                if (expand) Expanded(child: child) else Flexible(child: child),
+              ],
+            )
+          : child,
+    ),
+  );
+}
 
 /// Full-screen page for long pick lists. Pushed on the root navigator so it
 /// covers the tab shell; a sheet is too small for long lists. A normal pushed
@@ -175,7 +219,7 @@ Future<T?> showNsInputSheet<T>(
     padding: EdgeInsets.only(
       bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
     ),
-    child: builder(sheetContext),
+    child: _GlassSheet(handle: false, child: builder(sheetContext)),
   ),
 );
 
@@ -306,41 +350,43 @@ Future<T?> showNsActionSheet<T>(
   useSafeArea: true,
   builder: (sheetContext) {
     final theme = Theme.of(sheetContext);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (title != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                child: Text(title, style: theme.textTheme.titleMedium),
-              ),
-            for (final action in actions)
-              ListTile(
-                enabled: action.enabled,
-                minTileHeight: 48,
-                leading: action.icon == null
-                    ? null
-                    : Icon(
-                        action.icon,
-                        color: action.destructive
-                            ? theme.colorScheme.error
-                            : null,
-                      ),
-                title: Text(
-                  action.label,
-                  style: action.destructive
-                      ? TextStyle(color: theme.colorScheme.error)
+    return _GlassSheet(
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (title != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                  child: Text(title, style: theme.textTheme.titleMedium),
+                ),
+              for (final action in actions)
+                ListTile(
+                  enabled: action.enabled,
+                  minTileHeight: 48,
+                  leading: action.icon == null
+                      ? null
+                      : Icon(
+                          action.icon,
+                          color: action.destructive
+                              ? theme.colorScheme.error
+                              : null,
+                        ),
+                  title: Text(
+                    action.label,
+                    style: action.destructive
+                        ? TextStyle(color: theme.colorScheme.error)
+                        : null,
+                  ),
+                  onTap: action.enabled
+                      ? () => Navigator.pop(sheetContext, action.value)
                       : null,
                 ),
-                onTap: action.enabled
-                    ? () => Navigator.pop(sheetContext, action.value)
-                    : null,
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
