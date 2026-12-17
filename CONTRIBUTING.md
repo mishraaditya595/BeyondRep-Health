@@ -79,7 +79,7 @@ AI-assisted PRs are welcome on the same terms as any other. `CLAUDE.md` and `AGE
 
 ## Reporting security issues
 
-Don't open a public issue for a vulnerability, especially anything affecting account isolation, authentication or data upload. Use GitHub's **Report a vulnerability** option on the repository's Security tab.
+Don't open a public issue for a vulnerability, especially anything affecting account isolation, authentication or data upload. Use GitHub's **Report a vulnerability** option on the repository's Security tab. [SECURITY.md](SECURITY.md) has the details.
 
 ## License
 

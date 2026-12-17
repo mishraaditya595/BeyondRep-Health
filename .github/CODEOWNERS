@@ -1,5 +1,6 @@
-# The maintainer reviews every change. Branch rules require a code owner
-# review, so no pull request merges without @mishraaditya595's approval.
+# The maintainer reviews every change. GitHub requests a review from the
+# owners below; turn on "Require review from Code Owners" in the main
+# branch ruleset to make that review required before merge.
 * @mishraaditya595
 
 # High-risk boundaries (listed explicitly so new owners can be added per area).
