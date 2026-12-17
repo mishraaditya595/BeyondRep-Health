@@ -141,6 +141,6 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is stubbed on the JVM, so unit tests bring the real one.
-    testImplementation("org.json:json:20250517")
+    testImplementation("org.json:json:20261213")
     testImplementation("androidx.glance:glance-appwidget-testing:1.2.0")
 }
