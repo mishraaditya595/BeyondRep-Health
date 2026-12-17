@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/design/beyondrep_theme.dart';
 import '../../../core/design/charts/score_ring.dart';
 import '../../../core/design/charts/trend_label.dart';
+import '../../../core/design/dot_number.dart';
 import '../../../core/design/metric_colors.dart';
 import '../../../core/design/metric_value.dart';
 import '../../../core/design/page_header.dart';
@@ -326,10 +327,10 @@ class ReadinessCard extends StatelessWidget {
                     spacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      NsMetricValue(
+                      NsDotNumber(
                         '${energy.value}',
-                        metric: NsMetric.energy,
-                        size: NsMetricSize.large,
+                        dotSize: 5,
+                        color: theme.metricColor(NsMetric.energy),
                       ),
                       energyBandMark(theme, energy.band),
                     ],

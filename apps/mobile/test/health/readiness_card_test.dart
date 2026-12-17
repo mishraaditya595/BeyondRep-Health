@@ -14,11 +14,13 @@ import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/features/health/domain/trend.dart';
 import 'package:beyondrep/features/health/health_page.dart';
 import 'package:beyondrep/features/health/widgets/readiness_card.dart';
+import 'package:beyondrep/core/design/dot_number.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../support/dot_finders.dart';
 import '../support/fake_health_overview.dart';
 import '../support/fake_health_summary.dart';
 import '../support/health_overview_fixtures.dart';
@@ -190,8 +192,7 @@ void main() {
             .metricColor(NsMetric.energy);
         final ring = tester.widget<NsScoreRing>(find.byType(NsScoreRing));
         expect(ring.color, mint);
-        final text = tester.widget<Text>(metricText('$value'));
-        expect((text.textSpan! as TextSpan).children!.first.style!.color, mint);
+        expect(tester.widget<NsDotNumber>(dotNumber('$value')).color, mint);
         expect(find.text('Low'), value == 45 ? findsOneWidget : findsNothing);
       }
     }
@@ -204,14 +205,8 @@ void main() {
     (tester) async {
       await pump(tester, overview(readiness: ready()));
       expect(tester.widget<NsScoreRing>(find.byType(NsScoreRing)).size, 88);
-      expect(find.text('77'), findsOneWidget);
-      final score = tester.widget<Text>(
-        find.descendant(
-          of: find.byType(NsMetricValue),
-          matching: find.text('77'),
-        ),
-      );
-      expect((score.textSpan! as TextSpan).children!.first.style!.fontSize, 34);
+      expect(dotNumber('77'), findsOneWidget);
+      expect(tester.widget<NsDotNumber>(dotNumber('77')).dotSize, 5);
       final title = tester.widget<Text>(find.text('Energy').first);
       final context = tester.element(find.text('Energy').first);
       expect(title.style, Theme.of(context).textTheme.titleMedium);
@@ -243,7 +238,7 @@ void main() {
   ) async {
     await pump(tester, overview(readiness: ready()));
     expect(find.text('ENERGY NOW'), findsNothing);
-    expect(metricText('77'), findsOneWidget);
+    expect(dotNumber('77'), findsOneWidget);
     expect(find.text('Good to train'), findsOneWidget);
     expect(
       find.text(
@@ -293,7 +288,7 @@ void main() {
         readiness: ready(value: 78),
       ),
     );
-    expect(metricText('62'), findsOneWidget);
+    expect(dotNumber('62'), findsOneWidget);
     expect(find.text('ENERGY NOW'), findsNothing);
     expect(find.text('Train as planned, watch effort'), findsOneWidget);
     expect(
@@ -354,7 +349,7 @@ void main() {
       overview(readiness: ready(), readAt: DateTime(2026, 11, 24, 23, 50)),
       now: DateTime(2026, 11, 25, 0, 40),
     );
-    expect(metricText('77'), findsOneWidget);
+    expect(dotNumber('77'), findsOneWidget);
     expect(find.text('ENERGY NOW'), findsNothing);
     expect(find.text("Couldn't read · Try again"), findsNothing);
   });
@@ -380,7 +375,7 @@ void main() {
     ]) {
       await pump(tester, overview(readiness: ready(value: value)));
       expect(find.text(words), findsOneWidget);
-      expect(metricText('$value'), findsOneWidget);
+      expect(dotNumber('$value'), findsOneWidget);
     }
   });
 
@@ -552,7 +547,7 @@ void main() {
       tester,
       overview(readiness: ready(), readAt: DateTime(2026, 11, 23, 7, 42)),
     );
-    expect(find.text('77'), findsNothing);
+    expect(dotNumber('77'), findsNothing);
     expect(find.text('Good to train'), findsNothing);
     expect(find.text("Couldn't read · Try again"), findsOneWidget);
     await tester.tap(find.text("Couldn't read · Try again"));
@@ -571,8 +566,8 @@ void main() {
     await tester.pump();
     expect(find.bySemanticsLabel('Loading energy'), findsOneWidget);
     expect(find.byType(NsSkeletonCard), findsOneWidget);
-    expect(find.text('77'), findsNothing);
-    expect(find.text('82'), findsNothing);
+    expect(dotNumber('77'), findsNothing);
+    expect(dotNumber('82'), findsNothing);
     expect(find.text("Couldn't read · Try again"), findsNothing);
   });
 

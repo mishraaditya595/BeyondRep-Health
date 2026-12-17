@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/design/beyondrep_theme.dart';
+import '../../core/design/dot_number.dart';
 import '../../core/design/glass.dart';
 import '../../core/design/metric_colors.dart';
-import '../../core/design/metric_value.dart';
 import '../workouts/domain/live_workout_engine.dart';
 
 /// Rest countdown bar at the bottom of the logger, with -15 s, +15 s and Skip.
@@ -139,10 +139,10 @@ class _RestBarState extends State<RestBar> with WidgetsBindingObserver {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  NsMetricValue(
+                  NsDotNumber(
                     clock,
-                    metric: NsMetric.time,
-                    size: NsMetricSize.medium,
+                    dotSize: 3,
+                    color: theme.metricColor(NsMetric.time),
                   ),
                   Text(
                     complete

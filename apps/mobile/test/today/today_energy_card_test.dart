@@ -1,4 +1,5 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/dot_number.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/page_header.dart';
 import 'package:beyondrep/features/health/domain/energy.dart';
@@ -6,6 +7,8 @@ import 'package:beyondrep/features/health/domain/readiness.dart';
 import 'package:beyondrep/features/health/widgets/today_energy_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/dot_finders.dart';
 
 Energy _energy(int value) => Energy(
   value: value,
@@ -37,14 +40,7 @@ void main() {
         await _pump(tester, value, brightness: brightness);
         final expected = Theme.of(tester.element(find.byType(TodayEnergyCard)))
             .metricColor(NsMetric.energy);
-        TextSpan? span;
-        for (final r in tester.widgetList<RichText>(find.byType(RichText))) {
-          r.text.visitChildren((s) {
-            if (s is TextSpan && s.text == '$value') span = s;
-            return true;
-          });
-        }
-        expect(span?.style?.color, expected);
+        expect(tester.widget<NsDotNumber>(dotNumber('$value')).color, expected);
       });
     }
   }

@@ -718,7 +718,8 @@ class WorkoutHistoryDetailPage extends ConsumerWidget {
               ),
             ),
             Expanded(child: _setValue(theme, set, records.isNotEmpty)),
-            if (records.isNotEmpty) Flexible(child: NsTag(records.first.label)),
+            if (records.isNotEmpty)
+              Flexible(child: NsTag(records.first.label, dotPrefix: 'PR')),
           ],
         ),
       ),

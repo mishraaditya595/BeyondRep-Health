@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme_controller.dart';
 import 'beyondrep_theme.dart';
+import 'dot_number.dart';
 
 /// Prototype `.app-topbar`: large title, theme switch and avatar.
 class PageHeader extends ConsumerWidget {
@@ -412,15 +413,26 @@ class NsListRow extends StatelessWidget {
 /// Prototype `.tag` pill. [warning] uses the prototype amber tokens for
 /// states that need attention (for example a workout not synced).
 class NsTag extends StatelessWidget {
-  const NsTag(this.label, {this.warning = false, super.key});
+  const NsTag(this.label, {this.warning = false, this.dotPrefix, super.key});
 
   final String label;
   final bool warning;
+
+  /// Draws this leading part of [label] (for example `PR`) as a dot-matrix
+  /// number; the spoken label stays the whole [label].
+  final String? dotPrefix;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final style = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w800,
+      color: warning
+          ? (dark ? BeyondRepPalette.amberDark : BeyondRepPalette.amberLight)
+          : (dark ? BeyondRepPalette.copper : BeyondRepPalette.accentTextLight),
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -433,20 +445,22 @@ class NsTag extends StatelessWidget {
                   : BeyondRepPalette.accentSoftLight),
         borderRadius: BorderRadius.circular(99),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-          color: warning
-              ? (dark
-                    ? BeyondRepPalette.amberDark
-                    : BeyondRepPalette.amberLight)
-              : (dark
-                    ? BeyondRepPalette.copper
-                    : BeyondRepPalette.accentTextLight),
-        ),
-      ),
+      child:
+          dotPrefix == null ||
+              !label.startsWith(dotPrefix!) ||
+              MediaQuery.textScalerOf(context).scale(40) / 40 > 1.3
+          ? Text(label, style: style)
+          : Semantics(
+              label: label,
+              excludeSemantics: true,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  NsDotNumber(dotPrefix!, dotSize: 1.6, color: style.color),
+                  Text(label.substring(dotPrefix!.length), style: style),
+                ],
+              ),
+            ),
     );
   }
 }

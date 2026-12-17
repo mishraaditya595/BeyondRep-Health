@@ -73,4 +73,23 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('has glyphs for the PR tag and the BR brand mark', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const NsDotNumber('PR', dotSize: 2)));
+    expect(find.text('PR'), findsNothing);
+    await tester.pumpWidget(_app(const NsDotNumber('BR', dotSize: 2)));
+    expect(find.text('BR'), findsNothing);
+  });
+
+  testWidgets('10:00 and 9:59 are wider and narrower as expected', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const NsDotNumber('9:59', dotSize: 3)));
+    final short = tester.getSize(find.byType(NsDotNumber)).width;
+    await tester.pumpWidget(_app(const NsDotNumber('10:00', dotSize: 3)));
+    expect(tester.getSize(find.byType(NsDotNumber)).width, greaterThan(short));
+    expect(tester.takeException(), isNull);
+  });
 }

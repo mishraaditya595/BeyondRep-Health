@@ -163,6 +163,7 @@ Exercise pictures (`NsExerciseImage` in `core/design/exercise_image.dart`): in d
 Three kit pieces, all in `lib/core/design/`; features never call `BackdropFilter` or paint dots themselves.
 - `NsGlass(child, radius, padding)`: frosted surface (blur 24, copper-tinted fill, thin border from `glassTintColor` and `glassBorderColor`). Solid fallback under reduce motion, high contrast or `NsGlass.blurEnabled = false`. Only for the tab bar, sheets, rest bar, logger stats strip and Energy hero; never over a scrolling list.
 - `NsDotNumber(value, dotSize, color, semanticsLabel)`: a number drawn as a 5x7 dot matrix (digits, `: . % -` and space). Only for the rest countdown, Energy score, PR badge and brand mark. Semantics read the value; plain `Text` above text scale 1.3 or for an unsupported character.
+- In use (stage 3): the rest countdown (`RestBar`), the Energy score (`TodayEnergyCard`, `ReadinessCard`), the leading `PR` of a PR tag (`NsTag(dotPrefix: 'PR')`) and the `BR` brand mark on sign-in. Glyphs are digits, `: . % -`, space, and the letters B, P and R only; add a glyph before using another character.
 - `NsDotGrid(columns, rows, colorAt, dot, gap)`: a decorative dot field (muscle map, goal rows, chart backdrop), excluded from semantics.
 - Theme getters: `glassTintColor`, `glassBorderColor`, `dotOffColor`. Every other number stays plain text, so the calm rule "numbers people read mid-workout stay a normal font" still holds.
 
