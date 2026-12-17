@@ -1790,3 +1790,14 @@ UI only: no database job, no watch change, nothing to deploy. Four values are dr
 | Finished workout with a PR set: tag shows PR in dots then the kind in text; VoiceOver and TalkBack read "PR weight" | not run |
 | Sign-in page: BR dot mark above BeyondRep, not announced by the screen reader | not run |
 | 200% text: all four fall back to plain text with no overflow | not run |
+
+## Muscle map as dots (ADR-0029, stage 4 of #218; device checks, none run)
+UI only: no database job, no watch change, nothing to deploy. The front and back body figures (Progress muscle recovery, the finished workout page, the exercise page and the logger stats strip) are drawn as a field of dots instead of filled shapes. Muscle level colours, legend, labels and screen-reader text are unchanged. The dot positions are worked out once per side and reused. Under 60 dp wide (the logger stats strip) the lattice is coarser and the dots bolder so they stay visible; the neck and hip flexors can vanish there. The plan also listed small goal rows and a chart backdrop; the app has no goal rows, and the chart backdrop is left out to keep the charts plain.
+
+| Check | Result |
+| --- | --- |
+| Progress, light and dark: both figures read as a body, worked muscles clearly in sand, copper and brick, unworked muscles slightly brighter than the bare body | not run |
+| Neck, hip flexors and adductors (small muscles) still show their level colour | not run |
+| Low-end Android: opening Progress and the logger stats strip is as fast as before (roughly 2,000 dots per figure at the normal size; the dot positions are worked out on first use, not measured here) | not run |
+| Tablet 1024: figures scale with the card, dots stay round and evenly spaced | not run |
+| Logger stats strip: mini body map still readable at its small size | not run |
