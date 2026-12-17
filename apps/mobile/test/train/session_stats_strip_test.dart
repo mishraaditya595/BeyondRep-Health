@@ -3,6 +3,8 @@ import 'package:beyondrep/features/health/application/body_weight.dart';
 import 'package:beyondrep/features/progress/muscle_map.dart';
 import 'package:beyondrep/features/train/session_stats_strip.dart';
 import 'package:beyondrep/features/workouts/domain/workout_models.dart';
+import 'package:beyondrep/core/design/dot_number.dart';
+import 'package:beyondrep/core/design/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -95,5 +97,15 @@ void main() {
       brightness: Brightness.dark,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the strip is a glass card with plain-text figures', (
+    tester,
+  ) async {
+    await show(tester, session());
+    expect(find.byType(NsGlass), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byType(NsDotNumber), findsNothing);
+    expect(find.text('Volume'), findsOneWidget);
   });
 }

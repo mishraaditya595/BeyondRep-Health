@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/beyondrep_theme.dart';
+import '../../core/design/glass.dart';
 import '../../core/design/metric_colors.dart';
 import '../../core/design/metric_value.dart';
 import '../../core/units/load_units.dart';
@@ -54,14 +55,12 @@ class SessionStatsStrip extends ConsumerWidget {
       container: true,
       label: 'Volume $volume $unitLabel, Sets $sets',
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: theme.colorScheme.outlineVariant),
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8), // the list already insets it
+        child: NsGlass(
+          radius: 16,
+          blur: false, // it scrolls with the list: nothing to blur
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Row(
             children: [
               Expanded(child: stat('Volume', volume, unitLabel)),

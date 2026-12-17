@@ -1801,3 +1801,14 @@ UI only: no database job, no watch change, nothing to deploy. The front and back
 | Low-end Android: opening Progress and the logger stats strip is as fast as before (roughly 2,000 dots per figure at the normal size; the dot positions are worked out on first use, not measured here) | not run |
 | Tablet 1024: figures scale with the card, dots stay round and evenly spaced | not run |
 | Logger stats strip: mini body map still readable at its small size | not run |
+
+## Glass and dot-matrix combined device gate (ADR-0029, #218; none run)
+Stages 1 to 5 are implemented in source and UI only: no database job, no watch change, nothing to deploy. The per-stage rows are in "Glass surfaces", "Dot-matrix numbers" and "Muscle map as dots" above; stage 5 turned the logger stats strip into a glass card (no blur layer, figures stay plain text). Run all of them on one TestFlight and one Play build, then decide whether `NsGlass.blurEnabled` stays on for Android.
+
+| Check | Result |
+| --- | --- |
+| Logger stats strip, light and dark: glass card with Volume, Sets and the two mini figures, all readable; no blur layer | not run |
+| Whole flow on an iPhone: sign in (BR mark), Today (Energy dots), Train, logger (rest dots, glass bar, sheets), finished workout (PR dots, dot map), Progress (dot map) in light and dark | not run |
+| Same flow on a low-end Android: no stutter opening sheets or scrolling under the tab bar; otherwise set `NsGlass.blurEnabled = false` there | not run |
+| Reduce motion / remove animations and 200% text: solid glass, plain-text numbers, nothing clipped | not run |
+| Tablet 1024 and 1366: layouts unchanged | not run |
