@@ -76,6 +76,8 @@ AI-assisted PRs are welcome on the same terms as any other. `CLAUDE.md` and `AGE
 - Include light and dark screenshots for UI changes.
 - CI must pass and the maintainer must approve before merge. Contributors and agents never merge.
 - Expect review on sync, data and security changes to take longer; that's deliberate.
+- If your PR must merge after another, name it on the template's Merge order line (for example `#204`). The `merge-guards` check stays red until that PR has merged.
+- PRs from forks that change sync, accounts, storage, `supabase/`, `contracts/`, `tool/`, CI config or the agent rules fail `merge-guards` until the maintainer has reviewed those parts and added the `maintainer-approved` label. The label covers the commits that were reviewed; after a new push it has to be added again.
 
 ## Reporting security issues
 
