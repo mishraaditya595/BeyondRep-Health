@@ -28,7 +28,7 @@ Semgrep only blocks findings covered by enabled blocking policies. Keep policy c
 
 Workflow steps that use third-party GitHub Actions are pinned to verified full commit SHAs rather than mutable version tags or branches. A contract test in `tool/test_workflow_action_pins.py` rejects unpinned external actions, including new workflow files. The readable trailing version comments describe the pinned release or version branch; they do not affect execution.
 
-Dependabot checks pinned GitHub Actions for updates every week through `.github/dependabot.yml`. Review proposed changes and their upstream release notes before merging. The Semgrep workflow currently skips Dependabot PRs because it needs a repository secret, so a passing/skipped Semgrep check on those PRs is **not** security approval; other PR checks and manual review still apply.
+Dependabot checks pinned GitHub Actions, the Flutter app's pub packages, the website's npm packages, both Gradle builds (Android and Wear OS) and the CI Python packages for updates every week through `.github/dependabot.yml`. Every PR also runs the `dependency-review` job (`.github/workflows/dependency_review.yml`), which fails when a PR adds or changes a package with a known high or critical vulnerability. Review proposed changes and their upstream release notes before merging. The Semgrep workflow currently skips Dependabot PRs because it needs a repository secret, so a passing/skipped Semgrep check on those PRs is **not** security approval; other PR checks and manual review still apply.
 
 ## Accepted / deferred findings
 
