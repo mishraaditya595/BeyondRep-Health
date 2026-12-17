@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/design/dialogs.dart';
+import '../../core/design/dot_number.dart';
 import '../../core/design/inputs.dart';
 import 'account_auth_controller.dart';
 import 'privacy_policy_link.dart';
@@ -51,10 +52,9 @@ class _AccountSignInPageState extends State<AccountSignInPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.monitor_heart_outlined,
-                            color: colorScheme.primary,
-                            size: 48,
+                          // Brand mark; the wordmark below names the app.
+                          ExcludeSemantics(
+                            child: Center(child: NsDotNumber('BR', dotSize: 5)),
                           ),
                           const SizedBox(height: 16),
                           Text(

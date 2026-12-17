@@ -1,11 +1,13 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/dot_number.dart';
 import 'package:beyondrep/core/design/glass.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
-import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/features/train/rest_bar.dart';
 import 'package:beyondrep/features/workouts/domain/live_workout_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/dot_finders.dart';
 
 void main() {
   final origin = DateTime.utc(2026, 10, 24, 8);
@@ -57,7 +59,7 @@ void main() {
   ) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(host(running(84)));
-    expect(find.text('1:24'), findsOneWidget);
+    expect(dotNumber('1:24'), findsOneWidget);
     expect(find.bySemanticsLabel('Rest 1:24'), findsOneWidget);
     handle.dispose();
   });
@@ -165,7 +167,7 @@ void main() {
       ),
     );
     expect(find.text('Rest paused'), findsOneWidget);
-    expect(find.text('0:42'), findsOneWidget);
+    expect(dotNumber('0:42'), findsOneWidget);
     await tester.tap(find.text('+15 s'), warnIfMissed: false);
     await tester.tap(find.text('Skip'), warnIfMissed: false);
     expect(asked, isEmpty);
@@ -184,13 +186,13 @@ void main() {
   testWidgets('ticks down each second and stops at Rest done', (tester) async {
     var clock = origin;
     await tester.pumpWidget(host(running(2), now: () => clock));
-    expect(find.text('0:02'), findsOneWidget);
+    expect(dotNumber('0:02'), findsOneWidget);
     clock = origin.add(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('0:01'), findsOneWidget);
+    expect(dotNumber('0:01'), findsOneWidget);
     clock = origin.add(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('0:00'), findsOneWidget);
+    expect(dotNumber('0:00'), findsOneWidget);
     expect(find.text('Rest done'), findsOneWidget);
   });
 
@@ -219,11 +221,11 @@ void main() {
           ),
         ),
       );
-      expect(find.text('1:00'), findsOneWidget);
+      expect(dotNumber('1:00'), findsOneWidget);
 
       clock = origin.add(const Duration(seconds: 30));
       await tester.pump(const Duration(seconds: 30));
-      expect(find.text('0:30'), findsOneWidget);
+      expect(dotNumber('0:30'), findsOneWidget);
 
       update(
         () => checkpoint = WorkoutRecoveryCheckpoint(
@@ -236,16 +238,16 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('2:00'), findsOneWidget);
+      expect(dotNumber('2:00'), findsOneWidget);
 
       // Beyond the original 60 s deadline: an old ticker used to cancel here.
       clock = origin.add(const Duration(seconds: 61));
       await tester.pump(const Duration(seconds: 31));
-      expect(find.text('1:29'), findsOneWidget);
+      expect(dotNumber('1:29'), findsOneWidget);
 
       clock = origin.add(const Duration(seconds: 71));
       await tester.pump(const Duration(seconds: 10));
-      expect(find.text('1:19'), findsOneWidget);
+      expect(dotNumber('1:19'), findsOneWidget);
     },
   );
 
@@ -276,21 +278,8 @@ void main() {
       expect(material.elevation, 0);
       expect(find.byType(NsGlass), findsOneWidget);
       expect(find.byType(BackdropFilter), findsNothing); // nothing behind it
-      final text =
-          tester
-                  .widget<RichText>(
-                    find.descendant(
-                      of: find.byType(NsMetricValue),
-                      matching: find.byType(RichText),
-                    ),
-                  )
-                  .text
-              as TextSpan;
-      final root = text.children!.first as TextSpan;
-      final clock = root.children!.first as TextSpan;
-      expect(clock.text, '1:24');
-      expect(clock.style?.color, theme.metricColor(NsMetric.time));
-      expect(clock.style?.fontSize, 24);
+      final clock = tester.widget<NsDotNumber>(dotNumber('1:24'));
+      expect(clock.color, theme.metricColor(NsMetric.time));
     });
   }
 }

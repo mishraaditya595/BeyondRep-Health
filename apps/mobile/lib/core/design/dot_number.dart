@@ -14,6 +14,9 @@ const _glyphs = <String, List<int>>{
   '7': [31, 1, 2, 4, 8, 8, 8],
   '8': [14, 17, 17, 14, 17, 17, 14],
   '9': [14, 17, 17, 15, 1, 2, 12],
+  'B': [30, 17, 17, 30, 17, 17, 30],
+  'P': [30, 17, 17, 30, 16, 16, 16],
+  'R': [30, 17, 17, 30, 20, 18, 17],
   '%': [24, 25, 2, 4, 8, 19, 3],
   ':': [0, 1, 1, 0, 1, 1, 0],
   '.': [0, 0, 0, 0, 0, 1, 1],
@@ -47,7 +50,7 @@ class NsDotNumber extends StatelessWidget {
     final tint = color ?? theme.colorScheme.primary;
     final plain =
         value.split('').any((c) => !_glyphs.containsKey(c)) ||
-        MediaQuery.textScalerOf(context).scale(1) > 1.3;
+        MediaQuery.textScalerOf(context).scale(40) / 40 > 1.3;
     if (plain) {
       return Text(
         value,
@@ -55,6 +58,8 @@ class NsDotNumber extends StatelessWidget {
         style: theme.textTheme.displaySmall?.copyWith(
           color: tint,
           fontSize: dotSize * 7,
+          fontWeight: FontWeight.w700,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       );
     }

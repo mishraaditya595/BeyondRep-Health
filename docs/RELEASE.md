@@ -1778,3 +1778,15 @@ UI only: no database job, no watch change, nothing to deploy. The tab bar, every
 | Android "remove animations" and iOS "Reduce Motion": tab bar and sheets are solid, no blur | not run |
 | Open the exercise picker, an action sheet and a text input sheet: keyboard lifts the input sheet, rows tap with ink, nothing clips at 200% text | not run |
 | Tablet 1024 and 1366 width: sheets and tab rail unchanged in layout | not run |
+
+## Dot-matrix numbers (ADR-0029, stage 3 of #218; device checks, none run)
+UI only: no database job, no watch change, nothing to deploy. Four values are drawn as dot-matrix numbers (`NsDotNumber`): the rest countdown in the logger, the Energy score on Today and on the Health Energy card, the leading "PR" of a PR tag on a finished workout, and the "BR" brand mark on the sign-in page. Everything else stays plain text. Screen readers read the real value (for example "Rest 1:24", "Energy 77 of 100, Good", "PR weight"); above 130% text size these fall back to plain text. The Energy cards were not put on glass: nothing scrolls behind them, so there is nothing to frost.
+
+| Check | Result |
+| --- | --- |
+| Logger, light and dark: the rest countdown is dots in the time colour, readable at arm's length, ticks each second, and shows `0:00` then "Rest done" | not run |
+| Rest across 9:59 to 10:00 and +15 s past 9:59: no clipping or jump in the row | not run |
+| Today Energy card and Health Energy card: score in dots in the energy colour, band word and ring unchanged | not run |
+| Finished workout with a PR set: tag shows PR in dots then the kind in text; VoiceOver and TalkBack read "PR weight" | not run |
+| Sign-in page: BR dot mark above BeyondRep, not announced by the screen reader | not run |
+| 200% text: all four fall back to plain text with no overflow | not run |
