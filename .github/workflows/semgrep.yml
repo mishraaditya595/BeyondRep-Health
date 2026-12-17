@@ -1,8 +1,10 @@
 name: Semgrep
 
-# Scan same-repository PRs, every push to main, and nightly.
-# Fork and Dependabot PRs deliberately skip because repository secrets are not
-# available to them; their changes are scanned after merging into main.
+# Scan same-repository PRs, every push to main, and nightly with the
+# Semgrep AppSec Platform token (semgrep/ci). Fork PRs get no secrets, so
+# semgrep/fork scans them instead with the public p/default rules, reporting
+# only findings the PR adds. Each job skips where the other runs.
+# Dependabot PRs skip both; they are scanned after merging into main.
 # Skipped checks may appear successful. Do NOT require semgrep/ci in branch
 # protection until the token and a blocking-rule smoke test are verified.
 # See docs/SEMGREP.md for setup, limitations, and validation.
@@ -37,7 +39,8 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository)
 
     container:
-      image: semgrep/semgrep
+      # Pinned by version and digest; bump both together.
+      image: semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
 
     steps:
       - name: Checkout repository
@@ -56,3 +59,28 @@ jobs:
         env:
           SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
         run: semgrep ci --no-suppress-errors
+
+  semgrep-fork:
+    name: semgrep/fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name != github.repository
+
+    container:
+      # Pinned by version and digest; bump both together.
+      image: semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+
+    steps:
+      # The PR merge commit and its first parent (the base) for a diff-aware scan.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Scan the PR's changes with public rules
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          semgrep scan --metrics=off --config p/default --baseline-commit "$(git rev-parse HEAD^1)" --error
