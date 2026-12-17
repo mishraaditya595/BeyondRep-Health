@@ -1,4 +1,5 @@
 import 'package:beyondrep/core/design/beyondrep_theme.dart';
+import 'package:beyondrep/core/design/glass.dart';
 import 'package:beyondrep/core/design/metric_colors.dart';
 import 'package:beyondrep/core/design/metric_value.dart';
 import 'package:beyondrep/features/train/rest_bar.dart';
@@ -273,6 +274,8 @@ void main() {
       expect(shape.side, BorderSide.none);
       expect(shape.borderRadius, BorderRadius.circular(22));
       expect(material.elevation, 0);
+      expect(find.byType(NsGlass), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsNothing); // nothing behind it
       final text =
           tester
                   .widget<RichText>(

@@ -1767,3 +1767,14 @@ UI only: no database job, no watch change, nothing to deploy. The separate Stren
 | Loads show in lb when the latest loaded set was logged in lb | not run |
 | Large text on a small phone: chips wrap, nothing clips | not run |
 
+
+## Glass surfaces (ADR-0029, stage 2 of #218; device checks, none run)
+UI only: no database job, no watch change, nothing to deploy. The tab bar, every bottom sheet (`showNsSheet`, `showNsActionSheet`, `showNsInputSheet`) and the logger rest bar use `NsGlass`. The theme's bottom sheet is now transparent and the kit draws the surface and drag handle. The rest bar has nothing scrolling behind it, so it is tint and border only (no blur layer).
+
+| Check | Result |
+| --- | --- |
+| iPhone, light and dark: tab bar and sheets frosted over the page, text readable, handle visible | not run |
+| Low-end Android: scroll a long list under the tab bar; frame rate feels the same as before. If not, set `NsGlass.blurEnabled = false` for Android | not run |
+| Android "remove animations" and iOS "Reduce Motion": tab bar and sheets are solid, no blur | not run |
+| Open the exercise picker, an action sheet and a text input sheet: keyboard lifts the input sheet, rows tap with ink, nothing clips at 200% text | not run |
+| Tablet 1024 and 1366 width: sheets and tab rail unchanged in layout | not run |

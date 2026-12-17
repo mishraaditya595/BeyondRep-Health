@@ -1,8 +1,7 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../core/design/beyondrep_theme.dart';
+import '../core/design/glass.dart';
 
 /// Compact-width bottom nav: floating pill from the Performance V2 prototype
 /// (`.bottom-nav` / `.nav-item` in prototypes/performance-v2/performance-v2.css).
@@ -57,34 +56,26 @@ class FloatingNavBar extends StatelessWidget {
               ),
             ],
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(23),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(23),
-                  border: Border.all(color: border),
-                ),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < destinations.length; i++)
-                      Expanded(
-                        child: _Item(
-                          destination: destinations[i],
-                          selected: i == selectedIndex,
-                          color: i == selectedIndex ? activeColor : inactive,
-                          background: i == selectedIndex
-                              ? activeBackground
-                              : Colors.transparent,
-                          onTap: () => onSelected(i),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+          child: NsGlass(
+            radius: 23,
+            padding: const EdgeInsets.all(6),
+            color: background,
+            borderColor: border,
+            child: Row(
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  Expanded(
+                    child: _Item(
+                      destination: destinations[i],
+                      selected: i == selectedIndex,
+                      color: i == selectedIndex ? activeColor : inactive,
+                      background: i == selectedIndex
+                          ? activeBackground
+                          : Colors.transparent,
+                      onTap: () => onSelected(i),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
