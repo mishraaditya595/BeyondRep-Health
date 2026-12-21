@@ -7,22 +7,22 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_riverpod: ^3.0.0
+  flutter_riverpod: ^3.5.0
   go_router: ^16.0.0
   shared_preferences: ^2.5.0
-  supabase_flutter: 2.18.3
+  supabase_flutter: 2.18.5
   flutter_secure_storage: 11.2.0
   objectbox: ^5.3.2
   objectbox_flutter_libs: ^5.3.2
   health: 14.0.0
-  crypto: 3.0.7
+  crypto: 3.0.8
   url_launcher: ^6.3.3
-  geolocator: 14.1.2
-  flutter_map: 8.3.2
+  geolocator: 14.2.0
+  flutter_map: 8.4.0
   latlong2: 0.10.1
   flutter_map_vector_tiles: 2.12.0
-  path_provider: 2.1.6
-  http: 1.6.0 # route map style client; also mocks PostgREST in export tests
+  path_provider: 2.1.7
+  http: 1.7.0 # route map style client; also mocks PostgREST in export tests
 dev_dependencies:
   flutter_test:
     sdk: flutter
