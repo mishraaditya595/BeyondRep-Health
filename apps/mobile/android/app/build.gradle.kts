@@ -132,12 +132,12 @@ dependencies {
     // Wear Data Layer link to the watch app (WearLinkBridge). Must stay in step
     // with apps/wear_os so both builds speak the same Data Layer version.
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
 
     // Home screen widgets (ADR-0024). WorkManager is pinned to what Glance 1.2.0 pulls.
     implementation("androidx.glance:glance-appwidget:1.2.0")
-    implementation("androidx.work:work-runtime-ktx:2.10.0")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
 
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is stubbed on the JVM, so unit tests bring the real one.
